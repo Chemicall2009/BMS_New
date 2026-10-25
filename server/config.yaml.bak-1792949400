@@ -1,0 +1,54 @@
+camera:
+  auth_type: digest
+  axis_url: http://192.168.2.143/axis-cgi/jpg/image.cgi
+  data_dir: data
+  enabled: true
+  lanes:
+    '1':
+      auth_type: digest
+      enabled: true
+      password: '2404'
+      url: http://192.168.2.143/axis-cgi/jpg/image.cgi
+      username: bow
+      verify_ssl: false
+    '2':
+      auth_type: digest
+      enabled: false
+      password: '********'
+      url: http://192.168.2.143/axis-cgi/jpg/image.cgi
+      username: bow
+      verify_ssl: false
+    '3':
+      enabled: false
+      url: null
+    '4':
+      enabled: false
+      url: null
+  mock_showcase: false
+  mode: classic
+  password: '2404'
+  timeout_ms: 800
+  username: bow
+discovery:
+  auto_send_set_server: true
+  hb_timeout_s: 60
+  server_ip: 192.168.2.20
+game:
+  default_game_duration_min: 60
+  lanes:
+  - 1
+  - 2
+  - 3
+  - 4
+  post_impact_settle_ms: 2600
+registry:
+  heartbeat_timeout_s: 90
+  lanes_path: registry/lanes.json
+  registry_path: registry/registry.json
+server:
+  canonical_ip: 192.168.2.20
+  host: 0.0.0.0
+  port: 8000
+udp:
+  commands_port: 8890
+  events_port: 8888

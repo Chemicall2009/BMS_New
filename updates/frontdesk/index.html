@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BoWSys FrontDesk — Кассир и управление дорожками</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <style>
+    .modal { transition: opacity 0.2s ease-in-out; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+  <div class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="size-10 bg-blue-600 rounded-xl flex items-center justify-center text-white">
+          <span class="material-symbols-outlined">sports_score</span>
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-tight text-slate-900">BoWSys FrontDesk</h1>
+          <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Рабочее место кассира (v5.2)</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 text-xs font-bold">
+        <div class="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
+          <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Сервер: Live
+        </div>
+        <button id="refreshBtn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-all flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">refresh</span> Обновить
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Lane Grid -->
+    <main class="flex-1 p-6 max-w-7xl mx-auto w-full">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-black uppercase tracking-tight">Дорожки боулинга</h2>
+        <div class="text-xs text-slate-500 font-bold">
+          Автоматизация AMF пинспоттеров через FBox32 (UDP :8888/:8890)
+        </div>
+      </div>
+
+      <div id="lanesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Rendered dynamically -->
+      </div>
+    </main>
+
+    <!-- Start Game Modal -->
+    <div id="startModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl">
+        <h3 class="text-lg font-black uppercase mb-4">Запуск дорожки <span id="startModalLaneId">?</span></h3>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="text-[10px] font-black uppercase text-slate-400 block mb-1">Игроки (через запятую)</label>
+            <input type="text" id="startPlayers" value="Игрок 1" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+          </div>
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="text-[10px] font-black uppercase text-slate-400 block mb-1">Режим</label>
+              <select id="startMode" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-sm">
+                <option value="time">По времени</option>
+                <option value="game">По играм</option>
+                <option value="mad_3">Mad Game (3 фр)</option>
+                <option value="mad_5">Mad Game (5 фр)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] font-black uppercase text-slate-400 block mb-1">Значение</label>
+              <input type="number" id="startValue" value="60" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-black uppercase text-slate-400 block mb-1">Тип оплаты</label>
+            <div class="flex gap-2">
+              <button onclick="setPayment('prepaid')" id="payPre" class="flex-1 py-2 bg-blue-600 text-white rounded-lg font-bold text-xs uppercase">Предоплата</button>
+              <button onclick="setPayment('postpaid')" id="payPost" class="flex-1 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold text-xs uppercase">По факту</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3 mt-8">
+          <button onclick="closeModal('startModal')" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs uppercase">Отмена</button>
+          <button onclick="confirmStart()" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs uppercase shadow-lg shadow-blue-600/20">Начать</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transfer Modal -->
+    <div id="transferModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl">
+        <h3 class="text-lg font-black uppercase mb-4">Перенос дорожки <span id="transferFromId">?</span></h3>
+        <div>
+          <label class="text-[10px] font-black uppercase text-slate-400 block mb-1">Куда перенести?</label>
+          <select id="transferToId" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"></select>
+        </div>
+        <div class="flex gap-3 mt-8">
+          <button onclick="closeModal('transferModal')" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs uppercase">Отмена</button>
+          <button onclick="confirmTransfer()" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs uppercase">Перенести</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manual Shot Modal -->
+    <div id="shotModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl">
+        <h3 class="text-lg font-black uppercase mb-1">Ручной ввод броска</h3>
+        <p class="text-xs text-slate-500 mb-4">Укажите сбитые кегли для дорожки <span id="shotModalLaneId">?</span>:</p>
+        <div class="space-y-4">
+          <div>
+            <label class="text-xs font-bold uppercase text-slate-500 block mb-1">Сбито кеглей</label>
+            <input type="number" id="pinsInput" min="0" max="10" value="10" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-black text-xl text-center">
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="foulInput" class="size-4 text-rose-600 rounded">
+            <label for="foulInput" class="text-xs font-bold text-slate-700">Заступ (Фол)</label>
+          </div>
+        </div>
+        <div class="flex gap-3 mt-6">
+          <button onclick="closeModal('shotModal')" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs uppercase">Отмена</button>
+          <button id="confirmShotBtn" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs uppercase">Применить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeLaneId = 1;
+    let paymentType = 'prepaid';
+    const API_BASE = '/api';
+    let allLanes = [];
+
+    async function loadLanes() {
+      try {
+        const res = await fetch(`${API_BASE}/lanes`);
+        if (res.ok) {
+          const data = await res.json();
+          allLanes = data.lanes || [];
+          renderLanes(allLanes);
+        }
+      } catch (e) { console.error("Failed to load lanes:", e); }
+    }
+
+    function renderLanes(lanes) {
+      const grid = document.getElementById('lanesGrid');
+      grid.innerHTML = '';
+
+      lanes.forEach(lane => {
+        const isBusy = (lane.status === 'busy' || lane.status === 'time_expired');
+        const isExpired = lane.status === 'time_expired' || lane.status === 'finished';
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl p-5 border-2 shadow-sm flex flex-col justify-between transition-all ${isBusy ? 'border-blue-200 bg-blue-50/20' : 'border-slate-200'}`;
+        
+        let statusBadge = isBusy ? 'В игре' : 'Свободна';
+        if (lane.status === 'finished') statusBadge = 'Завершена';
+        if (lane.status === 'time_expired') statusBadge = 'Время вышло';
+
+        let limitText = '';
+        if (lane.mode === 'time') limitText = `${lane.time_left_min} мин`;
+        else if (lane.mode === 'game') limitText = `${lane.game_count_left} игр`;
+        else limitText = `${lane.mode.split('_')[1]} фр`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${isBusy ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}">
+                ${statusBadge}
+              </span>
+              <span class="text-[10px] font-black text-slate-400 uppercase">${limitText}</span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-900 tracking-tight">Дорожка ${lane.id}</h3>
+            <p class="text-xs text-slate-400 font-bold mb-4">${isBusy ? (lane.players?.map(p => p.name).join(', ') || 'Игра активна') : 'Готова к запуску'}</p>
+          </div>
+
+          <div class="space-y-2 pt-4 border-t border-slate-100">
+            ${isBusy || lane.status === 'finished' ? `
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="openManualShot(${lane.id})" class="py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[10px] uppercase rounded-lg">Бросок</button>
+                <button onclick="openTransfer(${lane.id})" class="py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-[10px] uppercase rounded-lg">Перенос</button>
+              </div>
+              <button onclick="stopLane(${lane.id})" class="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs uppercase rounded-xl">Остановить</button>
+            ` : `
+              <button onclick="openStart(${lane.id})" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase rounded-xl shadow-md">Начать игру</button>
+            `}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openStart(id) {
+      activeLaneId = id;
+      document.getElementById('startModalLaneId').innerText = id;
+      document.getElementById('startModal').classList.remove('hidden');
+    }
+
+    function setPayment(type) {
+      paymentType = type;
+      document.getElementById('payPre').className = type === 'prepaid' ? 'flex-1 py-2 bg-blue-600 text-white rounded-lg font-bold text-xs uppercase' : 'flex-1 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold text-xs uppercase';
+      document.getElementById('payPost').className = type === 'postpaid' ? 'flex-1 py-2 bg-blue-600 text-white rounded-lg font-bold text-xs uppercase' : 'flex-1 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold text-xs uppercase';
+    }
+
+    async function confirmStart() {
+      const players = document.getElementById('startPlayers').value.split(',').map(s => s.trim());
+      const mode = document.getElementById('startMode').value;
+      const val = parseInt(document.getElementById('startValue').value);
+      
+      const body = { players, mode, payment_type: paymentType };
+      if (mode === 'time') body.duration = val;
+      else if (mode === 'game') body.games = val;
+      else body.mode = mode;
+
+      await fetch(`${API_BASE}/lanes/${activeLaneId}/start`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+      });
+      closeModal('startModal');
+      loadLanes();
+    }
+
+    function openTransfer(id) {
+      activeLaneId = id;
+      document.getElementById('transferFromId').innerText = id;
+      const select = document.getElementById('transferToId');
+      select.innerHTML = '';
+      allLanes.filter(l => l.status === 'free').forEach(l => {
+        const opt = document.createElement('option');
+        opt.value = l.id;
+        opt.innerText = `Дорожка ${l.id}`;
+        select.appendChild(opt);
+      });
+      document.getElementById('transferModal').classList.remove('hidden');
+    }
+
+    async function confirmTransfer() {
+      const toId = document.getElementById('transferToId').value;
+      if (!toId) return;
+      const res = await fetch(`${API_BASE}/lanes/${activeLaneId}/transfer`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ to_lane_id: toId })
+      });
+      if (res.ok) {
+        closeModal('transferModal');
+        loadLanes();
+      } else { alert("Ошибка переноса"); }
+    }
+
+    function openManualShot(laneId) {
+      activeLaneId = laneId;
+      document.getElementById('shotModalLaneId').innerText = laneId;
+      document.getElementById('shotModal').classList.remove('hidden');
+    }
+
+    async function stopLane(laneId) {
+      if (!confirm(`Остановить дорожку ${laneId}?`)) return;
+      await fetch(`${API_BASE}/lanes/${laneId}/stop`, { method: 'POST' });
+      loadLanes();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    document.getElementById('confirmShotBtn').onclick = async () => {
+      const pins = parseInt(document.getElementById('pinsInput').value) || 0;
+      const foul = document.getElementById('foulInput').checked;
+      await fetch(`${API_BASE}/lanes/${activeLaneId}/manual_shot`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ pins_hit: pins, is_foul: foul })
+      });
+      closeModal('shotModal');
+      loadLanes();
+    };
+
+    document.getElementById('refreshBtn').onclick = loadLanes;
+    setInterval(loadLanes, 5000);
+    loadLanes();
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+:root {
+  --bg: #2a1b0a;
+  --header-bg: rgba(61, 43, 31, 0.85);
+  --accent: #d97706;
+  --accent-dim: rgba(217, 119, 6, 0.25);
+  --accent-text: #f59e0b;
+  --accent-glow: 0 0 30px rgba(217, 119, 6, 0.25);
+  --card-bg: rgba(61, 43, 31, 0.5);
+  --card-border: rgba(255, 255, 255, 0.12);
+  --text-primary: #fef3c7;
+  --text-secondary: rgba(245, 158, 11, 0.7);
+  --fg-dim: rgba(245, 158, 11, 0.4);
+  --table-header-bg: rgba(0, 0, 0, 0.25);
+  --table-row-active: rgba(217, 119, 6, 0.2);
+  --timer-bg: #d97706;
+  --timer-border: #2a1b0a;
+  --timer-text: #ffffff;
+  --ticker-bg: #3d2b1f;
+  --ticker-text: #fef3c7;
+  --event-strike: #f59e0b;
+  --event-spare: #3b82f6;
+  --event-foul: #ef4444;
+  --event-split: #ea580c;
+  --event-turkey: #b91c1c;
+  --font-family: Georgia, serif;
+}

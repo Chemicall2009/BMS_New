@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BoWSys FBox32 v5.1 Communication Protocol",
+  "description": "Спецификация протокола обмена между FBox32 (ESP32) и сервером BoWSys",
+  "version": "5.1.0",
+  "transport": {
+    "events": {
+      "protocol": "UDP",
+      "port": 8888,
+      "direction": "FBox32 -> Server",
+      "format": "ASCII",
+      "separator": ":",
+      "max_bytes": 64
+    },
+    "commands": {
+      "protocol": "UDP",
+      "port": 8890,
+      "direction": "Server -> FBox32",
+      "format": "ASCII",
+      "separator": ":",
+      "max_bytes": 64
+    },
+    "websocket_debug": {
+      "protocol": "WebSocket",
+      "port": 81,
+      "direction": "FBox32 -> Browser/Client",
+      "purpose": "Hardware telemetry and live debugging"
+    },
+    "web_config": {
+      "protocol": "HTTP",
+      "port": 80,
+      "direction": "Browser -> FBox32",
+      "purpose": "Static IP and server IP configuration"
+    }
+  },
+  "geometry": {
+    "bd1_to_bd2_cm": 30.0,
+    "bd2_to_pindeck_cm": 200.0,
+    "post_impact_ms": 2600
+  },
+  "events": {
+    "BD1_TRIP": {
+      "description": "Срабатывание первого датчика шара BD1 (ближе к игроку)",
+      "format": "BD1_TRIP",
+      "params": {}
+    },
+    "BD2_TRIP": {
+      "description": "Срабатывание второго датчика BD2 (200 см от пин-дека)",
+      "format": "BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>",
+      "params": {
+        "dt": {"type": "integer", "description": "Время между BD1 и BD2 в мс"},
+        "spd": {"type": "integer", "description": "Скорость шара в см/с"},
+        "to": {"type": "integer", "description": "Расчетное время от BD2 до кеглей в мс"}
+      }
+    },
+    "SHOT_NOW": {
+      "description": "Момент удара и снимок пин-дека",
+      "format": "SHOT_NOW:spd=<cm/s>:to=<ms>",
+      "params": {
+        "spd": {"type": "integer", "description": "Скорость шара в см/с"},
+        "to": {"type": "integer", "description": "Время до удара в мс"}
+      }
+    },
+    "FOL_DETECTED": {
+      "description": "Фиксация заступа (фол)",
+      "format": "FOL_DETECTED",
+      "params": {}
+    },
+    "2ND_PULSE": {
+      "description": "Импульс пинспоттера о переходе на второй бросок фрейма",
+      "format": "2ND_PULSE",
+      "params": {}
+    },
+    "PWR_ON": {
+      "description": "Подтверждение включения реле питания PWR",
+      "format": "PWR_ON",
+      "params": {}
+    },
+    "PWR_OFF": {
+      "description": "Подтверждение выключения реле питания PWR",
+      "format": "PWR_OFF",
+      "params": {}
+    },
+    "PWR_TIMEOUT": {
+      "description": "Таймаут неактивности пинспоттера (45 сек)",
+      "format": "PWR_TIMEOUT",
+      "params": {}
+    },
+    "CYC_PULSE": {
+      "description": "Срабатывание импульса реле CYC (полный цикл)",
+      "format": "CYC_PULSE",
+      "params": {}
+    },
+    "HALF_CYCLE_PULSE": {
+      "description": "Срабатывание импульса реле 1/2 (половинный цикл)",
+      "format": "HALF_CYCLE_PULSE",
+      "params": {}
+    },
+    "SHOT_ACKED": {
+      "description": "Подтверждение команды SHOT_ACK",
+      "format": "SHOT_ACKED",
+      "params": {}
+    },
+    "BD2_TIMEOUT": {
+      "description": "Таймаут ожидания BD2 после BD1 (7 сек)",
+      "format": "BD2_TIMEOUT",
+      "params": {}
+    },
+    "SHOT_TIMEOUT": {
+      "description": "Таймаут ожидания команды после SHOT_NOW (30 сек)",
+      "format": "SHOT_TIMEOUT",
+      "params": {}
+    },
+    "PONG": {
+      "description": "Ответ контроллера на команду PING",
+      "format": "PONG",
+      "params": {}
+    },
+    "HB": {
+      "description": "Heartbeat FBox32 (каждые 30 секунд)",
+      "format": "HB:<lane_id>:up=<sec>:r=<4bits>:ver=<fw>",
+      "params": {
+        "lane_id": {"type": "string", "description": "Идентификатор дорожки (lane1, lane2, ...)"},
+        "up": {"type": "integer", "description": "Uptime контроллера в секундах"},
+        "r": {"type": "string", "description": "4 бита состояния реле [spare][PWR][CYC][1/2]"},
+        "ver": {"type": "string", "description": "Версия прошивки (5.1.0)"}
+      }
+    }
+  },
+  "commands": {
+    "POWER_ON": {
+      "description": "Включение питания пинспоттера (латч)",
+      "format": "POWER_ON"
+    },
+    "POWER_OFF": {
+      "description": "Выключение питания пинспоттера",
+      "format": "POWER_OFF"
+    },
+    "CYCLE": {
+      "description": "Полный цикл пинспоттера (смахнуть кегли, выставить новые). Дефолт 500мс",
+      "format": "CYCLE[:<ms>]",
+      "default_ms": 500,
+      "max_ms": 10000
+    },
+    "HALF_CYCLE": {
+      "description": "Половинный цикл пинспоттера (грабли в гард, кегли не трогать). Дефолт 1000мс",
+      "format": "HALF_CYCLE[:<ms>]",
+      "default_ms": 1000,
+      "max_ms": 10000
+    },
+    "SHOT_ACK": {
+      "description": "Подтверждение завершения шота без импульса реле",
+      "format": "SHOT_ACK"
+    },
+    "PING": {
+      "description": "Проверка доступности FBox32",
+      "format": "PING"
+    }
+  }
+}

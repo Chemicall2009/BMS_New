@@ -1,0 +1,35 @@
+{
+  "updated": 1792881649,
+  "devices": {
+    "fbox_lane1": {
+      "type": "fbox",
+      "lane_id": "lane1",
+      "ip": "192.168.1.10",
+      "mac": "",
+      "version": "5.1.0",
+      "uptime_s": 0,
+      "last_seen": 0,
+      "status": "unknown",
+      "relays": {
+        "PWR": 0,
+        "CYC": 0,
+        "1_2": 0
+      }
+    },
+    "fbox_lane2": {
+      "type": "fbox",
+      "lane_id": "lane2",
+      "ip": "192.168.1.20",
+      "mac": "",
+      "version": "5.1.0",
+      "uptime_s": 0,
+      "last_seen": 0,
+      "status": "unknown",
+      "relays": {
+        "PWR": 0,
+        "CYC": 0,
+        "1_2": 0
+      }
+    }
+  }
+}

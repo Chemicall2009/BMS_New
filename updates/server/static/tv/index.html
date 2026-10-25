@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BoWSys TV Display</title>
+  <link rel="stylesheet" href="/tv/tv.css">
+  <link rel="stylesheet" href="/tv/themes/modern-dark.css" id="theme-css">
+</head>
+<body>
+  <div id="app" data-lane="?" data-state="boot">
+    <!-- Header -->
+    <header class="tv-header">
+      <div class="brand-section">
+        <div class="brand-badge">🎳</div>
+        <div class="club-info">
+          <h1 id="club-name">Боулинг Центр</h1>
+          <p id="lane-subtitle">Дорожка <span id="lane-num">?</span> • Стандарт</p>
+        </div>
+      </div>
+
+      <!-- Centerpiece Timer -->
+      <div class="timer-container" id="timer-box">
+        <span class="timer-label">Осталось времени</span>
+        <span class="timer-value" id="timer-val">00:00:00</span>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat-box">
+          <div class="stat-label">Текущий счет</div>
+          <div class="stat-score" id="total-score-val">0</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-box">
+          <div class="stat-label">Статус</div>
+          <div class="status-badge">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">Live</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Score Table -->
+    <main class="tv-main">
+      <div class="table-card">
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th style="text-align: left; padding-left: 28px;">Игрок</th>
+              <th class="frame-col">1</th>
+              <th class="frame-col">2</th>
+              <th class="frame-col">3</th>
+              <th class="frame-col">4</th>
+              <th class="frame-col">5</th>
+              <th class="frame-col">6</th>
+              <th class="frame-col">7</th>
+              <th class="frame-col">8</th>
+              <th class="frame-col">9</th>
+              <th class="frame-col">10</th>
+              <th class="total-col">Итого</th>
+            </tr>
+          </thead>
+          <tbody id="players-tbody">
+            <!-- Rendered by tv.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer Widgets -->
+      <!-- Footer Widgets -->
+      <footer class="tv-footer-widgets">
+        <!-- Pin Diagram -->
+        <div class="widget-card pin-deck-card">
+          <div class="pins-diagram" id="pins-deck">
+            <div class="pins-row">
+              <div class="pin-dot" id="pin-7">7</div>
+              <div class="pin-dot" id="pin-8">8</div>
+              <div class="pin-dot" id="pin-9">9</div>
+              <div class="pin-dot" id="pin-10">10</div>
+            </div>
+            <div class="pins-row">
+              <div class="pin-dot" id="pin-4">4</div>
+              <div class="pin-dot" id="pin-5">5</div>
+              <div class="pin-dot" id="pin-6">6</div>
+            </div>
+            <div class="pins-row">
+              <div class="pin-dot" id="pin-2">2</div>
+              <div class="pin-dot" id="pin-3">3</div>
+            </div>
+            <div class="pins-row">
+              <div class="pin-dot" id="pin-1">1</div>
+            </div>
+          </div>
+          <div class="pin-deck-info">
+            <div class="widget-title">Кегли (FBox32)</div>
+            <div class="widget-val" id="pins-standing-count">10 СТОИТ</div>
+            <div class="widget-sub" id="pins-knocked-sub">Сбито: 0</div>
+          </div>
+        </div>
+
+        <!-- Speed Gauge & Last Shot -->
+        <div class="widget-card speed-card" id="speed-card">
+          <div class="speed-icon" id="speed-icon">⚡</div>
+          <div style="flex: 1;">
+            <div class="widget-title">Скорость броска</div>
+            <div class="widget-val">
+              <span id="speed" class="speed speed-none"><span id="speed-val">— —</span> <span id="speed-unit-kmh" style="font-size: 14px; opacity: 0.7; margin-left: 2px;">км/ч</span></span>
+              <span id="speed-ms-val" style="font-size: 12px; opacity: 0.6; margin-left: 6px;"></span>
+            </div>
+            <div class="speed-bar-bg">
+              <div class="speed-bar-fill" id="speed-bar" style="width: 0%;"></div>
+            </div>
+            <div class="widget-sub" id="speed-sub" style="font-size: 11px; margin-top: 4px; color: var(--text-secondary);">скорость не определена</div>
+          </div>
+        </div>
+
+        <!-- Current & Next Player -->
+        <div class="widget-card span-2 player-turn-card">
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="player-avatar" id="current-player-avatar">🎳</div>
+            <div>
+              <div class="widget-title">Сейчас бросает</div>
+              <div class="widget-val" id="current-player-name" style="font-style: italic; text-transform: uppercase;">Игрок 1</div>
+            </div>
+          </div>
+          <div style="width: 1px; height: 42px; background-color: rgba(255,255,255,0.12);"></div>
+          <div style="text-align: right;">
+            <div class="widget-title">Следующий игрок</div>
+            <div class="widget-sub" id="next-player-name" style="font-size: 20px; color: var(--text-primary); font-weight: 900;">Игрок 2</div>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Ticker Footer -->
+    <div class="tv-ticker">
+      <div class="ticker-left">
+        <span class="ticker-clock">🕒 <span id="clock-val">00:00</span></span>
+        <div class="ticker-marquee-wrap" id="ticker-wrap">
+          <div class="ticker-marquee-content" id="ticker-content">
+            <span>🎳 QubicaAMF Signage v5.1 • Strike Manager Pro</span>
+          </div>
+        </div>
+      </div>
+      <div class="ticker-right">
+        <span>ДОРОЖКА <span id="ticker-lane-num">?</span></span>
+      </div>
+    </div>
+
+    <!-- Overlays -->
+    <!-- Free / Idle Screen -->
+    <div class="overlay-screen hidden" id="overlay-free">
+      <div class="overlay-icon">🎳</div>
+      <div class="overlay-title">Дорожка <span id="free-lane-num">?</span></div>
+      <div class="overlay-subtitle">Свободна • Ждем новых игроков</div>
+    </div>
+
+    <!-- Paused Screen -->
+    <div class="overlay-screen hidden" id="overlay-paused">
+      <div class="overlay-icon" style="background-color: #f59e0b;">⏸️</div>
+      <div class="overlay-title">Игра Приостановлена</div>
+      <div class="overlay-subtitle">Ожидайте возобновления сеанса</div>
+    </div>
+
+    <!-- Settlement / Game Ended Screen -->
+    <div class="overlay-screen hidden" id="overlay-settlement">
+      <div class="overlay-icon" style="background-color: #10b981;">🏁</div>
+      <div class="overlay-title">Игра Завершена</div>
+      <div class="overlay-subtitle">Пожалуйста, пройдите на ресепшн для расчета</div>
+      <div id="final-scores-box" style="margin-top: 32px; display: flex; gap: 32px;"></div>
+    </div>
+
+    <!-- Unbound Error Screen -->
+    <div class="overlay-screen hidden" id="overlay-unbound">
+      <div class="overlay-icon" style="background-color: #ef4444;">⚠️</div>
+      <div class="overlay-title">Дорожка не привязана</div>
+      <div class="overlay-subtitle">Укажите параметр ?lane=N в URL или привяжите IP устройства в настройках</div>
+    </div>
+
+    <!-- Event Banner Overlay (STRIKE, SPARE, SPLIT, TURKEY, FOUL, GUTTER, MISS, PERFECT) -->
+    <div class="event-banner" id="event-banner">
+      <div class="banner-icon" id="banner-icon">🎳</div>
+      <div class="banner-text" id="banner-text">STRIKE!</div>
+      <div class="banner-sub" id="banner-sub"></div>
+    </div>
+  </div>
+
+  <!-- Pure ES5 Vanilla JS Script -->
+  <script src="/tv/tv.js"></script>
+</body>
+</html>

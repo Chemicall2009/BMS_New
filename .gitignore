@@ -1,0 +1,54 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Runtime / логи
+runtime/logs/
+logs/
+*.log
+*.out
+
+# Бэкапы (у тебя их несколько — не тянем в репу)
+backup-*/
+backup-fix-*/
+*.tar.gz
+*.tgz
+*.zip
+
+# Данные / состояние
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+runtime/*.pid
+runtime/*.sock
+
+# Локальные конфиги с секретами
+.env
+.env.*
+!.env.example
+secrets.h
+*.secret
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Временное
+*.tmp
+*.swp
+*~

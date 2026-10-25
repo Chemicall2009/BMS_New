@@ -1,0 +1,60 @@
+# BoWSys Network Plan — редактируется кнопкой "✏️ Edit Network Plan"
+# Применяется через "📡 Apply OpenWRT" + "🌍 Apply to Configs"
+
+wifi:
+  ssid: "Keenetic"
+  password: "Gas9404009"
+
+openwrt:
+  host: "192.168.2.1"
+  user: "root"
+  password: "Gas9404009"
+
+server:
+  # ⚠️ ИНФРАСТРУКТУРНЫЙ IP — вне диапазонов дорожек
+  ip: "192.168.2.2"
+  subnet: "255.255.255.0"
+  gateway: "192.168.2.1"
+
+lanes:
+  "1":
+    range: "192.168.2.10-192.168.2.19"
+    fbox_ip:    "192.168.2.10"
+    camera_ip:  "192.168.2.11"
+    display_ip: "192.168.2.12"
+  "2":
+    range: "192.168.2.20-192.168.2.29"
+    fbox_ip:    "192.168.2.20"
+    camera_ip:  "192.168.2.21"
+    display_ip: "192.168.2.22"
+  "3":
+    range: "192.168.2.30-192.168.2.39"
+    fbox_ip:    "192.168.2.30"
+    camera_ip:  "192.168.2.31"
+    display_ip: "192.168.2.32"
+  "4":
+    range: "192.168.2.40-192.168.2.49"
+    fbox_ip:    "192.168.2.40"
+    camera_ip:  "192.168.2.41"
+    display_ip: "192.168.2.42"
+
+# MAC-адреса — заполнить после "🔍 Scan LAN"
+devices:
+  fbox_lane1:
+    mac: "B0:CB:D8:E3:40:84"    # известно
+    type: fbox
+  camera_lane1:
+    mac: ""                      # ← после scan
+    type: camera
+  display_lane1:
+    mac: ""
+    type: display
+  fbox_lane2:
+    mac: ""
+    type: fbox
+  camera_lane2:
+    mac: ""
+    type: camera
+  display_lane2:
+    mac: ""
+    type: display

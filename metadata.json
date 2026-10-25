@@ -1,0 +1,5 @@
+{
+  "name": "Remix (BMS)",
+  "description": "Система управления боулингом с админ-панелью, ТВ-табло и серверной логикой.",
+  "requestFramePermissions": []
+}

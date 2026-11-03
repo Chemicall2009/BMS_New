@@ -118,67 +118,8 @@ class BowlingScorer:
         return sum(rolls)
 
     @classmethod
-    def is_game_complete(cls, rolls: List[int], max_frames: int = 10) -> bool:
-        frames = cls.calculate_frame_scores(rolls, max_frames=max_frames)
-        return len(frames) >= max_frames and bool(frames[-1].get("completed", False))
-
-    @classmethod
-    def get_game_results(cls, players: List[Dict[str, Any]], max_frames: int = 10) -> List[Dict[str, Any]]:
-        results = []
-        for idx, pl in enumerate(players):
-            rolls = pl.get("rolls", []) if isinstance(pl, dict) else []
-            results.append({
-                "slot": idx,
-                "name": pl.get("name", f"Player {idx+1}") if isinstance(pl, dict) else str(pl),
-                "score": cls.calculate_total_score(rolls, max_frames=max_frames),
-            })
-        results.sort(key=lambda r: r["score"], reverse=True)
-        prev_score = None
-        prev_place = 0
-        for i, r in enumerate(results, start=1):
-            if r["score"] != prev_score:
-                prev_place = i
-                prev_score = r["score"]
-            r["place"] = prev_place
-        return results
-
-    @classmethod
     def recalculate_player(cls, player: Dict[str, Any], max_frames: int = 10) -> Dict[str, Any]:
         """Recalculates all frames and total score for a player."""
         player["frames"] = cls.calculate_frame_scores(player["rolls"], max_frames=max_frames)
         player["total_score"] = cls.calculate_total_score(player["rolls"], max_frames=max_frames)
         return player
-
-
-class TournamentTracker:
-    """In-memory aggregate of wins/scores across multiple games within a session."""
-    def __init__(self):
-        self.sessions: Dict[str, Dict[str, Dict[str, Any]]] = {}
-
-    def reset_session(self, session_id: str):
-        self.sessions.pop(session_id, None)
-
-    def record_game(self, session_id: str, game_results: List[Dict[str, Any]]) -> None:
-        sess = self.sessions.setdefault(session_id, {})
-        for r in game_results:
-            name = r.get("name") or "?"
-            ent = sess.setdefault(name, {"name": name, "games": 0, "wins": 0, "total": 0, "best": 0})
-            ent["games"] += 1
-            ent["total"] += int(r.get("score", 0))
-            ent["best"] = max(ent["best"], int(r.get("score", 0)))
-            if r.get("place") == 1:
-                ent["wins"] += 1
-
-    def get_ranking(self, session_id: str) -> List[Dict[str, Any]]:
-        sess = self.sessions.get(session_id, {})
-        ranking = []
-        for r in sess.values():
-            avg = round(r["total"] / r["games"], 1) if r["games"] else 0
-            ranking.append({**r, "avg": avg})
-        ranking.sort(key=lambda r: (r["wins"], r["total"]), reverse=True)
-        for i, r in enumerate(ranking, start=1):
-            r["rank"] = i
-        return ranking
-
-
-tournament_tracker = TournamentTracker()

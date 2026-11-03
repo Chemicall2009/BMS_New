@@ -14,6 +14,9 @@ import {
   Area
 } from "recharts";
 import { Lane, Tariff, SystemSettings, Stats } from "../../types";
+import { SystemPanel } from "./SystemPanel";
+import { TVMessages } from "./TVMessages";
+import { LaneEmojiButton } from "./LaneEmojiButton";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -99,7 +102,7 @@ export const AdminPanel = ({
   onLinkLanes?: (laneId: number, targetLaneId: number) => void,
   onRenamePlayer?: (laneId: number, playerIndex: number, newName: string) => void
 }) => {
-  const [adminSubTab, setAdminSubTab] = useState<"lanes" | "dashboard" | "stats" | "prices" | "settings" | "messages">("lanes");
+  const [adminSubTab, setAdminSubTab] = useState<"lanes" | "dashboard" | "stats" | "prices" | "settings" | "messages" | "system" | "tv-messages">("lanes");
   const [messages, setMessages] = useState<any[]>([]);
   const [msgText, setMsgText] = useState("");
   const [msgSeverity, setMsgSeverity] = useState<"info" | "warning" | "critical">("info");
@@ -177,7 +180,7 @@ export const AdminPanel = ({
   const [tariffName, setTariffName] = useState<string>("");
   const [tariffPrice, setTariffPrice] = useState<number>(800);
 
-  const selectedLane = editingLaneId ? (lanes[editingLaneId] || lanes[String(editingLaneId)] || Object.values(lanes).find(l => l.id === editingLaneId)) : null;
+  const selectedLane = editingLaneId ? (lanes[editingLaneId] || lanes[String(editingLaneId)] || Object.values(lanes || {}).find((l: any) => l.id === editingLaneId)) : null;
 
   const filteredLanes = Object.values(lanes).filter(lane => {
     if (filter === "active") return lane.status === "busy";
@@ -231,8 +234,8 @@ export const AdminPanel = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <h3 className="text-base font-bold mb-6">Выручка по часам</h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-64" style={{ minHeight: 256 }}>
+            <ResponsiveContainer width="100%" height={256} minWidth={200} minHeight={200}>
               <AreaChart data={stats.hourlyRevenue}>
                 <defs>
                   <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
@@ -401,7 +404,7 @@ export const AdminPanel = ({
       </form>
 
       <div className="space-y-3">
-        <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider">Активные объявления ({messages.length})</h4>
+        <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider">Активные объявления ({(messages || []).length})</h4>
         {messages.length === 0 ? (
           <div className="text-center py-8 text-slate-400 text-xs font-medium bg-slate-50 rounded-xl border border-dashed border-slate-200">
             Нет активных объявлений
@@ -602,6 +605,81 @@ export const AdminPanel = ({
               value={settings.clubName ?? ""}
               onChange={(e) => onUpdateSettings({ ...settings, clubName: e.target.value })}
             />
+          </div>
+
+          {/* Auto-stop + grace */}
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className="flex items-center justify-between cursor-pointer">
+              <div>
+                <span className="text-xs font-bold text-slate-700">Авто-стоп по окончании времени</span>
+                <p className="text-[10px] text-slate-400 mt-0.5">Останавливать дорожку и отключать питание</p>
+              </div>
+              <div className="relative">
+                <input type="checkbox" className="sr-only peer"
+                  checked={Boolean((settings as any).gameSettings?.autoStopOnTimeout ?? true)}
+                  onChange={(e) => onUpdateSettings({
+                    ...settings,
+                    gameSettings: { ...((settings as any).gameSettings || {}), autoStopOnTimeout: e.target.checked }
+                  } as any)} />
+                <div className="w-12 h-6 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 transition-all"></div>
+                <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full peer-checked:translate-x-6 transition-all"></div>
+              </div>
+            </label>
+            <div className="flex items-center gap-3 pt-1">
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Grace, сек</label>
+              <input type="number" min="0" max="600"
+                className="w-20 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
+                value={Number((settings as any).gameSettings?.postExpireGraceSec ?? 90)}
+                onChange={(e) => onUpdateSettings({
+                  ...settings,
+                  gameSettings: { ...((settings as any).gameSettings || {}), postExpireGraceSec: parseInt(e.target.value) || 0 }
+                } as any)} />
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-4">Долг, мин</label>
+              <input type="number" min="0" max="999"
+                className="w-20 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
+                value={Number((settings as any).gameSettings?.maxOwedMinutes ?? 0)}
+                onChange={(e) => onUpdateSettings({
+                  ...settings,
+                  gameSettings: { ...((settings as any).gameSettings || {}), maxOwedMinutes: parseInt(e.target.value) || 0 }
+                } as any)} />
+
+            <div className="flex items-center gap-3 pt-1">
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Сон PWR, сек</label>
+              <input type="number" min="10" max="3600" step="5"
+                className="w-24 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
+                value={Number((settings as any).gameSettings?.pwrIdleTimeoutSec ?? 30)}
+                onChange={(e) => onUpdateSettings({
+                  ...settings,
+                  gameSettings: { ...((settings as any).gameSettings || {}), pwrIdleTimeoutSec: Math.max(10, parseInt(e.target.value) || 30) }
+                } as any)} />
+              <span className="text-[10px] text-slate-400">
+                бездействие → POWER_OFF (проснётся при броске)
+              </span>
+            </div>
+            </div>
+          </div>
+
+          {/* Foul toggle */}
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className="flex items-center justify-between cursor-pointer">
+              <div>
+                <span className="text-xs font-bold text-slate-700">Отслеживать фолы</span>
+                <p className="text-[10px] text-slate-400 mt-0.5">Заступ за линию = 0 очков за бросок</p>
+              </div>
+              <div className="relative">
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={Boolean((settings as any).gameSettings?.foulsEnabled)}
+                  onChange={(e) => onUpdateSettings({
+                    ...settings,
+                    gameSettings: { ...((settings as any).gameSettings || {}), foulsEnabled: e.target.checked }
+                  } as any)}
+                />
+                <div className="w-12 h-6 bg-slate-200 rounded-full peer peer-checked:bg-rose-500 transition-all"></div>
+                <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full peer-checked:translate-x-6 transition-all"></div>
+              </div>
+            </label>
           </div>
           <div className="grid grid-cols-3 gap-6">
             <div className="space-y-2">
@@ -959,6 +1037,8 @@ export const AdminPanel = ({
             {adminSubTab === "stats" && "Детальная аналитика"}
             {adminSubTab === "prices" && "Цены и тарифы"}
             {adminSubTab === "settings" && "Настройки системы"}
+            {adminSubTab === "system" && "Система"}
+            {adminSubTab === "tv-messages" && "Сообщения на TV"}
           </h2>
           <p className="text-[11px] text-slate-500 font-medium">
             Всего {Object.keys(lanes).length} дорожек • {stats.activeLanes} занято • {Object.keys(lanes).length - stats.activeLanes} свободно
@@ -1086,6 +1166,7 @@ export const AdminPanel = ({
                       lane.status === "free" && "border-slate-100 hover:border-blue-200"
                     )}
                   >
+                    <LaneEmojiButton laneId={lane.id} />
                     {/* Status Badge & Actions */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -1142,12 +1223,12 @@ export const AdminPanel = ({
                       <div className="flex -space-x-3">
                         {lane.players.slice(0, 3).map((p, i) => (
                           <div key={i} className="size-10 rounded-full border-2 border-white overflow-hidden bg-slate-100 shadow-sm">
-                            <img src={`https://picsum.photos/seed/${p.name}/100/100`} alt={p.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                            <img src={`https://api.dicebear.com/7.x/initials/svg?seed=${p.name}&size=100`} alt={p.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                           </div>
                         ))}
-                        {lane.players.length > 3 && (
+                        {(lane.players || []).length > 3 && (
                           <div className="size-10 rounded-full border-2 border-white bg-slate-900 text-white flex items-center justify-center text-[10px] font-black">
-                            +{lane.players.length - 3}
+                            +{(lane.players || []).length - 3}
                           </div>
                         )}
                       </div>
@@ -1256,6 +1337,26 @@ export const AdminPanel = ({
                           >
                             <MaterialIcon name="settings_suggest" className="text-sm" /> Настройки / Расчет
                           </button>
+                          {(lane.status === "time_expired" || lane.status === "finished" || (lane.status === "busy" && (lane.timeLeft ?? 0) <= 5)) && (
+                            <div className="col-span-2 grid grid-cols-3 gap-1 mt-1">
+                              {[10, 30, 60].map(min => (
+                                <button
+                                  key={min}
+                                  onClick={async () => {
+                                    await fetch(`/api/lanes/${lane.id}/extend`, {
+                                      method: "POST",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ add_minutes: min }),
+                                    });
+                                  }}
+                                  className="py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-black uppercase tracking-widest text-[9px] transition-all"
+                                  title={`Продлить на ${min} мин (${Math.round(((lane.tariff?.price || 800) * min) / 60)}₽)`}
+                                >
+                                  +{min}м
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </>
                       )}
                     </div>
@@ -1269,6 +1370,8 @@ export const AdminPanel = ({
           {adminSubTab === "prices" && <motion.div key="prices" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderPricesView()}</motion.div>}
           {adminSubTab === "settings" && <motion.div key="settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderSettingsView()}</motion.div>}
           {adminSubTab === "messages" && <motion.div key="messages" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderMessagesView()}</motion.div>}
+          {adminSubTab === "system" && <motion.div key="system" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><SystemPanel /></motion.div>}
+          {adminSubTab === "tv-messages" && <motion.div key="tvmsg" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><TVMessages /></motion.div>}
         </AnimatePresence>
       </div>
 
@@ -1400,7 +1503,7 @@ export const AdminPanel = ({
                   <div>
                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Предварительная стоимость</p>
                     <p className="text-3xl font-black text-blue-600 tabular-nums">
-                      {((duration / 60) * (tariffs.find(t => t.id === selectedTariff)?.price || tariffs[0]?.price || 800)).toLocaleString()} {settings.currency}
+                      {((duration / 60) * ((tariffs || []).find((t: any) => t.id === selectedTariff)?.price || tariffs[0]?.price || 800)).toLocaleString()} {settings.currency}
                     </p>
                   </div>
                   <MaterialIcon name="calculate" className="text-4xl text-blue-200" />
@@ -1505,7 +1608,7 @@ export const AdminPanel = ({
                     <p className="text-3xl font-black text-blue-600 tabular-nums">
                       {(() => {
                         const tariffId = typeof selectedLane.tariff === 'object' && selectedLane.tariff ? selectedLane.tariff.id : selectedLane.tariff;
-                        const tariffObj = typeof selectedLane.tariff === 'object' && selectedLane.tariff ? selectedLane.tariff : tariffs.find(t => t.id === tariffId);
+                        const tariffObj = typeof selectedLane.tariff === 'object' && selectedLane.tariff ? selectedLane.tariff : (tariffs || []).find((t: any) => t.id === tariffId);
                         const price = tariffObj?.price || tariffs[0]?.price || 800;
                         const durationMins = selectedLane.duration || selectedLane.timeLeft || 60;
                         return ((durationMins / 60) * price).toLocaleString();
@@ -1877,7 +1980,31 @@ export const AdminPanel = ({
         >
           <MaterialIcon name="campaign" />
         </button>
+        <button 
+          onClick={() => setAdminSubTab("system")}
+          className={cn(
+            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
+            adminSubTab === "system" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
+          )}
+          title="Объявления"
+        >
+          <MaterialIcon name="monitor" />
+        </button>
+        <button 
+          onClick={() => setAdminSubTab("tv-messages")}
+          className={cn(
+            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
+            adminSubTab === "tv-messages" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
+          )}
+          title="Объявления"
+        >
+          <MaterialIcon name="campaign" />
+        </button>
       </div>
     </div>
   );
 };
+
+// v4: добавь табы в switch:
+//   {activeTab === "system" && <SystemPanel />}
+//   {activeTab === "tv-messages" && <TVMessages />}

@@ -1,6 +1,6 @@
 camera:
   auth_type: digest
-  axis_url: http://192.168.2.143/axis-cgi/jpg/image.cgi
+  axis_url: http://192.168.2.136/axis-cgi/jpg/image.cgi
   data_dir: data
   enabled: true
   lanes:
@@ -8,26 +8,19 @@ camera:
       auth_type: digest
       enabled: true
       password: '2404'
-      url: http://192.168.2.143/axis-cgi/jpg/image.cgi
+      url: http://192.168.2.136/axis-cgi/jpg/image.cgi
       username: bow
       verify_ssl: false
     '2':
-      auth_type: digest
-      enabled: false
-      password: '********'
-      url: http://192.168.2.143/axis-cgi/jpg/image.cgi
-      username: bow
-      verify_ssl: false
+      url: http://192.168.2.199/axis-cgi/jpg/image.cgi
     '3':
-      enabled: false
-      url: null
+      url: http://192.168.2.153/axis-cgi/jpg/image.cgi
     '4':
-      enabled: false
-      url: null
+      url: http://192.168.2.154/axis-cgi/jpg/image.cgi
   mock_showcase: false
   mode: classic
   password: '2404'
-  timeout_ms: 800
+  timeout_ms: 5000
   username: bow
 discovery:
   auto_send_set_server: true
@@ -48,7 +41,7 @@ registry:
 server:
   canonical_ip: 192.168.2.20
   host: 0.0.0.0
-  port: 8000
+  port: 3000
 udp:
   commands_port: 8890
   events_port: 8888

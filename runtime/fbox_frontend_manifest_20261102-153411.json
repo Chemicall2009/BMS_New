@@ -1,0 +1,27 @@
+{
+  "_ts": "20261102-153411",
+  "_root": "/home/rog/BoWSys",
+  "_mode": "apply",
+  "P5_app_tariffs": {
+    "file": "src/App.tsx",
+    "backup": "/home/rog/BoWSys/runtime/frontend_patcher_backups/App.tsx.bak.20261102-153411",
+    "count": 1
+  },
+  "P6_picsum": [
+    {
+      "file": "src/modules/Admin/AdminPanel.tsx",
+      "backup": "/home/rog/BoWSys/runtime/frontend_patcher_backups/AdminPanel.tsx.bak.20261102-153411",
+      "count": 1
+    },
+    {
+      "file": "src/modules/Equipment/EquipmentPanel.tsx",
+      "backup": "/home/rog/BoWSys/runtime/frontend_patcher_backups/EquipmentPanel.tsx.bak.20261102-153411",
+      "count": 2
+    },
+    {
+      "file": "src/modules/TvPanel/TvPanel.tsx",
+      "backup": "/home/rog/BoWSys/runtime/frontend_patcher_backups/TvPanel.tsx.bak.20261102-153411",
+      "count": 1
+    }
+  ]
+}

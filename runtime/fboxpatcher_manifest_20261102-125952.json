@@ -1,0 +1,10 @@
+{
+  "_ts": "20261102-125952",
+  "_root": "/home/rog/BoWSys",
+  "_mode": "apply",
+  "b0": {
+    "file": "server/modules/udp_sender.py",
+    "backup": "/home/rog/BoWSys/runtime/fboxpatcher_backups/udp_sender.py.bak.fboxpatcher-20261102-125952",
+    "status": "applied"
+  }
+}

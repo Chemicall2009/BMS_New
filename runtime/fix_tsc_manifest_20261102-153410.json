@@ -1,0 +1,22 @@
+{
+  "_ts": "20261102-153410",
+  "_root": "/home/rog/BoWSys",
+  "_mode": "apply",
+  "tsconfig": {
+    "file": "tsconfig.json",
+    "backup": "/home/rog/BoWSys/runtime/fix_tsc_backups/tsconfig.json.bak.20261102-153410",
+    "added": [
+      "node_modules",
+      "dist",
+      "backups/**",
+      "backup-*",
+      "*.bak.*",
+      ".venv",
+      "runtime/**"
+    ]
+  },
+  "patcher": {
+    "file": "fbox_frontend_patcher.py",
+    "backup": "/home/rog/BoWSys/runtime/fix_tsc_backups/fbox_frontend_patcher.py.bak.20261102-153410"
+  }
+}

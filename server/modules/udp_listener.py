@@ -98,22 +98,9 @@ async def start_udp_listener(
     host: str = "0.0.0.0",
     port: int = UDP_EVENTS_PORT
 ):
-    """Start UDP listener with SO_BROADCAST for discovery PING."""
     loop = asyncio.get_running_loop()
-    
-    # v7: socket with SO_BROADCAST (required for broadcast PING to .255)
-    import socket as _socket
-    _s = _socket.socket(_socket.AF_INET, _socket.SOCK_DGRAM)
-    _s.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
-    _s.setsockopt(_socket.SOL_SOCKET, _socket.SO_BROADCAST, 1)
-    _s.bind((host, port))
-    _s.setblocking(False)
-    
     transport, protocol = await loop.create_datagram_endpoint(
         lambda: BoWSysUDPProtocol(registry_mgr, shot_controller, loop),
-        sock=_s
+        local_addr=(host, port)
     )
-    
-    logger.info("UDP Listener bound to %s:%d (SO_BROADCAST enabled)", host, port)
     return transport, protocol
-

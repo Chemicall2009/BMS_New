@@ -1,0 +1,17 @@
+{
+  "_ts": "20261102-153543",
+  "_root": "/home/rog/BoWSys",
+  "_mode": "apply",
+  "types": {
+    "file": "src/types.ts",
+    "backup": "/home/rog/BoWSys/runtime/fix_types_backups/types.ts.bak.20261102-153543",
+    "changes": [
+      "LaneStatus +\"finished\"+\"time_expired\"",
+      "Lane +gameOver?: boolean"
+    ]
+  },
+  "patcher": {
+    "file": "fbox_frontend_patcher.py",
+    "backup": "/home/rog/BoWSys/runtime/fix_types_backups/fbox_frontend_patcher.py.bak.20261102-153543"
+  }
+}

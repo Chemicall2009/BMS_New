@@ -1,0 +1,21 @@
+{
+  "_ts": "20261102-130620",
+  "_root": "/home/rog/BoWSys",
+  "_mode": "apply",
+  "protocol": {
+    "file": "server/modules/protocol.py",
+    "backup": "/home/rog/BoWSys/runtime/fboxpatcher_backups/protocol.py.bak.20261102-130620"
+  },
+  "udp_sender": {
+    "file": "server/modules/udp_sender.py",
+    "backup": "/home/rog/BoWSys/runtime/fboxpatcher_backups/udp_sender.py.bak.20261102-130620"
+  },
+  "shot_controller": {
+    "file": "server/modules/shot_controller.py",
+    "backup": "/home/rog/BoWSys/runtime/fboxpatcher_backups/shot_controller.py.bak.20261102-130620"
+  },
+  "udp_listener": {
+    "file": "server/modules/udp_listener.py",
+    "backup": "/home/rog/BoWSys/runtime/fboxpatcher_backups/udp_listener.py.bak.20261102-130620"
+  }
+}

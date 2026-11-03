@@ -1,4 +1,4 @@
-export type LaneStatus = "free" | "busy" | "paused" | "settlement" | "critical";
+export type LaneStatus = "free" | "busy" | "paused" | "settlement" | "critical" | "finished" | "time_expired";
 
 export interface Player {
   name: string;
@@ -31,6 +31,7 @@ export interface Lane {
   t12_ms?: number;
   standingPins?: number[];
   foul?: boolean;
+  gameOver?: boolean;
 }
 
 export interface Shift {

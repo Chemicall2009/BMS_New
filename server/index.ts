@@ -509,7 +509,7 @@ async function startServer() {
     });
   });
 
-  const PYTHON_PORT = 8000;
+  const PYTHON_PORT = 8001;
   const PYTHON_BACKEND_URL = `http://127.0.0.1:${PYTHON_PORT}`;
   const PYTHON_WS_URL = `ws://127.0.0.1:${PYTHON_PORT}/ws`;
 
@@ -519,7 +519,7 @@ async function startServer() {
     try {
       pythonProc = spawn("python3", ["-m", "server.main"], {
         cwd: path.join(__dirname, ".."),
-        env: { ...process.env, PYTHON_PORT: String(PYTHON_PORT), PYTHONUNBUFFERED: "1" },
+        env: { ...process.env, PORT: undefined, PYTHON_PORT: String(PYTHON_PORT), PYTHONPATH: path.join(__dirname, "lib"), PYTHONUNBUFFERED: "1" },
         stdio: ["ignore", "pipe", "pipe"]
       });
       pythonProc.stdout?.on("data", (d: Buffer) => {

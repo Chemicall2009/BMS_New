@@ -13,8 +13,6 @@ class ShotStatus:
     BD1_WAIT = "BD1_WAIT"
     BD2_WAIT = "BD2_WAIT"
     SHOT_READY = "SHOT_READY"
-    AWAIT_MANUAL = "AWAIT_MANUAL"
-
 
 class StateManager:
     def __init__(self, lane_count: int = 4):

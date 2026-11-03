@@ -164,5 +164,39 @@
     "severity": "warning",
     "created_at": 1792914074.1294713,
     "expires_at": 1792915874.1294713
+  },
+  {
+    "id": 1793016103215,
+    "text": "рттча",
+    "lanes": "all",
+    "severity": "info",
+    "created_at": 1793016103.215508,
+    "expires_at": 1793019703.215508
+  },
+  {
+    "id": 1793692286883,
+    "text": "роьбапрб",
+    "lanes": "all",
+    "severity": "info",
+    "created_at": 1793692286.8835464,
+    "expires_at": 1793695886.8835464
+  },
+  {
+    "id": 1793693722528,
+    "text": "тлбютолб",
+    "lanes": "all",
+    "severity": "info",
+    "created_at": 1793693722.5287037,
+    "expires_at": 1793697322.5287037
+  },
+  {
+    "id": 1793695365910,
+    "text": "Только для первой дорожки",
+    "lanes": [
+      "1"
+    ],
+    "severity": "warning",
+    "created_at": 1793695365.9107506,
+    "expires_at": 1793697165.9107506
   }
 ]

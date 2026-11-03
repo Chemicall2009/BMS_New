@@ -27,6 +27,11 @@ export const EquipmentPanel = ({
   onUpdateSettings?: (settings: SystemSettings) => void;
   lanes?: Record<number, Lane>;
 }) => {
+  // ─── v6: SAFE ARRAYS (backend may omit cameras/bcms) ─────────────
+  const camerasSafe: ESP32Cam[] = ((equipment as any)?.cameras as ESP32Cam[]) || [];
+  const bcmsSafe: BCM[] = ((equipment as any)?.bcms as BCM[]) || [];
+  // ──────────────────────────────────────────────────────────────────
+
   const [activeSubTab, setActiveSubTab] = useState<"overview" | "cameras" | "bcms" | "discovery" | "network">("overview");
   const [calibratingCamId, setCalibratingCamId] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
@@ -200,7 +205,7 @@ export const EquipmentPanel = ({
     refreshRegistry();
   }, [equipment]);
 
-  const calibratingCam = equipment.cameras.find(c => c.id === calibratingCamId);
+  const calibratingCam = ((equipment as any)?.cameras || []).find((c: any) => c.id === calibratingCamId);
 
   const handleStartScan = () => {
     setIsScanning(true);
@@ -301,7 +306,7 @@ export const EquipmentPanel = ({
         {cam.status === "online" ? (
           <div className="absolute inset-0 flex items-center justify-center">
              <img 
-               src={cam.streamUrl || `https://picsum.photos/seed/cam${cam.id}/400/225`} 
+               src={cam.streamUrl || `https://api.dicebear.com/7.x/initials/svg?seed=cam${cam.id}&size=400`} 
                alt="Stream" 
                className="w-full h-full object-cover opacity-80"
                referrerPolicy="no-referrer"
@@ -389,7 +394,7 @@ export const EquipmentPanel = ({
         <div>
           <h2 className="text-lg font-bold tracking-tight">Управление оборудованием и сетью</h2>
           <p className="text-[11px] text-slate-500 font-medium uppercase tracking-widest">
-            {equipment.cameras.length} Камер • {equipment.bcms.length} Контроллеров • Сервер {localNet.canonicalIp}
+            {camerasSafe.length} Камер • {bcmsSafe.length} Контроллеров • Сервер {localNet.canonicalIp}
           </p>
         </div>
 
@@ -472,11 +477,11 @@ export const EquipmentPanel = ({
                     </div>
                     <div>
                       <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">ESP32-CAM</p>
-                      <p className="text-2xl font-black text-slate-900">{equipment.cameras.filter(c => c.status === "online").length} / {equipment.cameras.length}</p>
+                      <p className="text-2xl font-black text-slate-900">{camerasSafe.filter(c => c.status === "online").length} / {camerasSafe.length}</p>
                     </div>
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-blue-600" style={{ width: `${equipment.cameras.length > 0 ? (equipment.cameras.filter(c => c.status === "online").length / equipment.cameras.length) * 100 : 0}%` }} />
+                    <div className="h-full bg-blue-600" style={{ width: `${camerasSafe.length > 0 ? (camerasSafe.filter(c => c.status === "online").length / camerasSafe.length) * 100 : 0}%` }} />
                   </div>
                 </div>
 
@@ -487,11 +492,11 @@ export const EquipmentPanel = ({
                     </div>
                     <div>
                       <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">FBox32 / BCM</p>
-                      <p className="text-2xl font-black text-slate-900">{equipment.bcms.filter(b => b.status === "online").length} / {equipment.bcms.length}</p>
+                      <p className="text-2xl font-black text-slate-900">{bcmsSafe.filter(b => b.status === "online").length} / {bcmsSafe.length}</p>
                     </div>
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-amber-500" style={{ width: `${equipment.bcms.length > 0 ? (equipment.bcms.filter(b => b.status === "online").length / equipment.bcms.length) * 100 : 0}%` }} />
+                    <div className="h-full bg-amber-500" style={{ width: `${bcmsSafe.length > 0 ? (bcmsSafe.filter(b => b.status === "online").length / bcmsSafe.length) * 100 : 0}%` }} />
                   </div>
                 </div>
 
@@ -515,7 +520,7 @@ export const EquipmentPanel = ({
                     <MaterialIcon name="videocam" className="text-lg" /> Камеры
                   </h3>
                   <div className="grid grid-cols-1 gap-4">
-                    {equipment.cameras.slice(0, 2).map(cam => <React.Fragment key={cam.id}>{renderCameraCard(cam)}</React.Fragment>)}
+                    {camerasSafe.slice(0, 2).map(cam => <React.Fragment key={cam.id}>{renderCameraCard(cam)}</React.Fragment>)}
                   </div>
                 </div>
                 <div className="space-y-4">
@@ -523,7 +528,7 @@ export const EquipmentPanel = ({
                     <MaterialIcon name="settings_input_component" className="text-lg" /> Контроллеры
                   </h3>
                   <div className="grid grid-cols-1 gap-4">
-                    {equipment.bcms.slice(0, 2).map(bcm => <React.Fragment key={bcm.id}>{renderBCMCard(bcm)}</React.Fragment>)}
+                    {bcmsSafe.slice(0, 2).map(bcm => <React.Fragment key={bcm.id}>{renderBCMCard(bcm)}</React.Fragment>)}
                   </div>
                 </div>
               </div>
@@ -802,7 +807,7 @@ export const EquipmentPanel = ({
               exit={{ opacity: 0, x: -20 }}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
             >
-              {equipment.bcms.map(bcm => <React.Fragment key={bcm.id}>{renderBCMCard(bcm)}</React.Fragment>)}
+              {bcmsSafe.map(bcm => <React.Fragment key={bcm.id}>{renderBCMCard(bcm)}</React.Fragment>)}
             </motion.div>
           )}
 
@@ -1335,7 +1340,7 @@ export const EquipmentPanel = ({
                 <div className="flex-1 bg-slate-950 p-8 flex items-center justify-center relative overflow-hidden">
                   <div className="relative aspect-video w-full max-w-3xl bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10 group">
                     <img 
-                      src={calibratingCam.streamUrl || `https://picsum.photos/seed/cam${calibratingCam.id}/1280/720`} 
+                      src={calibratingCam.streamUrl || `https://api.dicebear.com/7.x/initials/svg?seed=cam${calibratingCam.id}&size=1280`} 
                       className="w-full h-full object-cover opacity-60"
                       alt="Calibration Stream"
                       referrerPolicy="no-referrer"

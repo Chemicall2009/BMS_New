@@ -1,7 +1,6 @@
 """BoWSys FastAPI Application.
 Unifies REST API (/api/*) and WebSocket (/ws) under a single port and asyncio event loop.
 """
-import asyncio
 import logging
 import json
 import yaml
@@ -21,7 +20,7 @@ from ..modules.udp_sender import UDPSender
 from ..modules.camera_client import CameraClient
 from ..modules.tariff_engine import TariffEngine
 from ..modules.session_manager import SessionManager
-from ..modules.game_rules import BowlingScorer, tournament_tracker
+from ..modules.game_rules import BowlingScorer
 from .ws_api import WebSocketHub
 
 logger = logging.getLogger("BoWSys.FastAPI")
@@ -192,15 +191,6 @@ def format_display_state(lane: Dict[str, Any], lane_id: int, registry_mgr: Optio
         "event_banner": active_banner,
         "messages": active_messages,
         "theme": lane_theme,
-        "game_over": bool(lane.get("game_over")),
-        "game_results": lane.get("game_results"),
-        "tournament_ranking": lane.get("tournament_ranking"),
-        "intermission": {
-            "active": bool(lane.get("game_over")),
-            "started_at": lane.get("intermission_started_at", 0),
-            "remaining_sec": (max(0, 30 - int(now - lane.get("intermission_started_at", 0)))
-                              if lane.get("game_over") else 0),
-        },
         "updated_at": now
     }
 
@@ -221,10 +211,34 @@ def create_app(
     )
 
     # Store instances in app state
+    try:
+        from server.api.system_api import make_router as _make_sys_router
+        app.include_router(_make_sys_router())
+        print("[BOOT] /api/system router mounted", flush=True)
+        logger.info("[BOOT] /api/system router mounted")
+    except Exception as _e:
+        print(f"[BOOT] /api/system router FAILED: {_e}", flush=True)
+        logger.warning("[BOOT] /api/system router failed: %s", _e)
+
     app.state.state_mgr = state_mgr
     app.state.registry_mgr = registry_mgr
     app.state.udp_sender = udp_sender
     app.state.ws_hub = ws_hub
+    try:
+        from server.modules.tv_message_bus import set_ws_broadcast as _set_tvbus_ws
+        async def _tvbus_broadcast_wrapper(evt, data):
+            try:
+                await ws_hub.broadcast(evt, data)
+            except Exception:
+                pass
+        _set_tvbus_ws(lambda evt, data: __import__("asyncio").create_task(_tvbus_broadcast_wrapper(evt, data)))
+        print("[BOOT] tv_message_bus WS-instant wired", flush=True)
+        logger.info("[BOOT] tv_message_bus WS-instant wired")
+    except Exception as _e:
+        print(f"[BOOT] tv_message_bus WS-instant FAILED: {_e}", flush=True)
+        logger.warning("[BOOT] tv_message_bus WS-instant failed: %s", _e)
+
+
     app.state.tariff_engine = tariff_engine
     app.state.session_mgr = session_mgr
     app.state.camera_client = camera_client or CameraClient(config=(config or {}).get("camera", {}))
@@ -353,10 +367,6 @@ def create_app(
             udp_sender.power_on(fbox_ip)
 
         lane = state_mgr.lanes[lane_id]
-        lane["game_over"] = False
-        lane["intermission_started_at"] = 0
-        lane.pop("game_results", None)
-        lane.pop("tournament_ranking", None)
         await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane})
         logger.info("REST: Started game on lane %d", lane_id)
         return {"success": True, "lane": lane}
@@ -382,6 +392,55 @@ def create_app(
         logger.info("REST: Stopped game on lane %d", lane_id)
         return {"success": True, "lane_id": lane_id}
 
+    @app.post("/api/lanes/{lane_id}/reopen")
+    async def reopen_lane(
+        lane_id: int,
+        state_mgr: StateManager = Depends(get_state_mgr),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        if lane_id not in state_mgr.lanes:
+            raise HTTPException(status_code=404, detail=f"Lane {lane_id} not found")
+        lane = state_mgr.lanes[lane_id]
+        lg = lane.get("last_game")
+        if not lg or not isinstance(lg, dict):
+            raise HTTPException(status_code=400, detail="No previous game")
+        if not isinstance(lg.get("players"), list) or not lg["players"]:
+            raise HTTPException(status_code=400, detail="No players in previous")
+        import copy as _copy, time as _t
+        for f in ["mode","players","current_player_idx","current_frame","ball_in_frame",
+                  "time_left_min","duration_min","game_count_left","game_count_played",
+                  "owed_minutes","tariff","payment_type","is_paid","standing_pins",
+                  "shot_state","pins","last_shot","event_banner","game_results","tournament_ranking"]:
+            if f in lg: lane[f] = _copy.deepcopy(lg[f])
+        lane["status"] = "busy"
+        lane["game_over"] = False
+        lane["intermission_started_at"] = 0
+        lane["_last_time_tick"] = _t.time()
+        lane["_start_time"] = _t.time()
+        lane.pop("expired_at", None)
+        fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if fbox_ip: udp_sender.power_on(fbox_ip)
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane})
+        return {"success": True, "lane_id": lane_id, "lane": lane}
+
+    @app.post("/api/lanes/{lane_id}/test_banner")
+    async def test_banner(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        import time as _t
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        btype = str(payload.get("type", "TURKEY")).upper()
+        lane["event_banner"] = {"type": btype, "triggered_at": _t.time(),
+                                "payload": {"pins_knocked": 10, "standing": []}}
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane})
+        return {"success": True, "banner": btype}
+
     @app.post("/api/lanes/{lane_id}/manual_shot")
     async def manual_shot(
         lane_id: int, 
@@ -395,29 +454,10 @@ def create_app(
         if not lane or lane["status"] != "busy":
             raise HTTPException(status_code=400, detail="Lane is not currently busy")
 
-        pins_hit = int(payload.get("pins_hit", payload.get("pins_knocked", 10)))
+        pins_hit = int(payload.get("pins_hit", 10))
         is_foul = bool(payload.get("is_foul", False))
-        speed_cms = int(payload.get("speed_cms", 0) or 0)
-        if speed_cms > 0:
-            lane["spd_cms"] = speed_cms
-            lane["spd_valid"] = True
-
-        prev_standing = list(lane.get("standing_pins", list(range(1, 11))))
-        if pins_hit >= len(prev_standing):
-            standing_after = []
-        else:
-            standing_after = list(prev_standing)[pins_hit:]
-        lane["standing_pins"] = standing_after
 
         state_mgr.record_roll(lane_id, pins_hit, is_foul=is_foul)
-        lane["last_shot"] = {
-            "speed_cms": speed_cms,
-            "speed_kmh": round(speed_cms * 0.036, 1) if speed_cms > 0 else 0.0,
-            "is_valid": speed_cms > 0,
-            "pins_knocked": pins_hit,
-            "result": ("foul" if is_foul else ("strike" if len(standing_after) == 0 else "open")),
-        }
-
         fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
         if fbox_ip:
             if pins_hit == 10:
@@ -425,40 +465,8 @@ def create_app(
             else:
                 udp_sender.half_cycle(fbox_ip, 1000)
 
-        # === GAME OVER DETECTION (manual) ===
-        try:
-            _max_frames = 10
-            if str(lane.get("mode", "")).startswith("mad_"):
-                try: _max_frames = int(lane["mode"].split("_")[1])
-                except Exception: _max_frames = 10
-            _all_done = bool(lane.get("players")) and all(
-                BowlingScorer.is_game_complete(pl.get("rolls", []), max_frames=_max_frames)
-                for pl in lane["players"]
-            )
-            if _all_done and not lane.get("game_over"):
-                _results = BowlingScorer.get_game_results(lane["players"], max_frames=_max_frames)
-                _sid = f"lane{lane_id}"
-                tournament_tracker.record_game(_sid, _results)
-                _ranking = tournament_tracker.get_ranking(_sid)
-                lane["game_over"] = True
-                lane["intermission_started_at"] = time.time()
-                lane["game_results"] = _results
-                lane["tournament_ranking"] = _ranking
-                await ws_hub.broadcast("GAME_OVER", {
-                    "lane_id": lane_id,
-                    "game_results": _results,
-                    "winner": _results[0]["name"] if _results else None,
-                    "tournament_ranking": _ranking,
-                    "next_game_in_sec": 30,
-                })
-                logger.info("REST: GAME_OVER on lane %d (winner=%s)",
-                            lane_id, _results[0]["name"] if _results else "?")
-        except Exception as _e:
-            logger.error("Manual GAME_OVER detection error: %s", _e)
-        # === END GAME OVER DETECTION (manual) ===
-
         await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
-        logger.info("REST: Manual roll recorded on lane %d: %d pins, spd=%d", lane_id, pins_hit, speed_cms)
+        logger.info("REST: Manual roll recorded on lane %d: %d pins", lane_id, pins_hit)
         return {"success": True, "lane": lane}
 
     @app.post("/api/lanes/{lane_id}/extend")
@@ -579,50 +587,6 @@ def create_app(
         
         await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
         return {"success": True, "player": player}
-
-    @app.patch("/api/lanes/{lane_id}/players/{player_idx}")
-    async def rename_player(
-        lane_id: int,
-        player_idx: int,
-        payload: Dict[str, Any] = Body(...),
-        state_mgr: StateManager = Depends(get_state_mgr),
-        ws_hub: WebSocketHub = Depends(get_ws_hub),
-    ):
-        lane = state_mgr.lanes.get(lane_id)
-        if not lane:
-            raise HTTPException(404, "Lane not found")
-        players = lane.get("players", [])
-        if player_idx < 0 or player_idx >= len(players):
-            raise HTTPException(404, "Player not found")
-        new_name = str(payload.get("name", "")).strip()[:32]
-        if not new_name:
-            raise HTTPException(400, "name is required")
-        if isinstance(players[player_idx], dict):
-            players[player_idx]["name"] = new_name
-        else:
-            players[player_idx] = new_name
-        await ws_hub.broadcast_to_lane(lane_id, "PLAYERS_UPDATED", {
-            "lane_id": lane_id,
-            "players": [
-                {"slot": i, "name": p.get("name") if isinstance(p, dict) else str(p)}
-                for i, p in enumerate(players)
-            ],
-        })
-        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane})
-        logger.info("REST: Renamed player %d on lane %d -> %s", player_idx, lane_id, new_name)
-        return {"success": True, "lane_id": lane_id, "player_idx": player_idx, "name": new_name}
-
-    @app.get("/api/tournament/{lane_id}/ranking")
-    async def get_tournament_ranking(lane_id: int):
-        return {
-            "lane_id": lane_id,
-            "ranking": tournament_tracker.get_ranking(f"lane{lane_id}"),
-        }
-
-    @app.post("/api/tournament/{lane_id}/reset")
-    async def reset_tournament(lane_id: int):
-        tournament_tracker.reset_session(f"lane{lane_id}")
-        return {"success": True, "lane_id": lane_id}
 
     @app.get("/api/registry")
     async def get_registry(registry_mgr: RegistryManager = Depends(get_registry_mgr)):
@@ -1092,16 +1056,11 @@ def create_app(
         await websocket.accept()
         ws_hub.register(websocket)
         try:
-            _lane_themes = {
-                str(_lid): registry_mgr.static_lanes.get(str(_lid), {}).get("theme", "modern-dark")
-                for _lid in state_mgr.lanes.keys()
-            }
             init_payload = json.dumps({
                 "type": "INIT_STATE",
                 "data": {
                     "lanes": list(state_mgr.lanes.values()),
                     "registry": registry_mgr.devices,
-                    "themes": _lane_themes,
                     "timestamp": int(time.time())
                 }
             }, ensure_ascii=False)
@@ -1139,5 +1098,38 @@ def create_app(
         async def serve_frontdesk():
             with open(frontdesk_path, "r", encoding="utf-8") as f:
                 return f.read()
+
+    # ═══════════════════════════════════════════════════════════════════════
+    # SPA (React) — serve index.html for all frontend routes
+    # ═══════════════════════════════════════════════════════════════════════
+    from fastapi.responses import FileResponse
+    DIST_DIR = Path("dist").resolve()
+    if (DIST_DIR / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
+
+    def _spa_response(*args, **kwargs):
+        idx = DIST_DIR / "index.html"
+        if idx.is_file():
+            return FileResponse(idx)
+        return HTMLResponse(
+            "<h1>UI не собран</h1><p>Выполни <code>npm run build</code>.</p>",
+            status_code=503,
+        )
+
+    # favicon
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def _favicon():
+        f = DIST_DIR / "favicon.ico"
+        if f.is_file():
+            return FileResponse(f, media_type="image/x-icon")
+        from fastapi.responses import Response
+        import base64
+        ico = base64.b64decode(
+            "AAABAAEAAQEAAAEAIAAwAAAAFgAAACgAAAABAAAAAgAAAAEAIAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAA=="
+        )
+        return Response(content=ico, media_type="image/x-icon")
+
+    for _route in ("/", "/admin", "/operator", "/tv", "/tv/{lane_id:int}", "/server", "/equipment"):
+        app.add_api_route(_route, _spa_response, methods=["GET"], include_in_schema=False)
 
     return app

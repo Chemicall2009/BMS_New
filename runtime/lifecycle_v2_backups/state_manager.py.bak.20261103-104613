@@ -1,0 +1,180 @@
+"""BoWSys Lane State Manager.
+Maintains state for each bowling lane: active games, players, scores, shot status, and sensors.
+"""
+import time
+import logging
+from typing import Dict, Any, List, Optional
+from .game_rules import BowlingScorer
+
+logger = logging.getLogger("BoWSys.StateManager")
+
+class ShotStatus:
+    IDLE = "IDLE"
+    BD1_WAIT = "BD1_WAIT"
+    BD2_WAIT = "BD2_WAIT"
+    SHOT_READY = "SHOT_READY"
+    AWAIT_MANUAL = "AWAIT_MANUAL"
+
+
+class StateManager:
+    def __init__(self, lane_count: int = 4):
+        self.lanes: Dict[int, Dict[str, Any]] = {}
+        self._snapshot_cb = None  # v6.0.16: snapshot hook
+        for i in range(1, lane_count + 1):
+            self.init_lane(i)
+
+    def init_lane(self, lane_id: int):
+        self.lanes[lane_id] = {
+            "id": lane_id,
+            "status": "free",  # "free" | "busy" | "paused" | "settlement" | "finished" | "time_expired"
+            "mode": "time",    # "time" | "game"
+            "shot_state": ShotStatus.IDLE,
+            "t12_ms": 0,
+            "spd_cms": 0,
+            "to_pins_ms": 0,
+            "standing_pins": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "foul": False,
+            "players": [],
+            "current_player_idx": 0,
+            "current_frame": 1,
+            "ball_in_frame": 1,
+            "time_left_min": 0,
+            "duration_min": 60,
+            "game_count_left": 0,
+            "game_count_played": 0,
+            "owed_minutes": 0,
+            "allow_current_frame": False,
+            "tariff": {"id": "1", "name": "Стандарт", "price": 800},
+            "payment_type": "prepaid",
+            "is_paid": True,
+            "last_event_time": time.time(),
+            "last_game": None
+        }
+
+    def set_snapshot_callback(self, cb):
+        """Register callback invoked after every state mutation."""
+        self._snapshot_cb = cb
+
+    def _trigger_snapshot(self):
+        cb = getattr(self, "_snapshot_cb", None)
+        if cb is None:
+            return
+        try:
+            cb(self.lanes)
+        except Exception as e:
+            import logging
+            logging.getLogger("BoWSys.StateManager").warning(
+                "snapshot callback failed: %s", e)
+
+    def start_game(self, lane_id: int, player_names: List[str], duration_min: int = 60, 
+                   tariff: Optional[Dict[str, Any]] = None, payment_type: str = "prepaid",
+                   mode: str = "time", games: int = 0):
+        if lane_id not in self.lanes:
+            self.init_lane(lane_id)
+        lane = self.lanes[lane_id]
+        lane["status"] = "busy"
+        lane["mode"] = mode
+        lane["duration_min"] = duration_min
+        lane["time_left_min"] = duration_min if mode == "time" else 0
+        lane["game_count_left"] = games if mode == "game" else 0
+        lane["game_count_played"] = 0
+        lane["owed_minutes"] = 0
+        lane["allow_current_frame"] = False
+        lane["payment_type"] = payment_type
+        lane["is_paid"] = (payment_type == "prepaid")
+        if tariff:
+            lane["tariff"] = tariff
+        lane["current_player_idx"] = 0
+        lane["current_frame"] = 1
+        lane["ball_in_frame"] = 1
+        lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        lane["shot_state"] = ShotStatus.IDLE
+
+        players_list = []
+        for name in (player_names or ["Игрок 1"]):
+            players_list.append({
+                "name": name,
+                "rolls": [],
+                "foul_rolls": [],
+                "frames": [],
+                "total_score": 0
+            })
+        lane["players"] = players_list
+        logger.info("Started game on lane %d with %d players", lane_id, len(players_list))
+        self._trigger_snapshot()
+
+    def stop_game(self, lane_id: int):
+        if lane_id in self.lanes:
+            lane = self.lanes[lane_id]
+            lane["last_game"] = dict(lane)
+            lane["status"] = "free"
+            self._trigger_snapshot()
+            lane["time_left_min"] = 0
+            lane["shot_state"] = ShotStatus.IDLE
+            logger.info("Stopped game on lane %d", lane_id)
+
+    def record_roll(self, lane_id: int, pins_knocked: int, is_foul: bool = False):
+        """Record roll for current player, advance ball/frame, calculate scores."""
+        lane = self.lanes.get(lane_id)
+        if not lane or lane["status"] not in ["busy", "time_expired"] or not lane["players"]:
+            return
+
+        max_frames = 10
+        if lane["mode"].startswith("mad_"):
+            try:
+                max_frames = int(lane["mode"].split("_")[1])
+            except:
+                max_frames = 10
+
+        player = lane["players"][lane["current_player_idx"]]
+        roll_value = 0 if is_foul else min(10, max(0, pins_knocked))
+        player["rolls"].append(roll_value)
+        # v6.0.3: mark foul roll (index in player['rolls'])
+        if is_foul:
+            if "foul_rolls" not in player:
+                player["foul_rolls"] = []
+            player["foul_rolls"].append(len(player["rolls"]) - 1)
+        
+        # Use BowlingScorer with max_frames
+        BowlingScorer.recalculate_player(player, max_frames=max_frames)
+
+        # Determine next turn
+        is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1 and lane["current_frame"] < max_frames)
+        
+        if lane["current_frame"] < max_frames:
+            if is_strike or lane["ball_in_frame"] == 2:
+                # Next player's turn
+                lane["ball_in_frame"] = 1
+                lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                next_p = (lane["current_player_idx"] + 1) % len(lane["players"])
+                lane["current_player_idx"] = next_p
+                if next_p == 0:
+                    lane["current_frame"] += 1
+            else:
+                lane["ball_in_frame"] = 2
+        else:
+            # Last frame logic
+            frames = player["frames"]
+            if frames and len(frames) >= max_frames and frames[-1]["completed"]:
+                next_p = (lane["current_player_idx"] + 1) % len(lane["players"])
+                lane["current_player_idx"] = next_p
+                lane["ball_in_frame"] = 1
+                lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                
+                # If all players finished last frame, game is complete
+                all_done = all(len(p["frames"]) >= max_frames and p["frames"][-1]["completed"] for p in lane["players"])
+                if all_done:
+                    # Increment games played
+                    lane["game_count_played"] += 1
+                    if lane["mode"] == "game" and lane["game_count_left"] > 0:
+                        lane["game_count_left"] -= 1
+                    
+                    # v6.0.21: always finish when all players complete 10 frames.
+                    # This frees the lane (POWER_OFF) and lets TV show post-game overlay.
+                    # To play another game — start_game again (time/game session continues).
+                    lane["status"] = "finished"
+            else:
+                lane["ball_in_frame"] += 1
+                if roll_value == 10 or len(lane.get("standing_pins", [])) == 0:
+                    lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        self._trigger_snapshot()

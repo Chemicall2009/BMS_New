@@ -1,0 +1,88 @@
+#pragma once
+
+// =============================================================================
+// AMF F-Box — Configuration v6.0.9
+// =============================================================================
+
+// ---------- ИДЕНТИФИКАЦИЯ ----------
+#define LANE_ID_DEFAULT     "lane1"
+#define FW_VERSION          "6.0.9"
+#define OTA_HOST            "amf-fbox-01"
+#define AP_SSID             "AMF-FBox-01"
+#define AP_PASS             "bowling123"
+
+// ---------- ПИНЫ (ESP32_Relay_X4) ----------
+#define PIN_BD1             16
+#define PIN_BD2             17
+#define PIN_FOL             27
+#define PIN_2ND             32
+#define PIN_LED             2
+#define PIN_PWR             12
+#define PIN_CYC             13
+#define PIN_1_2             14
+#define PIN_SPARE           15
+
+// ---------- УРОВНИ РЕЛЕ ----------
+#define RELAY_ON_LEVEL      HIGH
+#define RELAY_OFF_LEVEL     LOW
+
+// ---------- ГЕОМЕТРИЯ ДОРОЖКИ (см) ----------
+// !!! ИЗМЕРИТЬ РУЛЕТКОЙ !!!
+//   dist=300, dt=331ms → 32.6 km/h (типичный бросок)
+//   dist=30,  dt=331ms →  3.3 km/h (было опечаткой в v6.0.0)
+#define DIST_BD1_BD2_CM     300.0f
+// BD2 → PinDeck: типично 1200-1500 см. Влияет ТОЛЬКО на момент снапшота.
+#define DIST_BD2_PINS_CM    1500.0f
+
+// ---------- ВАЛИДАЦИЯ СКОРОСТИ ----------
+#define MIN_DT_MS           20          // spd_max = 15000 cm/s (anti-debounce)
+#define MAX_DT_MS           2000        // spd_min = 150 cm/s = 5.4 km/h
+#define MAX_TO_PINS_MS      3000
+#define DEF_TO_PINS_MS      250
+
+// ---------- ТАЙМИНГ КАМЕРЫ ----------
+#define POST_IMPACT_MS      2600
+
+// ---------- ДЕФОЛТНЫЕ ИМПУЛЬСЫ РЕЛЕ (мс) ----------
+#define DEF_CYC_MS          500
+#define DEF_HALF_MS         1000
+#define RELAY_MAX_PULSE_MS  10000
+
+// ---------- HALF-CYCLE SEQUENCE (v6.0.9) ----------
+// HALF_CYCLE команда = CYC (G13) pulse → gap → 1/2 (G14) pulse.
+// CYC запускает пинспоттер (rake down, sweep), 1/2 сигнализирует «half mode»
+// (rake поднимет стоящие, сметёт упавшие, поставит обратно).
+// Если на вашем AMF-модуле достаточно одной линии — обнулить ненужные.
+#define HALF_CYC_CYC_MS     300     // CYC (G13) pulse during half-cycle
+#define HALF_CYC_GAP_MS     200     // gap between CYC and 1/2
+#define HALF_CYC_HALF_MS    800     // 1/2 (G14) pulse
+
+// ---------- АНТИДРЕБЕЗГ ВХОДОВ (мс) ----------
+#define DEBOUNCE_BD_MS      100
+#define DEBOUNCE_FOL_MS     500
+#define DEBOUNCE_2ND_MS     200
+
+// ---------- ТАЙМАУТЫ СОСТОЯНИЙ (мс) ----------
+#define BD2_WIN_MS          7000
+// v6.0.3: 5s (было 30s в v6.0.0). Если backend потеряет SHOT_ACK — FBox
+// разблокируется через 5s. CYCLE/HALF_CYCLE работают и после таймаута.
+#define SHOT_READY_TIMEOUT  5000
+#define PWR_TIMEOUT_MS      45000
+
+// ---------- ПЕРИОДИЧЕСКИЕ СОБЫТИЯ (мс) ----------
+#define HEARTBEAT_MS        30000
+#define STATUS_BROADCAST_MS 500
+
+// ---------- WATCHDOG ----------
+#define WDT_TIMEOUT_S       10
+
+// ---------- СЕТЬ / ПОРТЫ ----------
+#define UDP_PC_PORT         8888
+#define UDP_LOCAL_PORT      8889
+#define UDP_CMD_PORT        8890
+#define WS_PORT             81
+#define HTTP_PORT           80
+#define OTA_PORT            3232
+
+#define UDP_QUEUE_MAX       4
+#define WIFI_TX_POWER       WIFI_POWER_19_5dBm

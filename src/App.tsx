@@ -1,16 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
-import { io, Socket } from "socket.io-client";
-import { 
-  LayoutDashboard, 
-  Tv, 
-  Server as ServerIcon, 
-  Activity
-} from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-// Новые модули
 import { AdminPanel } from "./modules/Admin/AdminPanel";
 import { TvPanel } from "./modules/TvPanel/TvPanel";
 import { ServerLogs } from "./modules/Server/ServerLogs";
@@ -25,9 +17,98 @@ const MaterialIcon = ({ name, className }: { name: string; className?: string })
   <span className={cn("material-symbols-outlined", className)}>{name}</span>
 );
 
+// ── URL routing ───────────────────────────────────────
+type Tab = "admin" | "tv" | "server" | "equipment";
+// v6.0.11: safety net — convert snake_case lane to camelCase if backend slips
+function normalizeLane(lane: any): any {
+  if (!lane || typeof lane !== "object") return lane;
+  if (lane.timeLeft !== undefined || lane.currentPlayerIndex !== undefined) return lane;
+  const m: Record<string, string> = {
+    time_left_min: "timeLeft", duration_min: "duration",
+    current_frame: "currentFrame", current_player_idx: "currentPlayerIndex",
+    ball_in_frame: "ballInFrame", standing_pins: "standingPins",
+    spd_valid: "spdValid", is_paid: "isPaid",
+    payment_type: "paymentType", shot_state: "shotState",
+    game_over: "gameOver", game_count_left: "gameCountLeft",
+    game_count_played: "gameCountPlayed", owed_minutes: "owedMinutes",
+    last_game: "lastGame", intermission_started_at: "intermissionStartedAt",
+    linked_lane_id: "linkedLaneId",
+  };
+  const out: any = {};
+  for (const [k, v] of Object.entries(lane)) {
+    out[m[k] || k] = v;
+  }
+  return out;
+}
+
+function parseRoute(): { tab: Tab; lane?: number } {
+  const p = window.location.pathname;
+  const tv = p.match(/^\/tv(?:\/(\d+))?/);
+  if (tv) return { tab: "tv", lane: tv[1] ? Number(tv[1]) : 1 };
+  if (p.startsWith("/server")) return { tab: "server" };
+  if (p.startsWith("/equipment")) return { tab: "equipment" };
+  return { tab: "admin" };
+}
+
+// ── REST helpers ─────────────────────────────────────
+async function postJson(url: string, body?: any) {
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    return await r.json().catch(() => null);
+  } catch { return null; }
+}
+async function putJson(url: string, body?: any) {
+  try {
+    const r = await fetch(url, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    return await r.json().catch(() => null);
+  } catch { return null; }
+}
+async function patchJson(url: string, body?: any) {
+  try {
+    const r = await fetch(url, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    return await r.json().catch(() => null);
+  } catch { return null; }
+}
+async function delJson(url: string) {
+  try { const r = await fetch(url, { method: "DELETE" }); return await r.json().catch(() => null); }
+  catch { return null; }
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<"admin" | "tv" | "server" | "equipment">("admin");
-  const [selectedTvLane, setSelectedTvLane] = useState<number>(1);
+
+  // v4: TV panel requests lane refresh (WS may be delayed)
+  React.useEffect(() => {
+    const handler = (e: any) => {
+      const { lane_id } = e.detail || {};
+      if (!lane_id) return;
+      // Refetch from backend
+      fetch(`/api/lanes/${lane_id}`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data && data.lane) {
+            setLanes((prev: any) => ({ ...prev, [lane_id]: data.lane }));
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("tv:lane-changed", handler);
+    return () => window.removeEventListener("tv:lane-changed", handler);
+  }, []);
+
+
+  const initial = parseRoute();
+  const [activeTab, setActiveTab] = useState<Tab>(initial.tab);
+  const [selectedTvLane, setSelectedTvLane] = useState<number>(initial.lane ?? 1);
   const [lanes, setLanes] = useState<Record<number, Lane>>({});
   const [logs, setLogs] = useState<string[]>([]);
   const [pendingDevices, setPendingDevices] = useState<any[]>([]);
@@ -37,302 +118,250 @@ export default function App() {
     { id: "3", name: "Детский", price: 400 },
     { id: "4", name: "VIP", price: 1500 },
   ]);
-  const [settings, setSettings] = useState<SystemSettings>({ 
-    clubName: "Loading...", 
-    currency: "RUB", 
-    taxRate: 0,
-    tvSettings: {
-      themeId: "modern-dark",
-      resolution: "1920x1080",
-      scale: 100,
-      showSpeed: true,
-      showAverage: true,
-      eventAnimations: true,
-      showLeader: true,
-      autoRefreshInterval: 30
-    },
-    dbSettings: {
-      type: "sqlite",
-      path: "./bowling.db"
-    },
-    mqttSettings: {
-      enabled: false,
-      brokerUrl: "mqtt://localhost",
-      port: 1883,
-      clientId: "bowling_server",
-      topicPrefix: "bowling/lanes"
-    },
-    networkSettings: {
-      canonicalIp: "192.168.2.20",
-      subnetMask: "255.255.255.0",
-      gateway: "192.168.2.1",
-      broadcastIp: "192.168.2.255",
-      udpEventsPort: 8888,
-      udpCommandsPort: 8890,
-      restWsPort: 8000,
-      autoDiscoveryEnabled: true,
-      discoveryIntervalSec: 30,
-      mdnsPrefix: "bowsys-lane",
-      wifi: {
-        enabled: true,
-        mode: "ap",
-        ssid: "Keenetic",
-        password: "Gas9404009",
-        channel: 6,
-        hidden: false,
-        ipAddress: "192.168.2.1",
-        netmask: "255.255.255.0",
-        autoReconnect: true
-      },
-      ethernet: {
-        interfaceName: "enp3s0",
-        dhcpMode: "static",
-        ipAddress: "192.168.2.20",
-        netmask: "255.255.255.0",
-        gateway: "192.168.2.1",
-        dns1: "192.168.2.1",
-        dns2: "8.8.8.8"
-      },
-      dhcpServer: {
-        enabled: true,
-        startIp: "192.168.2.100",
-        endIp: "192.168.2.200",
-        leaseHours: 24
-      }
-    }
-  });
-  const [stats, setStats] = useState<Stats>({ 
-    totalRevenue: 0, 
-    gamesToday: 0, 
-    activeLanes: 0, 
-    hourlyRevenue: [],
-    centerLoad: 0,
-    mqttStatus: "connected",
-    activityLogs: [],
-    currentShift: {
-      id: "1",
-      startTime: new Date().toISOString(),
-      isOpen: true,
-      revenue: 0,
-      previousShiftRevenue: 0
-    },
-    equipment: {
-      cameras: [],
-      bcms: []
-    }
-  });
-  const socketRef = useRef<Socket | null>(null);
+  const [settings, setSettings] = useState<SystemSettings>({
+    clubName: "Боулинг Центр", currency: "RUB", taxRate: 0,
+    tvSettings: { themeId: "modern-dark", resolution: "1920x1080", scale: 100, showSpeed: true, showAverage: true, eventAnimations: true, showLeader: true, autoRefreshInterval: 30 },
+    dbSettings: { type: "sqlite", path: "./bowling.db" },
+    mqttSettings: { enabled: false, brokerUrl: "mqtt://localhost", port: 1883, clientId: "bowling_server", topicPrefix: "bowling/lanes" },
+    networkSettings: { canonicalIp: "192.168.2.20", subnetMask: "255.255.255.0", gateway: "192.168.2.1", broadcastIp: "192.168.2.255", udpEventsPort: 8888, udpCommandsPort: 8890, restWsPort: 3000, autoDiscoveryEnabled: true, discoveryIntervalSec: 30, mdnsPrefix: "bowsys-lane" },
+  } as any);
+  const [stats, setStats] = useState<Stats>({
+    totalRevenue: 0, gamesToday: 0, activeLanes: 0, hourlyRevenue: [],
+    centerLoad: 0, mqttStatus: "connected", activityLogs: [],
+    currentShift: { id: "1", startTime: new Date().toISOString(), isOpen: true, revenue: 0, previousShiftRevenue: 0 },
+    equipment: { cameras: [], bcms: [] },
+  } as any);
 
-  const updateEquipmentFromRegistry = (registry: any) => {
+  // ── Navigation ───────────────────────────────────────
+  const navigate = useCallback((path: string) => {
+    if (window.location.pathname === path) return;
+    history.pushState({}, "", path);
+    const r = parseRoute();
+    setActiveTab(r.tab);
+    if (r.lane) setSelectedTvLane(r.lane);
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      const r = parseRoute();
+      setActiveTab(r.tab);
+      if (r.lane) setSelectedTvLane(r.lane);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // ── Equipment helper ─────────────────────────────────
+  const updateEquipmentFromRegistry = useCallback((registry: any) => {
     const bcms: any[] = [];
     const cameras: any[] = [];
-
-    Object.entries(registry).forEach(([key, dev]: [string, any]) => {
+    Object.entries(registry || {}).forEach(([key, dev]: [string, any]) => {
+      if (!dev || typeof dev !== "object") return;
       if (dev.type === "fbox" || key.startsWith("fbox")) {
         bcms.push({
           id: dev.lane_id || key.replace("fbox_lane", ""),
           laneId: parseInt(dev.lane_id) || 1,
           status: dev.status === "ok" ? "online" : dev.status === "offline" ? "offline" : "unbound",
-          lastHeartbeat: new Date(dev.last_seen * 1000).toISOString(),
+          lastHeartbeat: dev.last_seen ? new Date(dev.last_seen * 1000).toISOString() : new Date().toISOString(),
           ipAddress: dev.ip || "",
           firmwareVersion: dev.version || "5.1.0",
           relays: [
             { id: 1, name: "Питание", state: dev.relays?.PWR === 1 },
             { id: 2, name: "Цикл", state: dev.relays?.CYC === 1 },
-            { id: 3, name: "1/2 Цикла", state: dev.relays?.["1_2"] === 1 }
-          ]
+            { id: 3, name: "1/2 Цикла", state: dev.relays?.["1_2"] === 1 },
+          ],
         });
       } else if (dev.type === "camera" || key.startsWith("cam")) {
         cameras.push({
           id: dev.lane_id || key.replace("cam_lane", ""),
           laneId: parseInt(dev.lane_id) || 1,
           status: dev.status === "ok" ? "online" : dev.status === "offline" ? "offline" : "unbound",
-          lastHeartbeat: new Date(dev.last_seen * 1000).toISOString(),
+          lastHeartbeat: dev.last_seen ? new Date(dev.last_seen * 1000).toISOString() : new Date().toISOString(),
           ipAddress: dev.ip || "",
           firmwareVersion: dev.version || "1.2.0",
           rois: [],
-          settings: { threshold: 120, adaptiveK: 0.8, medianFilter: true, recognitionDelay: 2500 }
+          settings: { threshold: 120, adaptiveK: 0.8, medianFilter: true, recognitionDelay: 2500 },
         });
       }
     });
-
-    setStats(prev => ({
-      ...prev,
-      equipment: { bcms, cameras }
-    }));
-  };
-
-  useEffect(() => {
-    // 1. Initial REST fetch for lanes
-    fetch("/api/lanes")
-      .then(res => res.json())
-      .then(data => {
-        if (data.lanes && Array.isArray(data.lanes)) {
-          const map: Record<number, Lane> = {};
-          data.lanes.forEach((l: any) => { map[l.id] = l; });
-          setLanes(prev => ({ ...map, ...prev }));
-        }
-      })
-      .catch(() => {});
-
-    // 2. Native WebSocket client connection to /ws
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
-
-    ws.onopen = () => {
-      setLogs(prev => [...prev, `[WS] Подключено к BoWSys Server (/ws)`].slice(-50));
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg.type === "INIT_STATE") {
-          if (msg.data.lanes) {
-            const map: Record<number, Lane> = {};
-            msg.data.lanes.forEach((l: any) => { map[l.id] = l; });
-            setLanes(prev => ({ ...map, ...prev }));
-          }
-          if (msg.data.registry) {
-            updateEquipmentFromRegistry(msg.data.registry);
-          }
-        } else if (msg.type === "STATUS" || msg.type === "GAME_UPDATE") {
-          const updatedLane = msg.data.lane;
-          if (updatedLane && updatedLane.id) {
-            setLanes(prev => ({ ...prev, [updatedLane.id]: updatedLane }));
-          }
-        } else if (msg.type === "SHOT_EVENT") {
-          const { lane_id, state, speed_cms, foul } = msg.data;
-          setLogs(prev => [...prev, `[FBox32] Дорожка ${lane_id}: ${state || 'Бросок'} (spd: ${speed_cms || 0} cm/s${foul ? ', ФОЛ' : ''})`].slice(-50));
-        } else if (msg.type === "REGISTRY_UPDATE") {
-          if (msg.data.devices) {
-            updateEquipmentFromRegistry(msg.data.devices);
-          }
-        } else if (msg.type === "DISCOVERY_UPDATE") {
-          if (msg.data.registered) {
-             updateEquipmentFromRegistry(msg.data.registered);
-          }
-          if (msg.data.pending) {
-             setPendingDevices(msg.data.pending);
-          }
-        }
-      } catch (e) {}
-    };
-
-    // 3. Socket.io connection for internal event bus
-    const socket = io();
-    socketRef.current = socket;
-
-    socket.on("state:init", (data) => {
-      setLanes(data.lanes);
-      setLogs(data.logs);
-      setTariffs(data.tariffs);
-      setSettings(data.settings);
-      setStats(prev => ({ ...prev, ...data.stats }));
-    });
-
-    socket.on("state:update", (updatedLanes) => setLanes(updatedLanes));
-    socket.on("server:log", (log) => setLogs(prev => [...prev, log].slice(-50)));
-    socket.on("tariffs:update", (t) => setTariffs(t));
-    socket.on("settings:update", (s) => setSettings(s));
-    socket.on("stats:update", (st) => setStats(prev => ({ ...prev, ...st })));
-
-    return () => {
-      ws.close();
-      socket.disconnect();
-    };
+    setStats((prev: any) => ({ ...prev, equipment: { bcms, cameras } }));
   }, []);
 
+  // ── Initial REST fetch ─────────────────────────────
+  useEffect(() => {
+    fetch("/api/lanes").then(r => r.json()).then(d => {
+      if (Array.isArray(d?.lanes)) {
+        const map: Record<number, Lane> = {};
+        d.lanes.forEach((l: any) => { map[l.id] = l; });
+        setLanes(map);
+      }
+    }).catch(() => {});
+    fetch("/api/settings").then(r => r.json()).then(d => d?.settings && setSettings(d.settings)).catch(() => {});
+    fetch("/api/tariffs").then(r => r.json()).then(d => Array.isArray(d?.tariffs) && setTariffs(d.tariffs)).catch(() => {});
+    fetch("/api/stats").then(r => r.json()).then(d => d?.stats && setStats((prev: any) => ({ ...prev, ...d.stats }))).catch(() => {});
+    fetch("/api/logs").then(r => r.json()).then(d => Array.isArray(d?.logs) && setLogs(d.logs.map((l: any) => l.line || l.message || String(l)).slice(-200))).catch(() => {});
+  }, []);
+
+  // ── Native WebSocket ───────────────────────────────
+  useEffect(() => {
+    let closed = false;
+    let reconnect: any = null;
+    let ws: WebSocket | null = null;
+
+    const connect = () => {
+      if (closed) return;
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      try { ws = new WebSocket(`${proto}//${window.location.host}/ws`); } catch { return; }
+
+      ws.onopen = () => {
+        setLogs(prev => [...prev, "[WS] connected"].slice(-200));
+      };
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          const { type, data } = msg || {};
+          if (type === "INIT_STATE") {
+            if (Array.isArray(data?.lanes)) {
+              const map: Record<number, Lane> = {};
+              data.lanes.forEach((l: any) => { map[l.id] = l; });
+              setLanes(map);
+            }
+            if (data?.registry) updateEquipmentFromRegistry(data.registry);
+            if (data?.settings) setSettings(data.settings);
+            if (Array.isArray(data?.tariffs)) setTariffs(data.tariffs);
+            if (data?.stats) setStats((prev: any) => ({ ...prev, ...data.stats }));
+            if (Array.isArray(data?.logs)) setLogs(data.logs.map((l: any) => l.line || l.message || String(l)).slice(-200));
+            return;
+          }
+          if (type === "STATUS" || type === "GAME_UPDATE") {
+            const lane = data?.lane;
+            const lid = data?.lane_id ?? lane?.id;
+            if (lane && lid) setLanes(prev => ({ ...prev, [lid]: { ...lane, id: lid } }));
+            return;
+          }
+          if (type === "SETTINGS_UPDATE" && data?.settings) { setSettings(data.settings); return; }
+          if (type === "TARIFFS_UPDATE" && Array.isArray(data?.tariffs)) { setTariffs(data.tariffs); return; }
+          if (type === "STATS_UPDATE" && data?.stats) { setStats((prev: any) => ({ ...prev, ...data.stats })); return; }
+          if (type === "SHOT_EVENT") {
+            setLogs(prev => [...prev, `[FBox32] Дорожка ${data?.lane_id}: ${data?.state || "Бросок"} (spd: ${data?.speed_cms || 0} cm/s)`].slice(-200));
+            return;
+          }
+          if (type === "SERVER_LOG") {
+            const line = data?.line || data?.message || "";
+            if (line) setLogs(prev => [...prev, line].slice(-200));
+            return;
+          }
+          if (type === "GAME_OVER") {
+            setLogs(prev => [...prev, `[GAME_OVER] Дорожка ${data?.lane_id}: победитель ${data?.winner}`].slice(-200));
+            // v9: force-refetch lane — GAME_OVER не несёт полный lane объект
+            const _lid = Number(data?.lane_id);
+            if (!isNaN(_lid)) {
+              fetch(`/api/lanes/${_lid}`)
+                .then(r => r.ok ? r.json() : null)
+                .then(j => { if (j?.lane) setLanes(prev => ({ ...prev, [_lid]: { ...j.lane, id: _lid } })); })
+                .catch(() => {});
+            }
+            return;
+          }
+          if (type === "PLAYERS_UPDATED") {
+            const lid = Number(data?.lane_id);
+            if (!isNaN(lid)) setLanes(prev => {
+              const lane = prev[lid]; if (!lane) return prev;
+              const players = (lane.players || []).map((p: any, i: number) => {
+                const upd = (data.players || []).find((x: any) => Number(x.slot) === i);
+                return upd ? { ...p, name: upd.name } : p;
+              });
+              return { ...prev, [lid]: { ...lane, players } };
+            });
+            return;
+          }
+          if (type === "REGISTRY_UPDATE" && data?.devices) { updateEquipmentFromRegistry(data.devices); return; }
+          if (type === "DISCOVERY_UPDATE") {
+            if (data?.registered) updateEquipmentFromRegistry(data.registered);
+            if (data?.pending) setPendingDevices(data.pending);
+            return;
+          }
+        } catch {}
+      };
+      ws.onclose = () => {
+        if (!closed) reconnect = setTimeout(connect, 2000);
+      };
+      ws.onerror = () => {};
+    };
+    connect();
+
+    return () => {
+      closed = true;
+      if (reconnect) clearTimeout(reconnect);
+      try { ws?.close(); } catch {}
+    };
+  }, [updateEquipmentFromRegistry]);
+
+  // ── Actions (all REST) ──────────────────────────────
   const handleStartGame = (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid") => {
-    fetch(`/api/lanes/${laneId}/start`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ players, duration, tariffId, paymentType })
-    }).catch(() => {});
-    socketRef.current?.emit("game:start", { laneId, players, duration, tariffId, paymentType });
+    const tariff = (tariffs || []).find((t: any) => t.id === tariffId);
+    postJson(`/api/lanes/${laneId}/start`, { players, duration, tariff, payment_type: paymentType, mode: "time", games: 0 });
   };
-
-  const handlePauseGame = (laneId: number) => {
-    socketRef.current?.emit("game:pause", laneId);
+  const handlePauseGame = (laneId: number) => postJson(`/api/lanes/${laneId}/pause`);
+  const handleResumeGame = (laneId: number) => postJson(`/api/lanes/${laneId}/resume`);
+  const handleSetPaid = (laneId: number, isPaid: boolean) => postJson(`/api/lanes/${laneId}/paid`, { is_paid: isPaid });
+  const handleOpenShift = () => postJson(`/api/shift/open`);
+  const handleCloseShift = () => postJson(`/api/shift/close`);
+  const handleSimulateThrow = (laneId: number) => postJson(`/api/lanes/${laneId}/manual_shot`, {
+    pins_hit: Math.floor(Math.random() * 11),
+    speed_cms: 700 + Math.floor(Math.random() * 300),
+  });
+  const handleAddTime = (laneId: number, minutes: number) => postJson(`/api/lanes/${laneId}/extend`, { add_minutes: minutes });
+  const handleStopGame = (laneId: number) => postJson(`/api/lanes/${laneId}/stop`);
+  const handleUpdateGameSettings = (laneId: number, duration?: number, tariffId?: string) => patchJson(`/api/lanes/${laneId}`, { duration, tariffId });
+  const handleAddPlayer = (laneId: number, playerName: string) => postJson(`/api/lanes/${laneId}/players`, { name: playerName });
+  const handleRemovePlayer = (laneId: number, playerIndex: number) => delJson(`/api/lanes/${laneId}/players/${playerIndex}`);
+  const handleRenamePlayer = async (laneId: number, playerIndex: number, newName: string) => {
+    const res = await patchJson(`/api/lanes/${laneId}/players/${playerIndex}`, { name: newName });
+    // Обновить lane из ответа сервера или перезапросить
+    if (res?.lane) {
+      const lid = Number(laneId);
+      setLanes(prev => ({ ...prev, [lid]: { ...res.lane, id: lid } }));
+    } else {
+      // fallback: перезапросить
+      try {
+        const r = await fetch(`/api/lanes/${laneId}`);
+        const d = await r.json();
+        if (d?.lane) {
+          const lid = Number(laneId);
+          setLanes(prev => ({ ...prev, [lid]: { ...d.lane, id: lid } }));
+        }
+      } catch {}
+    }
   };
-
-  const handleResumeGame = (laneId: number) => {
-    socketRef.current?.emit("game:resume", laneId);
-  };
-
-  const handleSetPaid = (laneId: number, isPaid: boolean) => {
-    socketRef.current?.emit("game:set_paid", { laneId, isPaid });
-  };
-
-  const handleOpenShift = () => {
-    socketRef.current?.emit("shift:open");
-  };
-
-  const handleCloseShift = () => {
-    socketRef.current?.emit("shift:close");
-  };
-
-  const handleSimulateThrow = (laneId: number) => {
-    fetch(`/api/lanes/${laneId}/manual_shot`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pins_hit: Math.floor(Math.random() * 11) })
-    }).catch(() => {});
-    socketRef.current?.emit("game:simulate_throw", { laneId });
-  };
-
-  const handleAddTime = (laneId: number, minutes: number) => {
-    socketRef.current?.emit("lane:add_time", { laneId, minutes });
-  };
-
-  const handleStopGame = (laneId: number) => {
-    fetch(`/api/lanes/${laneId}/stop`, { method: "POST" }).catch(() => {});
-    socketRef.current?.emit("lane:stop", laneId);
-  };
-
-  const handleUpdateGameSettings = (laneId: number, duration?: number, tariffId?: string) => {
-    socketRef.current?.emit("game:update_settings", { laneId, duration, tariffId });
-  };
-
-  const handleAddPlayer = (laneId: number, playerName: string) => {
-    socketRef.current?.emit("game:add_player", { laneId, playerName });
-  };
-
-  const handleRemovePlayer = (laneId: number, playerIndex: number) => {
-    socketRef.current?.emit("game:remove_player", { laneId, playerIndex });
-  };
+  const handleReopenGame = (laneId: number) => postJson(`/api/lanes/${laneId}/reopen`);
+  const handleTransferGame = (laneId: number, targetLaneId: number) => postJson(`/api/lanes/${laneId}/transfer`, { to_lane_id: targetLaneId });
+  const handleLinkLanes = (laneId: number, targetLaneId: number) => postJson(`/api/lanes/${laneId}/link/${targetLaneId}`);
+  const handleUpdateTariffs = (t: Tariff[]) => putJson(`/api/tariffs`, { tariffs: t });
+  const handleUpdateSettings = (s: SystemSettings) => putJson(`/api/settings`, s);
 
   const handleEditScore = (laneId: number, playerIndex: number, frameIndex: number, rollIndex: number, value: number) => {
-    socketRef.current?.emit("game:edit_score", { laneId, playerIndex, frameIndex, rollIndex, value });
+    const lane: any = lanes[laneId];
+    const player: any = lane?.players?.[playerIndex];
+    const frame = player?.frames?.[frameIndex];
+    let rolls: number[] = Array.isArray(frame) ? [...frame] : (Array.isArray(frame?.rolls) ? [...frame.rolls] : []);
+    while ((rolls || []).length <= rollIndex) rolls.push(0);
+    rolls[rollIndex] = Number(value) || 0;
+    postJson(`/api/lanes/${laneId}/players/${playerIndex}/frames/${frameIndex}`, { rolls });
   };
 
-  const handleReopenGame = (laneId: number) => {
-    socketRef.current?.emit("game:reopen", laneId);
-  };
+  // ── Fullscreen TV ───────────────────────────────────
+  if (activeTab === "tv") {
+    return (
+      <div className="h-screen w-screen overflow-hidden">
+        <TvPanel lane={lanes[selectedTvLane]} settings={settings} />
+      </div>
+    );
+  }
 
-  const handleTransferGame = (laneId: number, targetLaneId: number) => {
-    socketRef.current?.emit("game:transfer", { laneId, targetLaneId });
-  };
-
-  const handleLinkLanes = (laneId: number, targetLaneId: number) => {
-    socketRef.current?.emit("game:link_lanes", { laneId, targetLaneId });
-  };
-
-  const handleRenamePlayer = (laneId: number, playerIndex: number, newName: string) => {
-    socketRef.current?.emit("game:rename_player", { laneId, playerIndex, newName });
-  };
-
-  const handleUpdateTariffs = (t: Tariff[]) => {
-    socketRef.current?.emit("tariffs:update", t);
-  };
-
-  const handleUpdateSettings = (s: SystemSettings) => {
-    socketRef.current?.emit("settings:update", s);
-  };
-
-
+  // ── Full UI ─────────────────────────────────────────
   return (
     <div className="flex min-h-screen overflow-hidden bg-slate-50 text-slate-900">
-      {/* Sidebar Navigation */}
       <aside className="w-64 border-r border-slate-200 bg-white flex flex-col shrink-0 z-20">
         <div className="p-6 flex items-center gap-3">
           <div className="size-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
@@ -340,89 +369,51 @@ export default function App() {
           </div>
           <div>
             <h1 className="font-bold text-base leading-tight tracking-tight">{settings.clubName}</h1>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Strike Manager v2.4</p>
+            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Strike Manager v3.0</p>
           </div>
         </div>
 
         <nav className="flex-1 px-4 space-y-1 mt-4">
-          <button 
-            onClick={() => setActiveTab("admin")}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "admin" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
-            )}
-          >
+          <button onClick={() => navigate("/admin")}
+            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
+              activeTab === "admin" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
             <MaterialIcon name="dashboard" className="text-xl" />
             <span className="font-semibold text-sm">Панель управления</span>
           </button>
-          <button 
-            onClick={() => setActiveTab("tv")}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "tv" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
-            )}
-          >
+          <button onClick={() => navigate("/tv/1")}
+            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
+              activeTab === "tv" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
             <MaterialIcon name="tv" className="text-xl" />
             <span className="font-semibold text-sm">ТВ Панель</span>
           </button>
-          <button 
-            onClick={() => setActiveTab("server")}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "server" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
-            )}
-          >
+          <button onClick={() => navigate("/server")}
+            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
+              activeTab === "server" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
             <MaterialIcon name="terminal" className="text-xl" />
             <span className="font-semibold text-sm">Логи сервера</span>
           </button>
-          <button 
-            onClick={() => setActiveTab("equipment")}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "equipment" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
-            )}
-          >
+          <button onClick={() => navigate("/equipment")}
+            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
+              activeTab === "equipment" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
             <MaterialIcon name="settings_input_component" className="text-xl" />
             <span className="font-semibold text-sm">Оборудование</span>
           </button>
         </nav>
 
-        <div className="p-6 mt-auto">
-          <div className="flex items-center gap-3 px-2">
-            <div className="size-8 rounded-full bg-slate-100 overflow-hidden">
-              <img 
-                className="w-full h-full object-cover" 
-                src="https://picsum.photos/seed/admin/100/100" 
-                alt="Admin"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs font-bold">Администратор</span>
-              <span className="text-[9px] text-slate-400 uppercase font-bold">Менеджер</span>
-            </div>
-            <button className="ml-auto text-slate-300 hover:text-blue-600 transition-colors">
-              <MaterialIcon name="settings" className="text-lg" />
-            </button>
-          </div>
+        <div className="p-4 border-t border-slate-100">
+          <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wider mb-1">Single port</p>
+          <p className="text-[10px] text-slate-500 font-mono break-all">{typeof window !== "undefined" ? window.location.host : ""}</p>
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <main className="flex-1 overflow-hidden relative flex flex-col">
         <AnimatePresence mode="wait">
           {activeTab === "admin" && (
-            <motion.div 
-              key="admin"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="h-full overflow-hidden"
-            >
-              <AdminPanel 
-                lanes={lanes} 
-                onStartGame={handleStartGame} 
-                onSimulateThrow={handleSimulateThrow} 
+            <motion.div key="admin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full overflow-hidden">
+              <AdminPanel
+                lanes={lanes}
+                onStartGame={handleStartGame}
+                onSimulateThrow={handleSimulateThrow}
                 onAddTime={handleAddTime}
                 onStopGame={handleStopGame}
                 onPauseGame={handlePauseGame}
@@ -447,31 +438,22 @@ export default function App() {
             </motion.div>
           )}
           {activeTab === "tv" && (
-            <motion.div 
-              key="tv"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="h-full flex flex-col"
-            >
+            <motion.div key="tv" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full flex flex-col">
               <div className="bg-white border-b border-slate-200 p-4 flex items-center gap-4 shrink-0">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Выберите дорожку:</span>
-                <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                  {(Object.values(lanes) as Lane[]).map(lane => (
-                    <button
-                      key={lane.id}
-                      onClick={() => setSelectedTvLane(lane.id)}
-                      className={cn(
-                        "px-4 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap",
-                        selectedTvLane === lane.id 
-                          ? "bg-blue-600 text-white shadow-sm" 
-                          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                      )}
-                    >
-                      Дорожка {lane.id}
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Дорожка:</span>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4].map(laneId => (
+                    <button key={laneId} onClick={() => navigate(`/tv/${laneId}`)}
+                      className={cn("px-4 py-1.5 rounded-lg text-xs font-bold transition-all",
+                        selectedTvLane === laneId ? "bg-blue-600 text-white shadow-sm" : "bg-slate-100 text-slate-500 hover:bg-slate-200")}>
+                      Дорожка {laneId}
                     </button>
                   ))}
                 </div>
+                <button onClick={() => window.open(`/tv/${selectedTvLane}`, "_blank")}
+                  className="ml-auto text-xs font-bold text-blue-600 hover:underline">
+                  Открыть на весь экран ↗
+                </button>
               </div>
               <div className="flex-1 overflow-hidden">
                 <TvPanel lane={lanes[selectedTvLane]} settings={settings} />
@@ -479,31 +461,14 @@ export default function App() {
             </motion.div>
           )}
           {activeTab === "server" && (
-            <motion.div 
-              key="server"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="h-full"
-            >
+            <motion.div key="server" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
               <ServerLogs logs={logs} />
             </motion.div>
           )}
           {activeTab === "equipment" && (
-            <motion.div 
-              key="equipment"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="h-full"
-            >
-              <EquipmentPanel 
-                equipment={stats.equipment} 
-                pendingDevices={pendingDevices}
-                settings={settings}
-                onUpdateSettings={handleUpdateSettings}
-                lanes={lanes}
-              />
+            <motion.div key="equipment" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
+              <EquipmentPanel equipment={stats.equipment} pendingDevices={pendingDevices}
+                settings={settings} onUpdateSettings={handleUpdateSettings} lanes={lanes} />
             </motion.div>
           )}
         </AnimatePresence>

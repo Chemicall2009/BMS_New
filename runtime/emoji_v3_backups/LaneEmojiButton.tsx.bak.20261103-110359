@@ -1,0 +1,133 @@
+import React, { useState } from "react";
+import { createPortal } from "react-dom";
+
+const QUICK = [
+  "🎉","🔥","⭐","🏆","💯","👑","🎳","❤️",
+  "🚀","👏","💪","🎯","🥳","✨","🎊","😎",
+];
+
+const STYLES = ["celebration", "fun", "warning", "default"] as const;
+type Style = typeof STYLES[number];
+
+interface Props {
+  laneId: number;
+}
+
+export const LaneEmojiButton: React.FC<Props> = ({ laneId }) => {
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [style, setStyle] = useState<Style>("celebration");
+  const [msg, setMsg] = useState<string>("");
+
+  const send = async (content: string) => {
+    setSending(true);
+    setMsg("");
+    try {
+      const r = await fetch("/api/system/tv/message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lane_id: laneId,
+          kind: "emoji",
+          content,
+          duration_ms: 5000,
+          style,
+        }),
+      });
+      const j = await r.json();
+      if (j.ok) {
+        setMsg(`✓ ${content}`);
+        setTimeout(() => setMsg(""), 1200);
+      } else {
+        setMsg(`✗ ${j.detail || "error"}`);
+      }
+    } catch (e: any) {
+      setMsg(`✗ ${e.message}`);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          setOpen(true);
+        }}
+        className="absolute top-2 right-2 z-30 size-9 rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white shadow-lg shadow-violet-500/50 flex items-center justify-center text-lg transition-transform hover:scale-110 active:scale-95"
+        title="Отправить эмодзи на TV этой дорожки"
+      >
+        😀
+      </button>
+
+      {open && createPortal(
+        <div
+          className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="bg-slate-900 border border-violet-500/40 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-1">
+              <h3 className="text-white font-black text-lg uppercase tracking-wider">
+                Эмодзи на TV
+              </h3>
+              <span className="text-violet-400 font-mono text-sm">
+                Дорожка {laneId}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mb-4">
+              Клик = отправить. Окно закроется автоматически.
+            </p>
+
+            <div className="grid grid-cols-4 gap-1 mb-4 bg-slate-800 p-1 rounded-lg">
+              {STYLES.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setStyle(s)}
+                  className={`py-1.5 rounded text-[11px] font-black uppercase tracking-wider transition ${
+                    style === s
+                      ? "bg-violet-600 text-white shadow"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-8 gap-1">
+              {QUICK.map((e) => (
+                <button
+                  key={e}
+                  onClick={() => send(e)}
+                  disabled={sending}
+                  className="text-3xl p-2 rounded-lg hover:bg-violet-600/40 disabled:opacity-30 transition active:scale-90"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+
+            {msg && (
+              <div className="mt-3 text-sm text-center font-bold text-violet-300">
+                {msg}
+              </div>
+            )}
+
+            <button
+              onClick={() => setOpen(false)}
+              className="w-full mt-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-bold uppercase text-sm"
+            >
+              Закрыть
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};

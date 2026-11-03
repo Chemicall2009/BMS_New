@@ -1,0 +1,17 @@
+menu "BowlingCore Camera"
+
+    config BCORE_WIFI_SSID
+        string "WiFi SSID"
+        default "bowling"
+
+    config BCORE_WIFI_PASSWORD
+        string "WiFi password"
+        default ""
+
+    config BCORE_MQTT_URI
+        string "MQTT broker URI"
+        default "mqtt://192.168.1.10:1883"
+        help
+            Full URI: mqtt://host:port or mqtts://host:port
+
+endmenu

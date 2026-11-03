@@ -1,0 +1,24 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "camera_init.c"
+        "wifi_manager.c"
+        "device_id.c"
+        "nvs_config.c"
+        "frame_publisher.c"
+        "ota_handler.c"
+        "mqtt_client.c"
+    INCLUDE_DIRS "."
+    REQUIRES
+        esp_wifi
+        esp_netif
+        nvs_flash
+        mqtt
+        esp_http_client
+        esp_https_ota
+        json
+        esp_timer
+        esp_event
+        app_update
+        mbedtls
+)

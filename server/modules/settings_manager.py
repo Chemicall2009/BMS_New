@@ -9,14 +9,65 @@ logger = logging.getLogger("BoWSys.Settings")
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "clubName": "Боулинг Центр", "laneCount": 4, "currency": "RUB", "taxRate": 20,
-        "gameSettings": {
-        "foulsEnabled": False,
+    "gameSettings": {
+        # ---- foul ----
+        "foulsEnabled": True,
+        "foulConfirmWindowSec": 5,
+        "foulCountdownEnabled": True,
+        "foulCountdownTickMs": 100,
+
+        # ---- guard / rake ----
+        "guardDownCommand": "CYCLE",
+        "guardDownDelayMs": 1800,
+        # v5.6.0: полярность датчиков (HIGH/LOW, применяется на FBox через SET_POLARITY)
+        "sensorPolarity": {
+            "bd1": "high",   # активный = HIGH (NPN idle ON → LOW, при шаре HIGH)
+            "bd2": "high",
+            "fol": "low",    # NPN idle OFF → HIGH, при + сигнале LOW
+            "2nd": "low",
+        },
+        # v5.5.1: гибридная логика снимка
+        "hybridSnapshotEnabled": False,
+        "cameraLatencyMs": 0,
+        "cameraSnapshotTimeoutMs": 1500,
+        "guardLeadMs": 150,
+        "rakeReturnTimeoutSec": 15,
+        "rakeThreshold": 60,
+        "rakeControlEnabled": True,
+        "preflightEnabled": True,
+
+        # ---- pulse durations (ms) ----
+        "pulseCycleMs": 700,
+        "pulseHalfCycleMs": 700,
+        "pulseStrikeMs": 700,
+        "adultPassword": "boss1",
+
+        # ---- anti-bounce (BD2 -> BD1) ----
+        "bounceWindowMs": 5000,
+
+        # ---- FBox protective timers ----
+        "sensorFaultWaitMs": 4000,
+        "safetyToPinsMs": 3500,
+        "postImpactMs": 2600,
+        "foulLockMs": 400,
+        "safeGuardMs": 2500,
+
+        # ---- misc ----
+        "ballSpeedScale": 1.0,
+        "pwrIdleTimeoutSec": 70,
+        "pwrSleepWhileBusy": True,
         "autoStopOnTimeout": True,
         "extendGraceMin": 5,
     },
+    "firmwareSettings": {
+        "otaPassword": "",
+        "githubRepo": "",
+        "flashWarningMinutes": 5,
+    },
     "tvSettings": {"themeId": "modern-dark", "resolution": "1920x1080", "scale": 100,
                    "showSpeed": True, "showAverage": True, "eventAnimations": True,
-                   "showLeader": True, "autoRefreshInterval": 30},
+                   "showLeader": True, "autoRefreshInterval": 30,
+                   "warnMinutes": 5, "sleepTimeoutMin": 30},
     "dbSettings": {"type": "sqlite", "path": "./bowling.db"},
     "mqttSettings": {"enabled": False, "brokerUrl": "mqtt://localhost", "port": 1883,
                      "clientId": "bowling_server", "topicPrefix": "bowling/lanes"},
@@ -27,6 +78,32 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
                         "mdnsPrefix": "bowsys-lane"},
 }
 
+# Дефолты и ключи импульсов — единый источник истины для сервера
+_PULSE_DEFAULTS = {"cycle": 700, "half": 700, "strike": 700}
+_PULSE_KEYS = {
+    "cycle":  "pulseCycleMs",
+    "half":   "pulseHalfCycleMs",
+    "strike": "pulseStrikeMs",
+}
+
+
+def pulse_ms(settings_mgr: "SettingsManager", kind: str) -> int:
+    """Длительность импульса в мс для 'cycle' | 'half' | 'strike'.
+
+    Берётся из data/settings.json (gameSettings.pulse*Ms), по умолчанию 700.
+    Минимум 50 мс, чтобы прошивка не потеряла импульс.
+    """
+    default = _PULSE_DEFAULTS.get(kind, 700)
+    key = _PULSE_KEYS.get(kind)
+    if not key:
+        return default
+    try:
+        gs = settings_mgr.get().get("gameSettings") or {}
+        return max(50, int(gs.get(key, default)))
+    except Exception:
+        return default
+
+
 def _deep_merge(base, update):
     for k, v in update.items():
         if isinstance(v, dict) and isinstance(base.get(k), dict):
@@ -34,6 +111,7 @@ def _deep_merge(base, update):
         else:
             base[k] = v
     return base
+
 
 class SettingsManager:
     def __init__(self, path="data/settings.json"):

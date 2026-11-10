@@ -1,0 +1,952 @@
+# Обновлённая документация BoWSys v5.4.3
+
+Собрал все 6 файлов + `wiring.md`. Ниже — финальные версии, отражающие актуальное состояние после всех патчей.
+
+---
+
+## `architecture.md`
+
+```markdown
+# BoWSys System Architecture
+
+**Версии (2026-11-08):** Server **5.4.3** · Frontend **5.4.3** · FBox firmware **6.3.0**
+
+```text
+[FBox32 (ESP32)] <---UDP (8888/8890)---> [Server (Python/FastAPI/asyncio)] <---WebSocket/REST---> [FrontDesk (Web UI)]
+       |                                          |
+       |                                          +---HTTP/RTSP---> [Camera OpenCV Client]
+       |                                          |
+       +---UDP (HB 30s, drops=) ---> [Registry Manager]
+                                                  |
+                                                  +---WebSocket---> [Display ESP32 TFT/TV]
+```
+
+## Hardware and Roles
+
+1. **FBox32** — ESP32 + ESP32_Relay_X4. Управляет реле (PWR/CYC/1-2/LAMP) и читает датчики (BD1/BD2/FOL/2ND). Локальные таймеры, антидребезг, EMI-маски, Power Save 60 с. Не знает про счёт.
+
+2. **Server** — центральный мозг. Shot Controller (state machine броска), Game Rules (BowlingScorer), Registry Manager, Camera Client, TV Message Bus, REST/WS API. Координирует всё.
+
+3. **FrontDesk** — веб-админка (SPA, `/admin`, `/operator`, `/equipment`, `/server`). React + TypeScript + Tailwind + Vite. PWA: устанавливается на телефон/планшет. Мобильная версия с drawer + свёрнутым сайдбаром.
+
+4. **Display** — ТВ/табло (`/tv/{lane_id}`). React. **19 тем** (включая kids-cartoon, minecraft, handoff, russia, labubu, popit), **тематические индивидуально на дорожку**, **FX Pack v1** (22 эффекта + 6 entry), тон `standard|kids|adult` (18+ с паролем).
+
+5. **Camera** — OpenCV детектор кегль по ROI-мишеням. Снимок триггерится **после GARD** (ранний гард упразднён, CYCLE отправляется на SHOT_NOW). Поддержка круга/эллипса ROI.
+```
+
+---
+
+## `HANDOFF.md`
+
+```markdown
+# BoWSys — техническое описание и handoff
+
+Версия сервера: **5.4.3** (`SERVER_VERSION`, `src/version.ts`)  
+Прошивка FBox: **6.3.0** (`fbox32/Fbox7/build/fbox7-v6.3.0.bin`)  
+PWA Service Worker: `bowsys-v5.4.3`  
+Боевой ПК: `bowling@192.168.2.62` (`/home/bowling/BoWSys`)  
+Локальная разработка: `/home/rog/BoWSys`, сервис `bowsys`
+
+---
+
+## 1. Что за система
+
+Замена QubicaAMF-шасси: ESP32 F-Box управляет реле пинсеттера и читает оптические датчики, сервер на Python/FastAPI ведёт игру, счёт, таймеры, камеру, отображение и PWA-админку.
+
+```
+FBox32 (ESP32)  --UDP 8888/8890-->  FastAPI server  --REST/WebSocket-->  Админка (PWA) / ТВ-панель
+      |                                   |
+      +-- датчики BD1/BD2/FOL/2ND          +-- OpenCV-камера (HTTP/RTSP) для кегль
+      +-- реле PWR/CYC/1-2/LAMP            +-- данные: data/, registry/, runtime/logs/
+```
+
+### Порты
+
+| Порт | Назначение |
+|---|---|
+| `3000` | HTTP API + WebSocket + раздача React SPA (PWA) |
+| `8888/udp` | FBox → сервер: события, HB каждые 30 с |
+| `8890/udp` | сервер → FBox: команды |
+| `80` | веб-интерфейс/снимок IP-камеры |
+| `554` | RTSP-камера |
+| `3232` | ArduinoOTA (прошивка FBox) |
+
+---
+
+## 2. Ключевые каталоги и файлы
+
+| Путь | Содержимое |
+|---|---|
+| `server/main.py` | Запуск asyncio-цикла, DI-контейнер |
+| `server/api/fastapi_app.py` | REST/WS API (800+ строк) |
+| `server/modules/shot_controller.py` | State machine броска, фолы, ранний гард **удалён**, strike timing v2 |
+| `server/modules/camera_client.py` | OpenCV-детектор кегль, калибровка, эллипс ROI |
+| `server/modules/state_manager.py` | `lanes[]`, `record_roll` (rolls НЕ сбрасываются при game_over) |
+| `server/modules/settings_manager.py` | `data/settings.json` + `pulse_ms()` helper |
+| `server/modules/udp_listener.py` | Приём FBox-событий, HB (did=, drops=) |
+| `server/modules/udp_sender.py` | `cycle/half_cycle/strike_pulse/mod_1_2` с настраиваемой длительностью |
+| `server/modules/lane_utils.py` | `lane_to_camel`, `_lane_camel` (с инъекцией theme) |
+| `server/modules/game_rules.py` | BowlingScorer (проверено 18/18), TournamentTracker |
+| `server/modules/tv_message_bus.py` | TV-объявления (emoji/sticker/text) |
+| `fbox32/Fbox7/Fbox7.ino`, `config.h` | Прошивка, пины, таймеры, **MOD_1_2** |
+| `src/App.tsx` | Router + WS + merge с preservation theme |
+| `src/modules/Admin/AdminPanel.tsx` | Панель дорожек, LaneThemeSelector, LaneToneSelector, ScoreEditModal |
+| `src/modules/Admin/ScoreEditModal.tsx` | Модалка редактирования счёта |
+| `src/modules/Admin/VersionBadge.tsx` | Плашка версий (только /admin) |
+| `src/modules/TvPanel/TvPanel.tsx` | TV (1500+ строк), 19 тем, FX Pack v1, post-game |
+| `src/modules/TvPanel/tvSounds.ts` | Web Audio API |
+| `src/tv-extra.css` | FX + темы (135 KB, 11/11 checks) |
+| `src/version.ts` | `APP_VERSION = "5.4.3"`, `FBOX_MIN_VERSION` |
+| `public/manifest.json`, `public/sw.js`, `public/icon-*.svg` | PWA |
+| `data/laneN_calibration.json` | Калибровка (круг/эллипс) |
+| `data/lanes_snapshot.json` | Snapshot игр |
+| `data/settings.json` | Настройки (pulse*Ms, adultPassword, ...) |
+| `server/config.yaml` | Камеры, сеть, порты |
+| `dist/` | Собранный фронт |
+| `runtime/logs/server.log` | Лог |
+
+---
+
+## 3. Жизненный цикл игры
+
+Статусы: `free → busy → time_expired → finished`  
+`shot_state`: `IDLE → BD1_WAIT → BD2_WAIT → GUARD_DOWN → SHOT_READY → IDLE` (или `AWAIT_MANUAL`)
+
+### Старт НОВОЙ игры (v2 логика)
+
+`POST /api/lanes/{lane}/start`:
+
+1. `state_mgr.start_game` — сброс игроков, фреймов, кегль, `pinsetter_2nd=false`, `event_banner=None`, `stickers=[]`.
+2. `POWER_ON` на FBox.
+3. **Preflight — только для новой игры** (см. §4).
+4. Рассылка `STATUS` на ТВ/админку.
+
+### Сон и пробуждение
+
+- Прошивка FBox: `PWR_TIMEOUT_MS = 60000` (60 с). Сервер переопределяет через `SET_IDLE_TIMEOUT` (`pwrIdleTimeoutSec`, 70 с).
+- По `PWR_TIMEOUT`:
+  - `pwrSleepWhileBusy=true` — не будит;
+  - `false` — поднимает PWR, ставит длинный idle.
+- Пробуждение — шаром: FBox включает PWR, шлёт `PWR_WAKEUP_LOCAL` + `PWR_ON` + `BD1_TRIP`.
+- **Первый бросок после сна = обычная попытка** (фрейм/номер броска/кегли не сбрасываются).
+- Preflight при пробуждении не запускается.
+
+---
+
+## 4. Preflight v2 — проверка кегль при старте новой игры
+
+Настройки: `preflightEnabled` (default true), `preflightCycleWaitSec` (default 5.0), `strikeModifierWindowMs` (default 2600). Если `rakeControlEnabled=false` — preflight ничего не отправляет.
+
+### Логика
+
+| `pinsetter_2nd` | Пин-дек (камера) | Действие |
+|---|---|---|
+| `1st` | 10 стоят | **SKIP** (ничего не шлём — флаг не сломается) |
+| `1st` | <10 | `CYCLE` → пауза `strikeModifierWindowMs` → `STRIKE_PULSE` (LAMP) |
+| `2nd` | любые | `CYCLE` (стандартный, → 1st) |
+| `camera offline + 1st` | — | **SKIP** (доверяем флагу) |
+| `camera offline + 2nd` | — | `CYCLE` (сброс 2nd → 1st) |
+
+**Главное:** первый бросок 1-го фрейма с 10 кеглями **не запускает CYCLE** — иначе шасси переключит флаг 2nd и первый бросок пойдёт как второй.
+
+### Preflight state
+
+```json
+{
+  "running": false,
+  "was_2nd": false,
+  "camera_ok": true,
+  "pins_before": [1..10],
+  "pins_after": [1..10],
+  "action": "skip_1st_all_standing",
+  "at": 1234567890.0
+}
+```
+
+Возможные `action`: `skip_1st_all_standing`, `cycle_plus_strike_1st_<N>pins`, `cycle_2nd_to_1st`, `skip_camera_offline_1st`.
+
+Ручной запуск: `POST /api/lanes/{lane}/preflight` (на не-новой — skipped).
+
+---
+
+## 5. Алгоритм броска (v2 — без раннего гарда)
+
+### События от FBox
+
+1. `BD1_TRIP` — первый датчик, окно BD2.
+2. `BD2_TRIP:dt:spd:to` — второй датчик, скорость и время до кегль.
+3. `SHOT_NOW:spd:to` — шар ударился + пауза стабилизации (post_impact).
+
+### Ранний гард упразднён
+
+**Было (v1):** `BD2 + to_pins + guardLeadMs → CYCLE` (за 150 мс до удара).  
+**Стало (v2):** `CYCLE` отправляется **на SHOT_NOW**, ждём `strikeModifierWindowMs` (2600) — в окно 2500-3000 мс попадает модификатор (STR / MOD_1_2), шасси корректно отрабатывает страйк/спэр.
+
+**Почему:** окно модификатора 2500–3000 мс после CYC. При раннем гарде модификатор опаздывал вне окна.
+
+### Реле после броска
+
+| Условие | Команда |
+|---|---|
+| `ball=1, standing=0` (страйк, вкл. 10-й фрейм) | `STRIKE_PULSE` (только LAMP, без CYC) |
+| `ball=1, standing=9`, сбита только 7 или 10 | `HALF_CYCLE` → в окне модификатора `MOD_1_2` |
+| `ball=1, standing=10` (гуттер) | `MOD_1_2` |
+| `ball=1, standing=1-8` | `standard` (пинспеттер сам завершит) |
+| `ball=2, standing=0` (спэр) | `standard` |
+| `ball=2, standing=10` (гуттер) | `MOD_1_2` |
+| `ball=2, standing=1-9` | `standard` |
+| `ball=3, standing=0` | `STRIKE_PULSE` |
+| `ball=3, standing=10` | `MOD_1_2` |
+| `ball=3, standing=1-9` | `standard` |
+| `foul=true, standing=10` | `MOD_1_2` |
+| `foul=true, standing<10` | `standard` (страйк-пульс никогда) |
+
+**MOD_1_2** — новая команда FBox (прошивка 6.3.0): только импульс 1/2 (реле 14), без CYC. Модификатор для CYCLE, который уже в полёте.
+
+### «Учитывать грабли»
+
+- **Вкл** — сервер шлёт команды, управляет гардом.
+- **Выкл** — сервер ничего не отправляет, FBox сам.
+
+### Анти-отскок BD2→BD1
+
+- `bounceWindowMs` (default 5000) — окно после засчитанного SHOT_NOW.
+- `BD2_TRIP:spd=0` в окне → `_suspected_reverse=true`.
+- Следующий `BD1_TRIP` до `SHOT_NOW` = отскок → не засчитывается, на ТВ `BOUNCE_DETECTED` + message «Шар вернулся от граблей — бросок не засчитан».
+- `shot_locked` снимается после нового валидного броска.
+
+### Фол
+
+- `foulConfirmWindowSec` (default 5-8 с).
+- При `FOL_DETECTED` → `foul_pending = {token, deadline}`, `FOUL_WARNING` + `FOUL_COUNTDOWN` каждые `foulCountdownTickMs` (100 мс) на ТВ.
+- `BD1_TRIP`/`SHOT_NOW` до deadline → `_confirm_foul`, фол засчитан.
+- Истечение окна → `_cancel_foul` («шар не прошёл»).
+- FOL во время броска — `_confirm_foul` сразу.
+
+---
+
+## 6. Датчики и уровни
+
+| GPIO | Сигнал | Активный уровень |
+|---|---|---|
+| 12 | PWR | HIGH |
+| 13 | CYC | HIGH |
+| 14 | 1/2 | HIGH |
+| 15 | LAMP / STR | HIGH |
+| 16 | BD1 | HIGH (RISING) |
+| 17 | BD2 | HIGH (RISING) |
+| 27 | FOL | HIGH (оптомодуль) |
+| 32 | 2ND | HIGH (оптомодуль) |
+
+- FOL маска после реле; HIGH > 2 с → `SENSOR_FAULT:sensor=FOL`.
+- `2ND` в HB `2nd=` + `2ND_PULSE`. Сервер хранит `pinsetter2nd`.
+
+---
+
+## 7. Протокол (v5.4.3)
+
+### Сервер → FBox (8890)
+
+| Команда | Назначение |
+|---|---|
+| `POWER_ON` / `POWER_OFF` | питание |
+| `CYCLE[:ms]` | полный цикл (default 700) |
+| `HALF_CYCLE[:ms]` | CYC + 1/2 (legacy, для обратной совместимости; основной путь — CYCLE + MOD_1_2) |
+| `MOD_1_2[:ms]` | **только импульс 1/2** (default 700), без CYC |
+| `STRIKE_PULSE[:ms]` | **только LAMP G15** (default 700) |
+| `SHOT_ACK` | закрыть броск |
+| `RESET` | снять все реле |
+| `GET_PINS` | `PINS:...` |
+| `SET_IDLE_TIMEOUT:<sec>` | Power Save (default 70) |
+| `SET_TIMERS:bd2=..:safety=..:post=..:foul=..:guard=..` | FW ≥ 6.2.0 |
+| `SET_LANE`, `SET_SERVER`, `SET_DEVICE_ID`, `PING` | служебные |
+
+### FBox → сервер (8888)
+
+`BD1_TRIP`, `BD2_TRIP:dt:spd:to:kmh`, `SHOT_NOW:spd:to:kmh`, `PWR_ON/OFF`, `PWR_TIMEOUT:timeout_s`, `PWR_WAKEUP_LOCAL`, `CYC_PULSE`, `HALF_CYCLE_PULSE`, `MOD_1_2_SENT`, `STRIKE_PULSE_SENT`, `SHOT_ACKED`, `SHOT_TIMEOUT`, `BD2_TIMEOUT`, `SENSOR_FAULT:sensor=`, `SENSOR_OK:sensor=`, `FOL_DETECTED`, `2ND_PULSE`, `HB`.
+
+HB формат 6.3.0:
+```
+HB:lane1:up=824:r=0000:mac=8440E3D8CBB0:did=f0001:ver=6.3.0:
+   bd1=1:bd2=1:fol=0:2nd=1:lamp=0:rssi=-38:drops=0
+```
+
+---
+
+## 8. Таймеры
+
+### Серверные (`data/settings.json` → `gameSettings`)
+
+| Настройка | Значение | Смысл |
+|---|---|---|
+| `guardDownDelayMs` | 1300 | пауза после CYC до снимка |
+| `rakeReturnTimeoutSec` | 8 | ожидание возврата грабель |
+| `rakeThreshold` | 52 | порог датчика грабель |
+| `foulConfirmWindowSec` | 8 | окно фола |
+| `preflightCycleWaitSec` | 5.0 | ожидание полного цикла |
+| `strikeModifierWindowMs` | 2600 | окно CYC → модификатор (2500–3000) |
+| `pulseCycleMs` | 700 | длительность CYCLE |
+| `pulseHalfCycleMs` | 700 | длительность HALF_CYCLE |
+| `pulseStrikeMs` | 700 | длительность STRIKE_PULSE |
+| `mod12Ms` (использует `pulseHalfCycleMs`) | 700 | длительность MOD_1_2 |
+| `bounceWindowMs` | 5000 | окно анти-отскока |
+| `foulCountdownEnabled` | true | обратный отсчёт на ТВ |
+| `foulCountdownTickMs` | 100 | частота тика |
+| `adultPassword` | `"boss1"` | пароль 18+ |
+| `pwrIdleTimeoutSec` | 70 | server idle → SET_IDLE_TIMEOUT |
+| `pwrSleepWhileBusy` | true | сон во время игры |
+| `rakeControlEnabled` | true | сервер управляет гардом |
+| `preflightEnabled` | true | проверка кегль при старте |
+| `ballSpeedScale` | 1.0 | коэффициент скорости |
+
+### Прошивка FBox 6.3.0 (переопределяются через `SET_TIMERS`)
+
+| Настройка | Значение | Смысл |
+|---|---|---|
+| `sensorFaultWaitMs` | 4000 | ожидание BD2 |
+| `safetyToPinsMs` | 3500 | защитное время до кегль |
+| `postImpactMs` | 2600 (default), 300–1000 факт | пауза после удара |
+| `foulLockMs` | 400 (SET_TIMERS) | блокировка CYC после FOL |
+| `safeGuardMs` | 1500–2500 | авто-сброс SHOT_READY |
+
+---
+
+## 9. Камера и калибровка
+
+- Одна камера может обслуживать 2 дорожки; у каждой своя `laneN_calibration.json`.
+- URL: HTTP JPEG или RTSP; auth `auto/basic/digest`.
+- Калибровка: 10 ROI, координаты в **пикселях реального кадра**.
+- **Форма ROI**: `pin_shape: "circle" | "ellipse"`. Для эллипса — `pin_radius_px` (X) + `pin_radius_ry_px` (Y). UI: min=5, круг 5–100, эллипс Y 5–150.
+- Пороги: `standing_threshold` (0.6), `fallen_threshold` (0.2), day/UV профили: `v_min`, `s_max`, `gray_min`.
+- Проверка: `/api/camera/{lane}/calibration`, `/snapshot`, `/test`, `/validate`.
+- `/api/lanes/{lane}/timing` — статус камеры для UI (последний снимок, скорость, тайминги).
+- Детектор: OpenCV offline, без нейросетей (`classic` | `mock`).
+- Камера недоступна → `AWAIT_MANUAL`.
+
+**Известный баг `lane1_calibration.json`:** pin 1 Y=504, pin 3 Y=602 (на 98 px ниже, что для пирамиды невозможно) — при появлении камеры перекалибровать, проверив положение pin 3.
+
+---
+
+## 10. ТВ-панель и админка
+
+### ТВ (`/tv/{lane_id}`)
+
+- WebSocket `/ws`, события `INIT_STATE`, `STATUS`, `GAME_UPDATE`, `GAME_OVER`, `FOUL_WARNING/COUNTDOWN/CONFIRMED/CANCELLED`, `BOUNCE_DETECTED`, `TV_MESSAGE`, `THEME_CHANGE`.
+- Поле `theme` в lane **всегда** присутствует (backed by `_lane_camel` инъекция) — фантомные вспышки темы устранены (debounce 150 мс + merge в App.tsx).
+- Скорость: `lane.spdCms` fallback `lane.spd_cms` (не `lastShot`, т.к. без камеры `record_roll` не вызывается).
+- **19 тем**: modern-dark, classic-wood, neon-night, minimal-light, retro-8bit, pro-league, cosmic, ocean, cyber-neon, royal-gold, kids-pop, matrix-green, cartoon-modern, kids-cartoon, minecraft, handoff, russia, labubu, popit.
+- **Тема индивидуально на дорожку**: `lane.theme` (fallback — `tvSettings.themeId`).
+- **Тон** `standard | kids | adult`: в kids — только эмодзи, в adult — мат (`TONE_BANNER.adult`), в standard — стандартные тексты.
+- **FX Pack v1**: 22 epic (bullet, crossbow, sniper-scope, shuriken, axe, earthquake, lava-pour, volcano, tsunami, fireworks, money-rain, coin-rain, trophy-rise, shooting-star, skull-rain, boo-rain, crying, boxing-glove, fist-punch, fatality, pog, headshot, noscope) + 6 entry + 5 тематических + 4 мема.
+- **Quality gating**: q1 — без FX, q2 — лёгкие, q3 — средние, q4+ — тяжёлые.
+- **Post-game**: 90 с, overlay в стиле темы (russia/kids/labubu/popit — белый фон + тёмный текст; minecraft — тёмный пиксельный; handoff — тёмно-зелёный).
+- **2nd ball badge** — жёлтая плашка "2ND" при `pinsetter2nd=true`.
+- **Стикеры/эмодзи**: safety timeouts (banner 40s, tvMsg 35s), reset при смене дорожки.
+
+### Админка (`/admin`)
+
+- Версия в правом нижнем: `server v5.4.3 · admin v5.4.3` (или `MISMATCH` красная).
+- Сворачивание сайдбара (desktop, `localStorage`), drawer на мобильных (<768 px), touch-friendly (button ≥ 36 px, input ≥ 40 px).
+- Панель дорожек: карточки с крупным текстом (`admin-lane-card-fix`), селекторы `LaneThemeSelector` и `LaneToneSelector` (взрослый — с паролем), кнопка `✏️ Модалка` → `ScoreEditModal`.
+- **ScoreEditModal**: все 10 фреймов, live-пересчёт, `+/-/×`, сохраняет через `PUT /api/lanes/{id}/players/{idx}/rolls`.
+- PWA: установка на телефон (iOS Safari — полная поддержка; Chrome на LAN-IP требует HTTPS для install prompt).
+
+---
+
+## 11. Эксплуатация
+
+```bash
+cd /home/rog/BoWSys
+./scripts/start.sh / ./scripts/stop.sh
+systemctl status bowsys
+journalctl -u bowsys -n 100 --no-pager
+tail -f runtime/logs/server.log
+
+curl -s http://127.0.0.1:3000/api/health
+curl -s http://127.0.0.1:3000/api/version
+curl -s -X POST http://127.0.0.1:3000/api/camera/1/test -H 'Content-Type: application/json' -d '{}'
+curl -s -X POST http://127.0.0.1:3000/api/lanes/1/preflight
+
+npx vite build
+PROD_HOST=192.168.2.62 ./scripts/deploy.sh
+
+arduino-cli compile --fqbn esp32:esp32:esp32 --build-path /tmp/fboxbuild fbox32/Fbox7
+```
+
+### PWA — после `vite build`
+
+При смене JS обязательно: DevTools → **Application** → **Service Workers** → **Unregister** + **Clear site data** + `Ctrl+Shift+R`. Иначе SW отдаст старый bundle.
+
+---
+
+## 12. Диагностика
+
+| Симптом | Причина / действие |
+|---|---|
+| Фантомная вспышка темы | SW cache старый → Unregister. Если остаётся: `[TvPanel] theme changed: kids-cartoon` при каждом броске → backend не шлёт theme. Проверить `_notify` инъекцию |
+| Баннер/стикер залипает | Safety timeouts 40s/35s + reset на lane change + BD1 clear. При зависании: Console `activeBanner` через 5 с должен быть `null` |
+| Нет эпичных эффектов | `quality < 2` (проверить settings), или SW cache. Открыть `/tv/1?hold=1` в инкогнито |
+| `1...` вместо `123` в post-game | `table-layout: auto` в CSS (уже), см. `.tv-postgame .tv-result-card table` |
+| Плохой контраст в post-game | `.tv-theme-{name} .tv-postgame` — для светлых тем белый фон принудительно |
+| Тема не меняется на конкретной дорожке | `POST /api/display/lane/{id}/theme` — проверь, что в `state_mgr.lanes[id]["theme"]` записалось |
+| 18+ без пароля | `adultPassword` в settings; `/tone` и `/start` требуют `password`/`adult_password` |
+| Камера — «uncertain» | ROI маленький / координаты съехали / пороги. `/api/camera/{lane}/test` + `diag_camera.py` |
+| Preflight не работает | 1st+10 → **SKIP**, это новая логика. `preflightEnabled` + `rakeControlEnabled` в settings |
+| MOD_1_2 rejected | Прошивка < 6.3.0 |
+| Лишний CYC после страйка | Прошивка < 6.3.0 (в 6.3.0 `STRIKE_PULSE` = только LAMP) |
+| `unknown: SET_TIMERS` | FW < 6.2.0 |
+| PWR мигает | `pwrSleepWhileBusy` или idle conflict |
+
+---
+
+## 13. Известные ограничения
+
+- Камера `192.168.2.92` периодически недоступна — автоподсчёт зависит от неё.
+- Без камеры — `AWAIT_MANUAL`.
+- Preflight требует `2nd` из HB — без FW 6.3.0 не работает.
+- Legacy `tv/tv.js`, `tv/index.html` не используется — можно удалить.
+- `lane_to_camel` не рекурсирует в `players` (`total_score` остаётся snake), TvPanel/AdminPanel используют fallback.
+- `lanes_snapshot.json` рекурсивно накапливает `lastGame` — стоит срезать.
+- Дублирование логов (2× на сообщение) — косметика.
+- PWA на LAN (192.168.2.x) без HTTPS — Chrome не показывает install prompt (iOS Safari работает).
+
+---
+
+## 14. Checklist при передаче
+
+- [ ] Прошивка FBox **6.3.0** залита, `ver=6.3.0` в HB.
+- [ ] Версия сервера/фронта совпадает (`/api/version` → `5.4.3`, плашка без MISMATCH).
+- [ ] SW cache `bowsys-v5.4.3` — после деплоя сбросить SW в браузерах.
+- [ ] `Учитывать грабли` — по политике.
+- [ ] `preflightEnabled` — вкл (новая логика, 1st+10 → SKIP).
+- [ ] `adultPassword` — `boss1` (или свой).
+- [ ] `pwrSleepWhileBusy` — по залу.
+- [ ] Камера: `/api/camera/1/test` → ok, калибровка валидна (проверить pin 3!).
+- [ ] ТВ: 19 тем, переключение per-lane, FX Pack v1 (quality ≥ 4).
+- [ ] Preflight: 1st+10 → SKIP; 1st+<10 → CYC+STR.
+- [ ] 18+ требует пароль.
+- [ ] Пробуждение: первый бросок учитывается.
+- [ ] Бэкап `data/` + `server/config.yaml` снят.
+```
+
+---
+
+## `protocol.json`
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BoWSys FBox32 Communication Protocol",
+  "description": "Спецификация протокола обмена между FBox32 (ESP32) и сервером BoWSys",
+  "version": "5.4.3",
+  "version_compat": {
+    "protocol_version": "5.4.3",
+    "firmware_version": "6.3.0",
+    "notes": "MOD_1_2, SENSOR_OK:sensor=, HB drops= с FW 6.3.0. SET_TIMERS — с 6.2.0. SET_IDLE_TIMEOUT — с 6.1.0. GUARD_SAFETY_FIRED deprecated с 6.1.7."
+  },
+  "transport": {
+    "events": { "protocol": "UDP", "port": 8888, "direction": "FBox32 -> Server", "format": "ASCII", "separator": ":", "max_bytes": 128 },
+    "commands": { "protocol": "UDP", "port": 8890, "direction": "Server -> FBox32", "format": "ASCII", "separator": ":", "max_bytes": 128 },
+    "websocket_debug": { "protocol": "WebSocket", "port": 81, "direction": "FBox32 -> Browser/Client", "purpose": "Hardware telemetry" },
+    "web_config": { "protocol": "HTTP", "port": 80, "direction": "Browser -> FBox32", "purpose": "Static IP / server IP" }
+  },
+  "geometry": {
+    "bd1_to_bd2_cm": 30.0,
+    "bd2_to_pindeck_cm": 260.0,
+    "post_impact_ms": 2600
+  },
+  "pulse_settings": {
+    "description": "Длительности импульсов настраиваются в админке (data/settings.json).",
+    "defaults_ms": { "CYCLE": 700, "HALF_CYCLE": 700, "STRIKE_PULSE": 700, "MOD_1_2": 700 },
+    "setting_keys": { "CYCLE": "pulseCycleMs", "HALF_CYCLE": "pulseHalfCycleMs", "STRIKE_PULSE": "pulseStrikeMs", "MOD_1_2": "pulseHalfCycleMs" }
+  },
+  "events": {
+    "BD1_TRIP": { "description": "Первый датчик шара", "format": "BD1_TRIP" },
+    "BD2_TRIP": { "description": "Второй датчик (260 см от пин-дека)", "format": "BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>:kmh=<...>", "params": {
+      "dt": {"type": "integer"}, "spd": {"type": "integer"}, "to": {"type": "integer"}, "kmh": {"type": "string"}
+    }},
+    "SHOT_NOW": { "description": "Удар + пауза стабилизации", "format": "SHOT_NOW:spd=<cm/s>:to=<ms>:kmh=<...>" },
+    "FOL_DETECTED": { "format": "FOL_DETECTED" },
+    "2ND_PULSE": { "format": "2ND_PULSE" },
+    "PWR_ON": { "format": "PWR_ON" },
+    "PWR_OFF": { "format": "PWR_OFF" },
+    "PWR_TIMEOUT": { "description": "Локальный Power Save прошивки (60 с) или SET_IDLE_TIMEOUT от сервера", "format": "PWR_TIMEOUT:timeout_s=<s>" },
+    "PWR_WAKEUP_LOCAL": { "format": "PWR_WAKEUP_LOCAL" },
+    "CYC_PULSE": { "format": "CYC_PULSE" },
+    "HALF_CYCLE_PULSE": { "format": "HALF_CYCLE_PULSE" },
+    "MOD_1_2_SENT": { "description": "Подтверждение MOD_1_2 (только 1/2, без CYC)", "format": "MOD_1_2_SENT" },
+    "STRIKE_PULSE_SENT": { "format": "STRIKE_PULSE_SENT" },
+    "SHOT_ACKED": { "format": "SHOT_ACKED" },
+    "BD2_TIMEOUT": { "format": "BD2_TIMEOUT" },
+    "SHOT_TIMEOUT": { "format": "SHOT_TIMEOUT" },
+    "SENSOR_FAULT": { "format": "SENSOR_FAULT:sensor=<BD1|BD2|FOL>", "params": { "sensor": {"type": "string", "enum": ["BD1","BD2","FOL"]} } },
+    "SENSOR_OK": { "format": "SENSOR_OK:sensor=<BD1|BD2|FOL>" },
+    "GUARD_SAFETY_FIRED": { "description": "Устаревшее, отключено с FW 6.1.7", "deprecated_since": "6.1.7" },
+    "PONG": { "format": "PONG" },
+    "HB": {
+      "description": "Heartbeat каждые 30 секунд",
+      "format": "HB:<lane_id>:up=<s>:r=<4bits>:mac=<hex>:did=<id>:ver=<fw>:bd1=<0|1>:bd2=<0|1>:fol=<0|1>:2nd=<0|1>:lamp=<0|1>:rssi=<dBm>:drops=<n>",
+      "params": {
+        "lane_id": {"type": "string"},
+        "up": {"type": "integer"},
+        "r": {"type": "string"},
+        "mac": {"type": "string"},
+        "did": {"type": "string"},
+        "ver": {"type": "string"},
+        "bd1": {"type": "integer", "enum": [0, 1]},
+        "bd2": {"type": "integer", "enum": [0, 1]},
+        "fol": {"type": "integer", "enum": [0, 1]},
+        "2nd": {"type": "integer", "enum": [0, 1]},
+        "lamp": {"type": "integer", "enum": [0, 1]},
+        "rssi": {"type": "integer"},
+        "drops": {"type": "integer", "description": "Потери UDP (FW 6.3.0)"}
+      }
+    }
+  },
+  "commands": {
+    "POWER_ON": { "format": "POWER_ON" },
+    "POWER_OFF": { "format": "POWER_OFF" },
+    "CYCLE": { "format": "CYCLE[:<ms>]", "default_ms": 700, "max_ms": 10000, "setting_key": "pulseCycleMs" },
+    "HALF_CYCLE": { "description": "Legacy CYC+1/2. Основной путь — CYCLE + MOD_1_2.", "format": "HALF_CYCLE[:<ms>]", "default_ms": 700, "setting_key": "pulseHalfCycleMs" },
+    "MOD_1_2": { "description": "Только импульс 1/2 (без CYC). Модификатор для CYCLE в окне 2500-3000 мс.", "format": "MOD_1_2[:<ms>]", "default_ms": 700, "requires_fw": ">=6.3.0", "setting_key": "pulseHalfCycleMs" },
+    "STRIKE_PULSE": { "description": "Только LAMP G15, без CYC.", "format": "STRIKE_PULSE[:<ms>]", "default_ms": 700, "requires_fw": ">=6.3.0", "setting_key": "pulseStrikeMs" },
+    "SHOT_ACK": { "format": "SHOT_ACK" },
+    "RESET": { "format": "RESET" },
+    "GET_PINS": { "format": "GET_PINS" },
+    "SET_IDLE_TIMEOUT": { "format": "SET_IDLE_TIMEOUT:<sec>", "default_sec": 70, "setting_key": "pwrIdleTimeoutSec" },
+    "SET_TIMERS": { "format": "SET_TIMERS:bd2=..:safety=..:post=..:foul=..:guard=..", "requires_fw": ">=6.2.0" },
+    "SET_LANE": { "format": "SET_LANE:lane<N>" },
+    "SET_SERVER": { "format": "SET_SERVER:<ip>" },
+    "SET_DEVICE_ID": { "format": "SET_DEVICE_ID:<id>" },
+    "PING": { "format": "PING" }
+  }
+}
+```
+
+---
+
+## `protocol.md`
+
+```markdown
+# BoWSys v5.4.3 — протокол FBox ↔ сервер
+
+**Версия протокола:** 5.4.3 · **Целевая прошивка:** 6.3.0  
+Маппинг: `MOD_1_2`, `SENSOR_OK:sensor=`, HB `drops=` — только FW 6.3.0. `SET_TIMERS` — с 6.2.0. `STRIKE_PULSE` = только LAMP с 6.3.0.
+
+## Порты
+| Порт | Протокол | Направление | Назначение |
+|---|---|---|---|
+| 8888 | UDP | FBox → сервер | события `<EVENT>[:k=v]...`, HB |
+| 8890 | UDP | сервер → FBox | команды `<CMD>[:ms]` |
+| 3000 | TCP | сервер | REST + WebSocket + SPA |
+| 80 | HTTP | камера | JPEG/ONVIF snapshot |
+| 554 | RTSP | камера | видеопоток |
+| 3232 | TCP | FBox | ArduinoOTA |
+
+## Геометрия (`config.h`)
+- `DIST_BD1_BD2_CM = 30.0` см
+- `DIST_BD2_PINS_CM = 260.0` см
+- `POST_IMPACT_MS = 2600` (переопределяется `SET_TIMERS:post=`)
+
+```
+spd (см/с)    = DIST_BD1_BD2_CM * 1000 / dt_ms
+to_pins (мс)  = DIST_BD2_PINS_CM * 1000 / spd
+скорость (км/ч) = spd * 0.036
+```
+
+## Длительности импульсов (настраиваются в админке)
+
+| Ключ | Команда | Default |
+|---|---|---|
+| `pulseCycleMs` | `CYCLE[:ms]` | 700 |
+| `pulseHalfCycleMs` | `HALF_CYCLE[:ms]`, `MOD_1_2[:ms]` | 700 |
+| `pulseStrikeMs` | `STRIKE_PULSE[:ms]` | 700 |
+
+## События FBox → сервер (8888)
+
+`BD1_TRIP`
+`BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>:kmh=<...>`
+`SHOT_NOW:spd=<cm/s>:to=<ms>:kmh=<...>`
+`PWR_ON`, `PWR_OFF`, `PWR_TIMEOUT:timeout_s=<s>`, `PWR_WAKEUP_LOCAL`
+`CYC_PULSE`, `HALF_CYCLE_PULSE`, `MOD_1_2_SENT`, `STRIKE_PULSE_SENT`, `SHOT_ACKED`
+`BD2_TIMEOUT`, `SHOT_TIMEOUT`
+`SENSOR_FAULT:sensor=<BD1|BD2|FOL>`, `SENSOR_OK:sensor=<BD1|BD2|FOL>`
+`FOL_DETECTED`, `2ND_PULSE`
+`HB:lane1:up=<s>:r=0XXXX:mac=<hex>:did=<id>:ver=<fw>:bd1=<0|1>:bd2=<0|1>:fol=<0|1>:2nd=<0|1>:lamp=<0|1>:rssi=<dBm>:drops=<n>`
+
+`GUARD_SAFETY_FIRED` — **deprecated**, отключено в FW 6.1.7+.
+
+## Команды сервер → FBox (8890)
+
+`POWER_ON`, `POWER_OFF`
+`CYCLE[:<ms>]` — импульс CYC (грабли в гард), default 700 мс
+`HALF_CYCLE[:<ms>]` — legacy CYC + 1/2 (default 700 мс)
+`MOD_1_2[:<ms>]` — **только импульс 1/2**, без CYC (FW 6.3.0), default 700 мс
+`STRIKE_PULSE[:<ms>]` — **только LAMP G15**, без CYC, default 700 мс
+`SHOT_ACK` — закрыть броск без механики
+`RESET` — снять все реле
+`GET_PINS` — вернуть `PINS:...`
+`SET_IDLE_TIMEOUT:<sec>` — Power Save сервера (default 70 с; прошивка локально 60 с)
+`SET_TIMERS:bd2=..:safety=..:post=..:foul=..:guard=..` — FW ≥ 6.2.0
+`SET_LANE:lane<N>`, `SET_SERVER:<ip>`, `SET_DEVICE_ID:<id>`
+`PING` → `PONG`
+
+## Уровни сигналов
+- Выходы реле/лампа: **HIGH**.
+- Входы BD1/BD2/FOL/2ND: **HIGH** (оптомодуль, RISING).
+
+## Анти-отскок BD2 → BD1
+
+- `BD1 → BD2` — валидный бросок, `CYCLE` на SHOT_NOW, `shot_locked=true`.
+- `BD2 → BD1` — отскок, `CYCLE` **не отправляется**, на ТВ `BOUNCE_DETECTED` «Шар вернулся от граблей — бросок не засчитан».
+- `shot_locked` снимается по завершении цикла/следующему валидному SHOT_NOW.
+
+## Power Save
+
+- FBox: `PWR_TIMEOUT_MS = 60000` (60 с, локально).
+- Сервер: `SET_IDLE_TIMEOUT:<sec>` (`pwrIdleTimeoutSec`, default 70).
+- `PWR_TIMEOUT:timeout_s=<s>` — при срабатывании любого.
+```
+
+---
+
+## `structure.md`
+
+```markdown
+# BoWSys — полная структура проекта (v5.4.3)
+
+## 1. Общая архитектура
+
+```
+┌─────────────┐  UDP:8888 (события)  ┌─────────────────┐
+│  FBox32     │ ───────────────────▶ │  Server         │◀──HTTP/RTSP── Camera
+│  (ESP32)    │  UDP:8890 (команды)  │  (FastAPI)      │
+│             │ ◀─────────────────── │                 │
+└─────────────┘  HB каждые 30 с      └────────┬────────┘
+      │                                        │
+      ▼                                        ▼
+  Реле: PWR, CYC, 1/2, LAMP            ┌───────────────┐
+  Входы: BD1, BD2, FOL, 2ND            │  React SPA    │
+                                       │  /admin /tv/N │
+                                       │  + PWA        │
+                                       └───────────────┘
+```
+
+## 2. Каталоги
+
+```
+server/
+├── main.py
+├── config.yaml
+├── api/
+│   ├── fastapi_app.py       # главный API (1000+ строк с версией, tone, timing, rolls)
+│   ├── ws_api.py
+│   └── system_api.py
+└── modules/
+    ├── state_manager.py
+    ├── shot_controller.py   # strike timing v2, preflight без раннего гарда
+    ├── protocol.py
+    ├── udp_listener.py
+    ├── udp_sender.py        # +mod_1_2()
+    ├── registry_manager.py
+    ├── camera_client.py     # +эллипс (pin_shape/pin_radius_ry_px)
+    ├── game_rules.py        # BowlingScorer, проверено 18/18
+    ├── settings_manager.py  # +adultPassword, +strikeModifierWindowMs, +preflightCycleWaitSec
+    ├── persistence.py
+    ├── log_handler.py
+    ├── lane_utils.py        # _lane_camel с theme инъекцией
+    ├── tv_message_bus.py
+    ├── tariff_engine.py
+    ├── tariffs_manager.py
+    ├── session_manager.py
+    ├── stats_manager.py
+    ├── club_records.py
+    └── backup_manager.py
+
+fbox32/Fbox7/
+├── Fbox7.ino              # v6.3.0 + MOD_1_2
+├── config.h               # PWR_TIMEOUT_MS=60000
+├── secrets.h
+└── build/fbox7-v6.3.0.bin
+
+src/
+├── App.tsx                # merge preserves theme, VersionBadge, sidebar collapse+mobile
+├── version.ts             # APP_VERSION 5.4.3
+├── types.ts
+├── modules/
+│   ├── Admin/
+│   │   ├── AdminPanel.tsx        # LaneThemeSelector, LaneToneSelector, кнопка модалки
+│   │   ├── ScoreEditModal.tsx    # 10 фреймов, live-пересчёт, PUT /rolls
+│   │   └── VersionBadge.tsx      # только /admin
+│   ├── Equipment/
+│   │   ├── EquipmentPanel.tsx    # +LaneTimingCard в Overview
+│   │   ├── CameraCalibrationModal.tsx  # эллипс ROI, min=5
+│   │   └── CameraBindingModal.tsx
+│   ├── TvPanel/
+│   │   ├── TvPanel.tsx           # 19 тем, FX Pack v1, post-game themed, safety timeouts
+│   │   ├── tvSounds.ts
+│   │   ├── TickerBar.tsx
+│   │   └── themes/*.css          # 12 старых + 7 новых
+│   └── FrontDesk/                # LaneList, StartGameModal, ShiftPanel
+├── styles/
+│   ├── index.css
+│   └── tv-extra.css              # +epic FX, +post-game themed, +admin-lane-card-fix
+└── fonts.css
+
+public/
+├── manifest.json          # PWA
+├── sw.js                  # bowsys-v5.4.3
+├── icon-192.svg
+└── icon-512.svg
+
+dist/                      # собранный фронт
+tv/                        # legacy vanilla (можно удалить)
+data/                      # settings, calibration, records, snapshot, backups, test
+registry/                  # registry.json, lanes.json
+runtime/logs/
+scripts/                   # start, stop, deploy, backup
+_patch_backups/<ts>/       # бэкапы каждого apply_*.py
+apply_*.py                 # патч-скрипты
+```
+
+## 3. Ключевые API endpoints (добавлены в v5.4.x)
+
+| Endpoint | Назначение |
+|---|---|
+| `GET /api/version` | `{server, fbox_min, admin, python, platform}` |
+| `GET /api/lanes/{id}/timing` | статус камеры + тайминги + `_cycle_sent_at`/`_last_snapshot_at` |
+| `POST /api/lanes/{id}/tone` | `{tone, password?}` (adult защищён паролем) |
+| `PUT /api/lanes/{id}/players/{idx}/rolls` | полный массив rolls (для модалки) |
+| `POST /api/lanes/{id}/preflight` | v2: SKIP/CYC+STR/CYC |
+| `GET/POST /api/display/lane/{id}/theme` | тема per-lane |
+| `GET /manifest.json`, `GET /sw.js`, `GET /icon-*.svg` | PWA |
+
+## 4. WS события (добавлены)
+
+| Событие | Смысл |
+|---|---|
+| `FOUL_WARNING`, `FOUL_COUNTDOWN`, `FOUL_CONFIRMED`, `FOUL_CANCELLED` | фол на ТВ |
+| `BOUNCE_DETECTED` | анти-отскок BD2→BD1 |
+| `TV_MESSAGE` | emoji/sticker/text через WS-instant |
+| `THEME_CHANGE` | смена темы (broadcast_to_lane) |
+
+## 5. Что было сломано и починено (актуальная сессия)
+
+| # | Проблема | Файл |
+|---|---|---|
+| 1 | `snap is not defined` | EquipmentPanel |
+| 2 | `DIST_*` ×10 | config.h |
+| 3 | Импульсы 500/1000 → 700 | settings_manager, shot_controller, fastapi_app |
+| 4 | `foulsEnabled=false` | settings.json |
+| 5 | `foulLockMs=2600` → 400 | settings.json |
+| 6 | Фол: standing=10→HALF, ball=3, strike 10-й | _decide_action |
+| 7 | `__bowsys_ws` undefined | TvPanel (self-contained WS) |
+| 8 | 10-й фрейм (formatRoll) | TvPanel |
+| 9 | cum из frame.cumulative_score | TvPanel |
+| 10 | rolls сбрасывались при game_over | state_manager |
+| 11 | game_results не публиковались | fastapi_app, state_manager |
+| 12 | 19 тем, per-lane | THEMES, lane.theme, _lane_camel |
+| 13 | 18+ с паролем | settings, /tone, /start, AdminPanel |
+| 14 | FX Pack v1 (22+6+5+4) | TvPanel, tv-extra.css |
+| 15 | Preflight v2 (no CYC при 10 стоят) | fastapi_app |
+| 16 | Strike timing v2 (CYC на SHOT_NOW) | shot_controller, Fbox7.ino |
+| 17 | MOD_1_2 в прошивке | udp_sender, Fbox7.ino |
+| 18 | TV speed (`spdCms` fallback) | TvPanel |
+| 19 | 2nd badge на TV | TvPanel |
+| 20 | ScoreEditModal | AdminPanel, ScoreEditModal, fastapi |
+| 21 | Версии / VersionBadge / PWA | App.tsx, version.ts, public/* |
+| 22 | Фантомные темы | App.tsx merge, _notify, debounce |
+| 23 | Stuck banners/stickers/emojis | TvPanel (safety timeouts), shot_controller (reset) |
+| 24 | Эллипс ROI | CameraCalibrationModal, camera_client |
+| 25 | Пост-игра стилизована под темы | TvPanel JSX, tv-extra.css |
+
+## 6. Открытые задачи
+
+- **FBox8x** — прошивка для 8-релейного модуля (2 дорожки). Ждёт железо.
+- **Перекалибровка lane1** — pin 3 смещён, требует камеры.
+- **PWA на LAN** — нужен HTTPS для Chrome install prompt.
+- **Дублирование лога** — двойной handler, косметика.
+- **`lane_to_camel` в `players`** — не рекурсирует.
+- **`lanes_snapshot.lastGame`** — рекурсивно растёт.
+```
+
+---
+
+## `structure det.md`
+
+*(файл идентичен по структуре `structure.md`, но детальнее — включу обновления в ключевых местах)*
+
+```markdown
+# BoWSys — детальная структура каталогов (v5.4.3)
+
+## Дерево (сокращённо — полная версия в structure.md)
+
+```
+/home/rog/BoWSys/
+├── server/ … (см. structure.md)
+├── fbox32/Fbox7/
+│   ├── Fbox7.ino              v6.3.0, MOD_1_2, PWR_TIMEOUT_MS=60000
+│   ├── config.h               DIST_* 30/260, FW_VERSION 6.3.0
+│   ├── secrets.h
+│   └── build/fbox7-v6.3.0.bin
+├── src/
+│   ├── App.tsx                +VersionBadge, +sidebar collapse, +mobile drawer, +merge preserve theme
+│   ├── version.ts             APP_VERSION 5.4.3
+│   ├── modules/Admin/
+│   │   ├── AdminPanel.tsx     +LaneThemeSelector, +LaneToneSelector, +кнопка модалки
+│   │   ├── ScoreEditModal.tsx +live-пересчёт, PUT /rolls
+│   │   └── VersionBadge.tsx
+│   ├── modules/Equipment/
+│   │   ├── EquipmentPanel.tsx       +LaneTimingCard, 7 вкладок
+│   │   ├── CameraCalibrationModal.tsx  +эллипс (pinShape, pinRadiusY, min=5)
+│   │   └── CameraBindingModal.tsx
+│   ├── modules/TvPanel/
+│   │   ├── TvPanel.tsx             19 тем, FX Pack v1, themed post-game
+│   │   ├── tvSounds.ts
+│   │   ├── TickerBar.tsx
+│   │   └── themes/                 (12 старых + 7 новых)
+│   └── styles/tv-extra.css         135 KB, эпичные FX, admin-lane-card-fix
+├── public/
+│   ├── manifest.json
+│   ├── sw.js                       bowsys-v5.4.3
+│   ├── icon-192.svg
+│   └── icon-512.svg
+├── data/
+│   ├── settings.json               +adultPassword, +strikeModifierWindowMs, +preflightCycleWaitSec
+│   ├── laneN_calibration.json      +pin_shape, +pin_radius_ry_px
+│   ├── …
+├── registry/
+├── runtime/logs/
+├── _patch_backups/<ts>/
+└── apply_*.py
+```
+
+## `camera_client.py` — эллипс
+
+```python
+def save_calibration(self, lane_id, pin_positions, pin_radius_px=25,
+                     pin_shape="circle", pin_radius_ry_px=None, ...):
+    # сохраняет pin_shape (circle|ellipse) и pin_radius_ry_px
+```
+
+Маска в `_detect_pins`:
+```python
+if pin_shape == "ellipse":
+    dist = (dx / rx)**2 + (dy / ry)**2
+    pin_submask = dist <= 1.0
+else:
+    pin_submask = (dx**2 + dy**2) <= rx**2
+```
+
+Визуализация в `detect_pins_detailed` — `cv2.ellipse` для овала, `cv2.circle` для круга. Label поднимается на `ry` для эллипса.
+
+## `shot_controller.py` — ключевые изменения v5.4.x
+
+- `_send_mod_12(fbox_ip)` — только 1/2 импульс, без CYC (в окне модификатора).
+- **Ранний гард удалён**. CYCLE отправляется на SHOT_NOW.
+- `cycle_sent_at = time.time()` в lane.
+- Ожидание `strikeModifierWindowMs` до отправки STR/MOD_1_2.
+- `_notify` инжектит `theme` в lane (если отсутствует).
+- `_start_new_game` сбрасывает `stickers=[]`, `foul_rolls=None`, `event_banner=None`.
+- `_handle_bd1_trip` при новом броске сбрасывает `event_banner=None` + логирует `pinsetter_2nd` + mismatch warning.
+
+## `fastapi_app.py` — новые endpoints
+
+```python
+@app.get("/api/version")
+@app.get("/api/lanes/{lane_id}/timing")
+@app.post("/api/lanes/{lane_id}/tone")  # password для adult
+@app.put("/api/lanes/{lane_id}/players/{player_idx}/rolls")
+@app.get("/manifest.json"), @app.get("/sw.js"), @app.get("/icon-192.svg"), @app.get("/icon-512.svg")
+```
+
+`_run_preflight` — v2: 1st+10 → SKIP (без CYCLE), 1st+<10 → CYC+STR, 2nd → CYC, camera offline + 1st → SKIP.
+
+`save_calibration` endpoint принимает `pin_shape`, `pin_radius_ry_px`.
+
+## `TvPanel.tsx` — ключевые фичи v5.4.x
+
+- **19 тем** через `THEMES` (`cartoon-modern`, `kids-cartoon`, `minecraft`, `handoff`, `russia`, `labubu`, `popit` + 12 старых).
+- `activeThemeId = lane.theme || tvSettings.themeId`, debounce 150 мс (stable theme).
+- `theme-fx` использует `activeThemeId`.
+- **FX Pack v1**: `EFFECT_VARIANTS` расширены + `ADULT_EFFECT_VARIANTS` (только fatality) + `THEME_FX_OVERRIDES` (35%) + `HEAVY_EFFECTS` (q≥4) + `ENTRY_VARIANTS` (10 шт).
+- `FxLayer` — 36 case + quality param.
+- **Safety timeouts**: banner 40s, tvMsg 35s.
+- **tvMsg reset** на смену дорожки.
+- `theme-fx` div = `tv-theme-fx--${activeThemeId}`.
+- 2nd ball badge, FOUL countdown.
+- Post-game: JSX без хардкод bg-slate (только `tv-postgame` класс).
+
+## `tv-extra.css` — ключевые группы v5.4.x
+
+- `tv-fx-*` — 22 новых эпичных эффекта + 15 старых.
+- `tv-fx-enter-*` — 6 новых entry (spin-in, flip-in, bounce-in, glitch-in, gravity-fall, wipe).
+- `.tv-theme-{name} .tv-postgame` — стили пост-игры по темам.
+- `.tv-postgame` base — `rgba(2,6,23,0.96)` + backdrop-blur.
+- `.admin-lane-card-fix` — крупнее шрифт в карточках, отступы.
+- `.tv-2nd-ball-badge` — жёлтая плашка.
+- `.tv-foul-pending` — пилюля отсчёта фола.
+```
+
+---
+
+## `wiring.md`
+
+```markdown
+# FBox32 — пины и уровни (v6.3.0)
+
+| GPIO | Сигнал | Тип | Активный уровень | Назначение |
+|---|---|---|---|---|
+| 12 | PWR | выход, реле | HIGH | питание пинсеттера |
+| 13 | CYC | выход, реле | HIGH | полный цикл |
+| 14 | 1/2 | выход, реле | HIGH | импульс 1/2 (half cycle) / MOD_1_2 |
+| 15 | LAMP / STR | выход | HIGH | сигнал страйка пинсеттеру |
+| 16 | BD1 | вход | HIGH (RISING) | датчик шара №1 |
+| 17 | BD2 | вход | HIGH (RISING) | датчик шара №2 |
+| 27 | FOL | вход | HIGH (оптомодуль) | линия заступа |
+| 32 | 2ND | вход | HIGH (оптомодуль) | флаг «2-й бросок» от шасси |
+
+- Входы подключены через оптомодуль, активный HIGH; `INPUT_PULLUP` и `attachInterrupt(RISING)`.
+- FOL маска после реле; HIGH > 2 с → `SENSOR_FAULT:sensor=FOL`.
+- `2ND` → HB (`2nd=`) + `2ND_PULSE`; сервер хранит `pinsetter2nd`, `pinsetter2ndAt`.
+- **`STRIKE_PULSE` в прошивке 6.3.0 = только G15, без CYC**.
+- **`MOD_1_2` в прошивке 6.3.0 = только G14, без CYC**.
+- `CYCLE`/`HALF_CYCLE`/`STRIKE_PULSE`/`MOD_1_2` — длительность из команды (`:<ms>`), default 700 мс.
+- `PWR_TIMEOUT_MS = 60000` — Power Save прошивки 60 с (сервер может переопределить через `SET_IDLE_TIMEOUT`, default 70 с).
+- Локальные таймеры прошивки: `SAFE_BD2_WAIT_MS=4600`, `SAFE_TO_PINS_MS=3500`, `SAFE_GUARD_MS=2500`, `FOUL_CYC_LOCK_MS=800` (переопределяется `SET_TIMERS:foul=`).
+- HDMI/CV/WS debug: HTTP :80, WS :81, OTA :3232, UDP cmds :8890, UDP events :8888.
+
+## Уровни реле
+- HIGH = ON.
+- Максимум 2 реле одновременно (защита БП).
+- FOL blanking после реле: 150 мс ON, 500 мс OFF, 2000 мс после sequence.
+```
+
+---
+
+## Что изменилось в документации
+
+| Файл | Ключевые обновления |
+|---|---|
+| `architecture.md` | Версии 5.4.3 / 6.3.0, 19 тем, FX Pack v1, PWA, mobile, preflight без раннего гарда |
+| `HANDOFF.md` | Preflight v2 (SKIP при 1st+10), strike timing v2 (CYC на SHOT_NOW), MOD_1_2, 18+ пароль, 19 тем, FX Pack v1, themed post-game, safety timeouts, эллипс ROI, `/api/version` + плашка, PWA, Mobile UI, ScoreEditModal, анти-отскок, FOUL countdown, 2nd badge, merge preserve theme |
+| `protocol.json` | Версия 5.4.3, max_bytes 128, `bd2_to_pindeck_cm = 260`, `MOD_1_2`, `SENSOR_OK:sensor=`, HB `drops=`, `pulse_settings` |
+| `protocol.md` | MOD_1_2, SENSOR_OK формат, HB с `drops`, PWR_TIMEOUT 60/70 с, длительности 700 |
+| `structure.md` | Полная сводка изменений (25 пунктов), новые endpoints, WS-события, FBox8x как задача |
+| `structure det.md` | Детали эллипса, shot_controller v5.4.x, fastapi endpoints, TvPanel, CSS |
+| `wiring.md` | MOD_1_2, PWR_TIMEOUT_MS=60000, локальные таймеры |
+
+## Сохранить документацию
+
+```bash
+cd /home/rog/BoWSys
+
+# Сохрани в файлы (замени содержимое)
+# architecture.md, HANDOFF.md, protocol.json, protocol.md, structure.md, "structure det.md", wiring.md
+
+git add architecture.md HANDOFF.md protocol.json protocol.md structure.md "structure det.md" wiring.md
+git commit -m "docs: update all to v5.4.3 (FX Pack v1, MOD_1_2, preflight v2, 19 themes, PWA, ScoreEditModal, ellipse ROI)"
+git log --oneline -1
+```
+
+Если нужна ещё более детальная детализация какого-то файла — скажи. Или если что-то в этой документации расходится с тем, что ты видишь в коде — пришли фрагмент, поправлю.

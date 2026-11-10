@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
+@import "./fonts.css";
 @import "tailwindcss";
+@import "./tv-extra.css";
 
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -25,6 +25,9 @@
   }
 
   .material-symbols-outlined {
+    font-family: 'Material Symbols Outlined';
+    font-weight: normal;
+    font-style: normal;
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     display: inline-block;
     line-height: 1;
@@ -178,3 +181,87 @@
 .tv-fx-enter-drop { animation: tv-fx-enter-drop 0.8s cubic-bezier(0.34,1.56,0.64,1); }
 
 /* ====== TV FX v6.0.15 — end ====== */
+
+/* ═══ Адаптив админки под разрешения ниже FHD ═══ */
+@media (max-width: 1600px) {
+  .admin-header, .equip-header { padding-left: 20px !important; padding-right: 20px !important; }
+  .admin-content, .equip-content { padding: 18px !important; }
+  .admin-lanes { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important; gap: 14px !important; }
+  .admin-lane-card { padding: 16px !important; border-radius: 22px !important; }
+}
+@media (max-width: 1366px), (max-height: 820px) {
+  .admin-header, .equip-header { height: 56px !important; }
+  .admin-content, .equip-content { padding: 14px !important; }
+  .admin-lanes { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important; gap: 12px !important; }
+  .admin-lane-card { padding: 13px !important; gap: 10px !important; border-radius: 18px !important; }
+  .admin-lane-card h3 { font-size: 1.35rem !important; }
+  .admin-lane-card .text-3xl { font-size: 1.5rem !important; }
+}
+@media (max-width: 1150px) {
+  .admin-lanes { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important; }
+}
+
+/* BoWSys: Admin Lane Cards — fix tiny text + truncation */
+.admin-lane-card-fix .text-\[8px\]  { font-size: 10px   !important; line-height: 1.3 !important; }
+.admin-lane-card-fix .text-\[9px\]  { font-size: 11px   !important; line-height: 1.35 !important; }
+.admin-lane-card-fix .text-\[10px\] { font-size: 12px   !important; line-height: 1.4 !important; }
+.admin-lane-card-fix .text-\[11px\] { font-size: 13px   !important; line-height: 1.4 !important; }
+.admin-lane-card-fix .truncate {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+}
+.admin-lane-card-fix button {
+    min-height: 32px !important;
+    font-size: 12px !important;
+    padding: 6px 12px !important;
+}
+.admin-lane-card-fix select {
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+    min-height: 32px !important;
+}
+.admin-lane-card-fix .p-6 { padding: 14px !important; }
+.admin-lane-card-fix .p-5 { padding: 12px !important; }
+.admin-lane-card-fix .p-4 { padding: 10px !important; }
+.admin-lane-card-fix .flex-wrap {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+}
+@media (max-width: 1100px) {
+    .admin-lane-card-fix { grid-template-columns: 1fr !important; }
+}
+
+/* BoWSys: mobile + touch-friendly + safe area */
+@supports (padding: max(0px)) {
+  .tv-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 768px) {
+  /* Prevent page-level horizontal scroll */
+  body { overflow-x: hidden; }
+
+  /* Touch-friendly buttons/inputs (WCAG 2.1 minimum 44px) */
+  button { min-height: 36px; }
+  input, select, textarea { min-height: 40px; font-size: 16px; /* prevent iOS zoom */ }
+
+  /* Compacter grid gaps inside admin content */
+  main .grid { gap: 0.75rem !important; }
+
+  /* Compact padding on main area (not sidebar) */
+  main { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+
+  /* Responsive tables: allow horizontal scroll */
+  main .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+
+  /* Toasts: full width minus margins */
+  .toast-container { width: calc(100vw - 1rem) !important; right: 0.5rem !important; }
+}
+
+@media (max-width: 480px) {
+  main { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+  main .grid { gap: 0.5rem !important; }
+  h1 { font-size: 1.125rem !important; }
+  h2 { font-size: 1rem !important; }
+}

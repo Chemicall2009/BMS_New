@@ -46,6 +46,44 @@ class RegistryManager:
         self.load_static_lanes()
         self.load_registry()
 
+    def apply_sensor_polarity(self, udp_sender, settings_mgr) -> int:
+        """Применить полярность датчиков на все FBox (FW 6.5.0+).
+
+        Возвращает количество устройств, куда успешно отправлено.
+        """
+        try:
+            gs = settings_mgr.get().get("gameSettings", {}) or {}
+            pol = gs.get("sensorPolarity") or {}
+        except Exception:
+            return 0
+        if not isinstance(pol, dict) or not pol:
+            return 0
+        count = 0
+        for key, dev in list(getattr(self, "devices", {}).items()):
+            ip = dev.get("ip") if isinstance(dev, dict) else None
+            if not ip:
+                continue
+            try:
+                ok = udp_sender.set_polarity(
+                    ip,
+                    bd1=pol.get("bd1"), bd2=pol.get("bd2"),
+                    fol=pol.get("fol"), nd2=pol.get("2nd"),
+                )
+                if ok:
+                    count += 1
+                    _log = getattr(self, "logger", None)
+                    if _log is None:
+                        import logging
+                        _log = logging.getLogger("BoWSys.RegistryManager")
+                    _log.info("[POLARITY] %s (%s): bd1=%s bd2=%s fol=%s 2nd=%s",
+                              key, ip, pol.get("bd1"), pol.get("bd2"),
+                              pol.get("fol"), pol.get("2nd"))
+            except Exception as e:
+                import logging
+                logging.getLogger("BoWSys.RegistryManager").warning(
+                    "[POLARITY] %s (%s) failed: %s", key, ip, e)
+        return count
+
     def load_static_lanes(self):
         if os.path.exists(self.lanes_path):
             try:
@@ -144,7 +182,8 @@ class RegistryManager:
             normalized_key = f"fbox_{_normalize_lane_id(device_key)}"
         return self.devices.get(normalized_key)
 
-    def process_heartbeat(self, lane_id_str: str, source_ip: str, uptime_s: int, relays_str: str, version: str, mac: str = ""):
+    def process_heartbeat(self, lane_id_str: str, source_ip: str, uptime_s: int, relays_str: str, version: str, mac: str = "",
+                          inputs: Optional[Dict[str, Any]] = None, rssi: Optional[int] = None):
         """Update device info from HB:<lane_id>:up=<sec>:r=<4bits>:ver=<fw>[:mac=<hex12>]."""
         logger.debug("Processing HB: lane=%s, ip=%s, mac=%s", lane_id_str, source_ip, mac)
         normalized_lane = _normalize_lane_id(lane_id_str)
@@ -169,7 +208,9 @@ class RegistryManager:
                 "PWR": r_pwr,
                 "CYC": r_cyc,
                 "1_2": r_half
-            }
+            },
+            "inputs": inputs or {},
+            "rssi": rssi
         }
 
         

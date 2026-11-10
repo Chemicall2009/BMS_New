@@ -1,40 +1,24 @@
 // =============================================================================
-// AMF Bowling — ESP32 F-Box Firmware v6.1.2
+// AMF Bowling — ESP32 F-Box Firmware v6.3.0
 // Board: ESP32_Relay_X4, Active HIGH
 // =============================================================================
-//   BD1 ──300cm── BD2 ──1500cm── PinDeck
-//   INPUTS:  BD1=G16  BD2=G17  FOL=G27  2ND=G32
-//   RELAYS:  PWR=G12  CYC=G13  1/2=G14  LAMP/STRIKE=G15
-//
-// v6.1.2 changes (over v6.1.1) — brownout + FOL:
-//   - CHG: WIFI_TX_POWER 19.5 → 11 dBm (peak current −100 mA, fixes brownout)
-//   - CHG: HALF_CYC_GAP_MS 200 → 400 ms (power rail recovery between relays)
-//   - NEW: FOUL_BLANK_AFTER_SEQ_MS=2000 — FOL masked for the whole sequence
-//     plus buffer. Rake physically passes FOL sensor after HALF_CYCLE ends;
-//     this is not EMI, it's mechanics, and 500 ms was not enough.
-//   - FIX: pinWrite()/relaySet() now set _foulMaskUntil BEFORE digitalWrite,
-//     so the mask is live when the coil kickback arrives (was set after,
-//     missing the actual EMI edge).
-//   - FIX: startSequence() sets the FOL mask for the full duration
-//     (durA + gap + durB + FOUL_BLANK_AFTER_SEQ_MS).
-//
-// v6.1.1 (carried over) — EMI:
-//   - FOL blanking after relay transitions (500 ms off / 150 ms on)
-//   - boot-time mask (1000 ms)
-//   - removed duplicate broadcastUdp() in SET_IDLE_TIMEOUT
-//
-// v6.1.0 (carried over) — additive only, contract preserved:
-//   - FBOX_HELLO discovery, auto-adopt server IP from private PING
-//   - STRIKE_PULSE (CYC → gap → LAMP on G15), RESET, GET_PINS
-//   - G15 is PIN_LAMP, not spare; universal SeqState FSM
-//
-// v6.0.12 (carried over):
-//   - SET_IDLE_TIMEOUT, PWR_TIMEOUT:timeout_s=<sec>
-//   - HALF_CYCLE = CYC(300ms) → gap → 1/2(800ms), non-blocking
-//   - distance 300cm, kmh= in BD2_TRIP/SHOT_NOW
-//   - BD2 fallback, local wake-up, WS was_sleeping
-//   - SET_LANE:lane<N>, mac in HB, lane_id in NVS
-//   - static IP, PONG direct, WiFi 19.5dBm (overridden in v6.1.2), SET_SERVER protected
+// v6.1.7 changes (over v6.1.6):
+//   UDP:
+//   - CHG: UDP_QUEUE_MAX 4 → 32
+//   - NEW: _udpDropped counter, drops reported in HB
+//   INPUTS:
+//   - CHG: persistent input state via digitalRead() + broadcast on change
+//     (вместо пары true/false в одном проходе loop)
+//   GUARD:
+//   - REM: GUARD_SAFETY_FIRED — по запросу отключён
+//     (оставлен только авто-сброс SHOT_READY → SHOT_IDLE по таймауту)
+//   CLEANUP:
+//   - FIX: удалён сломанный дубль блока в tickShot()
+//     (SHOTREADY/safeGuardMs/SHOTIDLE без подчёркиваний, необъявленный now)
+//   RUNTIME:
+//   - CHG: delay(2000)/ESP.restart() в HTTP-хендлерах → scheduleReboot()
+//   - CHG: delay(200)/ESP.restart() в SET_SERVER → scheduleReboot()
+//     (отложенный ребут в loop(), без блокировки)
 // =============================================================================
 
 #include <WiFi.h>
@@ -50,6 +34,71 @@
 #include "secrets.h"
 #include "config.h"
 
+// v6.5.0: forward declarations для polarity блока
+extern Preferences prefs;
+void isrBD1(); void isrBD2(); void isrFOL(); void isr2ND();
+
+// ─── v6.5.0: runtime polarity (NVS) ───
+int _polBD1 = PIN_BD_ACTIVE_LEVEL;
+int _polBD2 = PIN_BD_ACTIVE_LEVEL;
+int _polFOL = PIN_FOL_ACTIVE_LEVEL;
+int _pol2ND = PIN_FOL_ACTIVE_LEVEL;
+uint32_t _lastPolLog = 0;
+
+inline int _activeLevelFor(int pin) {
+  if (pin == PIN_BD1) return _polBD1;
+  if (pin == PIN_BD2) return _polBD2;
+  if (pin == PIN_FOL) return _polFOL;
+  if (pin == PIN_2ND) return _pol2ND;
+  return HIGH;
+}
+
+inline int _levelFromStr(const char* s) {
+  if (!s) return -1;
+  if (strcasecmp(s, "high") == 0) return HIGH;
+  if (strcasecmp(s, "low") == 0) return LOW;
+  return -1;
+}
+
+void _persistPolarity() {
+  prefs.begin("bowsys", false);
+  prefs.putInt("pol_bd1", _polBD1);
+  prefs.putInt("pol_bd2", _polBD2);
+  prefs.putInt("pol_fol", _polFOL);
+  prefs.putInt("pol_2nd", _pol2ND);
+  prefs.end();
+}
+
+void _loadPolarity() {
+  prefs.begin("bowsys", true);
+  _polBD1 = prefs.getInt("pol_bd1", PIN_BD_ACTIVE_LEVEL);
+  _polBD2 = prefs.getInt("pol_bd2", PIN_BD_ACTIVE_LEVEL);
+  _polFOL = prefs.getInt("pol_fol", PIN_FOL_ACTIVE_LEVEL);
+  _pol2ND = prefs.getInt("pol_2nd", PIN_FOL_ACTIVE_LEVEL);
+  prefs.end();
+  Serial.printf("[POLARITY] loaded: bd1=%d bd2=%d fol=%d 2nd=%d\n",
+                _polBD1, _polBD2, _polFOL, _pol2ND);
+}
+
+void _reattachInterrupts(bool first_time = false) {
+  if (!first_time) {
+    detachInterrupt(digitalPinToInterrupt(PIN_BD1));
+    detachInterrupt(digitalPinToInterrupt(PIN_BD2));
+  #if PIN_FOL >= 0
+  detachInterrupt(digitalPinToInterrupt(PIN_FOL));
+#endif
+    detachInterrupt(digitalPinToInterrupt(PIN_2ND));
+  }
+  int modeBD = (_polBD1 == HIGH) ? RISING : FALLING;
+  int modeFOL = (_polFOL == HIGH) ? RISING : FALLING;
+  attachInterrupt(digitalPinToInterrupt(PIN_BD1), isrBD1, modeBD);
+  attachInterrupt(digitalPinToInterrupt(PIN_BD2), isrBD2, modeBD);
+#if PIN_FOL >= 0
+  attachInterrupt(digitalPinToInterrupt(PIN_FOL), isrFOL, modeFOL);
+#endif
+  attachInterrupt(digitalPinToInterrupt(PIN_2ND), isr2ND, modeFOL);
+}
+
 // ---- Relay arrays (PWR/CYC/1_2 — LAMP managed separately) ----
 const uint8_t relayPins[3] = { PIN_PWR, PIN_CYC, PIN_1_2 };
 const char* relayNames[3]  = { "PWR", "CYC", "1_2" };
@@ -63,32 +112,45 @@ bool serverConfigured = false;
 bool staticIPConfigured = false;
 IPAddress staticIP, gateway, subnet;
 unsigned long lastBlink = 0;
+char otaHost[32] = "amf-fbox";
 bool ledState = false;
 
 bool _wasSleeping = false;
 volatile uint32_t _foulCycAt = 0;
 
-// v6.1.1/6.1.2: FOL blanking — ISR ignores FOL while millis() < _foulMaskUntil
 volatile uint32_t _foulMaskUntil = 0;
+volatile uint32_t _inputMaskUntil = 0;
 
-// v6.0.12: runtime idle timeout (NVS-overridable via SET_IDLE_TIMEOUT)
+bool _bdFaultActive = false;
+bool _folStuckReported = false;
+uint32_t _folStuckSince = 0;
+
 uint32_t _idleTimeoutMs = PWR_TIMEOUT_MS;
+uint32_t _bd2WaitMs      = SAFE_BD2_WAIT_MS;
+uint32_t _safetyToPinsMs = SAFE_TO_PINS_MS;
+uint32_t _postImpactMs   = POST_IMPACT_MS;
+uint32_t _foulLockMs     = FOUL_CYC_LOCK_MS;
+uint32_t _safeGuardMs    = SAFE_GUARD_MS;
+
+// v6.1.7: отложенный ребут (вместо delay() в обработчиках)
+bool     _rebootPending = false;
+uint32_t _rebootAt      = 0;
+
+// v6.1.7: счётчик выброшенных UDP-пакетов (телеметрия в HB)
+uint32_t _udpDropped    = 0;
 
 struct RelayState { bool on; uint32_t offAt; };
 RelayState relays[3] = { {false,0},{false,0},{false,0} };
 
-// v6.1.0: universal relay sequence (replaces v6.0.9 HalfCycleSeq)
-//   stage 0 = idle, 1 = pinA on, 2 = gap, 3 = pinB on
 struct SeqState {
   bool     active;
   uint8_t  stage;
   uint8_t  pinA, pinB;
   uint32_t durA, durB, gap;
-  uint32_t at;        // next stage timestamp (millis)
+  uint32_t at;
 };
 SeqState _seq = { false, 0, 0, 0, 0, 0, 0, 0 };
 
-// v6.1.0: discovery
 static uint32_t _lastDiscoveryMs = 0;
 
 volatile bool flagBD1 = false;
@@ -112,7 +174,7 @@ struct ShotInfo {
 
 uint32_t shotReadyAt = 0;
 
-struct UdpMsg { char text[64]; };
+struct UdpMsg { char text[96]; };
 UdpMsg udpQ[UDP_QUEUE_MAX];
 size_t udpQHead = 0, udpQCount = 0;
 bool wifiReady = false;
@@ -134,8 +196,10 @@ void broadcastUdp(const char* packet);
 void loadServerIP();
 void loadStaticIP();
 void loadLaneId();
+void loadDeviceId();
 void saveServerIP(const String& ip);
 void saveStaticIP(const String& ip, const String& gw, const String& sn);
+void saveDeviceId(const char* id);
 void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_port);
 void sendPongTo(IPAddress ip, uint16_t port);
 void sendServerSetTo(IPAddress ip, uint16_t port);
@@ -144,27 +208,42 @@ void sendUdpNow(const char* s);
 void queueUdp(const char* s);
 void buildStatusJson(char* buf, size_t sz);
 void broadcastStatus();
-void startSequence(uint8_t pinA, uint32_t durA, uint32_t gap,
+bool startSequence(uint8_t pinA, uint32_t durA, uint32_t gap,
                    uint8_t pinB, uint32_t durB);
-void pinWrite(uint8_t pin, bool on);
+bool pinWrite(uint8_t pin, bool on);
+bool relaySet(uint8_t idx, bool on, uint32_t durMs);
+void scheduleReboot(uint32_t in_ms);
+
+bool startMod12(uint32_t durMs);
 
 // ---------- ISR ----------
 void IRAM_ATTR isrBD1() {
   uint32_t now = millis();
+  if (now < _inputMaskUntil) return;
   if (now - lastBD1Trig > DEBOUNCE_BD_MS) { flagBD1 = true; lastBD1Trig = now; }
 }
 void IRAM_ATTR isrBD2() {
   uint32_t now = millis();
+  if (now < _inputMaskUntil) return;
   if (now - lastBD2Trig > DEBOUNCE_BD_MS) { flagBD2 = true; lastBD2Trig = now; }
 }
 void IRAM_ATTR isrFOL() {
   uint32_t now = millis();
-  if (now < _foulMaskUntil) return;   // v6.1.1/2: EMI + rake-passage mask
+  if (now < _foulMaskUntil) return;
   if (now - lastFOLTrig > DEBOUNCE_FOL_MS) { flagFOL = true; lastFOLTrig = now; }
 }
 void IRAM_ATTR isr2ND() {
   uint32_t now = millis();
+  if (now < _inputMaskUntil) return;
   if (now - last2NDTrig > DEBOUNCE_2ND_MS) { flag2ND = true; last2NDTrig = now; }
+}
+
+// ---------- Deferred reboot ----------
+void scheduleReboot(uint32_t in_ms) {
+  if (_rebootPending) return;
+  _rebootPending = true;
+  _rebootAt = millis() + in_ms;
+  Serial.printf("[BOOT] reboot scheduled in %lums\n", (unsigned long)in_ms);
 }
 
 // ---------- NVS ----------
@@ -204,7 +283,6 @@ void loadLaneId() {
     Serial.printf("[NVS] lane_id = %s (default)\n", laneIdBuf);
   }
 }
-
 void loadDeviceId() {
   prefs.begin("config", true);
   String stored = prefs.getString("device_id", "");
@@ -221,14 +299,12 @@ void loadDeviceId() {
     }
   }
 }
-
 void saveDeviceId(const char* id) {
   prefs.begin("config", false);
   if (id && id[0]) prefs.putString("device_id", id);
   else prefs.remove("device_id");
   prefs.end();
 }
-
 void saveServerIP(const String& ip) {
   prefs.begin("config", false);
   prefs.putString("server_ip", ip);
@@ -261,13 +337,19 @@ void sendUdpNow(const char* s) {
 }
 void queueUdp(const char* s) {
   if (wifiReady && serverConfigured) { sendUdpNow(s); return; }
-  if (udpQCount >= UDP_QUEUE_MAX) { Serial.printf("[ERR] UDP queue full: %s\n", s); return; }
+  if (udpQCount >= UDP_QUEUE_MAX) {
+    // v6.1.7: телеметрия потерь — счётчик уходит в HB
+    _udpDropped++;
+    Serial.printf("[ERR] UDP queue full (drops=%lu): %s\n",
+                  (unsigned long)_udpDropped, s);
+    return;
+  }
   size_t i = (udpQHead + udpQCount) % UDP_QUEUE_MAX;
   strncpy(udpQ[i].text, s, sizeof(udpQ[i].text)-1);
   udpQ[i].text[sizeof(udpQ[i].text)-1] = 0;
   udpQCount++;
   Serial.printf("[UDP…] queued: %s\n", s);
-  broadcastUdp(s);   // NB: sendUdpNow path also emits UDP_OUT; do not call broadcastUdp again
+  broadcastUdp(s);
 }
 void flushUdpQueue() {
   while (udpQCount > 0 && wifiReady && serverConfigured) {
@@ -293,40 +375,64 @@ void sendServerSetTo(IPAddress ip, uint16_t port) {
 }
 
 // ---------- Relays ----------
-void relaySet(uint8_t idx, bool on, uint32_t durMs) {
-  // v6.1.2: mask BEFORE toggle — coil kickback fires µs after digitalWrite
-  _foulMaskUntil = millis() + (on ? FOUL_BLANK_AFTER_ON_MS : FOUL_BLANK_AFTER_OFF_MS);
+int activeRelayCount() {
+  int n = 0;
+  for (int i = 0; i < 3; i++) if (relays[i].on) n++;
+  if (digitalRead(PIN_LAMP) == RELAY_ON_LEVEL) n++;
+  return n;
+}
+bool isRelayOn(uint8_t pin) {
+  if (pin == PIN_LAMP) return digitalRead(PIN_LAMP) == RELAY_ON_LEVEL;
+  int idx = (pin == PIN_PWR) ? 0 : (pin == PIN_CYC) ? 1 : (pin == PIN_1_2) ? 2 : -1;
+  return idx >= 0 && relays[idx].on;
+}
+
+bool relaySet(uint8_t idx, bool on, uint32_t durMs) {
+  if (on && !relays[idx].on && activeRelayCount() >= MAX_ACTIVE_RELAYS) {
+    Serial.printf("[RELAY] REJECT %s→1: %d active (max %d)\n",
+                  relayNames[idx], activeRelayCount(), MAX_ACTIVE_RELAYS);
+    return false;
+  }
+  uint32_t _mask = millis() + (on ? FOUL_BLANK_AFTER_ON_MS : FOUL_BLANK_AFTER_OFF_MS);
+  if ((int32_t)(_mask - _foulMaskUntil) > 0) _foulMaskUntil = _mask;
   digitalWrite(relayPins[idx], on ? RELAY_ON_LEVEL : RELAY_OFF_LEVEL);
   relays[idx].on = on;
   relays[idx].offAt = (on && durMs > 0) ? (millis() + durMs) : 0;
   Serial.printf("[RELAY] %s → %d%s\n", relayNames[idx], on?1:0, durMs?" (pulse)":"");
+  return true;
 }
 
-// v6.1.0: universal pin writer (PWR/CYC/1_2 → relay state; LAMP → GPIO only)
-void pinWrite(uint8_t pin, bool on) {
-  // v6.1.2: mask BEFORE toggle
-  _foulMaskUntil = millis() + (on ? FOUL_BLANK_AFTER_ON_MS : FOUL_BLANK_AFTER_OFF_MS);
+bool pinWrite(uint8_t pin, bool on) {
+  if (on && !isRelayOn(pin) && activeRelayCount() >= MAX_ACTIVE_RELAYS) {
+    Serial.printf("[RELAY] REJECT pin %u→1: %d active (max %d)\n",
+                  pin, activeRelayCount(), MAX_ACTIVE_RELAYS);
+    return false;
+  }
+  uint32_t _mask = millis() + (on ? FOUL_BLANK_AFTER_ON_MS : FOUL_BLANK_AFTER_OFF_MS);
+  if ((int32_t)(_mask - _foulMaskUntil) > 0) _foulMaskUntil = _mask;
   digitalWrite(pin, on ? RELAY_ON_LEVEL : RELAY_OFF_LEVEL);
   int idx = (pin == PIN_PWR) ? 0 : (pin == PIN_CYC) ? 1 : (pin == PIN_1_2) ? 2 : -1;
   if (idx >= 0) {
     relays[idx].on    = on;
-    relays[idx].offAt = 0;   // sequence manages its own timing
+    relays[idx].offAt = 0;
     broadcastRelayState(idx);
   } else if (pin == PIN_LAMP) {
     Serial.printf("[LAMP] STRIKE → %d\n", on ? 1 : 0);
   }
+  return true;
 }
 
-// v6.1.0: generic sequence — pinA(durA) → gap → pinB(durB)
-void startSequence(uint8_t pinA, uint32_t durA, uint32_t gap,
+bool startSequence(uint8_t pinA, uint32_t durA, uint32_t gap,
                    uint8_t pinB, uint32_t durB) {
   if (_seq.active) {
     Serial.println("[SEQ] busy, ignored");
-    return;
+    return false;
   }
-  // v6.1.2: mask FOL for the WHOLE sequence + buffer.
-  // The rake physically passes the FOL sensor hundreds of ms after a relay
-  // turns off — this is mechanics, not EMI, and requires a sequence-aware mask.
+  int n = activeRelayCount();
+  if (n >= MAX_ACTIVE_RELAYS) {
+    Serial.printf("[SEQ] rejected: %d relays active (max %d)\n", n, MAX_ACTIVE_RELAYS);
+    return false;
+  }
   uint32_t total_ms = durA + gap + durB + FOUL_BLANK_AFTER_SEQ_MS;
   _foulMaskUntil = millis() + total_ms;
   _seq.pinA = pinA; _seq.durA = durA;
@@ -335,32 +441,42 @@ void startSequence(uint8_t pinA, uint32_t durA, uint32_t gap,
   _seq.at   = millis();
   _seq.stage = 1;
   _seq.active = true;
-  pinWrite(pinA, true);
+  if (!pinWrite(pinA, true)) {
+    _seq.active = false;
+    _seq.stage = 0;
+    Serial.println("[SEQ] abort: pinA rejected");
+    return false;
+  }
   Serial.printf("[SEQ] A=%u dur=%lu → gap=%lu → B=%u dur=%lu (FOL masked %lums)\n",
                 pinA, (unsigned long)durA, (unsigned long)gap,
                 pinB, (unsigned long)durB, (unsigned long)total_ms);
+  return true;
 }
 
-// v6.1.0: sequence tick — drives HALF_CYCLE and STRIKE_PULSE
 void tickSeq() {
   if (!_seq.active) return;
   uint32_t now = millis();
   switch (_seq.stage) {
-    case 1: // pinA on
+    case 1:
       if (now - _seq.at >= _seq.durA) {
         pinWrite(_seq.pinA, false);
         _seq.at = now;
         _seq.stage = 2;
       }
       break;
-    case 2: // gap
+    case 2:
       if (now - _seq.at >= _seq.gap) {
-        pinWrite(_seq.pinB, true);
+        if (!pinWrite(_seq.pinB, true)) {
+          Serial.println("[SEQ] B-on rejected, aborting");
+          _seq.active = false;
+          _seq.stage = 0;
+          break;
+        }
         _seq.at = now;
         _seq.stage = 3;
       }
       break;
-    case 3: // pinB on
+    case 3:
       if (now - _seq.at >= _seq.durB) {
         pinWrite(_seq.pinB, false);
         _seq.active = false;
@@ -375,11 +491,43 @@ void tickSeq() {
   }
 }
 
-void startHalfCycle() {
-  startSequence(PIN_CYC, HALF_CYC_CYC_MS, HALF_CYC_GAP_MS, PIN_1_2, HALF_CYC_HALF_MS);
+bool startHalfCycle(uint32_t halfMs) {
+  uint32_t durHalf = halfMs ? halfMs : HALF_CYC_HALF_MS;
+  if (durHalf < 100) durHalf = 100;
+  if (durHalf > RELAY_MAX_PULSE_MS) durHalf = RELAY_MAX_PULSE_MS;
+  return startSequence(PIN_CYC, HALF_CYC_CYC_MS, HALF_CYC_GAP_MS, PIN_1_2, durHalf);
 }
-void startStrikePulse() {
-  startSequence(PIN_CYC, STRIKE_CYC_MS, STRIKE_GAP_MS, PIN_LAMP, STRIKE_LAMP_MS);
+uint32_t _lampOffAt = 0;
+uint32_t _mod12OffAt = 0;
+
+// v6.3.0: STRIKE — только импульс PIN_LAMP (G15), без повторного CYC.
+// Гард уже опущен сервером (CYCLE) перед снимком; повторный CYC запрещён.
+bool startStrikePulse(uint32_t lampMs) {
+  if (_seq.active) {
+    Serial.println("[STRIKE_PULSE] rejected: sequence active");
+    return false;
+  }
+  if (!pinWrite(PIN_LAMP, true)) return false;
+  uint32_t dur = lampMs ? lampMs : STRIKE_LAMP_MS;
+  if (dur < 50) dur = 50;
+  if (dur > RELAY_MAX_PULSE_MS) dur = RELAY_MAX_PULSE_MS;
+  _lampOffAt = millis() + dur;
+  return true;
+}
+
+// BoWSys: MOD_1_2 - only 1/2 pulse, NO CYC. Modifier for CYC already in flight.
+bool startMod12(uint32_t durMs) {
+  if (_seq.active) {
+    Serial.println("[MOD_1_2] rejected: sequence active");
+    return false;
+  }
+  if (!pinWrite(PIN_1_2, true)) return false;
+  uint32_t dur = durMs ? durMs : HALF_CYC_HALF_MS;
+  if (dur < 100) dur = 100;
+  if (dur > RELAY_MAX_PULSE_MS) dur = RELAY_MAX_PULSE_MS;
+  _mod12OffAt = millis() + dur;
+  Serial.printf("[MOD_1_2] PIN_1_2 ON for %lums\n", (unsigned long)dur);
+  return true;
 }
 
 // ---------- Broadcasts ----------
@@ -410,7 +558,7 @@ void broadcastShot() {
   ws.broadcastTXT(buf);
 }
 void broadcastUdp(const char* packet) {
-  char buf[192];
+  char buf[384];
   snprintf(buf, sizeof(buf), "{\"evt\":\"UDP_OUT\",\"packet\":\"%s\"}", packet);
   ws.broadcastTXT(buf);
 }
@@ -425,6 +573,7 @@ void buildStatusJson(char* buf, size_t sz) {
     "\"inputs\":{\"BD1\":%u,\"BD2\":%u,\"FOL\":%u,\"2ND\":%u},"
     "\"shot\":\"%s\",\"spd_cms\":%u,\"to_pins\":%u,\"t12\":%u,"
     "\"was_sleeping\":%d,\"half_seq\":%d,\"idle_ms\":%lu,"
+    "\"udp_drops\":%lu,"
     "\"uptime\":%lu,\"server\":\"%s\",\"did\":\"%s\",\"ver\":\"%s\"}",
     laneIdBuf,
     (unsigned)((mac >> 32) & 0xFFFF), (unsigned)(mac & 0xFFFFFFFF),
@@ -433,16 +582,17 @@ void buildStatusJson(char* buf, size_t sz) {
     shotStateStr(),
     (unsigned)shot.speedCms, (unsigned)shot.toPinsMs, (unsigned)shot.t12Ms,
     (int)_wasSleeping, (int)_seq.stage, (unsigned long)_idleTimeoutMs,
+    (unsigned long)_udpDropped,
     (unsigned long)(millis()/1000), server_ip.c_str(), deviceIdBuf, FW_VERSION);
 }
 void sendStatusTo(uint8_t num) {
-  char buf[560];
+  char buf[640];
   buildStatusJson(buf, sizeof(buf));
   ws.sendTXT(num, buf);
 }
 void broadcastStatus() {
   if (ws.connectedClients() == 0) return;
-  char buf[560];
+  char buf[640];
   buildStatusJson(buf, sizeof(buf));
   ws.broadcastTXT(buf);
 }
@@ -451,17 +601,21 @@ void broadcastStatus() {
 void markActivity() { lastActivityMs = millis(); }
 
 void onBD1Trip() {
-  // v6.1.3: unconditional PWR wake — any BD1 trip implies a real shot
+#if PWR_AUTO_WAKE_ON_SHOT
   if (!relays[0].on) {
     bool was_asleep = _wasSleeping;
-    Serial.printf("[PWR] BD1 wake (%s)\n", was_asleep ? "from sleep" : "was OFF");
-    relaySet(0, true, 0);
-    broadcastRelayState(0);
-    if (was_asleep) queueUdp("PWR_WAKEUP_LOCAL");
-    queueUdp("PWR_ON");
-    _wasSleeping = false;
-    markActivity();
+    if (relaySet(0, true, 0)) {
+      Serial.printf("[PWR] BD1 wake (%s)\n", was_asleep ? "from sleep" : "was OFF");
+      broadcastRelayState(0);
+      if (was_asleep) queueUdp("PWR_WAKEUP_LOCAL");
+      queueUdp("PWR_ON");
+      _wasSleeping = false;
+      markActivity();
+    } else {
+      Serial.println("[PWR] BD1 wake rejected: relay limit — shot processed without PWR");
+    }
   }
+#endif
   if (shotState != SHOT_IDLE) {
     Serial.printf("[BD1] ignored — shot busy (%s)\n", shotStateStr());
     return;
@@ -472,26 +626,45 @@ void onBD1Trip() {
   queueUdp("BD1_TRIP");
   broadcastShot();
   markActivity();
-  Serial.println("[SHOT] BD1 → BD2 window open (7s)");
+  Serial.println("[SHOT] BD1 → BD2 window open");
 }
 
 void onBD2Trip() {
   if (shotState == SHOT_IDLE) {
-    // v6.1.3: also wake PWR on BD2-fallback (ball thrown without BD1)
+#if PWR_AUTO_WAKE_ON_SHOT
     if (!relays[0].on) {
       bool was_asleep = _wasSleeping;
-      Serial.printf("[PWR] BD2-fallback wake (%s)\n", was_asleep ? "from sleep" : "was OFF");
-      relaySet(0, true, 0);
-      broadcastRelayState(0);
-      if (was_asleep) queueUdp("PWR_WAKEUP_LOCAL");
-      queueUdp("PWR_ON");
-      _wasSleeping = false;
-      markActivity();
+      if (relaySet(0, true, 0)) {
+        Serial.printf("[PWR] BD2-fallback wake (%s)\n", was_asleep ? "from sleep" : "was OFF");
+        broadcastRelayState(0);
+        if (was_asleep) queueUdp("PWR_WAKEUP_LOCAL");
+        queueUdp("PWR_ON");
+        _wasSleeping = false;
+        markActivity();
+      } else {
+        Serial.println("[PWR] BD2-fallback wake rejected: relay limit");
+      }
     }
-    Serial.println("[BD2] fallback: BD1 missed, using BD2 only");
+#endif
+    Serial.println("[BD2] fallback: BD1 missed — synthetic shot (speed unknown)");
+    _bdFaultActive = true;
+    queueUdp("SENSOR_FAULT:sensor=BD1");
+    shot.bd1At = millis();
+    shot.bd2At = millis();
+    shot.t12Ms = 0;
+    shot.speedCms = 0;
+    shot.toPinsMs = _safetyToPinsMs;
+    shot.snapshotAt = millis() + _safetyToPinsMs + _postImpactMs;
+    {
+      char evt[96];
+      snprintf(evt, sizeof(evt), "BD2_TRIP:dt=0:spd=0:to=%u:kmh=0.0", (unsigned)_safetyToPinsMs);
+      queueUdp(evt);
+    }
+    shotState = SHOT_TIMING;
+    broadcastShot();
+    markActivity();
     return;
   }
-  // v6.1.3: state guard — reject BD2 if shot already processed
   if (shotState != SHOT_BD2_WIN) {
     Serial.printf("[BD2] ignored — state=%s\n", shotStateStr());
     return;
@@ -500,17 +673,22 @@ void onBD2Trip() {
   shot.t12Ms = shot.bd2At - shot.bd1At;
 
   bool speedValid = (shot.t12Ms >= MIN_DT_MS && shot.t12Ms <= MAX_DT_MS);
+  if (speedValid && _bdFaultActive) {
+    _bdFaultActive = false;
+    queueUdp("SENSOR_OK");
+    Serial.println("[SHOT] sensors OK again — fault cleared");
+  }
   if (speedValid) {
     shot.speedCms = (uint32_t)((DIST_BD1_BD2_CM * 1000.0f) / shot.t12Ms);
     shot.toPinsMs = (uint32_t)((DIST_BD2_PINS_CM * 1000.0f) / (float)shot.speedCms);
     if (shot.toPinsMs > MAX_TO_PINS_MS) shot.toPinsMs = MAX_TO_PINS_MS;
   } else {
     shot.speedCms = 0;
-    shot.toPinsMs = DEF_TO_PINS_MS;
+    shot.toPinsMs = _safetyToPinsMs;
     Serial.printf("[SHOT] t12=%lums outside [%u..%u] → speed rejected\n",
                   (unsigned long)shot.t12Ms, MIN_DT_MS, MAX_DT_MS);
   }
-  shot.snapshotAt = shot.bd2At + shot.toPinsMs + POST_IMPACT_MS;
+  shot.snapshotAt = shot.bd2At + shot.toPinsMs + _postImpactMs;
 
   unsigned long kmh_int  = (shot.speedCms * 36UL) / 1000UL;
   unsigned long kmh_frac = ((shot.speedCms * 36UL) % 1000UL) / 100UL;
@@ -546,25 +724,20 @@ void on2NDPulse() {
   markActivity();
 }
 
+// v6.1.7: GUARD_SAFETY_FIRED отключён.
+// Таймаут SHOT_READY сбрасывает состояние в IDLE, но НЕ дёргает CYC
+// и НЕ отправляет GUARD_SAFETY_FIRED — по запросу.
 void tickShot() {
-  if (shotState == SHOT_IDLE) return;
   uint32_t now = millis();
-
-  if (shotState == SHOT_BD2_WIN && (now - shot.bd1At) >= BD2_WIN_MS) {
-    queueUdp("BD2_TIMEOUT");
-    shotState = SHOT_IDLE;
-    broadcastShot();
-    return;
-  }
 
   if (shotState == SHOT_TIMING && (int32_t)(now - shot.snapshotAt) >= 0) {
     unsigned long kmh_int  = (shot.speedCms * 36UL) / 1000UL;
     unsigned long kmh_frac = ((shot.speedCms * 36UL) % 1000UL) / 100UL;
     char evt[96];
     snprintf(evt, sizeof(evt), "SHOT_NOW:spd=%lu:to=%lu:kmh=%lu.%lu",
-             (unsigned long)shot.speedCms,
-             (unsigned long)shot.toPinsMs,
-             kmh_int, kmh_frac);
+            (unsigned long)shot.speedCms,
+            (unsigned long)shot.toPinsMs,
+            kmh_int, kmh_frac);
     queueUdp(evt);
     shotState = SHOT_READY;
     shotReadyAt = now;
@@ -573,14 +746,16 @@ void tickShot() {
     return;
   }
 
-  if (shotState == SHOT_READY && (now - shotReadyAt) > SHOT_READY_TIMEOUT) {
-    queueUdp("SHOT_TIMEOUT");
+  // v6.1.7: только авто-сброс без локального CYC-импульса и без GUARD_SAFETY_FIRED.
+  if (shotState == SHOT_READY && (now - shotReadyAt) > _safeGuardMs) {
+    Serial.println("[SHOT] READY timeout — auto-reset to IDLE (guard pulse disabled)");
     shotState = SHOT_IDLE;
     broadcastShot();
+    return;
   }
 }
 
-// ---------- v6.1.0: discovery ----------
+// ---------- discovery ----------
 void handleDiscovery() {
   if (serverConfigured) return;
   uint32_t now = millis();
@@ -602,25 +777,23 @@ void handleDiscovery() {
 // ---------- Server UDP command handler ----------
 void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_port) {
 
-  // --- SET_IDLE_TIMEOUT:<sec> ---
   if (strncmp(cmd, "SET_IDLE_TIMEOUT:", 17) == 0) {
     long sec = atol(cmd + 17);
     if (sec >= 10 && sec <= 3600) {
       _idleTimeoutMs = (uint32_t)sec * 1000UL;
       prefs.begin("config", false);
-      prefs.putUInt("idle_timeout_ms", _idleTimeoutMs);
+      prefs.putUInt("pwr_save_ms", _idleTimeoutMs);
       prefs.end();
       Serial.printf("[SET_IDLE_TIMEOUT] → %lds (saved)\n", sec);
       char evt[48];
       snprintf(evt, sizeof(evt), "IDLE_TIMEOUT_SET:%ld", sec);
-      queueUdp(evt);   // v6.1.1: queueUdp emits UDP_OUT; do NOT call broadcastUdp again
+      queueUdp(evt);
     } else {
       Serial.printf("[SET_IDLE_TIMEOUT] rejected: %ld (range 10..3600)\n", sec);
     }
     return;
   }
 
-  // --- SET_SERVER:<ip> ---
   if (strncmp(cmd, "SET_SERVER:", 11) == 0) {
     String newIpStr = String(cmd + 11);
     newIpStr.trim();
@@ -640,14 +813,13 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
       return;
     }
     saveServerIP(newIpStr);
-    Serial.printf("[NVS] server_ip set via UDP → %s, rebooting in 2s\n", newIpStr.c_str());
+    Serial.printf("[NVS] server_ip set via UDP → %s, reboot scheduled\n", newIpStr.c_str());
     sendServerSetTo(remote_ip, remote_port);
-    delay(200);
-    ESP.restart();
+    // v6.1.7: без delay(200) — отложенный ребут
+    scheduleReboot(300);
     return;
   }
 
-  // --- SET_DEVICE_ID:<id> (v6.1.3) ---
   if (strncmp(cmd, "SET_DEVICE_ID:", 14) == 0) {
     const char* id = cmd + 14;
     size_t len = strlen(id);
@@ -679,13 +851,19 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     return;
   }
 
-  // --- SET_LANE:<lane_id> ---
   if (strncmp(cmd, "SET_LANE:", 9) == 0) {
     String lane = String(cmd + 9);
     lane.trim();
     if (lane.length() == 0 || lane.length() >= (int)sizeof(laneIdBuf)) {
       Serial.printf("[SET_LANE] rejected: bad lane_id '%s'\n", cmd + 9);
       return;
+    }
+    for (size_t _i = 0; _i < (size_t)lane.length(); _i++) {
+      char _c = lane[_i];
+      if (!(isalnum((unsigned char)_c) || _c == '_' || _c == '-')) {
+        Serial.printf("[SET_LANE] rejected: invalid chars '%s'\n", lane.c_str());
+        return;
+      }
     }
     Serial.printf("[SET_LANE] → '%s' (from %s:%u)\n",
                   lane.c_str(), remote_ip.toString().c_str(), remote_port);
@@ -705,7 +883,7 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     return;
   }
 
-  // --- standard commands (colon split) ---
+  // --- standard commands ---
   char buf[48];
   strncpy(buf, cmd, sizeof(buf)-1);
   buf[sizeof(buf)-1] = 0;
@@ -719,7 +897,10 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
                 remote_ip.toString().c_str(), remote_port);
 
   if (strcmp(buf, "POWER_ON") == 0) {
-    relaySet(0, true, 0);
+    if (!relaySet(0, true, 0)) {
+      Serial.println("[POWER_ON] rejected: relay limit");
+      return;
+    }
     broadcastRelayState(0);
     markActivity();
     _wasSleeping = false;
@@ -732,37 +913,138 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     queueUdp("PWR_OFF");
   }
   else if (strcmp(buf, "CYCLE") == 0) {
-    // v6.1.0: single CYC pulse (contract preserved from v6.0.12)
-    if (_foulCycAt != 0 && (millis() - _foulCycAt) < 2000) {
+    if (_foulCycAt != 0 && (millis() - _foulCycAt) < _foulLockMs) {
       Serial.println("[CYCLE] ignored: foul auto-CYC in last 2s");
       return;
     }
+    if (_seq.active) {
+      Serial.println("[CYCLE] rejected: sequence active");
+      return;
+    }
     uint32_t dur = (param > 0 && param <= (long)RELAY_MAX_PULSE_MS) ? (uint32_t)param : DEF_CYC_MS;
-    relaySet(1, true, dur);
+    if (!relaySet(1, true, dur)) {
+      Serial.println("[CYCLE] rejected: relay limit");
+      return;
+    }
     broadcastRelayState(1);
     markActivity();
     queueUdp("CYC_PULSE");
     if (shotState == SHOT_READY) { shotState = SHOT_IDLE; broadcastShot(); }
   }
   else if (strcmp(buf, "HALF_CYCLE") == 0) {
-    if (_foulCycAt != 0 && (millis() - _foulCycAt) < 2000) {
+    if (_foulCycAt != 0 && (millis() - _foulCycAt) < _foulLockMs) {
       Serial.println("[HALF_CYCLE] ignored: foul auto-CYC in last 2s");
       return;
     }
-    startHalfCycle();
+    uint32_t halfMs = (param > 0 && param <= (long)RELAY_MAX_PULSE_MS) ? (uint32_t)param : 0;
+    if (!startHalfCycle(halfMs)) {
+      Serial.println("[HALF_CYCLE] rejected: seq busy or relay limit");
+      return;
+    }
     markActivity();
     queueUdp("HALF_CYCLE_PULSE");
     if (shotState == SHOT_READY) { shotState = SHOT_IDLE; broadcastShot(); }
   }
   else if (strcmp(buf, "STRIKE_PULSE") == 0) {
-    // v6.1.0: CYC 300ms → gap 200ms → LAMP 500ms
-    if (_foulCycAt != 0 && (millis() - _foulCycAt) < 2000) {
+    if (_foulCycAt != 0 && (millis() - _foulCycAt) < _foulLockMs) {
       Serial.println("[STRIKE_PULSE] ignored: foul auto-CYC in last 2s");
       return;
     }
-    startStrikePulse();
+    uint32_t lampMs = (param > 0 && param <= (long)RELAY_MAX_PULSE_MS) ? (uint32_t)param : 0;
+    if (!startStrikePulse(lampMs)) {
+      Serial.println("[STRIKE_PULSE] rejected: seq busy or relay limit");
+      return;
+    }
     markActivity();
     queueUdp("STRIKE_PULSE_SENT");
+  }
+  else if (strncmp(buf, "SET_POLARITY", 12) == 0) {
+    // v6.5.0: SET_POLARITY:bd1=high:bd2=high:fol=low:2nd=low
+    Serial.printf("[POLARITY] cmd: %s\n", cmd);
+    const char* _rest = cmd + 12;
+    if (*_rest == ':') _rest++;
+    int _changed = 0;
+    char _tmp[96];
+    strncpy(_tmp, _rest, sizeof(_tmp) - 1); _tmp[sizeof(_tmp) - 1] = 0;
+    char* _saveptr = nullptr;
+    char* _tok = strtok_r(_tmp, ":", &_saveptr);
+    while (_tok) {
+      char* _eq = strchr(_tok, '=');
+      if (_eq) {
+        *_eq = 0;
+        const char* _key = _tok;
+        const char* _val = _eq + 1;
+        int _lv = _levelFromStr(_val);
+        if (_lv >= 0) {
+          if (strcasecmp(_key, "bd1") == 0 && _polBD1 != _lv) { _polBD1 = _lv; _changed++; }
+          else if (strcasecmp(_key, "bd2") == 0 && _polBD2 != _lv) { _polBD2 = _lv; _changed++; }
+          else if (strcasecmp(_key, "fol") == 0 && _polFOL != _lv) { _polFOL = _lv; _changed++; }
+          else if (strcasecmp(_key, "2nd") == 0 && _pol2ND != _lv) { _pol2ND = _lv; _changed++; }
+        }
+      }
+      _tok = strtok_r(nullptr, ":", &_saveptr);
+    }
+    if (_changed > 0) {
+      _persistPolarity();
+      _reattachInterrupts();
+      Serial.printf("[POLARITY] updated %d fields, persisted\n", _changed);
+    } else {
+      Serial.println("[POLARITY] no change");
+    }
+    queueUdp("POLARITY_SET");
+    return;
+  }
+  else if (strncmp(buf, "SET_TIMERS", 10) == 0) {
+    // v6.5.1: SET_TIMERS:bd2=4600:safety=3500:post=2600:foul=800:guard=2500
+    Serial.printf("[SET_TIMERS] cmd: %s\n", cmd);
+    const char* _rest = cmd + 10;
+    if (*_rest == ':') _rest++;
+    char _tmp[96];
+    strncpy(_tmp, _rest, sizeof(_tmp) - 1); _tmp[sizeof(_tmp) - 1] = 0;
+    char* _saveptr = nullptr;
+    char* _tok = strtok_r(_tmp, ":", &_saveptr);
+    while (_tok) {
+      char* _eq = strchr(_tok, '=');
+      if (_eq) {
+        *_eq = 0;
+        const char* _k = _tok;
+        long _v = atol(_eq + 1);
+        if (_v > 0 && _v < 60000) {
+          if (strcasecmp(_k, "bd2") == 0)       _bd2WaitMs = (uint32_t)_v;
+          else if (strcasecmp(_k, "safety") == 0) _safetyToPinsMs = (uint32_t)_v;
+          else if (strcasecmp(_k, "post") == 0)   _postImpactMs = (uint32_t)_v;
+          else if (strcasecmp(_k, "foul") == 0)   _foulLockMs = (uint32_t)_v;
+          else if (strcasecmp(_k, "guard") == 0)  _safeGuardMs = (uint32_t)_v;
+        }
+      }
+      _tok = strtok_r(nullptr, ":", &_saveptr);
+    }
+    prefs.begin("config", false);
+    prefs.putUInt("t_bd2", _bd2WaitMs);
+    prefs.putUInt("t_topins", _safetyToPinsMs);
+    prefs.putUInt("t_post", _postImpactMs);
+    prefs.putUInt("t_foul", _foulLockMs);
+    prefs.putUInt("t_guard", _safeGuardMs);
+    prefs.end();
+    Serial.printf("[SET_TIMERS] applied: bd2=%lu safety=%lu post=%lu foul=%lu guard=%lu\n",
+                  (unsigned long)_bd2WaitMs, (unsigned long)_safetyToPinsMs,
+                  (unsigned long)_postImpactMs, (unsigned long)_foulLockMs,
+                  (unsigned long)_safeGuardMs);
+    queueUdp("TIMERS_SET");
+    return;
+  }
+  else if (strcmp(buf, "MOD_1_2") == 0) {
+    if (_foulCycAt != 0 && (millis() - _foulCycAt) < _foulLockMs) {
+      Serial.println("[MOD_1_2] ignored: FOL lock active");
+      return;
+    }
+    uint32_t dur = (param > 0 && param <= (long)RELAY_MAX_PULSE_MS) ? (uint32_t)param : 0;
+    if (!startMod12(dur)) {
+      Serial.println("[MOD_1_2] rejected");
+      return;
+    }
+    markActivity();
+    queueUdp("MOD_1_2_SENT");
   }
   else if (strcmp(buf, "SHOT_ACK") == 0) {
     if (shotState == SHOT_READY) {
@@ -772,7 +1054,6 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     }
   }
   else if (strcmp(buf, "RESET") == 0) {
-    // v6.1.0: hard reset all relays + sequence
     for (int i = 0; i < 3; i++) { relaySet(i, false, 0); broadcastRelayState(i); }
     pinWrite(PIN_LAMP, false);
     _seq.active = false;
@@ -782,21 +1063,33 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     Serial.println("[RESET] all relays off, sequence idle");
   }
   else if (strcmp(buf, "GET_PINS") == 0) {
-    // v6.1.0: on-demand PINS telemetry (direct reply, no polling)
     char pkt[256];
     snprintf(pkt, sizeof(pkt),
-      "PINS:bd1=%d:bd2=%d:fol=%d:2nd=%d:pwr=%d:cyc=%d:1_2=%d:lamp=%d:shot=%d:uptime=%lu:ver=%s",
-      digitalRead(PIN_BD1) == LOW ? 1 : 0,
-      digitalRead(PIN_BD2) == LOW ? 1 : 0,
-      digitalRead(PIN_FOL) == LOW ? 1 : 0,
-      digitalRead(PIN_2ND) == LOW ? 1 : 0,
+      "PINS:bd1=%d:bd2=%d:fol=%d:2nd=%d:pwr=%d:cyc=%d:1_2=%d:lamp=%d:shot=%d:uptime=%lu:ver=%s"
+      ":raw_bd1=%d:raw_bd2=%d:raw_fol=%d:raw_2nd=%d",
+      digitalRead(PIN_BD1) == _polBD1 ? 1 : 0,
+      digitalRead(PIN_BD2) == HIGH ? 1 : 0,
+#if PIN_FOL >= 0
+      digitalRead(PIN_FOL) == _polFOL ? 1 : 0,
+#else
+      0,  // FOL отключён
+#endif
+      digitalRead(PIN_2ND) == _pol2ND ? 1 : 0,
       relays[0].on ? 1 : 0,
       relays[1].on ? 1 : 0,
       relays[2].on ? 1 : 0,
       digitalRead(PIN_LAMP) == RELAY_ON_LEVEL ? 1 : 0,
       (shotState != SHOT_IDLE) ? 1 : 0,
       (unsigned long)(millis() / 1000),
-      FW_VERSION);
+      FW_VERSION,
+      digitalRead(PIN_BD1) ? 1 : 0,
+      digitalRead(PIN_BD2) ? 1 : 0,
+#if PIN_FOL >= 0
+      digitalRead(PIN_FOL) ? 1 : 0,
+#else
+      0,
+#endif
+      digitalRead(PIN_2ND) ? 1 : 0);
     udpCmd.beginPacket(remote_ip, remote_port);
     udpCmd.write((const uint8_t*)pkt, strlen(pkt));
     udpCmd.endPacket();
@@ -805,7 +1098,6 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     broadcastUdp(pkt);
   }
   else if (strcmp(buf, "PING") == 0) {
-    // v6.1.0: auto-adopt server IP (only private ranges, only if not configured)
     if (!serverConfigured) {
       bool priv = (remote_ip[0] == 192 && remote_ip[1] == 168) ||
                   (remote_ip[0] == 10) ||
@@ -849,7 +1141,14 @@ void handleWsCmd(uint8_t num, const char* json) {
     long st    = jsonGetInt(json, "state", -1);
     long dur   = jsonGetInt(json, "duration_ms", 0);
     if (relay < 1 || relay > 3 || (st != 0 && st != 1) || dur < 0 || dur > (long)RELAY_MAX_PULSE_MS) return;
-    relaySet(relay-1, st==1, (uint32_t)dur);
+    if (_seq.active && st == 1) {
+      Serial.println("[RELAY_CTRL] rejected: sequence active");
+      return;
+    }
+    if (!relaySet(relay-1, st==1, (uint32_t)dur)) {
+      Serial.println("[RELAY_CTRL] rejected: relay limit");
+      return;
+    }
     broadcastRelayState(relay-1);
     markActivity();
   }
@@ -885,13 +1184,16 @@ void onWifiEvent(WiFiEvent_t ev) {
 // ---------- WDT ----------
 void initWatchdog() {
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
-  esp_task_wdt_deinit();
+  esp_err_t err = esp_task_wdt_deinit();
+  if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+    Serial.printf("[WDT] deinit warning: %d\n", (int)err);
+  }
   esp_task_wdt_config_t cfg = {
     .timeout_ms     = WDT_TIMEOUT_S * 1000,
     .idle_core_mask = (1 << portNUM_PROCESSORS) - 1,
     .trigger_panic  = true,
   };
-  esp_task_wdt_init(&cfg);
+  if (esp_task_wdt_init(&cfg) != ESP_OK) Serial.println("[WDT] init failed");
 #else
   esp_task_wdt_init(WDT_TIMEOUT_S, true);
 #endif
@@ -901,6 +1203,16 @@ void initWatchdog() {
 // =============================================================================
 // Config page
 // =============================================================================
+String htmlEscape(const String& s) {
+  String r = s;
+  r.replace("&", "&amp;");
+  r.replace("<", "&lt;");
+  r.replace(">", "&gt;");
+  r.replace("\"", "&quot;");
+  r.replace("'", "&#39;");
+  return r;
+}
+
 const char CONFIG_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html><html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -915,7 +1227,7 @@ button{background:#0e639c;color:#fff;border:none;padding:8px 18px;margin-top:12p
 code{color:#ce9178} table{border-collapse:collapse}
 td{padding:3px 10px;font-size:12px}
 </style></head><body>
-<h2>AMF F-Box v6.1.2 — Configuration</h2>
+<h2>AMF F-Box v6.5.0 - Configuration</h2>
 
 <h3>Lane</h3>
 <form action="/save_lane" method="POST">
@@ -954,12 +1266,12 @@ td{padding:3px 10px;font-size:12px}
 
 void handleRoot() {
   String page = FPSTR(CONFIG_HTML);
-  page.replace("%LANE_ID%", laneIdBuf);
-  page.replace("%SERVER_IP%", server_ip);
+  page.replace("%LANE_ID%", htmlEscape(String(laneIdBuf)));
+  page.replace("%SERVER_IP%", htmlEscape(server_ip));
   prefs.begin("config", true);
-  page.replace("%STATIC_IP%", prefs.getString("static_ip", ""));
-  page.replace("%GATEWAY%",   prefs.getString("gateway", ""));
-  page.replace("%SUBNET%",    prefs.getString("subnet", ""));
+  page.replace("%STATIC_IP%", htmlEscape(prefs.getString("static_ip", "")));
+  page.replace("%GATEWAY%",   htmlEscape(prefs.getString("gateway", "")));
+  page.replace("%SUBNET%",    htmlEscape(prefs.getString("subnet", "")));
   prefs.end();
   page.replace("%MESSAGE%", serverConfigured ? "Server configured." : "Not configured yet.");
   http.send(200, "text/html", page);
@@ -977,19 +1289,24 @@ void handleSaveLane() {
   prefs.end();
   http.send(200, "text/html",
     "<html><body style='font-family:monospace;background:#1e1e1e;color:#d4d4d4;padding:20px'>"
-    "<h2>Lane ID saved: " + lane + "</h2><p>Rebooting...</p></body></html>");
-  delay(2000);
-  ESP.restart();
+    "<h2>Lane ID saved: " + htmlEscape(lane) + "</h2><p>Rebooting...</p></body></html>");
+  // v6.1.7: без delay() — отложенный ребут в loop()
+  scheduleReboot(1500);
 }
 void handleSave() {
   if (!http.hasArg("ip")) { http.send(400, "text/plain", "Missing 'ip'"); return; }
   String newIp = http.arg("ip");
+  newIp.trim();
+  IPAddress _tmp;
+  if (!_tmp.fromString(newIp)) {
+    http.send(400, "text/plain", "Invalid IP");
+    return;
+  }
   saveServerIP(newIp);
   http.send(200, "text/html",
     "<html><body style='font-family:monospace;background:#1e1e1e;color:#d4d4d4;padding:20px'>"
-    "<h2>Server IP saved: " + newIp + "</h2><p>Rebooting...</p></body></html>");
-  delay(2000);
-  ESP.restart();
+    "<h2>Server IP saved: " + htmlEscape(newIp) + "</h2><p>Rebooting...</p></body></html>");
+  scheduleReboot(1500);
 }
 void handleSaveStatic() {
   String ip = http.hasArg("static_ip") ? http.arg("static_ip") : "";
@@ -999,8 +1316,7 @@ void handleSaveStatic() {
   http.send(200, "text/html",
     "<html><body style='font-family:monospace;background:#1e1e1e;color:#d4d4d4;padding:20px'>"
     "<h2>Static IP saved</h2><p>Rebooting...</p></body></html>");
-  delay(2000);
-  ESP.restart();
+  scheduleReboot(1500);
 }
 void setupHttpServer() {
   http.on("/", HTTP_GET, handleRoot);
@@ -1015,38 +1331,48 @@ void setupHttpServer() {
 // =============================================================================
 // setup / loop
 // =============================================================================
+
 void setup() {
   Serial.begin(115200);
-  delay(200);
+  delay(200);   // boot-time: стабильный Serial, до запуска цикла
   Serial.println();
-  Serial.println("[BOOT] === AMF F-Box v6.1.3 ===");
+  Serial.printf("[BOOT] === AMF F-Box v%s ===\n", FW_VERSION);
+  {
+    uint64_t _m = ESP.getEfuseMac() & 0xFFFFULL;
+    snprintf(otaHost, sizeof(otaHost), "amf-fbox-%04X", (unsigned)_m);
+    Serial.printf("[BOOT] hostname: %s\n", otaHost);
+  }
   Serial.printf("[BOOT] reset_reason: %d\n", (int)esp_reset_reason());
 
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, LOW);
 
-  // v6.1.0: G15 is PIN_LAMP (STRIKE_PULSE relay)
-  pinMode(PIN_LAMP, OUTPUT);
   digitalWrite(PIN_LAMP, RELAY_OFF_LEVEL);
+  pinMode(PIN_LAMP, OUTPUT);
 
   for (int i = 0; i < 3; i++) {
     digitalWrite(relayPins[i], RELAY_OFF_LEVEL);
     pinMode(relayPins[i], OUTPUT);
   }
-  Serial.println("[BOOT] relays OFF: PWR CYC 1/2 (G15=LAMP/STRIKE)");
+  Serial.println("[BOOT] relays OFF: PWR CYC 1/2 LAMP");
 
   pinMode(PIN_BD1, INPUT_PULLUP);
   pinMode(PIN_BD2, INPUT_PULLUP);
+#if PIN_FOL >= 0
   pinMode(PIN_FOL, INPUT_PULLUP);
+#endif
   pinMode(PIN_2ND, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(PIN_BD1), isrBD1, FALLING);
-  attachInterrupt(digitalPinToInterrupt(PIN_BD2), isrBD2, FALLING);
-  attachInterrupt(digitalPinToInterrupt(PIN_FOL), isrFOL, FALLING);
-  attachInterrupt(digitalPinToInterrupt(PIN_2ND), isr2ND, FALLING);
-  Serial.println("[BOOT] inputs: BD1=G16 BD2=G17 FOL=G27 2ND=G32");
+  // v6.5.0: polarities loaded from NVS, attach based on them
+  _loadPolarity();
+  _reattachInterrupts(/*first_time=*/true);
+  Serial.printf("[BOOT] inputs: BD1=G%d BD2=G%d FOL=%s 2ND=G%d (%s)\n",
+              PIN_BD1, PIN_BD2,
+              (PIN_FOL >= 0 ? String(PIN_FOL).c_str() : "OFF"),
+              PIN_2ND,
+              (PIN_BD_ACTIVE_LEVEL == HIGH ? "active HIGH" : "active LOW"));
 
-  // v6.1.2: mask FOL during boot (relay init settle)
-  _foulMaskUntil = millis() + FOUL_BLANK_BOOT_MS;
+  _foulMaskUntil  = millis() + FOUL_BLANK_BOOT_MS;
+  _inputMaskUntil = millis() + INPUT_BOOT_BLANK_MS;
 
   Serial.printf("[BOOT] geometry: BD1→BD2=%.0fcm BD2→Pins=%.0fcm POST_IMPACT=%ums\n",
                 DIST_BD1_BD2_CM, DIST_BD2_PINS_CM, POST_IMPACT_MS);
@@ -1058,6 +1384,8 @@ void setup() {
   Serial.printf("[BOOT] FOL blanking: on=%ums off=%ums seq=%ums boot=%ums\n",
                 FOUL_BLANK_AFTER_ON_MS, FOUL_BLANK_AFTER_OFF_MS,
                 FOUL_BLANK_AFTER_SEQ_MS, FOUL_BLANK_BOOT_MS);
+  Serial.printf("[BOOT] input blank: %ums   max active relays: %d   udp_q_max: %d\n",
+                INPUT_BOOT_BLANK_MS, MAX_ACTIVE_RELAYS, UDP_QUEUE_MAX);
 
   loadServerIP();
   loadStaticIP();
@@ -1065,17 +1393,28 @@ void setup() {
   loadDeviceId();
 
   prefs.begin("config", true);
-  _idleTimeoutMs = prefs.getUInt("idle_timeout_ms", PWR_TIMEOUT_MS);
+  // v6.3.0: отдельный ключ NVS, чтобы старые значения 10/3600 с не мешали новому 70 с
+  _idleTimeoutMs = prefs.getUInt("pwr_save_ms", PWR_TIMEOUT_MS);
   prefs.end();
-  Serial.printf("[BOOT] idle_timeout_ms = %lu (%.0fs)\n",
-                (unsigned long)_idleTimeoutMs, _idleTimeoutMs / 1000.0f);
+  prefs.begin("config", true);
+  _bd2WaitMs      = prefs.getUInt("t_bd2", SAFE_BD2_WAIT_MS);
+  _safetyToPinsMs = prefs.getUInt("t_topins", SAFE_TO_PINS_MS);
+  _postImpactMs   = prefs.getUInt("t_post", POST_IMPACT_MS);
+  _foulLockMs     = prefs.getUInt("t_foul", FOUL_CYC_LOCK_MS);
+  _safeGuardMs    = prefs.getUInt("t_guard", SAFE_GUARD_MS);
+  prefs.end();
+  Serial.printf("[BOOT] timers: bd2=%lums topins=%lums post=%lums foul=%lums guard=%lums\n",
+                (unsigned long)_bd2WaitMs, (unsigned long)_safetyToPinsMs,
+                (unsigned long)_postImpactMs, (unsigned long)_foulLockMs,
+                (unsigned long)_safeGuardMs);
 
   WiFi.onEvent(onWifiEvent);
   WiFi.mode(WIFI_STA);
   WiFi.setTxPower(WIFI_TX_POWER);
-  Serial.printf("[WIFI] TX power: %d (=%.2f dBm)\n",
+  WiFi.setSleep(false);
+  Serial.printf("[WIFI] TX power: %d (=%.2f dBm), sleep: disabled\n",
                 (int)WiFi.getTxPower(), (float)WiFi.getTxPower() * 0.25f);
-  WiFi.setHostname(OTA_HOST);
+  WiFi.setHostname(otaHost);
 
   if (staticIPConfigured) {
     IPAddress dns = gateway;
@@ -1091,26 +1430,42 @@ void setup() {
     }
   }
 
-  Serial.printf("[WIFI] try \"%s\"...\n", WIFI_SSID);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 15000) {
-    delay(500); Serial.print(".");
+  struct WifiCandidate { const char* ssid; const char* pass; };
+  WifiCandidate wifiNets[] = {
+    { WIFI_SSID, WIFI_PASS },
+#ifdef WIFI_SSID_ALT
+    { WIFI_SSID_ALT, WIFI_PASS_ALT },
+#endif
+  };
+  bool wifiConnected = false;
+  for (const auto &net : wifiNets) {
+    if (!net.ssid || !net.ssid[0]) continue;
+    Serial.printf("[WIFI] try \"%s\"...\n", net.ssid);
+    WiFi.begin(net.ssid, net.pass);
+    unsigned long start = millis();
+    // boot-time: блокирующее ожидание ограничено 12s, до готовности системы
+    while (WiFi.status() != WL_CONNECTED && millis() - start < 12000) {
+      delay(500); Serial.print(".");
+    }
+    Serial.println();
+    if (WiFi.status() == WL_CONNECTED) { wifiConnected = true; break; }
+    Serial.printf("[WIFI] \"%s\" failed, trying next\n", net.ssid);
+    WiFi.disconnect(true);
+    delay(300);
   }
-  Serial.println();
 
-  if (WiFi.status() != WL_CONNECTED) {
+  if (!wifiConnected) {
     Serial.println("[WIFI] fallback → AP portal");
     WiFi.disconnect(true); delay(500);
     WiFiManager wm;
     wm.setConfigPortalTimeout(180);
-    wm.setHostname(OTA_HOST);
+    wm.setHostname(otaHost);
     if (staticIPConfigured) wm.setSTAStaticIPConfig(staticIP, gateway, subnet);
     if (!wm.autoConnect(AP_SSID, AP_PASS)) ESP.restart();
   }
 
   ArduinoOTA.setPort(OTA_PORT);
-  ArduinoOTA.setHostname(OTA_HOST);
+  ArduinoOTA.setHostname(otaHost);
   ArduinoOTA.setPassword(OTA_PASS);
   ArduinoOTA.begin();
 
@@ -1123,7 +1478,7 @@ void setup() {
   Serial.printf("[WS] debug on :%u\n", WS_PORT);
   setupHttpServer();
 
-  if (MDNS.begin(OTA_HOST)) {
+  if (MDNS.begin(otaHost)) {
     MDNS.addService("http", "tcp", HTTP_PORT);
     Serial.println("[MDNS] http://amf-fbox-01.local");
   }
@@ -1148,6 +1503,13 @@ void loop() {
   ws.loop();
   http.handleClient();
 
+  // v6.1.7: отложенный ребут (вместо delay() в обработчиках)
+  if (_rebootPending && (int32_t)(millis() - _rebootAt) >= 0) {
+    Serial.println("[BOOT] deferred reboot — restarting");
+    delay(50);   // дать UART сбросить хвост
+    ESP.restart();
+  }
+
   if (!serverConfigured) {
     unsigned long now = millis();
     if (now - lastBlink >= 500) { lastBlink = now; ledState = !ledState;
@@ -1158,7 +1520,6 @@ void loop() {
     digitalWrite(PIN_LED, LOW);
   }
 
-  // v6.1.0: discovery (broadcast FBOX_HELLO when not configured)
   handleDiscovery();
 
   int pktSize = udpCmd.parsePacket();
@@ -1174,31 +1535,83 @@ void loop() {
     }
   }
 
-  if (flagBD1) { flagBD1 = false; inputs.bd1 = true; broadcastInput("BD1", true); onBD1Trip();
-                 inputs.bd1 = false; broadcastInput("BD1", false); }
-  if (flagBD2) { flagBD2 = false; inputs.bd2 = true; broadcastInput("BD2", true); onBD2Trip();
-                 inputs.bd2 = false; broadcastInput("BD2", false); }
-  if (flagFOL) { flagFOL = false; inputs.fol = true; broadcastInput("FOL", true); onFOLPulse();
-                 inputs.fol = false; broadcastInput("FOL", false); }
-  if (flag2ND) { flag2ND = false; inputs.twond = true; broadcastInput("2ND", true); on2NDPulse();
-                 inputs.twond = false; broadcastInput("2ND", false); }
+  // ---- 1. ISR-флаги → trip-обработчики (события) ----
+  if (flagBD1) { flagBD1 = false; onBD1Trip(); }
+  if (flagBD2) { flagBD2 = false; onBD2Trip(); }
+  if (flagFOL) { flagFOL = false; onFOLPulse(); }
+  if (flag2ND) { flag2ND = false; on2NDPulse(); }
+
+  // ---- 2. Постоянное состояние входов (по уровню) ----
+  // v6.1.7: broadcast только на изменении, состояние — реальный уровень пина.
+  {
+    // FW 6.4.0: bd1/bd2 active HIGH, fol/2nd active LOW (NPN опто)
+    bool bd1_now   = (digitalRead(PIN_BD1) == _polBD1);
+    bool bd2_now   = (digitalRead(PIN_BD2) == _polBD2);
+#if PIN_FOL >= 0
+    bool fol_now   = (digitalRead(PIN_FOL) == _polFOL);
+#else
+    bool fol_now   = false;  // FOL отключён (PIN_FOL=-1)
+#endif
+    bool twond_now = (digitalRead(PIN_2ND) == _pol2ND);
+
+    if (bd1_now != inputs.bd1)     { inputs.bd1 = bd1_now;     broadcastInput("BD1", bd1_now); }
+    if (bd2_now != inputs.bd2)     { inputs.bd2 = bd2_now;     broadcastInput("BD2", bd2_now); }
+    if (fol_now != inputs.fol)     { inputs.fol = fol_now;     broadcastInput("FOL", fol_now); }
+    if (twond_now != inputs.twond) { inputs.twond = twond_now; broadcastInput("2ND", twond_now); }
+  }
 
   tickShot();
 
+  // ---- 2b. BD2 timeout (v6.5.1): если BD1 без BD2 дольше _bd2WaitMs ----
+  if (shotState == SHOT_BD2_WIN && (millis() - shot.bd1At) > _bd2WaitMs) {
+    Serial.printf("[SHOT] BD2 TIMEOUT (%lums) — reset to IDLE\n",
+                  (unsigned long)(millis() - shot.bd1At));
+    queueUdp("BD2_TIMEOUT");
+    shotState = SHOT_IDLE;
+    broadcastShot();
+  }
+
+  // ---- 3. FOL stuck / clear (только если PIN_FOL >= 0) ----
+#if PIN_FOL >= 0
+  {
+    bool folRaw = (digitalRead(PIN_FOL) == _polFOL);
+    if (folRaw && _folStuckSince == 0) _folStuckSince = millis();
+    if (!folRaw) {
+      _folStuckSince = 0;
+      if (_folStuckReported) {
+        _folStuckReported = false;
+        queueUdp("SENSOR_OK");
+        Serial.println("[FOL] stuck cleared");
+      }
+    } else if (!_folStuckReported && _folStuckSince && (millis() - _folStuckSince > 2000)) {
+      _folStuckReported = true;
+      queueUdp("SENSOR_FAULT:sensor=FOL");
+      Serial.println("[FOL] STUCK/ACTIVE >2s — check sensor wiring/alignment");
+    }
+  }
+#endif
+
   uint32_t now = millis();
 
-  // Relay auto-off (PWR/CYC/1_2) — for CYCLE command with duration
   for (int i = 0; i < 3; i++) {
     if (relays[i].on && relays[i].offAt && (int32_t)(now - relays[i].offAt) >= 0) {
       relaySet(i, false, 0);
       broadcastRelayState(i);
     }
   }
+  if (_lampOffAt && (int32_t)(now - _lampOffAt) >= 0) {
+    pinWrite(PIN_LAMP, false);
+    _lampOffAt = 0;
+    Serial.println("[LAMP] STRIKE pulse complete");
+  }
+  if (_mod12OffAt && (int32_t)(now - _mod12OffAt) >= 0) {
+    pinWrite(PIN_1_2, false);
+    _mod12OffAt = 0;
+    Serial.println("[MOD_1_2] pulse complete");
+  }
 
-  // v6.1.0: universal relay sequence (HALF_CYCLE / STRIKE_PULSE)
   tickSeq();
 
-  // v6.0.12: idle auto-off uses runtime _idleTimeoutMs
   if (relays[0].on && (now - lastActivityMs > _idleTimeoutMs)) {
     Serial.printf("[PWR] auto-off (%.0fs idle) → sleep\n", _idleTimeoutMs / 1000.0f);
     relaySet(0, false, 0);
@@ -1210,24 +1623,48 @@ void loop() {
     _wasSleeping = true;
   }
 
+  // ---- 4. Heartbeat (с полем drops=...) ----
   if (wifiReady && serverConfigured && (now - lastHeartbeatMs > HEARTBEAT_MS)) {
     lastHeartbeatMs = now;
     uint64_t mac = ESP.getEfuseMac() & 0xFFFFFFFFFFFFULL;
-    char hb[144];
+    char hb[320];
+    int _rssi = WiFi.RSSI();
     if (deviceIdBuf[0]) {
       snprintf(hb, sizeof(hb),
-               "HB:%s:up=%lu:r=0%u%u%u:mac=%04X%08X:did=%s:ver=%s",
+               "HB:%s:up=%lu:r=0%u%u%u:mac=%04X%08X:did=%s:ver=%s:bd1=%d:bd2=%d:fol=%d:2nd=%d:lamp=%d:rssi=%d:drops=%lu",
                laneIdBuf, (unsigned long)(now / 1000),
                relays[0].on?1u:0u, relays[1].on?1u:0u, relays[2].on?1u:0u,
                (unsigned)((mac >> 32) & 0xFFFF), (unsigned)(mac & 0xFFFFFFFF),
-               deviceIdBuf, FW_VERSION);
+               deviceIdBuf, FW_VERSION,
+               digitalRead(PIN_BD1) == _polBD1 ? 1 : 0,
+               digitalRead(PIN_BD2) == _polBD2 ? 1 : 0,
+#if PIN_FOL >= 0
+               digitalRead(PIN_FOL) == _polFOL ? 1 : 0,
+#else
+               0,  // FOL отключён
+#endif
+               digitalRead(PIN_2ND) == _pol2ND ? 1 : 0,
+               digitalRead(PIN_LAMP) == RELAY_ON_LEVEL ? 1 : 0,
+               _rssi,
+               (unsigned long)_udpDropped);
     } else {
       snprintf(hb, sizeof(hb),
-               "HB:%s:up=%lu:r=0%u%u%u:mac=%04X%08X:ver=%s",
+               "HB:%s:up=%lu:r=0%u%u%u:mac=%04X%08X:ver=%s:bd1=%d:bd2=%d:fol=%d:2nd=%d:lamp=%d:rssi=%d:drops=%lu",
                laneIdBuf, (unsigned long)(now / 1000),
                relays[0].on?1u:0u, relays[1].on?1u:0u, relays[2].on?1u:0u,
                (unsigned)((mac >> 32) & 0xFFFF), (unsigned)(mac & 0xFFFFFFFF),
-               FW_VERSION);
+               FW_VERSION,
+               digitalRead(PIN_BD1) == _polBD1 ? 1 : 0,
+               digitalRead(PIN_BD2) == HIGH ? 1 : 0,
+#if PIN_FOL >= 0
+               digitalRead(PIN_FOL) == _polFOL ? 1 : 0,
+#else
+               0,  // FOL отключён
+#endif
+               digitalRead(PIN_2ND) == _pol2ND ? 1 : 0,
+               digitalRead(PIN_LAMP) == RELAY_ON_LEVEL ? 1 : 0,
+               _rssi,
+               (unsigned long)_udpDropped);
     }
     sendUdpQuiet(hb);
   }

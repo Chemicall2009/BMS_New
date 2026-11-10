@@ -1,0 +1,44 @@
+/* BoWSys — Minecraft: пиксельная, блочная */
+@font-face {
+  font-family: 'MinecraftLocal';
+  src: url('/fonts/PressStart2P-Regular.woff2') format('woff2'),
+       url('/fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --bg: linear-gradient(180deg, #3F3F46 0%, #27272A 45%, #1E1B4B 100%);
+  --header-bg: rgba(30, 30, 30, 0.92);
+  --card-bg: rgba(60, 60, 60, 0.88);
+  --card-border: rgba(139, 195, 74, 0.35);
+
+  --accent: #7CB342;
+  --accent-text: #AEEA00;
+  --accent-dim: rgba(124, 179, 66, 0.30);
+  --accent-glow: 0 4px 0 #558B2F,
+                 0 0 28px rgba(124, 179, 66, 0.55);
+
+  --text-primary: #F5F5F5;
+  --text-secondary: #A3E635;
+  --fg-dim: #6B7280;
+
+  --table-header-bg: rgba(124, 179, 66, 0.20);
+  --table-row-active: rgba(124, 179, 66, 0.32);
+
+  --timer-bg: #558B2F;
+  --timer-border: #1A1A1A;
+  --timer-text: #ffffff;
+
+  --ticker-bg: #1A1A1A;
+  --ticker-text: #AEEA00;
+
+  --event-strike: #FBBF24;
+  --event-spare: #38BDF8;
+  --event-foul: #DC2626;
+  --event-split: #A855F7;
+  --event-turkey: #F97316;
+
+  --font-family: 'MinecraftLocal', 'Press Start 2P', 'VT323',
+                 'Courier New', monospace;
+}

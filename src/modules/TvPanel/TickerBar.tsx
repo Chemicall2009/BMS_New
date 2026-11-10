@@ -28,17 +28,16 @@ export const TickerBar: React.FC<{ laneId?: number; theme: any }> = ({ laneId, t
     return () => clearInterval(t);
   }, [laneId]);
 
-  if (msgs.length === 0) return null;
   const text = msgs.map(m => m.text).join("   •   ");
 
   return (
-    <div className={`px-8 py-2 flex items-center relative z-20 overflow-hidden ${theme?.tickerBg || "bg-slate-900"}`}>
+    <div className={`tv-ticker px-6 flex items-center relative z-20 overflow-hidden ${theme?.tickerBg || "bg-slate-900"} ${!text ? "tv-ticker--empty" : ""}`}>
       <div className="overflow-hidden w-full">
         <div
           className={`text-sm font-black uppercase tracking-[0.2em] whitespace-nowrap inline-block ${theme?.tickerText || "text-white"}`}
-          style={{ animation: "tv-marquee 25s linear infinite" }}
+          style={text ? { animation: "tv-marquee 25s linear infinite" } : undefined}
         >
-          {text}
+          {text || "\u00A0"}
         </div>
       </div>
     </div>

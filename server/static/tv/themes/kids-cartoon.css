@@ -1,0 +1,53 @@
+/* BoWSys — Kids Cartoon v2: правильные шрифты + акцент на детство */
+@font-face {
+  font-family: 'Baloo2Local';
+  src: url('/fonts/Baloo2-ExtraBold.woff2') format('woff2'),
+       url('/fonts/Baloo2-ExtraBold.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Baloo2Local';
+  src: url('/fonts/Baloo2-Bold.woff2') format('woff2'),
+       url('/fonts/Baloo2-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --bg: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 35%, #FEF3C7 100%);
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --card-bg: rgba(255, 255, 255, 0.96);
+  --card-border: rgba(251, 146, 60, 0.30);
+
+  --accent: #F59E0B;
+  --accent-text: #EA580C;
+  --accent-dim: rgba(245, 158, 11, 0.28);
+  --accent-glow: 0 6px 0 #B45309,
+                 0 0 50px rgba(245, 158, 11, 0.6);
+
+  --text-primary: #451A03;
+  --text-secondary: #78350F;
+  --fg-dim: #A16207;
+
+  --table-header-bg: rgba(251, 191, 36, 0.30);
+  --table-row-active: rgba(251, 191, 36, 0.45);
+
+  --timer-bg: #EC4899;
+  --timer-border: #FBCFE8;
+  --timer-text: #ffffff;
+
+  --ticker-bg: #7C2D12;
+  --ticker-text: #FEF3C7;
+
+  --event-strike: #F59E0B;
+  --event-spare: #0EA5E9;
+  --event-foul: #DC2626;
+  --event-split: #A855F7;
+  --event-turkey: #EA580C;
+
+  /* Baloo 2 → самый детский и читаемый; fallback — системные «весёлые» */
+  --font-family: 'Baloo2Local', 'Baloo 2', 'Fredoka One',
+                 'Chalkboard SE', 'Comic Sans MS', 'Comic Neue',
+                 system-ui, sans-serif;
+}

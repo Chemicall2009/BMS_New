@@ -1,0 +1,53 @@
+/* BoWSys — Россия: триколор, герб, кремль */
+@font-face {
+  font-family: 'PTSansLocal';
+  src: url('/fonts/PTSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PTSansLocal';
+  src: url('/fonts/PTSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  /* Триколор: белый, синий, красный */
+  --bg: linear-gradient(180deg,
+        #FFFFFF 0%, #FFFFFF 33%,
+        #0039A6 33%, #0039A6 66%,
+        #D52B1E 66%, #D52B1E 100%);
+  --header-bg: rgba(255, 255, 255, 0.94);
+  --card-bg: rgba(255, 255, 255, 0.94);
+  --card-border: rgba(0, 57, 166, 0.28);
+
+  --accent: #0039A6;
+  --accent-text: #D52B1E;
+  --accent-dim: rgba(0, 57, 166, 0.22);
+  --accent-glow: 0 4px 0 #002766,
+                 0 0 34px rgba(0, 57, 166, 0.45);
+
+  --text-primary: #0A0A0A;
+  --text-secondary: #0039A6;
+  --fg-dim: #6B7280;
+
+  --table-header-bg: rgba(0, 57, 166, 0.12);
+  --table-row-active: rgba(213, 43, 30, 0.15);
+
+  --timer-bg: #D52B1E;
+  --timer-border: #FFFFFF;
+  --timer-text: #FFFFFF;
+
+  --ticker-bg: #0039A6;
+  --ticker-text: #FFFFFF;
+
+  --event-strike: #D52B1E;
+  --event-spare: #0039A6;
+  --event-foul: #7F1D1D;
+  --event-split: #B45309;
+  --event-turkey: #DC2626;
+
+  --font-family: 'PTSansLocal', 'PT Sans', 'Roboto', 'Arial',
+                 system-ui, sans-serif;
+}

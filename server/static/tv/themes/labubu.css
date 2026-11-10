@@ -1,0 +1,43 @@
+/* BoWSys — Labubu: милая игрушка, пушистая, яркая */
+@font-face {
+  font-family: 'Baloo2Local';
+  src: url('/fonts/Baloo2-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --bg: linear-gradient(135deg, #FFE4E6 0%, #FBCFE8 40%, #DDD6FE 100%);
+  --header-bg: rgba(255, 255, 255, 0.85);
+  --card-bg: rgba(255, 255, 255, 0.94);
+  --card-border: rgba(236, 72, 153, 0.28);
+
+  --accent: #EC4899;
+  --accent-text: #DB2777;
+  --accent-dim: rgba(236, 72, 153, 0.25);
+  --accent-glow: 0 6px 0 #9D174D,
+                 0 0 40px rgba(236, 72, 153, 0.5);
+
+  --text-primary: #831843;
+  --text-secondary: #BE185D;
+  --fg-dim: #F9A8D4;
+
+  --table-header-bg: rgba(236, 72, 153, 0.16);
+  --table-row-active: rgba(236, 72, 153, 0.32);
+
+  --timer-bg: #A855F7;
+  --timer-border: #FFFFFF;
+  --timer-text: #FFFFFF;
+
+  --ticker-bg: #831843;
+  --ticker-text: #FBCFE8;
+
+  --event-strike: #FBBF24;
+  --event-spare: #38BDF8;
+  --event-foul: #DC2626;
+  --event-split: #A855F7;
+  --event-turkey: #EC4899;
+
+  --font-family: 'Baloo2Local', 'Baloo 2', 'Fredoka One',
+                 'Comic Sans MS', system-ui, sans-serif;
+}

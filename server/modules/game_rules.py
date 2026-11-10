@@ -20,6 +20,7 @@ class BowlingScorer:
             frame_data: Dict[str, Any] = {
                 "frame": frame_num,
                 "rolls": [],
+                "global_start": roll_idx,  # NEW: индекс начала фрейма в player.rolls
                 "is_strike": False,
                 "is_spare": False,
                 "frame_score": 0,
@@ -118,8 +119,102 @@ class BowlingScorer:
         return sum(rolls)
 
     @classmethod
+    def is_game_complete(cls, rolls: List[int], max_frames: int = 10) -> bool:
+        frames = cls.calculate_frame_scores(rolls, max_frames=max_frames)
+        return len(frames) >= max_frames and bool(frames[-1].get("completed", False))
+
+    @classmethod
+    def get_game_results(cls, players: List[Dict[str, Any]], max_frames: int = 10) -> List[Dict[str, Any]]:
+        results = []
+        for idx, pl in enumerate(players):
+            rolls = pl.get("rolls", []) if isinstance(pl, dict) else []
+            results.append({
+                "slot": idx,
+                "name": pl.get("name", f"Player {idx+1}") if isinstance(pl, dict) else str(pl),
+                "score": cls.calculate_total_score(rolls, max_frames=max_frames),
+            })
+        results.sort(key=lambda r: r["score"], reverse=True)
+        prev_score = None
+        prev_place = 0
+        for i, r in enumerate(results, start=1):
+            if r["score"] != prev_score:
+                prev_place = i
+                prev_score = r["score"]
+            r["place"] = prev_place
+        return results
+
+    @classmethod
     def recalculate_player(cls, player: Dict[str, Any], max_frames: int = 10) -> Dict[str, Any]:
         """Recalculates all frames and total score for a player."""
         player["frames"] = cls.calculate_frame_scores(player["rolls"], max_frames=max_frames)
         player["total_score"] = cls.calculate_total_score(player["rolls"], max_frames=max_frames)
         return player
+
+
+class TournamentTracker:
+    """In-memory aggregate of wins/scores across multiple games within a session."""
+    def __init__(self, path: str = "data/tournament.json"):
+        self.path = path
+        self.sessions: Dict[str, Dict[str, Dict[str, Any]]] = {}
+        self._load()
+
+    def _load(self):
+        try:
+            from .persistence import safe_read_json
+            data = safe_read_json(self.path, default=None)
+            if isinstance(data, dict) and isinstance(data.get("sessions"), dict):
+                self.sessions = data["sessions"]
+        except Exception:
+            pass
+
+    def _save(self):
+        try:
+            from .persistence import atomic_write_json
+            atomic_write_json(self.path, {"sessions": self.sessions}, fsync=True)
+        except Exception:
+            pass
+
+    def reset_session(self, session_id: str):
+        self.sessions.pop(session_id, None)
+        self._save()
+
+    def record_game(self, session_id: str, game_results: List[Dict[str, Any]]) -> None:
+        sess = self.sessions.setdefault(session_id, {})
+        for r in game_results:
+            name = r.get("name") or "?"
+            ent = sess.setdefault(name, {"name": name, "games": 0, "wins": 0, "total": 0, "best": 0})
+            ent["games"] += 1
+            ent["total"] += int(r.get("score", 0))
+            ent["best"] = max(ent["best"], int(r.get("score", 0)))
+            if r.get("place") == 1:
+                ent["wins"] += 1
+        self._save()
+
+    def replace_ranking(self, session_id: str, rows: List[Dict[str, Any]]) -> None:
+        """Полная замена рейтинга сессии (ручное редактирование из админки)."""
+        sess: Dict[str, Dict[str, Any]] = {}
+        for r in rows or []:
+            name = str(r.get("name") or "?").strip() or "?"
+            sess[name] = {
+                "name": name,
+                "games": max(0, int(r.get("games", 0) or 0)),
+                "wins": max(0, int(r.get("wins", 0) or 0)),
+                "total": max(0, int(r.get("total", 0) or 0)),
+                "best": max(0, int(r.get("best", 0) or 0)),
+            }
+        self.sessions[session_id] = sess
+        self._save()
+
+    def get_ranking(self, session_id: str) -> List[Dict[str, Any]]:
+        sess = self.sessions.get(session_id, {})
+        ranking = []
+        for r in sess.values():
+            avg = round(r["total"] / r["games"], 1) if r["games"] else 0
+            ranking.append({**r, "avg": avg})
+        ranking.sort(key=lambda r: (r["wins"], r["total"]), reverse=True)
+        for i, r in enumerate(ranking, start=1):
+            r["rank"] = i
+        return ranking
+
+
+tournament_tracker = TournamentTracker()

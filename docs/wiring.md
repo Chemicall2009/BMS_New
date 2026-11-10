@@ -1,13 +1,18 @@
-# FBox32 Hardware Pinout & Wiring
+# FBox32 — пины и уровни
 
-## ESP32 Pin Assignment
-| ESP32 Pin | Signal | Type | Active Level | Meaning |
+| GPIO | Сигнал | Тип | Активный уровень | Назначение |
 |---|---|---|---|---|
-| **GPIO 12** | PWR | Output (Relay Latch) | Active HIGH | Pinsetter 3-phase motor power control |
-| **GPIO 13** | CYC | Output (Relay Pulse)| Active HIGH | Full cycle solenoid (sweep & set new pins) |
-| **GPIO 14** | 1/2 | Output (Relay Pulse)| Active HIGH | Half cycle solenoid (sweep guard down) |
-| **GPIO 15** | SPARE | Output | Active HIGH | Reserved (lamp or aux trigger) |
-| **GPIO 16** | BD1 | Input (Pulse) | Active LOW (PULLUP) | Optical ball detect #1 |
-| **GPIO 17** | BD2 | Input (Pulse) | Active LOW (PULLUP) | Optical ball detect #2 (200cm before pins) |
-| **GPIO 27** | FOL | Input (Pulse) | Active LOW (PULLUP) | Foul line photobeam sensor |
-| **GPIO 32** | 2ND | Input (Pulse) | Active LOW (PULLUP) | Pinsetter cam switch for 2nd ball |
+| 12 | PWR | выход, реле | HIGH | питание пинсеттера |
+| 13 | CYC | выход, реле | HIGH | полный цикл |
+| 14 | 1/2 | выход, реле | HIGH | импульс 1/2 (half cycle) |
+| 15 | LAMP / STR | выход | HIGH | сигнал страйка пинсеттеру |
+| 16 | BD1 | вход | HIGH (RISING) | датчик шара №1 |
+| 17 | BD2 | вход | HIGH (RISING) | датчик шара №2 |
+| 27 | FOL | вход | HIGH (оптомодуль) | линия заступа |
+| 32 | 2ND | вход | HIGH (оптомодуль) | флаг «2-й бросок» от блока шасси |
+
+- Входы подключены через оптомодуль, активный HIGH; в прошивке `INPUT_PULLUP` и `attachInterrupt(..., RISING)`.
+- FOL имеет маску после переключений реле; длительное HIGH > 2 с трактуется как `SENSOR_FAULT:sensor=FOL`.
+- `2ND` передаётся в HB (`2nd=`) и событием `2ND_PULSE`.
+- `STRIKE_PULSE` в прошивке 6.3.0 — только G15, без повторного CYC.
+- `PWR_TIMEOUT_MS = 60000` — Power Save выполняется прошивкой через 60 с бездействия (сервер может переопределить).

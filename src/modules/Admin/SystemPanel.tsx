@@ -10,6 +10,7 @@ export const SystemPanel: React.FC = () => {
   const [newTime, setNewTime] = useState<string>("");
   const [newTz, setNewTz] = useState<string>("");
   const [ntpOn, setNtpOn] = useState<boolean>(true);
+  const [backups, setBackups] = useState<string[]>([]);
 
   const load = async () => {
     try { const r = await fetch(`${API}/info`); if (r.ok) setInfo(await r.json()); } catch {}
@@ -18,7 +19,33 @@ export const SystemPanel: React.FC = () => {
     try { const r = await fetch(`${API}/sudo`); if (r.ok) setSudoOk((await r.json()).available); }
     catch { setSudoOk(false); }
   };
-  useEffect(() => { load(); checkSudo(); const t = setInterval(load, 3000); return () => clearInterval(t); }, []);
+  const loadBackups = async () => {
+    try { const r = await fetch("/api/backups"); if (r.ok) setBackups((await r.json()).backups || []); } catch {}
+  };
+  const createBackup = async () => {
+    setBusy("backup");
+    try {
+      const r = await fetch("/api/backups/create", { method: "POST" });
+      const j = await r.json();
+      setMsg(j.success ? "✓ бэкап создан" : "✗ не удалось создать бэкап");
+      loadBackups();
+    } catch (e: any) { setMsg(`✗ ${e.message}`); }
+    setBusy("");
+  };
+  const restoreBackup = async (name: string) => {
+    if (!window.confirm(`Восстановить все файлы из бэкапа ${name}?\nТекущие настройки/снапшот будут перезаписаны.`)) return;
+    setBusy("restore");
+    try {
+      const r = await fetch("/api/backups/restore", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const j = await r.json();
+      setMsg(r.ok ? `✓ восстановлено файлов: ${j.restored_files}. Перезапустите сервер для применения.` : `✗ ${j.detail || "ошибка"}`);
+    } catch (e: any) { setMsg(`✗ ${e.message}`); }
+    setBusy("");
+  };
+  useEffect(() => { load(); checkSudo(); loadBackups(); const t = setInterval(load, 3000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (info && !newTime) {
       setNewTime(info.system_time_local.slice(0, 19).replace("T", " "));
@@ -124,6 +151,29 @@ export const SystemPanel: React.FC = () => {
             className={`ml-auto px-4 py-2 rounded font-bold ${ntpOn ? "bg-emerald-600" : "bg-slate-600"} disabled:opacity-50`}>
             {ntpOn ? "NTP ON" : "NTP OFF"}
           </button>
+        </div>
+      </section>
+
+      <section className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold uppercase tracking-widest text-cyan-300">Резервные копии</h3>
+          <button onClick={createBackup} disabled={!!busy}
+            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded font-bold disabled:opacity-50">
+            Создать бэкап
+          </button>
+        </div>
+        <p className="text-xs text-slate-400">Автобэкапы: при старте, каждые 30 минут и при остановке. Хранится 30 последних.</p>
+        <div className="max-h-56 overflow-y-auto space-y-1">
+          {backups.length === 0 && <div className="text-slate-500 text-sm">Бэкапов пока нет</div>}
+          {backups.map(b => (
+            <div key={b} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-black/20">
+              <span className="font-mono text-xs">{b}</span>
+              <button onClick={() => restoreBackup(b)} disabled={!!busy}
+                className="px-3 py-1 bg-rose-600/80 hover:bg-rose-500 rounded text-xs font-bold disabled:opacity-50">
+                Восстановить
+              </button>
+            </div>
+          ))}
         </div>
       </section>
 

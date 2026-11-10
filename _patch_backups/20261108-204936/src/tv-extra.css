@@ -1,0 +1,3403 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   tv-extra.css — BoWSys TV v3: new FX + HD (720p) + larger fonts
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Larger base fonts on TV ─────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .tv-panel-root { font-size: 17px; }
+}
+
+/* ─── HD (720p / 1366x768 / 1280x720) 32" TV optimization ──────────────── */
+@media (max-width: 1400px), (max-height: 800px) {
+  .tv-panel-root { font-size: 15px; }
+  .tv-panel-header { padding-top: 4px !important; padding-bottom: 4px !important; }
+  .tv-panel-footer { padding-top: 4px !important; padding-bottom: 4px !important; }
+  .tv-timer { min-width: 150px !important; padding-left: 16px !important; padding-right: 16px !important; }
+  .tv-timer-label { font-size: 9px !important; }
+  .tv-timer-value-normal { font-size: 14px !important; }
+  .tv-timer-value-critical { font-size: 30px !important; }
+}
+
+/* ─── Timer size classes ──────────────────────────────────────────────── */
+.tv-timer-value-normal  { font-size: 16px; line-height: 1; }
+.tv-timer-value-critical { font-size: 38px; line-height: 1; }
+
+/* ─── Active player magnifier ──────────────────────────────────────────── */
+.tv-row-active {
+  transform: scale(1.06);
+  transform-origin: left center;
+  box-shadow:
+    0 0 0 2px rgba(255,255,255,0.15),
+    0 8px 24px rgba(0,0,0,0.5),
+    inset 0 0 12px rgba(255,255,255,0.06);
+  z-index: 5;
+  position: relative;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* ─── NEW ANIMATIONS ───────────────────────────────────────────────────── */
+@keyframes tv-fx-explosion {
+  0%   { transform: scale(0.2); opacity: 1; }
+  60%  { transform: scale(1.4); opacity: 0.6; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.tv-fx-explosion {
+  animation: tv-fx-explosion 0.9s ease-out forwards;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0%, transparent 60%);
+}
+
+@keyframes tv-fx-rain {
+  0%   { transform: translateY(-100%); opacity: 0.7; }
+  100% { transform: translateY(120vh); opacity: 0.2; }
+}
+.tv-fx-rain { animation: tv-fx-rain 1.4s linear infinite; }
+
+@keyframes tv-fx-snow {
+  0%   { transform: translate(0, -5vh) rotate(0deg); opacity: 0.8; }
+  100% { transform: translate(-30px, 105vh) rotate(360deg); opacity: 0.3; }
+}
+.tv-fx-snow { animation: tv-fx-snow 4s linear infinite; }
+
+@keyframes tv-fx-bubbles {
+  0%   { transform: translateY(110vh) scale(0.4); opacity: 0; }
+  20%  { opacity: 0.8; }
+  100% { transform: translateY(-20vh) scale(1.1); opacity: 0; }
+}
+.tv-fx-bubbles { animation: tv-fx-bubbles 3s ease-in-out infinite; }
+
+@keyframes tv-fx-pulse-waves {
+  0%   { transform: scale(0.2); opacity: 1; }
+  100% { transform: scale(3); opacity: 0; }
+}
+.tv-fx-pulse-waves { animation: tv-fx-pulse-waves 1.2s ease-out infinite; border-radius: 50%; }
+
+@keyframes tv-fx-spiral {
+  0%   { transform: rotate(0deg) scale(0.5); opacity: 0.9; }
+  100% { transform: rotate(720deg) scale(1.4); opacity: 0; }
+}
+.tv-fx-spiral { animation: tv-fx-spiral 1.5s linear forwards; }
+
+@keyframes tv-fx-matrix {
+  0%   { opacity: 0; transform: translateY(-30px); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(30vh); }
+}
+.tv-fx-matrix { animation: tv-fx-matrix 1.5s linear infinite; }
+
+@keyframes tv-fx-hearts {
+  0%   { transform: translateY(20px) scale(0.4); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translateY(-40vh) scale(1.2) rotate(15deg); opacity: 0; }
+}
+.tv-fx-hearts { animation: tv-fx-hearts 2.5s ease-out infinite; }
+
+@keyframes tv-fx-slashes {
+  0%   { transform: scaleX(0); opacity: 1; }
+  60%  { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1.3); opacity: 0; }
+}
+.tv-fx-slashes {
+  animation: tv-fx-slashes 0.4s ease-out forwards;
+  transform-origin: left center;
+}
+
+@keyframes tv-fx-tornado {
+  0%   { transform: rotate(0deg) scale(0.4); opacity: 0.8; }
+  100% { transform: rotate(1080deg) scale(1.6); opacity: 0; }
+}
+.tv-fx-tornado { animation: tv-fx-tornado 1.6s ease-out forwards; border-radius: 50%; }
+
+@keyframes tv-fx-starburst {
+  0%   { transform: rotate(0deg) scale(0.3); opacity: 1; }
+  100% { transform: rotate(180deg) scale(1.8); opacity: 0; }
+}
+.tv-fx-starburst { animation: tv-fx-starburst 1.2s ease-out forwards; }
+
+@keyframes tv-fx-shine {
+  0%   { transform: translateX(-100%); opacity: 0; }
+  50%  { opacity: 0.9; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.tv-fx-shine { animation: tv-fx-shine 1.2s ease-in-out infinite; }
+
+/* ─── Header/footer compact classes (applied via cn()) ──────────────────── */
+.tv-panel-header { padding-top: 6px; padding-bottom: 6px; }
+.tv-panel-footer { padding-top: 6px; padding-bottom: 6px; }
+
+/* ─── Players table fills vertical space better ────────────────────────── */
+.tv-players-table { min-height: 100%; }
+.tv-players-table td { vertical-align: middle; }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v5 TV Messages — beautiful overlay animations
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes tvMsgScaleIn {
+  0%   { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+  50%  { transform: scale(1.15) rotate(5deg); opacity: 1; }
+  70%  { transform: scale(0.95) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes tvMsgShake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20%      { transform: translateX(-16px) rotate(-3deg); }
+  40%      { transform: translateX(16px) rotate(3deg); }
+  60%      { transform: translateX(-10px) rotate(-2deg); }
+  80%      { transform: translateX(10px) rotate(2deg); }
+}
+
+@keyframes tvMsgFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-40px) scale(1.05); }
+}
+
+@keyframes tvMsgPulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50%      { transform: scale(1.1); filter: brightness(1.3); }
+}
+
+@keyframes tvMsgRain {
+  0%   { transform: translateY(-100vh) rotate(0deg) scale(1); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg) scale(0.7); opacity: 0; }
+}
+
+@keyframes tvMsgGradient {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+
+@keyframes tvMsgSparkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50%      { opacity: 1; transform: scale(1.2); }
+}
+
+/* ─── Overlay container ─────────────────────────────────────────────── */
+.tv-msg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ─── Styles per kind ───────────────────────────────────────────────── */
+.tv-msg-celebration {
+  animation: tvMsgScaleIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+  filter: drop-shadow(0 0 80px rgba(251, 191, 36, 1))
+          drop-shadow(0 0 40px rgba(251, 191, 36, 0.6));
+}
+
+.tv-msg-warning {
+  animation: tvMsgShake 0.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 80px rgba(248, 113, 113, 1))
+          drop-shadow(0 0 30px rgba(220, 38, 38, 0.8));
+}
+
+.tv-msg-fun {
+  animation: tvMsgFloat 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 80px rgba(139, 92, 246, 1))
+          drop-shadow(0 0 40px rgba(192, 38, 211, 0.7));
+}
+
+.tv-msg-default {
+  animation: tvMsgScaleIn 0.5s ease-out, tvMsgPulse 3s ease-in-out infinite 0.5s;
+  filter: drop-shadow(0 0 60px rgba(255, 255, 255, 0.9));
+}
+
+/* ─── Text with animated rainbow gradient ──────────────────────────── */
+.tv-msg-text {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+  text-align: center;
+  background: linear-gradient(90deg,
+    #fbbf24 0%, #f472b6 25%, #8b5cf6 50%, #38bdf8 75%, #fbbf24 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: tvMsgGradient 4s linear infinite;
+}
+
+/* ─── Rain layer (celebration background) ──────────────────────────── */
+.tv-msg-rain-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.tv-msg-rain-item {
+  position: absolute;
+  font-size: 64px;
+  animation: tvMsgRain 2.5s linear infinite;
+  will-change: transform, opacity;
+}
+
+/* ─── Sparkle layer (default/fun) ──────────────────────────────────── */
+.tv-msg-sparkle-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.tv-msg-sparkle {
+  position: absolute;
+  font-size: 32px;
+  animation: tvMsgSparkle 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v5.1 — TV text/sticker: pill background + glow
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tv-msg-text {
+  padding: 0.15em 0.4em;
+  border-radius: 0.35em;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 4px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    0 0 80px rgba(255, 255, 255, 0.25),
+    inset 0 0 40px rgba(255, 255, 255, 0.08);
+  /* Gradient text — already defined */
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+  text-align: center;
+  background-image: linear-gradient(90deg,
+    #fbbf24 0%, #f472b6 25%, #8b5cf6 50%, #38bdf8 75%, #fbbf24 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: tvMsgGradient 4s linear infinite;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v6 — Modern event animations
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Particles (confetti rain, sparkles, embers) ─────────────────── */
+@keyframes v6ParticleFall {
+  0%   { transform: translate3d(0, -20vh, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translate3d(var(--drift, 30px), 120vh, 0) rotate(720deg); opacity: 0; }
+}
+.v6-particle {
+  position: fixed;
+  top: 0;
+  width: 12px;
+  height: 20px;
+  border-radius: 3px;
+  animation: v6ParticleFall 3.2s linear infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* ─── Radial shockwave ─────────────────────────────────────────────── */
+@keyframes v6Shockwave {
+  0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+}
+.v6-shockwave {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 60vmin;
+  height: 60vmin;
+  border-radius: 50%;
+  border: 6px solid;
+  animation: v6Shockwave 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+}
+
+/* ─── Glow pulse (behind emoji/text) ──────────────────────────────── */
+@keyframes v6GlowPulse {
+  0%, 100% { transform: scale(0.9); opacity: 0.4; }
+  50%      { transform: scale(1.25); opacity: 0.9; }
+}
+.v6-glow-pulse {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 70vmin;
+  height: 70vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0%, transparent 65%);
+  animation: v6GlowPulse 2s ease-in-out infinite;
+  pointer-events: none;
+  filter: blur(40px);
+}
+
+/* ─── Starburst rays ──────────────────────────────────────────────── */
+@keyframes v6RayRotate {
+  0%   { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  100% { transform: translate(-50%, -50%) rotate(180deg) scale(1.5); opacity: 0; }
+}
+.v6-rays {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 80vmin;
+  height: 80vmin;
+  animation: v6RayRotate 1.5s ease-out forwards;
+  pointer-events: none;
+}
+
+/* ─── Text bounce-in ──────────────────────────────────────────────── */
+@keyframes v6BounceIn {
+  0%   { transform: scale(0) rotate(-10deg); opacity: 0; }
+  50%  { transform: scale(1.15) rotate(3deg); opacity: 1; }
+  70%  { transform: scale(0.92) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.v6-bounce-in {
+  animation: v6BounceIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ─── Slide in from bottom ────────────────────────────────────────── */
+@keyframes v6SlideUp {
+  0%   { transform: translateY(60vh); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.v6-slide-up {
+  animation: v6SlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ─── Rainbow flicker (party) ─────────────────────────────────────── */
+@keyframes v6RainbowFlicker {
+  0%, 100% { filter: hue-rotate(0deg) brightness(1.2); }
+  25%      { filter: hue-rotate(90deg) brightness(1.4); }
+  50%      { filter: hue-rotate(180deg) brightness(1.2); }
+  75%      { filter: hue-rotate(270deg) brightness(1.4); }
+}
+.v6-rainbow {
+  animation: v6RainbowFlicker 1.5s ease-in-out infinite;
+}
+
+/* ─── Light beams (spotlight) ─────────────────────────────────────── */
+@keyframes v6Beams {
+  0%   { opacity: 0; transform: scaleY(0); }
+  40%  { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1.1); }
+}
+.v6-beams {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(105deg, transparent 30%, currentColor 32%, transparent 34%),
+    linear-gradient(75deg,  transparent 30%, currentColor 32%, transparent 34%),
+    linear-gradient(45deg,  transparent 30%, currentColor 32%, transparent 34%);
+  opacity: 0;
+  animation: v6Beams 1.4s ease-out;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* ─── Flash (camera flash on strike) ──────────────────────────────── */
+@keyframes v6Flash {
+  0%   { opacity: 0; }
+  10%  { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+.v6-flash {
+  position: fixed;
+  inset: 0;
+  background: white;
+  animation: v6Flash 0.4s ease-out forwards;
+  pointer-events: none;
+}
+
+/* ─── Shake (foul / gutter) ──────────────────────────────────────── */
+@keyframes v6Shake {
+  0%, 100% { transform: translate(0, 0); }
+  15%      { transform: translate(-12px, -4px); }
+  30%      { transform: translate(10px, 3px); }
+  45%      { transform: translate(-8px, -2px); }
+  60%      { transform: translate(8px, 2px); }
+  75%      { transform: translate(-4px, -1px); }
+}
+.v6-shake {
+  animation: v6Shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+}
+
+/* ─── Floating hearts (love / fun) ───────────────────────────────── */
+@keyframes v6HeartFloat {
+  0%   { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translate(var(--hx, 40px), -90vh) scale(1.2); opacity: 0; }
+}
+.v6-heart {
+  position: fixed;
+  bottom: 0;
+  font-size: 36px;
+  animation: v6HeartFloat 2.8s ease-out infinite;
+  pointer-events: none;
+}
+
+/* ─── Zoom pulse for emoji ───────────────────────────────────────── */
+@keyframes v6ZoomPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.15); }
+}
+.v6-zoom-pulse {
+  animation: v6ZoomPulse 1.2s ease-in-out infinite;
+}
+
+/* ─── Particle colors via CSS var ────────────────────────────────── */
+.v6-particle-rain   { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+.v6-particle-spark  { background: #a855f7; }
+.v6-particle-ember  { background: linear-gradient(180deg, #f97316, #dc2626); }
+.v6-particle-confetti {
+  width: 10px;
+  height: 14px;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  border-radius: 2px;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v10 — C.1 Shatter + C.2 Continuous anims + C.3 Adaptive
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── C.1: Shatter (3+ strikes) ────────────────────────────────────── */
+@keyframes tvShatterFlash {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+.tv-fx-shatter-flash {
+  position: fixed; inset: 0;
+  background: white;
+  animation: tvShatterFlash 0.35s ease-out forwards;
+  pointer-events: none;
+  z-index: 195;
+}
+
+@keyframes tvShatterLeft  { to { transform: translate(-120vw, -20vh) rotate(-180deg); opacity: 0; } }
+@keyframes tvShatterRight { to { transform: translate( 120vw,  20vh) rotate( 180deg); opacity: 0; } }
+@keyframes tvShatterUp    { to { transform: translate( 10vw, -120vh) rotate(-270deg); opacity: 0; } }
+@keyframes tvShatterDown  { to { transform: translate(-10vw,  120vh) rotate( 270deg); opacity: 0; } }
+
+.tv-fx-shard {
+  position: fixed;
+  background: linear-gradient(135deg, rgba(255,255,255,0.35), rgba(200,200,200,0.15));
+  border: 1px solid rgba(255,255,255,0.4);
+  clip-path: polygon(0 0, 100% 20%, 80% 100%, 10% 80%);
+  pointer-events: none;
+  z-index: 194;
+  opacity: 0.85;
+  will-change: transform, opacity;
+}
+
+/* ─── C.2: 17 continuous animations ────────────────────────────────── */
+@keyframes c2-bounce    { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-8%) scale(1.06); } }
+@keyframes c2-wobble    { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes c2-spin      { to { transform: rotate(360deg); } }
+@keyframes c2-pulse     { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes c2-float     { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5%) rotate(2deg); } }
+@keyframes c2-shake     { 0%,100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-3%) rotate(-3deg); } 40% { transform: translateX(3%) rotate(3deg); } 60% { transform: translateX(-2%) rotate(-2deg); } 80% { transform: translateX(2%) rotate(2deg); } }
+@keyframes c2-flip      { 0%,40%,100% { transform: rotateY(0deg); } 50%,90% { transform: rotateY(180deg); } }
+@keyframes c2-slide     { 0%,100% { transform: translateX(-3%); } 50% { transform: translateX(3%); } }
+@keyframes c2-tada      { 0%,100% { transform: scale(1) rotate(0); } 10%,90% { transform: scale(0.95) rotate(-3deg); } 20%,80% { transform: scale(1.1) rotate(3deg); } 30%,50%,70% { transform: scale(1.15) rotate(-3deg); } 40%,60% { transform: scale(1.15) rotate(3deg); } }
+@keyframes c2-jello     { 0%,100% { transform: scale(1, 1); } 30% { transform: scale(1.15, 0.85); } 40% { transform: scale(0.85, 1.15); } 50% { transform: scale(1.05, 0.95); } 65% { transform: scale(0.95, 1.05); } 75% { transform: scale(1.05, 0.95); } }
+@keyframes c2-heartbeat { 0%,100% { transform: scale(1); } 14% { transform: scale(1.1); } 28% { transform: scale(1); } 42% { transform: scale(1.1); } 70% { transform: scale(1); } }
+@keyframes c2-zoom-fade { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.85); opacity: 0.8; } }
+@keyframes c2-swing     { 0%,100% { transform: rotate(0); } 20% { transform: rotate(15deg); } 40% { transform: rotate(-10deg); } 60% { transform: rotate(5deg); } 80% { transform: rotate(-5deg); } }
+@keyframes c2-roll      { 0%,100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(6%) rotate(90deg); } 50% { transform: translateX(0) rotate(180deg); } 75% { transform: translateX(-6%) rotate(270deg); } }
+@keyframes c2-shine     { 0%,100% { filter: brightness(1) drop-shadow(0 0 0 transparent); } 50% { filter: brightness(1.5) drop-shadow(0 0 30px currentColor); } }
+@keyframes c2-rainbow   { to { filter: hue-rotate(360deg); } }
+@keyframes c2-flicker   { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.anim-bounce    { animation: c2-bounce 0.8s ease-in-out infinite; display: inline-block; }
+.anim-wobble    { animation: c2-wobble 0.6s ease-in-out infinite; display: inline-block; }
+.anim-spin      { animation: c2-spin 2s linear infinite; display: inline-block; }
+.anim-pulse     { animation: c2-pulse 1s ease-in-out infinite; display: inline-block; }
+.anim-float     { animation: c2-float 2s ease-in-out infinite; display: inline-block; }
+.anim-shake     { animation: c2-shake 0.5s ease-in-out infinite; display: inline-block; }
+.anim-flip      { animation: c2-flip 2s ease-in-out infinite; display: inline-block; }
+.anim-slide     { animation: c2-slide 1.5s ease-in-out infinite; display: inline-block; }
+.anim-tada      { animation: c2-tada 1s ease-in-out infinite; display: inline-block; }
+.anim-jello     { animation: c2-jello 1s ease-in-out infinite; display: inline-block; }
+.anim-heartbeat { animation: c2-heartbeat 1.2s ease-in-out infinite; display: inline-block; }
+.anim-zoom-fade { animation: c2-zoom-fade 1.4s ease-in-out infinite; display: inline-block; }
+.anim-swing     { animation: c2-swing 1s ease-in-out infinite; display: inline-block; transform-origin: top center; }
+.anim-roll      { animation: c2-roll 2s ease-in-out infinite; display: inline-block; }
+.anim-shine     { animation: c2-shine 1.4s ease-in-out infinite; display: inline-block; }
+.anim-rainbow   { animation: c2-rainbow 2s linear infinite; display: inline-block; }
+.anim-flicker   { animation: c2-flicker 0.8s ease-in-out infinite; display: inline-block; }
+
+/* Banner-specific (не ломает existing glow) */
+.anim-banner-strike  { animation: c2-tada 0.9s ease-in-out infinite; }
+.anim-banner-spare   { animation: c2-bounce 0.7s ease-in-out infinite; }
+.anim-banner-turkey  { animation: c2-jello 1s ease-in-out infinite; }
+.anim-banner-quad    { animation: c2-tada 0.7s ease-in-out infinite, c2-rainbow 2s linear infinite; }
+.anim-banner-perfect { animation: c2-tada 0.7s ease-in-out infinite, c2-rainbow 2s linear infinite; }
+.anim-banner-foul    { animation: c2-shake 0.4s ease-in-out infinite; }
+.anim-banner-miss    { animation: c2-flicker 0.9s ease-in-out infinite; }
+
+/* ─── C.3: Adaptive (HD 720p / 1366×768) ───────────────────────────── */
+@media (max-width: 1400px), (max-height: 800px) {
+  .tv-msg-text { font-size: clamp(40px, 11vw, 140px) !important; }
+  .tv-msg-sticker-wrap { font-size: clamp(48px, 12vw, 160px) !important; }
+}
+
+/* Emoji responsive (уже clamp, но с fallback) */
+.tv-msg-emoji {
+  font-size: clamp(100px, 28vw, 400px) !important;
+  line-height: 1;
+  display: inline-block;
+}
+
+
+/* v10.1 — combo animations (c2-* + tvMsgGradient via comma) */
+.anim-bounce    { animation: c2-bounce 0.8s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-wobble    { animation: c2-wobble 0.6s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-spin      { animation: c2-spin 2s linear infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-pulse     { animation: c2-pulse 1s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-float     { animation: c2-float 2s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-shake     { animation: c2-shake 0.5s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-flip      { animation: c2-flip 2s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-slide     { animation: c2-slide 1.5s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-tada      { animation: c2-tada 1s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-jello     { animation: c2-jello 1s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-heartbeat { animation: c2-heartbeat 1.2s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-zoom-fade { animation: c2-zoom-fade 1.4s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-swing     { animation: c2-swing 1s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; transform-origin: top center; }
+.anim-roll      { animation: c2-roll 2s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-shine     { animation: c2-shine 1.4s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-rainbow   { animation: c2-rainbow 2s linear infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+.anim-flicker   { animation: c2-flicker 0.8s ease-in-out infinite, tvMsgGradient 4s linear infinite; display: inline-block; }
+
+/* ================= v13: adaptive layout, post-game overlay, emoji badges ================= */
+.tv-main { min-height: 0; }
+.tv-score-table { table-layout: fixed; }
+.tv-score-table td, .tv-score-table th { overflow: hidden; }
+.tv-score-table th, .tv-score-table td {
+  padding: clamp(4px, 1.1vh, 16px) clamp(8px, 1.1vw, 26px);
+}
+.tv-footer { flex: 0 0 auto; overflow: visible; }
+.tv-footer > div { padding: clamp(8px, 1.2vh, 22px) !important; }
+
+@media (max-height: 820px) {
+  .tv-score-table th, .tv-score-table td { padding: 4px 10px; }
+  .tv-footer { max-height: 12vh; }
+  .tv-footer > div { padding: 8px !important; }
+}
+@media (max-height: 700px) {
+  .tv-footer { max-height: 10vh; }
+}
+
+.tv-postgame-halo {
+  position: absolute; inset: -20%; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 32%, rgba(251,191,36,.20), transparent 55%),
+    radial-gradient(circle at 18% 82%, rgba(56,189,248,.14), transparent 50%),
+    radial-gradient(circle at 84% 78%, rgba(244,63,94,.12), transparent 50%);
+}
+.tv-postgame-trophy {
+  display: flex; align-items: center; justify-content: center;
+  width: clamp(56px, 7vw, 96px); height: clamp(56px, 7vw, 96px);
+  border-radius: 26px; margin-bottom: 10px; color: #0b1120;
+  background: linear-gradient(145deg, #fde68a, #f59e0b);
+  box-shadow: 0 20px 60px rgba(251,191,36,.35), inset 0 1px 0 rgba(255,255,255,.75);
+}
+.tv-result-card {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 20px;
+  padding: clamp(10px, 1.4vh, 20px);
+  backdrop-filter: blur(8px);
+  min-width: 0;
+}
+.tv-result-card h3 {
+  font-size: clamp(9px, .8vw, 12px);
+  letter-spacing: .22em; text-transform: uppercase; font-weight: 900; margin-bottom: 8px;
+}
+.tv-result-card--gold { border-color: rgba(251,191,36,.40); }
+.tv-result-card--gold h3 { color: #fcd34d; }
+.tv-result-card--sky { border-color: rgba(56,189,248,.35); }
+.tv-result-card--sky h3 { color: #7dd3fc; }
+.tv-result-card--rose { border-color: rgba(244,63,94,.35); }
+.tv-result-card--rose h3 { color: #fda4af; }
+
+.tv-rank {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: clamp(20px, 2vw, 30px); height: clamp(20px, 2vw, 30px);
+  border-radius: 999px; font-size: clamp(10px, 1vw, 14px); font-weight: 900;
+  background: rgba(255,255,255,.08); color: #cbd5e1;
+}
+.tv-rank--1 { background: linear-gradient(145deg,#fde68a,#f59e0b); color:#111827; }
+.tv-rank--2 { background: linear-gradient(145deg,#e5e7eb,#94a3b8); color:#111827; }
+.tv-rank--3 { background: linear-gradient(145deg,#fdba74,#c2410c); color:#1f2937; }
+.tv-rank--sm { width: 22px; height: 22px; font-size: 11px; }
+
+.tv-invite { animation: tvInvitePulse 1.6s ease-in-out infinite; text-shadow: 0 0 40px rgba(251,191,36,.45); }
+@keyframes tvInvitePulse {
+  0%, 100% { transform: scale(1); opacity: .95; }
+  50%      { transform: scale(1.03); opacity: 1; }
+}
+
+/* Professional emoji badge: rotating gradient ring + glass disc + glow */
+.tv-emoji-badge {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: clamp(220px, 34vw, 520px); height: clamp(220px, 34vw, 520px);
+}
+.tv-emoji-badge::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, #fbbf24, #f472b6, #38bdf8, #a78bfa, #fbbf24);
+  -webkit-mask: radial-gradient(circle, transparent 61%, #000 62%);
+  mask: radial-gradient(circle, transparent 61%, #000 62%);
+  animation: tvBadgeSpin 9s linear infinite;
+  filter: drop-shadow(0 0 24px rgba(251,191,36,.45));
+}
+.tv-emoji-badge::after {
+  content: ""; position: absolute; inset: 9%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgba(30,41,59,.92), rgba(2,6,23,.97));
+  box-shadow: inset 0 0 70px rgba(255,255,255,.07), 0 24px 70px rgba(0,0,0,.55);
+}
+.tv-emoji-badge > * {
+  position: relative; z-index: 2;
+  filter: drop-shadow(0 14px 34px rgba(0,0,0,.5));
+}
+@keyframes tvBadgeSpin { to { transform: rotate(360deg); } }
+
+/* ================= v13: missing FX layers used by EventBanner ================= */
+.tv-fx-shockwave {
+  width: clamp(120px, 14vw, 240px); height: clamp(120px, 14vw, 240px);
+  border-width: 3px; border-radius: 999px; opacity: 0;
+  animation: tvShockwave 1.1s ease-out forwards;
+}
+@keyframes tvShockwave {
+  0%   { transform: translate(-50%, -50%) scale(.25); opacity: .95; }
+  100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+}
+
+.tv-fx-rays { animation: tvRaysSpin 6s linear infinite; }
+@keyframes tvRaysSpin { to { transform: rotate(360deg); } }
+
+.tv-fx-lightning { opacity: 0; animation: tvLightning .9s steps(2, end) infinite; }
+@keyframes tvLightning { 0%,100% { opacity: 0 } 8%,20% { opacity: .55 } 12%,28% { opacity: .1 } }
+
+.tv-fx-sweep { animation: tvSweep 1s ease-out forwards; }
+@keyframes tvSweep { from { transform: translateX(-60%); opacity: .9 } to { transform: translateX(240%); opacity: 0 } }
+
+.tv-fx-sparkle { animation: tvSparklePop 1s ease-out infinite; }
+@keyframes tvSparklePop { 0% { transform: scale(.2); opacity: 0 } 35% { opacity: 1 } 100% { transform: scale(1.4); opacity: 0 } }
+
+.tv-fx-flames { filter: drop-shadow(0 0 24px rgba(251,146,60,.8)); animation: tvFlame 0.9s ease-in-out infinite alternate; }
+@keyframes tvFlame { from { transform: translateY(6px) scale(.95) } to { transform: translateY(-6px) scale(1.08) } }
+
+.tv-fx-shake-hard { animation: tvHardShake .5s ease-in-out infinite; }
+@keyframes tvHardShake {
+  0%,100% { transform: translate(0,0) }
+  20% { transform: translate(-6px,3px) }
+  40% { transform: translate(5px,-4px) }
+  60% { transform: translate(-4px,-2px) }
+  80% { transform: translate(6px,4px) }
+}
+
+.tv-fx-glitch { animation: tvGlitch .4s steps(2,end) infinite; }
+@keyframes tvGlitch { 0%,100% { transform: translateX(0) } 50% { transform: translateX(6px) } }
+
+.tv-fx-vignette { animation: tvVignettePulse 1s ease-in-out infinite; }
+@keyframes tvVignettePulse { 0%,100% { opacity: .45 } 50% { opacity: .95 } }
+
+.tv-fx-slowmo { animation: tvSlowmo 1.2s ease-out forwards; }
+@keyframes tvSlowmo { from { opacity: .55 } to { opacity: 0 } }
+
+.tv-fx-flash-red { opacity: 0; animation: tvFlashRed .5s ease-out forwards; }
+@keyframes tvFlashRed { 0% { opacity: .55 } 100% { opacity: 0 } }
+
+.tv-fx-crack { animation: tvCrackFlicker .8s steps(3,end) infinite; }
+@keyframes tvCrackFlicker { 0%,100% { opacity: .1 } 50% { opacity: .5 } }
+
+.tv-confetti-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tv-confetti-piece {
+  position: absolute; top: -10%;
+  width: 10px; height: 16px; border-radius: 2px;
+  animation: tvConfettiFall linear forwards;
+}
+@keyframes tvConfettiFall {
+  0%   { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(115vh) rotate(720deg); opacity: .15; }
+}
+
+.tv-fx-enter-pop   { animation: tvEnterPop .45s cubic-bezier(.2,1.4,.4,1) both; }
+.tv-fx-enter-slide { animation: tvEnterSlide .5s cubic-bezier(.2,.9,.3,1) both; }
+.tv-fx-enter-zoom  { animation: tvEnterZoom .5s cubic-bezier(.2,1.2,.4,1) both; }
+.tv-fx-enter-drop  { animation: tvEnterDrop .55s cubic-bezier(.3,1.3,.4,1) both; }
+@keyframes tvEnterPop   { 0% { transform: scale(.6) } 70% { transform: scale(1.08) } 100% { transform: scale(1) } }
+@keyframes tvEnterSlide { 0% { transform: translateX(-12vw) } 100% { transform: translateX(0) } }
+@keyframes tvEnterZoom  { 0% { transform: scale(1.25) } 100% { transform: scale(1) } }
+@keyframes tvEnterDrop  { 0% { transform: translateY(-18vh) scale(.9) } 100% { transform: translateY(0) scale(1) } }
+
+/* screen shake for 3+ strikes */
+@keyframes tvScreenShake {
+  0%,100% { transform: translate(0,0) rotate(0) }
+  10% { transform: translate(-10px,6px) rotate(-.4deg) }
+  25% { transform: translate(9px,-5px) rotate(.35deg) }
+  40% { transform: translate(-7px,-6px) rotate(-.25deg) }
+  55% { transform: translate(8px,5px) rotate(.3deg) }
+  70% { transform: translate(-5px,3px) rotate(-.2deg) }
+  85% { transform: translate(4px,-3px) rotate(.15deg) }
+}
+.tv-screen-shake { animation: tvScreenShake .55s ease-in-out 2; }
+
+/* subtle idle-screen grid (no external images) */
+.tv-idle-grid {
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.7) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.7) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* banner backdrop for legibility on light themes */
+.tv-banner-veil {
+  background: radial-gradient(ellipse at center,
+    rgba(2,6,23,.74) 0%,
+    rgba(2,6,23,.52) 42%,
+    rgba(2,6,23,.18) 68%,
+    transparent 82%);
+}
+
+/* Грабли в работе — предупреждение для всех, включая детей */
+.tv-rake-warning {
+  top: 88px;
+  padding: 7px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(45deg, #fde047, #fde047 18px, #111827 18px, #111827 36px);
+  box-shadow: 0 18px 60px rgba(0,0,0,.5);
+  animation: tvRakePulse 1.1s ease-in-out infinite;
+}
+.tv-rake-inner {
+  display: flex; align-items: center; gap: 14px;
+  padding: 6px 26px 6px 10px;
+  border-radius: 999px;
+  background: rgba(9, 12, 20, .94);
+  border: 2px solid rgba(253,224,71,.55);
+}
+.tv-rake-title, .tv-rake-sub { white-space: nowrap; }
+.tv-rake-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: clamp(46px, 4.4vw, 68px); height: clamp(46px, 4.4vw, 68px);
+  border-radius: 50%; background: #111827; font-size: clamp(24px, 2.4vw, 34px);
+}
+.tv-rake-title {
+  font-size: clamp(20px, 2.1vw, 34px); font-weight: 900; font-style: italic;
+  text-transform: uppercase; letter-spacing: -.01em; color: #fde047;
+}
+.tv-rake-sub {
+  font-size: clamp(10px, .95vw, 15px); font-weight: 800; text-transform: uppercase;
+  letter-spacing: .18em; color: rgba(255,255,255,.72);
+}
+@keyframes tvRakePulse {
+  0%, 100% { transform: translate(-50%, 0) scale(1); }
+  50%      { transform: translate(-50%, 0) scale(1.035); }
+}
+
+/* ═══════════════ IDLE SHOW: заставка свободной дорожки (15 c) ═══════════════ */
+.tv-idle-root {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 115%, #14204a 0%, #0a1026 52%, #04060f 100%);
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+.tv-idle-spot {
+  position: absolute; width: 58vw; height: 58vw; border-radius: 50%;
+  filter: blur(90px); opacity: .38; pointer-events: none;
+}
+.tv-idle-spot--a { background: #4338ca; top: -22%; left: -12%; animation: tvIdleDrift 11s ease-in-out infinite alternate; }
+.tv-idle-spot--b { background: #be185d; bottom: -26%; right: -12%; animation: tvIdleDrift 13s ease-in-out infinite alternate-reverse; }
+@keyframes tvIdleDrift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(6vw,-4vh,0) scale(1.12); } }
+
+.tv-idle-rays {
+  position: absolute; left: 50%; top: 46%; width: 140vmax; height: 140vmax;
+  transform: translate(-50%, -50%);
+  background: conic-gradient(from 0deg, transparent 0 12deg, rgba(56,189,248,.10) 12deg 14deg, transparent 14deg 24deg);
+  animation: tvIdleRays 26s linear infinite;
+  pointer-events: none;
+}
+@keyframes tvIdleRays { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+.tv-idle-lane {
+  position: absolute; left: 50%; bottom: -6%; width: 66vw; height: 78vh;
+  transform: translateX(-50%) perspective(760px) rotateX(60deg);
+  transform-origin: bottom center;
+  background: linear-gradient(180deg, rgba(34,211,238,.34) 0%, rgba(15,23,42,.05) 58%, transparent 100%);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 0 120px rgba(34,211,238,.28);
+  opacity: .55;
+  pointer-events: none;
+}
+.tv-idle-lane-lines {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 2px, transparent 2px 12%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 14%);
+  border-radius: inherit;
+}
+.tv-idle-vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(2,4,12,.55) 100%);
+}
+
+.tv-idle-brand {
+  position: absolute; top: 26px; left: 34px; z-index: 8;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 800; letter-spacing: .32em; text-transform: uppercase;
+  color: rgba(255,255,255,.65);
+}
+.tv-idle-brand-dot { width: 9px; height: 9px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 16px #22d3ee; }
+
+.tv-idle-status {
+  position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 8;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 18px; border-radius: 999px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+  font-size: 11px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.6);
+  backdrop-filter: blur(10px);
+}
+.tv-idle-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 12px #34d399; animation: tvIdleBlink 1.6s ease-in-out infinite; }
+@keyframes tvIdleBlink { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+.tv-idle-stage-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 6; }
+.tv-idle-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+
+/* phase 0 — ball */
+.tv-idle-ball-track { position: relative; animation: tvIdleBall 3s linear forwards; }
+.tv-idle-ball {
+  position: relative; width: clamp(64px, 6vw, 104px); height: clamp(64px, 6vw, 104px); border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #7dd3fc, #2563eb 45%, #1e1b4b 100%);
+  box-shadow: 0 0 70px rgba(56,189,248,.75), inset -8px -10px 24px rgba(0,0,0,.45);
+}
+.tv-idle-ball-hole { position: absolute; border-radius: 50%; background: #0b1020; box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+.tv-idle-ball-hole.h1 { width: 13%; height: 13%; top: 24%; left: 40%; }
+.tv-idle-ball-hole.h2 { width: 12%; height: 12%; top: 40%; left: 26%; }
+.tv-idle-ball-hole.h3 { width: 12%; height: 12%; top: 40%; left: 54%; }
+.tv-idle-trail {
+  position: absolute; right: 92%; top: 50%; transform: translateY(-50%);
+  width: 34vw; height: clamp(28px, 3vw, 54px);
+  background: linear-gradient(270deg, rgba(56,189,248,.55), rgba(56,189,248,0) 85%);
+  filter: blur(6px); border-radius: 999px;
+}
+@keyframes tvIdleBall {
+  0%   { transform: translate3d(-52vw, 16vh, 0) rotate(0deg); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translate3d(52vw, -8vh, 0) rotate(720deg); opacity: 0; }
+}
+
+/* phase 1 — pins + camera fly */
+.tv-idle-camera { animation: tvIdleCamera 3s ease-out both; }
+@keyframes tvIdleCamera {
+  0%   { transform: scale(.55) translateY(60px); filter: blur(6px); opacity: 0; }
+  35%  { opacity: 1; filter: blur(0); }
+  100% { transform: scale(1.06) translateY(0); }
+}
+.tv-idle-pins { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.tv-idle-pin-row { display: flex; gap: clamp(14px, 2vw, 30px); }
+.tv-idle-pin {
+  display: block; width: clamp(16px, 2vw, 30px); height: clamp(44px, 5.4vw, 82px);
+  border-radius: 44% 44% 30% 30% / 34% 34% 18% 18%;
+  background: linear-gradient(180deg, #ffffff 0 62%, #ef4444 62% 68%, #ffffff 68% 76%, #ef4444 76% 82%, #ffffff 82% 100%);
+  box-shadow: 0 0 22px rgba(255,255,255,.45), 0 10px 24px rgba(0,0,0,.45);
+  animation: tvIdlePinIn .5s cubic-bezier(.2,1.3,.4,1) both;
+}
+@keyframes tvIdlePinIn { from { transform: translateY(26px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.tv-idle-pins--sm .tv-idle-pin { width: 12px; height: 34px; }
+
+/* phase 2 — question */
+.tv-idle-question {
+  font-size: clamp(46px, 7.4vw, 130px); line-height: .92; font-weight: 900; font-style: italic;
+  text-transform: uppercase; letter-spacing: -.02em; margin: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #bfdbfe 55%, #22d3ee 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 46px rgba(34,211,238,.55));
+  animation: tvIdlePop .7s cubic-bezier(.2,1.25,.4,1) both;
+}
+@keyframes tvIdlePop { 0% { transform: scale(.72); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.tv-idle-sparks { position: absolute; inset: -20%; pointer-events: none; }
+.tv-idle-sparks span {
+  position: absolute; top: 50%; width: 6px; height: 6px; border-radius: 50%;
+  background: #fde047; box-shadow: 0 0 12px #fde047;
+  animation: tvIdleSpark 1.6s ease-out infinite;
+}
+@keyframes tvIdleSpark {
+  0% { transform: translateY(0) scale(.4); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-42vh) scale(1.1); opacity: 0; }
+}
+
+/* phase 3 — free lane */
+.tv-idle-lane-num {
+  font-size: clamp(14px, 1.5vw, 22px); font-weight: 800; letter-spacing: .55em;
+  text-transform: uppercase; color: rgba(255,255,255,.6); margin: 0;
+}
+.tv-idle-free {
+  margin: 0; font-size: clamp(56px, 9vw, 160px); line-height: .9; font-weight: 900; font-style: italic;
+  text-transform: uppercase; letter-spacing: -.03em; color: #fde047;
+  text-shadow: 0 0 34px rgba(253,224,71,.55), 0 0 90px rgba(251,191,36,.35);
+  animation: tvIdlePulse 1.25s ease-in-out infinite;
+}
+@keyframes tvIdlePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+.tv-idle-cta {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 10px 24px; border-radius: 999px;
+  background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.45);
+  color: #a5f3fc; font-size: clamp(13px, 1.2vw, 20px); font-weight: 800;
+  text-transform: uppercase; letter-spacing: .12em;
+  animation: tvIdlePop .6s .15s both;
+}
+.tv-idle-cta-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%; background: rgba(34,211,238,.18); color: #e0f2fe;
+}
+
+/* phase 4 — wipe transition */
+.tv-idle-wipe {
+  position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255,255,255,.95), rgba(56,189,248,.65) 45%, transparent 70%);
+  animation: tvIdleWipe 2.6s ease-in-out forwards;
+}
+@keyframes tvIdleWipe {
+  0% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  70% { transform: translate(-50%,-50%) scale(90); opacity: .9; }
+  100% { transform: translate(-50%,-50%) scale(140); opacity: 0; }
+}
+.tv-idle-go {
+  margin: 0; position: relative; z-index: 2;
+  font-size: clamp(44px, 7vw, 120px); font-weight: 900; font-style: italic; text-transform: uppercase;
+  color: #fff; text-shadow: 0 0 50px rgba(56,189,248,.8);
+  animation: tvIdlePop .5s both;
+}
+
+/* ── Idle show v2: реалистичные кегли, варианты, доп. эффекты ── */
+.tv-idle-pin-wrap {
+  display: inline-block;
+  animation: tvIdlePinIn .55s cubic-bezier(.2,1.3,.4,1) both;
+  transform-origin: 50% 100%;
+}
+.tv-idle-pin {
+  display: block;
+  width: clamp(24px, 2.5vw, 40px); height: clamp(66px, 6.9vw, 110px) !important; aspect-ratio: 40 / 110;
+  filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(255,255,255,.18));
+  animation: tvIdlePinSway 3.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.tv-idle-pins--sm .tv-idle-pin { width: 18px; height: 50px !important; }
+.tv-idle-pins--sm .tv-idle-pin-wrap { animation-duration: .45s; }
+.tv-idle-pins--solo .tv-idle-pin { width: clamp(90px, 10vw, 170px); height: clamp(240px, 27vw, 460px) !important; }
+.tv-idle-pins { gap: 6px; }
+.tv-idle-pin-row { gap: clamp(10px, 1.6vw, 24px); align-items: flex-end; }
+@keyframes tvIdlePinSway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.1deg); }
+}
+
+/* угольки */
+.tv-idle-embers { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.tv-idle-embers span {
+  position: absolute; bottom: -6vh; width: 5px; height: 5px; border-radius: 50%;
+  background: radial-gradient(circle, #fde68a, rgba(251,191,36,0));
+  box-shadow: 0 0 12px rgba(251,191,36,.8);
+  animation: tvIdleEmber linear infinite;
+}
+@keyframes tvIdleEmber {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-110vh) scale(1.1); opacity: 0; }
+}
+
+/* световые блики */
+.tv-idle-flare {
+  position: absolute; width: 46vw; height: 2px; pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, transparent, rgba(125,211,252,.65), transparent);
+  filter: blur(1px); opacity: 0;
+}
+.tv-idle-flare--a { top: 32%; left: -20%; animation: tvIdleFlare 7s ease-in-out infinite; }
+.tv-idle-flare--b { top: 66%; left: -10%; animation: tvIdleFlare 9s ease-in-out 3s infinite; }
+@keyframes tvIdleFlare {
+  0% { transform: translateX(-20vw) rotate(-8deg); opacity: 0; }
+  20% { opacity: .9; }
+  80% { opacity: .5; }
+  100% { transform: translateX(120vw) rotate(-8deg); opacity: 0; }
+}
+
+/* дорожка: подсветка */
+.tv-idle-lane-glow {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 60%; height: 40%;
+  background: radial-gradient(ellipse at center bottom, rgba(34,211,238,.35), transparent 70%);
+  filter: blur(18px);
+}
+
+/* фаза 1 — прожектор */
+.tv-idle-spot-sweep::before {
+  content: ""; position: absolute; top: -10%; left: 50%; width: 30vw; height: 120vh;
+  transform: translateX(-50%) rotate(12deg);
+  background: linear-gradient(180deg, rgba(255,255,255,.18), transparent 65%);
+  filter: blur(20px); animation: tvIdleSweep 3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes tvIdleSweep {
+  0%, 100% { transform: translateX(-50%) rotate(-14deg); opacity: .35; }
+  50% { transform: translateX(-50%) rotate(14deg); opacity: .8; }
+}
+
+/* варианты вопроса */
+.tv-idle-q--0 { }
+.tv-idle-q--1 {
+  background: linear-gradient(90deg, #f472b6, #22d3ee, #fde047, #f472b6);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: tvIdlePop .7s cubic-bezier(.2,1.25,.4,1) both, tvIdleGradient 3s linear infinite;
+}
+@keyframes tvIdleGradient { to { background-position: 300% 0; } }
+.tv-idle-q--2 {
+  color: #ffffff;
+  text-shadow: 3px 0 rgba(244,63,94,.75), -3px 0 rgba(34,211,238,.75), 0 0 60px rgba(34,211,238,.5);
+  animation: tvIdlePop .5s both, tvIdleGlitch .5s steps(2, end) 2;
+}
+@keyframes tvIdleGlitch {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(3px); }
+  50% { transform: translateX(-3px); }
+  75% { transform: translateX(2px); }
+}
+
+/* вариант «свободна» — циан */
+.tv-idle-free--cyan {
+  color: #67e8f9;
+  text-shadow: 0 0 40px rgba(34,211,238,.7), 0 0 100px rgba(34,211,238,.4);
+}
+
+/* конфетти */
+.tv-idle-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 7; }
+.tv-idle-confetti span {
+  position: absolute; top: -8%; width: 10px; height: 16px; border-radius: 2px;
+  animation: tvIdleConfetti linear forwards;
+}
+@keyframes tvIdleConfetti {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: .2; }
+}
+
+/* фаза 4 — разлёт кеглей */
+.tv-idle-fly .tv-idle-pin-wrap { animation: tvIdleFly .95s cubic-bezier(.2,.8,.3,1) forwards; }
+@keyframes tvIdleFly {
+  0% { transform: translate(0,0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx, 60px), -70vh) rotate(540deg); opacity: 0; }
+}
+
+/* ── тематические фоны-эффекты ── */
+.tv-theme-fx { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .55; }
+.tv-theme-fx--cyber-neon {
+  background-image:
+    linear-gradient(rgba(34,211,238,.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,211,238,.12) 1px, transparent 1px);
+  background-size: 56px 56px;
+  animation: tvFxGrid 7s linear infinite;
+}
+@keyframes tvFxGrid { to { background-position: 56px 56px; } }
+.tv-theme-fx--royal-gold {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(251,191,36,.16), transparent 42%),
+    repeating-linear-gradient(115deg, transparent 0 46px, rgba(251,191,36,.06) 46px 48px);
+  animation: tvFxShimmer 9s ease-in-out infinite alternate;
+}
+@keyframes tvFxShimmer { from { opacity: .35 } to { opacity: .7 } }
+.tv-theme-fx--kids-pop {
+  background-image: radial-gradient(circle, rgba(255,255,255,.55) 4px, transparent 5px);
+  background-size: 96px 96px;
+  animation: tvFxBubbles 14s linear infinite;
+}
+@keyframes tvFxBubbles { to { background-position: 96px -96px; } }
+.tv-theme-fx--matrix-green {
+  background:
+    repeating-linear-gradient(90deg, rgba(16,185,129,.07) 0 1px, transparent 1px 20px),
+    radial-gradient(circle at 50% 0%, rgba(16,185,129,.10), transparent 60%);
+  animation: tvFxMatrix 11s linear infinite;
+}
+@keyframes tvFxMatrix { to { background-position: 0 220px, 0 0; } }
+
+
+/* ── HD 1280×720: компактная таблица, 6 игроков без наложений ── */
+.tv-score-table { table-layout: fixed; }
+.tv-score-table td, .tv-score-table th { overflow: hidden; }
+.tv-player-head { width: auto; }
+.tv-score-table th { padding: 6px 10px; }
+.tv-score-table td { padding: 4px 8px; }
+.tv-player-cell { padding: 6px 10px !important; }
+.tv-avatar {
+  width: 34px !important; height: 34px !important;
+  font-size: 13px !important; border-radius: 9px !important;
+}
+.tv-player-name {
+  display: block; max-width: 170px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 16px; line-height: 1.12;
+}
+.tv-frame-score { font-size: 15px !important; line-height: 1.1; }
+.tv-total { font-size: 34px !important; padding: 4px 14px !important; }
+
+@media (max-height: 820px) {
+  .tv-score-table th { padding: 3px 8px !important; font-size: 9px !important; }
+  .tv-score-table td { padding: 1px 6px !important; }
+  .tv-player-cell { padding: 3px 10px !important; }
+  .tv-avatar { width: 30px !important; height: 30px !important; font-size: 12px !important; border-radius: 8px !important; }
+  .tv-player-name { font-size: 15px !important; max-width: 156px; }
+  .tv-frame-score { font-size: 14px !important; }
+  .tv-total { font-size: 29px !important; padding: 2px 10px !important; }
+  .tv-score-body { font-size: 15px !important; }
+  .tv-main { padding-bottom: 8px !important; }
+  .tv-footer > div { padding: 6px 10px !important; }
+}
+
+@media (max-height: 700px) {
+  .tv-footer { max-height: 15vh; }
+  .tv-player-name { font-size: 13px !important; }
+  .tv-avatar { width: 24px !important; height: 24px !important; }
+  .tv-total { font-size: 22px !important; }
+}
+
+
+/* зарезервированная полоса под бегущую строку */
+.tv-ticker { height: clamp(28px, 6vh, 56px); }
+.tv-ticker--empty { opacity: .28; }
+
+/* компактное предупреждение о граблях в верхнем футере */
+.tv-rake-chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 3px 14px; border-radius: 999px;
+  background: rgba(9,12,20,.92);
+  border: 2px solid #fde047;
+  box-shadow: 0 0 22px rgba(253,224,71,.35);
+  animation: tvRakeChipPulse 1.2s ease-in-out infinite;
+}
+.tv-rake-chip-text {
+  font-size: clamp(8px, .72vw, 12px); font-weight: 900;
+  letter-spacing: .14em; color: #fde047; white-space: nowrap;
+}
+@keyframes tvRakeChipPulse { 0%,100% { opacity: .85 } 50% { opacity: 1 } }
+
+/* плотность по выбранному разрешению */
+.tv-res-hd .tv-score-table th { padding: 3px 8px !important; font-size: 9px !important; }
+.tv-res-hd .tv-score-table td { padding: 1px 6px !important; }
+.tv-res-hd .tv-player-cell { padding: 3px 10px !important; }
+.tv-res-hd .tv-avatar { width: 30px !important; height: 30px !important; font-size: 12px !important; }
+.tv-res-hd .tv-player-name { font-size: 15px !important; max-width: 156px; }
+.tv-res-hd .tv-frame-score { font-size: 14px !important; }
+.tv-res-hd .tv-total { font-size: 29px !important; }
+.tv-res-hd .tv-score-body { font-size: 15px !important; }
+.tv-res-hd .tv-footer { flex: 0 0 auto; }
+.tv-res-hd .tv-main { padding-bottom: 8px !important; }
+.tv-res-hd .tv-ticker { height: 5vh; }
+
+.tv-res-2k .tv-player-name { font-size: 18px !important; }
+.tv-res-2k .tv-frame-score { font-size: 16px !important; }
+.tv-res-2k .tv-total { font-size: 38px !important; }
+.tv-res-2k .tv-score-body { font-size: 17px !important; }
+.tv-res-4k .tv-player-name { font-size: 22px !important; }
+.tv-res-4k .tv-frame-score { font-size: 18px !important; }
+.tv-res-4k .tv-total { font-size: 46px !important; }
+.tv-res-4k .tv-score-body { font-size: 19px !important; }
+
+
+/* гарантируем, что таблица сжимается, а футер и бегущая строка видны целиком */
+.tv-main { min-height: 0; }
+.tv-main > div:first-child { min-height: 0; }
+.tv-footer { flex-shrink: 0; }
+.tv-ticker { flex-shrink: 0; }
+
+
+/* Kiosk: не даём таблице выталкивать футер и бегущую строку */
+.tv-main { overflow: hidden !important; }
+.tv-main > div:first-child {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden !important;
+}
+.tv-main > div:first-child > table { height: 100% !important; }
+
+
+/* Kiosk: строгая сетка шапка / контент / бегущая строка — ничего не обрезается */
+.tv-root {
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: 100%;
+}
+.tv-root > header { grid-row: 1; }
+.tv-root > main { grid-row: 2; min-height: 0; }
+.tv-root > .tv-ticker { grid-row: 3; }
+.tv-ticker { height: clamp(24px, 4.2vh, 40px) !important; }
+
+
+/* ═════════ «Лупа»: выделение текущего игрока, разное по темам ═════════ */
+.tv-row-current { position: relative; }
+.tv-row-current .tv-avatar {
+  transform: scale(1.16);
+  box-shadow: 0 0 18px var(--tv-lens, rgba(59,130,246,.55)), 0 0 0 2px var(--tv-lens-ring, rgba(255,255,255,.35));
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+.tv-row-current .tv-player-name {
+  font-size: 1.12em !important;
+  letter-spacing: .01em;
+  text-shadow: 0 0 16px var(--tv-lens, rgba(59,130,246,.55));
+}
+.tv-row-current .tv-player-cell {
+  border-left: 4px solid var(--tv-accent, #3b82f6) !important;
+  background: linear-gradient(90deg, var(--tv-lens, rgba(59,130,246,.18)), transparent 70%);
+}
+.tv-row-current .tv-total {
+  text-shadow: 0 0 18px var(--tv-lens, rgba(59,130,246,.55));
+}
+
+/* палитра акцентов по темам */
+.tv-theme-modern-dark { --tv-accent:#3b82f6; --tv-lens:rgba(59,130,246,.30); --tv-lens-ring:rgba(147,197,253,.55); }
+.tv-theme-cyber-neon  { --tv-accent:#22d3ee; --tv-lens:rgba(34,211,238,.35); --tv-lens-ring:rgba(244,114,182,.55); }
+.tv-theme-neon-night  { --tv-accent:#e879f9; --tv-lens:rgba(232,121,249,.35); --tv-lens-ring:rgba(232,121,249,.55); }
+.tv-theme-royal-gold  { --tv-accent:#fbbf24; --tv-lens:rgba(251,191,36,.32); --tv-lens-ring:rgba(253,230,138,.6); }
+.tv-theme-classic-wood{ --tv-accent:#f59e0b; --tv-lens:rgba(245,158,11,.30); --tv-lens-ring:rgba(253,230,138,.5); }
+.tv-theme-ocean       { --tv-accent:#22d3ee; --tv-lens:rgba(34,211,238,.30); --tv-lens-ring:rgba(165,243,252,.5); }
+.tv-theme-matrix-green{ --tv-accent:#34d399; --tv-lens:rgba(16,185,129,.35); --tv-lens-ring:rgba(110,231,183,.55); }
+.tv-theme-pro-league  { --tv-accent:#2563eb; --tv-lens:rgba(37,99,235,.25); --tv-lens-ring:rgba(191,219,254,.6); }
+.tv-theme-minimal-light{ --tv-accent:#0f172a; --tv-lens:rgba(15,23,42,.14); --tv-lens-ring:rgba(148,163,184,.55); }
+.tv-theme-retro-8bit  { --tv-accent:#ff5555; --tv-lens:rgba(255,85,85,.30); --tv-lens-ring:rgba(255,255,85,.7); }
+.tv-theme-cosmic      { --tv-accent:#a78bfa; --tv-lens:rgba(167,139,250,.35); --tv-lens-ring:rgba(196,181,253,.6); }
+
+/* особые эффекты по темам */
+.tv-theme-kids-pop .tv-row-current .tv-avatar { animation: tvLensWiggle 2.2s ease-in-out infinite; }
+.tv-theme-kids-pop .tv-row-current .tv-player-name { font-size: 1.18em !important; }
+@keyframes tvLensWiggle { 0%,100% { transform: scale(1.16) rotate(-2deg) } 50% { transform: scale(1.22) rotate(2deg) } }
+
+.tv-theme-cyber-neon .tv-row-current .tv-avatar { animation: tvLensPulse 1.8s ease-in-out infinite; }
+@keyframes tvLensPulse { 0%,100% { box-shadow: 0 0 14px var(--tv-lens), 0 0 0 2px var(--tv-lens-ring) } 50% { box-shadow: 0 0 28px var(--tv-lens), 0 0 0 3px var(--tv-lens-ring) } }
+
+.tv-theme-retro-8bit .tv-row-current .tv-avatar { border-radius: 0 !important; box-shadow: 3px 3px 0 var(--tv-accent); }
+.tv-theme-retro-8bit .tv-row-current .tv-player-name { text-shadow: 2px 2px 0 rgba(0,0,0,.8); }
+
+.tv-theme-matrix-green .tv-row-current .tv-player-name { animation: tvLensFlicker 2.6s steps(12) infinite; }
+@keyframes tvLensFlicker { 0%,92%,100% { opacity: 1 } 94% { opacity: .55 } 96% { opacity: 1 } }
+
+.tv-theme-minimal-light .tv-row-current .tv-avatar,
+.tv-theme-pro-league .tv-row-current .tv-avatar { box-shadow: 0 6px 18px rgba(15,23,42,.18); }
+
+
+/* ═════════ Idle show: логотип клуба и дополнительные эффекты ═════════ */
+.tv-idle-stars { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.tv-idle-stars span {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: #e0f2fe; box-shadow: 0 0 8px #7dd3fc;
+  animation: tvIdleTwinkle 3.4s ease-in-out infinite;
+}
+@keyframes tvIdleTwinkle { 0%,100% { opacity: .15; transform: scale(.7) } 50% { opacity: 1; transform: scale(1.25) } }
+
+.tv-idle-orbs { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.tv-idle-orbs span { position: absolute; border-radius: 50%; filter: blur(30px); opacity: .45; }
+.tv-idle-orbs .o1 { width: 22vw; height: 22vw; left: 6%; bottom: 12%; background: radial-gradient(circle,#22d3ee,transparent 70%); animation: tvIdleDrift 12s ease-in-out infinite alternate; }
+.tv-idle-orbs .o2 { width: 18vw; height: 18vw; right: 8%; top: 18%; background: radial-gradient(circle,#f472b6,transparent 70%); animation: tvIdleDrift 15s ease-in-out infinite alternate-reverse; }
+.tv-idle-orbs .o3 { width: 14vw; height: 14vw; left: 46%; top: 6%; background: radial-gradient(circle,#fbbf24,transparent 70%); animation: tvIdleDrift 10s ease-in-out infinite alternate; }
+
+.tv-idle-ring {
+  position: absolute; left: 50%; top: 52%; width: 52vmin; height: 52vmin;
+  transform: translate(-50%,-50%); border-radius: 50%; z-index: 2; pointer-events: none;
+  border: 1px solid rgba(125,211,252,.25);
+  box-shadow: 0 0 60px rgba(34,211,238,.15), inset 0 0 60px rgba(34,211,238,.12);
+  animation: tvIdleRingPulse 6s ease-in-out infinite;
+}
+@keyframes tvIdleRingPulse { 0%,100% { transform: translate(-50%,-50%) scale(1); opacity: .5 } 50% { transform: translate(-50%,-50%) scale(1.12); opacity: .9 } }
+
+.tv-idle-beams { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.tv-idle-beams span {
+  position: absolute; top: -30%; width: 12vw; height: 160vh;
+  background: linear-gradient(180deg, rgba(125,211,252,.16), transparent 75%);
+  filter: blur(24px); transform-origin: top center;
+}
+.tv-idle-beams span:nth-child(1) { left: 12%; transform: rotate(14deg); animation: tvIdleBeam 9s ease-in-out infinite alternate; }
+.tv-idle-beams span:nth-child(2) { left: 50%; transform: rotate(-6deg); animation: tvIdleBeam 11s ease-in-out infinite alternate-reverse; }
+.tv-idle-beams span:nth-child(3) { right: 10%; transform: rotate(-16deg); animation: tvIdleBeam 8s ease-in-out infinite alternate; }
+@keyframes tvIdleBeam { from { opacity: .25 } to { opacity: .8 } }
+
+/* логотип */
+.tv-idle-wordmark-wrap {
+  position: absolute; left: 50%; top: 7%; transform: translateX(-50%);
+  z-index: 8; text-align: center; pointer-events: none;
+  transition: top .6s ease, opacity .6s ease;
+}
+.tv-idle-wordmark-wrap.is-hero { top: 9%; }
+.tv-idle-wordmark {
+  margin: 0; font-weight: 900; font-style: italic; text-transform: uppercase;
+  letter-spacing: .05em; line-height: .95;
+  font-size: clamp(30px, 4.4vw, 76px);
+  color: #e0f7ff;
+  filter: drop-shadow(0 0 24px rgba(34,211,238,.45));
+  position: relative; white-space: nowrap;
+}
+.tv-idle-wordmark.is-hero { font-size: clamp(40px, 6.4vw, 118px); filter: drop-shadow(0 0 38px rgba(34,211,238,.6)); }
+.tv-idle-wordmark span {
+  display: inline-block;
+  background: linear-gradient(180deg,#ffffff 0%,#bae6fd 52%,#22d3ee 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 22px rgba(34,211,238,.35);
+  animation: tvIdleLetter .7s cubic-bezier(.2,1.3,.4,1) both;
+}
+@keyframes tvIdleLetter {
+  0% { transform: translateY(24px) scale(.7); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.tv-idle-wordmark-sub {
+  margin: 8px 0 0; font-size: clamp(8px, .8vw, 13px); font-weight: 800;
+  letter-spacing: .42em; text-transform: uppercase; color: rgba(186,230,253,.75);
+  text-shadow: 0 0 18px rgba(34,211,238,.5);
+}
+
+
+/* Ожидание подтверждения фола */
+.tv-foul-pending-wrap {
+  position: absolute; left: 50%; top: 9.5%; transform: translateX(-50%);
+  z-index: 97; pointer-events: none;
+}
+.tv-foul-pending {
+  display: flex; align-items: center; gap: 14px;
+  padding: 8px 22px; border-radius: 999px;
+  background: rgba(24,6,10,.92);
+  border: 2px solid #fb7185;
+  box-shadow: 0 0 34px rgba(244,63,94,.5);
+  animation: tvFoulPulse 1s ease-in-out infinite;
+}
+.tv-foul-pending-title {
+  font-size: clamp(13px, 1.25vw, 22px); font-weight: 900; letter-spacing: .12em;
+  color: #fda4af; text-transform: uppercase; font-style: italic;
+}
+.tv-foul-pending-timer {
+  font-size: clamp(18px, 1.8vw, 32px); font-weight: 900; color: #fff;
+  font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: center;
+  text-shadow: 0 0 18px rgba(244,63,94,.9);
+}
+.tv-foul-pending-sub {
+  font-size: clamp(8px, .72vw, 12px); font-weight: 700; letter-spacing: .18em;
+  text-transform: uppercase; color: rgba(253,164,175,.75);
+}
+@keyframes tvFoulPulse { 0%,100% { box-shadow: 0 0 22px rgba(244,63,94,.35) } 50% { box-shadow: 0 0 40px rgba(244,63,94,.65) } }
+
+
+/* Метка взрослого режима на ТВ */
+.tv-adult-badge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 12px; border-radius: 999px;
+  background: rgba(120,10,30,.55);
+  border: 1px solid rgba(251,113,133,.65);
+  box-shadow: 0 0 18px rgba(244,63,94,.35);
+  animation: tvAdultPulse 2.2s ease-in-out infinite;
+}
+.tv-adult-18 {
+  font-size: clamp(12px, 1vw, 16px); font-weight: 900; color: #fff;
+  background: #e11d48; padding: 1px 7px; border-radius: 6px; letter-spacing: .04em;
+}
+.tv-adult-text {
+  font-size: clamp(8px, .62vw, 10px); font-weight: 800; letter-spacing: .16em;
+  color: #fecdd3; text-transform: uppercase; white-space: nowrap;
+}
+@keyframes tvAdultPulse { 0%,100% { opacity: .8 } 50% { opacity: 1 } }
+
+
+/* ═════════ Адаптив под ширину экрана: результаты, баннеры, стикеры ═════════ */
+.tv-postgame { padding: clamp(8px, 2.2vh, 24px) clamp(8px, 3vw, 44px); }
+.tv-postgame .tv-result-card { min-width: 0; }
+.tv-result-card table { width: 100%; table-layout: fixed; }
+.tv-result-card td, .tv-result-card th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-result-card td { font-size: clamp(10px, 1.05vw, 18px); }
+.tv-result-card h3 { font-size: clamp(8px, .8vw + .3vh, 13px); }
+
+.tv-msg-text { max-width: 92vw; overflow-wrap: anywhere; word-break: break-word; line-height: 1.02; }
+.tv-msg-sticker-wrap, .tv-msg-emoji { max-width: 90vw; max-height: 72vh; }
+.tv-msg-rain-item { font-size: clamp(26px, 4.6vw, 64px); }
+.tv-msg-sparkle { font-size: clamp(16px, 2.4vw, 32px); }
+
+.tv-banner-veil { backdrop-filter: blur(2px); }
+
+@media (max-width: 700px) {
+  .tv-result-card td { white-space: normal; }
+  .tv-postgame .grid { gap: 6px !important; }
+}
+
+
+/* Пост-игра всегда на тёмном фоне — принудительно светлый текст (темы бывают светлые) */
+.tv-postgame, .tv-postgame .tv-result-card { color: #f1f5f9; }
+.tv-postgame .tv-result-card td, .tv-postgame .tv-result-card th { color: inherit; }
+@media (max-width: 900px) {
+  .tv-postgame .tv-result-card td { white-space: normal; overflow-wrap: anywhere; }
+}
+
+
+/* CTA первого броска в итогах партии */
+.tv-postgame-cta {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 22px;
+  border: 2px solid rgba(251,191,36,.6);
+  border-radius: 3px;
+  background: rgba(251,191,36,.10);
+  box-shadow: 0 0 24px rgba(251,191,36,.25);
+  animation: tvInvitePulse 1.6s ease-in-out infinite;
+}
+
+/* Радиус рамок ТВ-панели = 3px (круги/пилюли не трогаем) */
+.tv-root .rounded-\[2rem\] { border-radius: 3px !important; }
+.tv-root .rounded-3xl { border-radius: 3px !important; }
+.tv-footer > div { border-radius: 3px !important; }
+.tv-result-card { border-radius: 3px !important; }
+.tv-postgame .tv-result-card { border-radius: 3px !important; }
+
+
+/* ═════════ tv_mode: warning / expired / sleep ═════════ */
+.tv-warn-overlay {
+  position: absolute; inset: 0; z-index: 80; pointer-events: none;
+  background: radial-gradient(ellipse at top, rgba(245,158,11,.16), transparent 62%);
+  animation: tvWarnFade .8s ease-out both;
+}
+@keyframes tvWarnFade { from { opacity: 0 } to { opacity: 1 } }
+.tv-warn-pill {
+  position: absolute; left: 50%; top: 9.5%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 22px; border-radius: 3px;
+  background: rgba(120,70,5,.85); border: 1px solid rgba(251,191,36,.6);
+  color: #fde68a; font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
+  font-size: clamp(10px, min(1.2vw, 1.8vh), 18px);
+  box-shadow: 0 0 30px rgba(245,158,11,.35);
+  animation: tvWarnPulse 2s ease-in-out infinite;
+}
+.tv-warn-pill.is-critical { background: rgba(127,29,29,.9); border-color: #f87171; color: #fecaca; }
+@keyframes tvWarnPulse { 0%,100% { opacity: 1 } 50% { opacity: .62 } }
+.tv-mode-warning .tv-timer-critical { animation: tvWarnPulse 2s ease-in-out infinite; }
+
+/* expired */
+.tv-mode-expired > header,
+.tv-mode-expired > main,
+.tv-mode-expired > .tv-footer,
+.tv-mode-expired > .tv-ticker {
+  filter: grayscale(.85) brightness(.55) contrast(1.15) saturate(.2);
+  animation: tvExpiredPulse 4s ease-in-out infinite;
+}
+@keyframes tvExpiredPulse { 0%,100% { filter: grayscale(.85) brightness(.55) contrast(1.15) saturate(.2) } 50% { filter: grayscale(.85) brightness(.70) contrast(1.15) saturate(.25) } }
+.tv-mode-expired::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 90;
+  box-shadow: inset 0 0 200px rgba(0,0,0,.6);
+}
+.tv-expired-overlay {
+  position: absolute; inset: 0; z-index: 160;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(10px, 3vh, 36px) clamp(10px, 4vw, 60px);
+  background: radial-gradient(ellipse at center, rgba(15,23,42,.55), rgba(2,6,23,.88));
+  animation: tvExpiredIn .6s ease-out both;
+}
+@keyframes tvExpiredIn { from { opacity: 0 } to { opacity: 1 } }
+.tv-expired-title {
+  font-size: clamp(24px, min(4.4vw, 7vh), 64px); font-weight: 900; font-style: italic;
+  text-transform: uppercase; letter-spacing: .02em; color: #fbbf24;
+  text-shadow: 0 0 40px rgba(245,158,11,.45);
+}
+.tv-expired-sub { margin-top: 4px; color: #cbd5e1; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; font-size: clamp(9px, min(1.1vw, 1.7vh), 16px); }
+.tv-expired-card {
+  margin-top: clamp(10px, 2.5vh, 28px); width: min(92vw, 1000px);
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 3px; padding: clamp(10px, 1.8vh, 20px) clamp(12px, 2vw, 26px);
+  backdrop-filter: blur(10px);
+}
+.tv-expired-card h3 { color: #fcd34d; font-size: clamp(9px, .9vw, 13px); letter-spacing: .24em; font-weight: 900; text-transform: uppercase; margin-bottom: 8px; }
+.tv-expired-card table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tv-expired-card th { color: #94a3b8; font-size: clamp(8px, .75vw, 11px); text-transform: uppercase; letter-spacing: .14em; padding: 4px 8px; text-align: left; }
+.tv-expired-card td { color: #f1f5f9; font-size: clamp(10px, 1.15vw, 18px); padding: clamp(3px, .7vh, 8px) 8px; border-top: 1px solid rgba(255,255,255,.08); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-expired-card tr.is-first td { color: #fde68a; }
+.tv-expired-card th:nth-child(1), .tv-expired-card td:nth-child(1) { width: 8%; }
+.tv-expired-card th:nth-child(2), .tv-expired-card td:nth-child(2) { width: 46%; }
+.tv-expired-card th:nth-child(3), .tv-expired-card td:nth-child(3) { width: 16%; text-align: right; }
+.tv-expired-card th:nth-child(4), .tv-expired-card td:nth-child(4),
+.tv-expired-card th:nth-child(5), .tv-expired-card td:nth-child(5) { width: 15%; text-align: right; }
+.tv-expired-empty { color: #94a3b8; font-size: 14px; padding: 6px 0; }
+.tv-expired-hint { margin-top: clamp(8px, 2vh, 22px); color: #fde68a; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; text-align: center; font-size: clamp(9px, min(1.1vw, 1.8vh), 16px); }
+.tv-expired-timer { margin-top: 6px; color: #64748b; font-weight: 900; font-variant-numeric: tabular-nums; font-size: clamp(16px, 2.2vw, 32px); }
+
+.tv-mode-flash {
+  position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%);
+  z-index: 200; padding: 10px 34px; border-radius: 3px;
+  font-weight: 900; letter-spacing: .14em; text-transform: uppercase;
+  font-size: clamp(14px, min(2.2vw, 3.4vh), 32px); white-space: nowrap;
+  animation: tvFlashIn .45s ease-out both;
+}
+.tv-mode-flash.is-extended { background: rgba(6,78,59,.92); border: 2px solid #34d399; color: #a7f3d0; box-shadow: 0 0 40px rgba(16,185,129,.45); }
+.tv-mode-flash.is-wake { background: rgba(12,74,110,.92); border: 2px solid #38bdf8; color: #bae6fd; box-shadow: 0 0 40px rgba(56,189,248,.45); }
+@keyframes tvFlashIn { from { opacity: 0; transform: translate(-50%, 12px) } to { opacity: 1; transform: translate(-50%, 0) } }
+
+/* sleep */
+.tv-sleep-root {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, #0a0a1a, #060612 70%);
+}
+.tv-sleep-ripple {
+  position: absolute; left: 50%; top: 50%; width: 42vmin; height: 42vmin;
+  margin: -21vmin 0 0 -21vmin; border-radius: 50%;
+  background: radial-gradient(circle, transparent 58%, rgba(34,211,238,.10) 70%, transparent 100%);
+  animation: tvSleepRipple 6s ease-out infinite;
+}
+.tv-sleep-ripple.r2 { animation-delay: 2s; }
+.tv-sleep-ripple.r3 { animation-delay: 4s; }
+@keyframes tvSleepRipple {
+  0% { transform: scale(.2); opacity: .7; }
+  70% { opacity: .25; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.tv-sleep-center { text-align: center; padding: 0 6vw; position: relative; z-index: 2; }
+.tv-sleep-logo {
+  font-size: clamp(28px, min(5.2vw, 8vh), 86px); font-weight: 900; font-style: italic;
+  letter-spacing: .04em; color: rgba(186,230,253,.4); text-transform: uppercase;
+  text-shadow: 0 0 50px rgba(34,211,238,.18);
+}
+.tv-sleep-title { margin-top: 14px; color: rgba(148,197,230,.55); font-weight: 800; letter-spacing: .28em; text-transform: uppercase; font-size: clamp(9px, min(1.1vw, 1.6vh), 15px); }
+.tv-sleep-sub { margin-top: 6px; color: rgba(100,116,139,.7); font-weight: 700; letter-spacing: .2em; text-transform: uppercase; font-size: clamp(8px, .8vw, 11px); }
+.tv-sleep-clock { position: absolute; right: 4vw; bottom: 5vh; color: rgba(148,197,230,.55); font-weight: 900; font-size: clamp(14px, 1.8vw, 28px); font-variant-numeric: tabular-nums; }
+.tv-sleep-hint { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); color: rgba(100,116,139,.6); font-weight: 800; letter-spacing: .24em; text-transform: uppercase; font-size: clamp(8px, .8vw, 11px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-sleep-ripple, .tv-mode-expired > header, .tv-mode-expired > main, .tv-mode-expired > .tv-footer, .tv-mode-expired > .tv-ticker, .tv-warn-pill { animation: none !important; }
+}
+
+
+/* Детские баннеры: иконки вместо текста */
+.tv-kids-banner {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: clamp(160px, 30vw, 380px); height: clamp(160px, 30vw, 380px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.12), transparent 65%);
+  box-shadow: 0 0 70px var(--kids-ring), inset 0 0 60px var(--kids-ring);
+  animation: tvKidsPop .5s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes tvKidsPop { 0% { transform: scale(.5) rotate(-8deg); opacity: 0 } 100% { transform: scale(1) rotate(0); opacity: 1 } }
+.tv-kids-emoji {
+  font-size: clamp(90px, 19vw, 260px); line-height: 1;
+  filter: drop-shadow(0 0 40px var(--kids-ring));
+  animation: tvKidsBounce 1.1s ease-in-out infinite;
+}
+@keyframes tvKidsBounce { 0%,100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-4%) scale(1.06) } }
+.tv-kids-star {
+  position: absolute; color: var(--kids-color); font-size: clamp(14px, 2.4vw, 34px);
+  filter: drop-shadow(0 0 14px var(--kids-ring));
+  animation: tvKidsStar 1.6s ease-in-out infinite;
+}
+.tv-kids-star.s1 { top: 4%; left: 12%; animation-delay: .1s; }
+.tv-kids-star.s2 { top: 14%; right: 8%; animation-delay: .35s; }
+.tv-kids-star.s3 { bottom: 10%; left: 18%; animation-delay: .6s; }
+.tv-kids-star.s4 { bottom: 4%; right: 16%; animation-delay: .85s; }
+@keyframes tvKidsStar { 0%,100% { opacity: .35; transform: scale(.8) } 50% { opacity: 1; transform: scale(1.25) } }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Cartoon Modern — «пухлая» тема: 3D-тени, отскок, качание, «пузыри»
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.tv-theme-cartoon-modern {
+  --tv-accent: #FF6B9D;
+  --tv-lens: rgba(255, 107, 157, 0.3);
+  --tv-lens-ring: rgba(255, 255, 255, 0.9);
+}
+
+.tv-theme-cartoon-modern::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 10% 20%, rgba(255, 107, 157, 0.12), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(0, 194, 255, 0.10), transparent 40%),
+    radial-gradient(circle at 50% 50%, rgba(255, 184, 0, 0.08), transparent 60%);
+  animation: cartoonBubbles 20s ease-in-out infinite;
+}
+
+@keyframes cartoonBubbles {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(-20px, 10px) scale(1.03); }
+}
+
+/* Толстые обводки и 3D-тени на карточках */
+.tv-theme-cartoon-modern .tv-root > main > div,
+.tv-theme-cartoon-modern .tv-footer > div,
+.tv-theme-cartoon-modern .tv-result-card {
+  border-width: 3px !important;
+  border-color: rgba(42, 27, 61, 0.12) !important;
+  box-shadow:
+    0 8px 0 rgba(42, 27, 61, 0.08),
+    0 16px 32px rgba(255, 107, 157, 0.15) !important;
+  border-radius: 28px !important;
+}
+
+/* Пухлая таблица */
+.tv-theme-cartoon-modern .tv-score-table th {
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 3px solid rgba(42, 27, 61, 0.1);
+}
+.tv-theme-cartoon-modern .tv-score-table td {
+  border-left: 2px dashed rgba(42, 27, 61, 0.06);
+}
+
+/* Активный игрок — «скачет» */
+.tv-theme-cartoon-modern .tv-row-current {
+  animation: cartoonBounce 2.4s ease-in-out infinite;
+}
+@keyframes cartoonBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-2px) scale(1.005); }
+}
+
+.tv-theme-cartoon-modern .tv-row-current .tv-avatar {
+  animation: cartoonWiggle 1.8s ease-in-out infinite;
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.9),
+    0 0 24px rgba(255, 107, 157, 0.6) !important;
+}
+@keyframes cartoonWiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50%      { transform: rotate(3deg); }
+}
+
+/* Таймер в critical — «сердечко» */
+.tv-theme-cartoon-modern .tv-timer-critical {
+  animation: cartoonHeartbeat 0.6s ease-in-out infinite !important;
+}
+@keyframes cartoonHeartbeat {
+  0%, 100% { transform: scale(1); }
+  25%      { transform: scale(1.06); }
+  50%      { transform: scale(0.98); }
+  75%      { transform: scale(1.05); }
+}
+
+/* Pin dots — «воздушные шарики» */
+.tv-theme-cartoon-modern .pin-dot.standing {
+  animation: cartoonFloat 3s ease-in-out infinite;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.9),
+    0 0 16px rgba(255, 107, 157, 0.5) !important;
+}
+@keyframes cartoonFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+/* X и / в 10-м фрейме — «радуга» */
+.tv-theme-cartoon-modern .roll-strike,
+.tv-theme-cartoon-modern .roll-spare {
+  background: linear-gradient(90deg, #FF6B9D, #FFB800, #00C2FF, #A855F7);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: cartoonRainbow 3s linear infinite;
+  font-weight: 900 !important;
+}
+@keyframes cartoonRainbow {
+  to { background-position: 200% 0; }
+}
+
+/* Баннеры — «пухлая» 3D-надпись с обводкой */
+.tv-theme-cartoon-modern .event-banner .banner-text {
+  -webkit-text-stroke: 4px rgba(42, 27, 61, 0.85);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 10px 0 rgba(42, 27, 61, 0.2))
+          drop-shadow(0 0 40px rgba(255, 107, 157, 0.5));
+}
+
+/* Ticker — «конфета» */
+.tv-theme-cartoon-modern .tv-ticker {
+  background: linear-gradient(90deg, #2A1B3D, #4A2B5D, #2A1B3D) !important;
+  background-size: 200% 100%;
+  animation: cartoonRainbow 8s linear infinite;
+}
+
+/* Свечение фона — активное */
+.tv-theme-cartoon-modern .absolute.blur-\[120px\] {
+  animation: cartoonBubbles 15s ease-in-out infinite;
+  opacity: 0.7;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BoWSys Themes Pack v2
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─────────────────────── ПОСТ-ИГРА: увеличенные шрифты ─────────────────── */
+.tv-postgame .tv-result-card td {
+  font-size: clamp(14px, 1.6vw, 24px) !important;
+  padding: clamp(4px, .7vh, 10px) 8px !important;
+  line-height: 1.15 !important;
+}
+.tv-postgame .tv-result-card th {
+  font-size: clamp(11px, 1vw, 15px) !important;
+}
+.tv-postgame .tv-result-card h3 {
+  font-size: clamp(12px, 1.1vw, 18px) !important;
+  letter-spacing: 0.2em !important;
+  margin-bottom: clamp(6px, 1vh, 14px) !important;
+}
+.tv-postgame .tv-result-card .tv-rank {
+  width: clamp(24px, 2.2vw, 34px) !important;
+  height: clamp(24px, 2.2vw, 34px) !important;
+  font-size: clamp(12px, 1.1vw, 16px) !important;
+}
+.tv-postgame .tv-invite {
+  font-size: clamp(18px, 2.6vw, 42px) !important;
+}
+.tv-postgame h2 {
+  font-size: clamp(26px, 4.2vw, 62px) !important;
+}
+/* Ограничение высоты — чтобы всегда влезало даже с 6 игроками */
+@media (max-height: 820px) {
+  .tv-postgame .tv-result-card td { font-size: clamp(12px, 1.4vw, 20px) !important; }
+  .tv-postgame .tv-result-card h3 { font-size: clamp(10px, 1vw, 14px) !important; }
+  .tv-postgame h2 { font-size: clamp(22px, 3.6vw, 52px) !important; }
+  .tv-postgame .tv-invite { font-size: clamp(16px, 2.2vw, 34px) !important; }
+}
+@media (max-height: 700px) {
+  .tv-postgame .tv-result-card td { font-size: clamp(11px, 1.2vw, 17px) !important; }
+  .tv-postgame .tv-result-card h3 { font-size: 10px !important; }
+  .tv-postgame h2 { font-size: clamp(18px, 3vw, 42px) !important; }
+}
+
+/* Пост-игра по темам — принудительно в стиле темы */
+.tv-theme-kids-cartoon .tv-postgame,
+.tv-theme-labubu .tv-postgame,
+.tv-theme-popit .tv-postgame {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(20px) !important;
+  color: #451A03 !important;
+}
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card,
+.tv-theme-labubu .tv-postgame .tv-result-card,
+.tv-theme-popit .tv-postgame .tv-result-card {
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.15), rgba(236, 72, 153, 0.10)) !important;
+  border-width: 4px !important;
+  border-style: solid !important;
+}
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card--gold,
+.tv-theme-labubu .tv-postgame .tv-result-card--gold,
+.tv-theme-popit .tv-postgame .tv-result-card--gold {
+  border-color: rgba(245, 158, 11, 0.6) !important;
+}
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card h3,
+.tv-theme-labubu .tv-postgame .tv-result-card h3,
+.tv-theme-popit .tv-postgame .tv-result-card h3 {
+  color: #EA580C !important;
+  -webkit-text-fill-color: #EA580C !important;
+}
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card td,
+.tv-theme-labubu .tv-postgame .tv-result-card td,
+.tv-theme-popit .tv-postgame .tv-result-card td {
+  color: #451A03 !important;
+  font-weight: 800 !important;
+}
+.tv-theme-kids-cartoon .tv-postgame h2,
+.tv-theme-labubu .tv-postgame h2,
+.tv-theme-popit .tv-postgame h2 {
+  -webkit-text-stroke: 4px #451A03 !important;
+  paint-order: stroke fill !important;
+  color: #F59E0B !important;
+  -webkit-text-fill-color: #F59E0B !important;
+  text-shadow:
+    0 6px 0 #B45309,
+    0 12px 24px rgba(69, 26, 3, 0.35) !important;
+}
+
+/* Minecraft post-game */
+.tv-theme-minecraft .tv-postgame {
+  background: rgba(26, 26, 26, 0.94) !important;
+  color: #F5F5F5 !important;
+}
+.tv-theme-minecraft .tv-postgame h2,
+.tv-theme-minecraft .tv-postgame .tv-result-card h3 {
+  font-family: 'Press Start 2P', 'VT323', monospace !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+}
+.tv-theme-minecraft .tv-postgame .tv-result-card {
+  background: rgba(60, 60, 60, 0.88) !important;
+  border-width: 4px !important;
+  border-style: solid !important;
+  border-color: #7CB342 !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 0 0 2px #558B2F, 0 8px 0 #1A1A1A !important;
+}
+.tv-theme-minecraft .tv-postgame .tv-rank {
+  border-radius: 0 !important;
+  background: #7CB342 !important;
+  color: #1A1A1A !important;
+}
+
+/* Handoff post-game */
+.tv-theme-handoff .tv-postgame {
+  background: rgba(6, 78, 59, 0.92) !important;
+  color: #FEF3C7 !important;
+}
+.tv-theme-handoff .tv-postgame h2,
+.tv-theme-handoff .tv-postgame .tv-result-card h3 {
+  font-family: 'Bebas Neue', 'Anton', Impact, sans-serif !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+}
+.tv-theme-handoff .tv-postgame .tv-result-card {
+  background: rgba(12, 124, 63, 0.55) !important;
+  border: 3px solid #FBBF24 !important;
+  box-shadow: 0 8px 0 rgba(251, 191, 36, 0.3) !important;
+}
+
+/* Russia post-game */
+.tv-theme-russia .tv-postgame {
+  background: rgba(255, 255, 255, 0.97) !important;
+  color: #0A0A0A !important;
+}
+.tv-theme-russia .tv-postgame h2 {
+  color: #D52B1E !important;
+  -webkit-text-fill-color: #D52B1E !important;
+}
+.tv-theme-russia .tv-postgame .tv-result-card {
+  background: linear-gradient(180deg, #FFFFFF, #F1F5F9) !important;
+  border: 3px solid #0039A6 !important;
+  box-shadow: 0 8px 0 rgba(0, 57, 166, 0.25) !important;
+}
+.tv-theme-russia .tv-postgame .tv-result-card--gold {
+  border-color: #D52B1E !important;
+}
+.tv-theme-russia .tv-postgame .tv-result-card h3 {
+  color: #0039A6 !important;
+  -webkit-text-fill-color: #0039A6 !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   KIDS-CARTOON v2 — больше декора (эмодзи, облака, пузыри, шарики, звёзды)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.tv-theme-kids-cartoon {
+  --tv-accent: #F59E0B;
+  --tv-lens: rgba(251, 191, 36, 0.4);
+  --tv-lens-ring: #fff;
+}
+
+/* Облака — крупнее, больше, плавают */
+.tv-theme-kids-cartoon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(ellipse 140px 60px at 12% 18%, rgba(255,255,255,0.95), transparent 70%),
+    radial-gradient(ellipse 180px 70px at 22% 22%, rgba(255,255,255,0.9), transparent 70%),
+    radial-gradient(ellipse 120px 50px at 72% 14%, rgba(255,255,255,0.95), transparent 70%),
+    radial-gradient(ellipse 200px 80px at 82% 20%, rgba(255,255,255,0.9), transparent 70%),
+    radial-gradient(ellipse 130px 55px at 45% 88%, rgba(255,255,255,0.85), transparent 70%),
+    radial-gradient(ellipse 100px 45px at 5% 75%, rgba(255,255,255,0.75), transparent 70%),
+    radial-gradient(ellipse 110px 50px at 95% 80%, rgba(255,255,255,0.75), transparent 70%);
+  animation: kidsClouds 40s ease-in-out infinite;
+}
+@keyframes kidsClouds {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(-30px); }
+}
+
+/* Радуга сверху */
+.tv-theme-kids-cartoon::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120%;
+  height: 10px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(90deg,
+    #EF4444 0%, #F97316 16.6%, #FBBF24 33.3%,
+    #10B981 50%, #0EA5E9 66.6%, #8B5CF6 83.3%, #EC4899 100%);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* Декор-эмодзи в 4 угла + радуга + звёзды */
+.tv-theme-kids-cartoon .tv-root {
+  position: relative;
+}
+
+/* Пузыри — плавают по всему экрану через ::before на main */
+.tv-theme-kids-cartoon .tv-root > main::before {
+  content: "🎈 🎈 🎈 🦋 🌟 🎈 🌈 🎈 🎉";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  font-size: 0;
+  background-image:
+    radial-gradient(circle 20px at 8% 30%, rgba(236,72,153,0.35), transparent 70%),
+    radial-gradient(circle 16px at 18% 60%, rgba(56,189,248,0.35), transparent 70%),
+    radial-gradient(circle 24px at 88% 40%, rgba(251,191,36,0.40), transparent 70%),
+    radial-gradient(circle 18px at 92% 70%, rgba(168,85,247,0.35), transparent 70%),
+    radial-gradient(circle 22px at 42% 12%, rgba(16,185,129,0.30), transparent 70%),
+    radial-gradient(circle 14px at 60% 78%, rgba(239,68,68,0.30), transparent 70%),
+    radial-gradient(circle 20px at 28% 85%, rgba(56,189,248,0.35), transparent 70%),
+    radial-gradient(circle 16px at 74% 88%, rgba(236,72,153,0.35), transparent 70%);
+  animation: kidsBubblesFloat 12s ease-in-out infinite;
+}
+@keyframes kidsBubblesFloat {
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50%      { transform: translateY(-16px); opacity: 0.95; }
+}
+
+/* Декор-эмодзи по 4 углам + по бокам (без текста, font-size: 0, фон) */
+.tv-theme-kids-cartoon .tv-root::before {
+  content: "🌈 🐻 🐰 🦄 🎈 ⭐ 🦋 🌟 🎉 🎈 🐸 🦊";
+  position: absolute;
+  inset: 0;
+  font-size: 0;
+  pointer-events: none;
+  z-index: 7;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🌈</text></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>⭐</text></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🐻</text></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🐰</text></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🎈</text></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🎉</text></svg>");
+  background-position:
+    12px 12px,
+    right 12px top 12px,
+    12px bottom 12px,
+    right 12px bottom 12px,
+    center 6% center,
+    center bottom 4%;
+  background-size: 44px 44px;
+  background-repeat: no-repeat;
+  animation: kidsTwinkle 3s ease-in-out infinite;
+}
+@keyframes kidsTwinkle {
+  0%, 100% { opacity: 0.65; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.05); }
+}
+
+/* Пухлые карточки */
+.tv-theme-kids-cartoon .tv-root > main > div,
+.tv-theme-kids-cartoon .tv-footer > div,
+.tv-theme-kids-cartoon .tv-result-card {
+  border-width: 4px !important;
+  border-color: rgba(251, 146, 60, 0.45) !important;
+  border-radius: 36px !important;
+  box-shadow:
+    0 10px 0 rgba(120, 53, 15, 0.18),
+    0 20px 40px rgba(251, 146, 60, 0.28) !important;
+}
+
+/* Таблица — как в детской книжке */
+.tv-theme-kids-cartoon .tv-score-table th {
+  font-weight: 900;
+  font-size: 1.15em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #7C2D12 !important;
+  background: linear-gradient(180deg, #FEF3C7, #FDE68A) !important;
+  border-bottom: 4px dashed #F59E0B;
+}
+.tv-theme-kids-cartoon .tv-score-table td {
+  border-left: 2px dotted rgba(251, 146, 60, 0.35);
+}
+
+/* Активный игрок — скачет как мячик */
+.tv-theme-kids-cartoon .tv-row-current {
+  animation: kidsBounce 1.6s ease-in-out infinite;
+  background: linear-gradient(90deg, rgba(251,191,36,0.45), rgba(251,191,36,0.15)) !important;
+}
+@keyframes kidsBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30%      { transform: translateY(-5px) scale(1.012); }
+  60%      { transform: translateY(0) scale(1); }
+}
+.tv-theme-kids-cartoon .tv-row-current .tv-avatar {
+  animation: kidsWiggle 1.2s ease-in-out infinite;
+  background: linear-gradient(135deg, #FBBF24, #F59E0B, #EA580C) !important;
+  box-shadow:
+    0 0 0 5px #fff,
+    0 0 0 9px #FBBF24,
+    0 0 32px rgba(245, 158, 11, 0.9) !important;
+}
+@keyframes kidsWiggle {
+  0%, 100% { transform: rotate(-8deg) scale(1.1); }
+  50%      { transform: rotate(8deg) scale(1.15); }
+}
+.tv-theme-kids-cartoon .tv-row-current .tv-player-name {
+  background: linear-gradient(90deg, #EF4444, #F59E0B, #10B981, #0EA5E9, #8B5CF6, #EC4899);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: kidsRainbow 4s linear infinite;
+  font-weight: 900 !important;
+}
+@keyframes kidsRainbow { to { background-position: 300% 0; } }
+
+/* Таймер — «леденец» */
+.tv-theme-kids-cartoon .tv-timer-critical {
+  animation: kidsHeartbeat 0.7s ease-in-out infinite !important;
+  background: linear-gradient(135deg, #EC4899, #F43F5E, #EF4444) !important;
+}
+@keyframes kidsHeartbeat {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  25%      { transform: scale(1.08) rotate(2deg); }
+  50%      { transform: scale(0.98) rotate(-1deg); }
+  75%      { transform: scale(1.05) rotate(1deg); }
+}
+
+/* Кегли — воздушные шарики 3 цветов */
+.tv-theme-kids-cartoon .pin-dot.standing {
+  animation: kidsPinFloat 2.4s ease-in-out infinite;
+  background: radial-gradient(circle at 30% 30%, #FBBF24, #EA580C) !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 20px rgba(251,146,60,0.75) !important;
+}
+.tv-theme-kids-cartoon .pin-dot.standing:nth-child(2n) {
+  animation-delay: .4s;
+  background: radial-gradient(circle at 30% 30%, #38BDF8, #0EA5E9) !important;
+}
+.tv-theme-kids-cartoon .pin-dot.standing:nth-child(3n) {
+  animation-delay: .8s;
+  background: radial-gradient(circle at 30% 30%, #F472B6, #EC4899) !important;
+}
+@keyframes kidsPinFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-6px) scale(1.12); }
+}
+
+/* X / — звёзды */
+.tv-theme-kids-cartoon .roll-strike {
+  background: linear-gradient(135deg, #FBBF24, #F59E0B, #EA580C);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 1.45em !important;
+  font-weight: 900 !important;
+  animation: kidsStarPulse 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 2px 6px rgba(245,158,11,0.7));
+}
+.tv-theme-kids-cartoon .roll-spare {
+  background: linear-gradient(135deg, #38BDF8, #0EA5E9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 1.45em !important;
+  font-weight: 900 !important;
+  animation: kidsStarPulse 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 2px 6px rgba(14,165,233,0.7));
+}
+@keyframes kidsStarPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.18) rotate(-3deg); }
+}
+
+/* Баннеры — пухлый 3D-текст с обводкой */
+.tv-theme-kids-cartoon .event-banner .banner-text {
+  -webkit-text-stroke: 6px #451A03;
+  paint-order: stroke fill;
+  text-shadow:
+    0 4px 0 #451A03,
+    0 8px 0 rgba(69,26,3,0.5),
+    0 14px 24px rgba(69,26,3,0.5);
+  animation: kidsBanner 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes kidsBanner {
+  0%   { transform: scale(0.3) rotate(-20deg); opacity: 0; }
+  50%  { transform: scale(1.2) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+/* Ticker — шоколадная плитка */
+.tv-theme-kids-cartoon .tv-ticker {
+  background: linear-gradient(90deg, #7C2D12, #92400E, #7C2D12) !important;
+  background-size: 200% 100%;
+  animation: kidsRainbow 10s linear infinite;
+  font-weight: 900 !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MINECRAFT — пиксельный стиль
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tv-theme-minecraft { --tv-accent: #7CB342; --tv-lens: rgba(124,179,66,.35); --tv-lens-ring: #AEEA00; }
+.tv-theme-minecraft::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(124,179,66,0.06) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(124,179,66,0.06) 2px, transparent 2px);
+  background-size: 48px 48px;
+  animation: mcGrid 20s linear infinite;
+}
+@keyframes mcGrid { to { background-position: 48px 48px; } }
+
+.tv-theme-minecraft .tv-root > main > div,
+.tv-theme-minecraft .tv-footer > div {
+  border: 4px solid #7CB342 !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 0 0 2px #558B2F, 0 8px 0 #1A1A1A !important;
+  font-family: 'Press Start 2P', 'VT323', monospace !important;
+}
+.tv-theme-minecraft .tv-score-table th {
+  background: #558B2F !important;
+  color: #F5F5F5 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 2px solid #1A1A1A !important;
+}
+.tv-theme-minecraft .tv-score-table td {
+  border-left: 2px solid rgba(124,179,66,0.25);
+}
+.tv-theme-minecraft .tv-avatar {
+  border-radius: 0 !important;
+  background: #558B2F !important;
+  box-shadow: 4px 4px 0 #1A1A1A !important;
+}
+.tv-theme-minecraft .tv-row-current {
+  background: rgba(124,179,66,0.25) !important;
+  box-shadow: inset 4px 0 0 #AEEA00 !important;
+}
+.tv-theme-minecraft .tv-row-current .tv-player-name {
+  color: #AEEA00 !important;
+  text-shadow: 2px 2px 0 #1A1A1A;
+}
+.tv-theme-minecraft .pin-dot.standing {
+  background: #7CB342 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #1A1A1A !important;
+}
+.tv-theme-minecraft .event-banner .banner-text {
+  font-family: 'Press Start 2P', monospace !important;
+  -webkit-text-stroke: 3px #1A1A1A;
+  paint-order: stroke fill;
+  text-shadow: 6px 6px 0 #1A1A1A !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   HANDOFF — спортивная: поле, мяч, свисток
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tv-theme-handoff { --tv-accent: #FBBF24; --tv-lens: rgba(251,191,36,.35); --tv-lens-ring: #FCD34D; }
+.tv-theme-handoff::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 80px, transparent 80px 160px),
+    radial-gradient(circle at center, rgba(255,255,255,0.04) 30%, transparent 70%);
+}
+.tv-theme-handoff .tv-root > main > div,
+.tv-theme-handoff .tv-footer > div {
+  border: 3px solid rgba(251,191,36,0.5) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 0 rgba(251,191,36,0.3), 0 0 40px rgba(251,191,36,0.2) !important;
+}
+.tv-theme-handoff .tv-row-current {
+  background: rgba(251,191,36,0.22) !important;
+  box-shadow: inset 6px 0 0 #FBBF24 !important;
+}
+.tv-theme-handoff .tv-row-current .tv-player-name {
+  color: #FCD34D !important;
+  letter-spacing: 0.05em;
+}
+.tv-theme-handoff .event-banner .banner-text {
+  font-family: 'Bebas Neue', 'Anton', Impact, sans-serif !important;
+  letter-spacing: 0.1em;
+  text-shadow:
+    0 6px 0 #B45309,
+    0 12px 24px rgba(0,0,0,0.5) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RUSSIA — триколор, кремль, герб
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tv-theme-russia { --tv-accent: #0039A6; --tv-lens: rgba(0,57,166,.3); --tv-lens-ring: #D52B1E; }
+.tv-theme-russia::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle at 50% 15%, rgba(255,215,0,0.10), transparent 40%);
+}
+.tv-theme-russia .tv-root > main > div,
+.tv-theme-russia .tv-footer > div {
+  border: 3px solid rgba(0,57,166,0.4) !important;
+  box-shadow: 0 8px 0 rgba(213,43,30,0.25), 0 16px 32px rgba(0,57,166,0.2) !important;
+}
+.tv-theme-russia .tv-row-current {
+  background: linear-gradient(90deg, rgba(213,43,30,0.18), rgba(0,57,166,0.10)) !important;
+}
+.tv-theme-russia .tv-row-current .tv-player-name {
+  color: #D52B1E !important;
+}
+.tv-theme-russia .tv-row-current .tv-avatar {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 33%, #0039A6 33%, #0039A6 66%, #D52B1E 66%, #D52B1E 100%) !important;
+  color: transparent !important;
+  box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #0039A6 !important;
+}
+.tv-theme-russia .event-banner .banner-text {
+  -webkit-text-stroke: 3px #0039A6;
+  paint-order: stroke fill;
+  color: #D52B1E !important;
+  -webkit-text-fill-color: #D52B1E !important;
+  text-shadow: 0 6px 0 rgba(0,0,0,0.25) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LABUBU — милая игрушка, пушистая, розово-фиолетовая
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tv-theme-labubu { --tv-accent: #EC4899; --tv-lens: rgba(236,72,153,.35); --tv-lens-ring: #FFFFFF; }
+.tv-theme-labubu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle 60px at 12% 25%, rgba(255,255,255,0.9), transparent 70%),
+    radial-gradient(circle 45px at 88% 30%, rgba(255,255,255,0.85), transparent 70%),
+    radial-gradient(circle 55px at 20% 75%, rgba(255,255,255,0.8), transparent 70%),
+    radial-gradient(circle 40px at 78% 82%, rgba(255,255,255,0.85), transparent 70%),
+    radial-gradient(circle 30px at 50% 15%, rgba(255,255,255,0.85), transparent 70%);
+  animation: kidsClouds 25s ease-in-out infinite;
+}
+.tv-theme-labubu .tv-root > main > div,
+.tv-theme-labubu .tv-footer > div {
+  border-width: 4px !important;
+  border-color: rgba(236,72,153,0.4) !important;
+  border-radius: 32px !important;
+  box-shadow: 0 10px 0 rgba(157,23,77,0.18), 0 20px 40px rgba(236,72,153,0.25) !important;
+}
+.tv-theme-labubu .tv-row-current {
+  background: linear-gradient(90deg, rgba(236,72,153,0.25), rgba(168,85,247,0.15)) !important;
+  animation: kidsBounce 2s ease-in-out infinite;
+}
+.tv-theme-labubu .tv-row-current .tv-avatar {
+  animation: kidsWiggle 1.4s ease-in-out infinite;
+  background: linear-gradient(135deg, #F472B6, #EC4899, #A855F7) !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 30px rgba(236,72,153,0.8) !important;
+}
+.tv-theme-labubu .tv-row-current .tv-player-name {
+  color: #DB2777 !important;
+  font-weight: 900 !important;
+}
+.tv-theme-labubu .event-banner .banner-text {
+  -webkit-text-stroke: 5px #831843;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 #831843, 0 12px 24px rgba(131,24,67,0.4) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   POP IT — пузырчатая антистресс-тема
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tv-theme-popit { --tv-accent: #8B5CF6; --tv-lens: rgba(139,92,246,.35); --tv-lens-ring: #FFFFFF; }
+.tv-theme-popit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle 24px at 8% 15%, rgba(255,255,255,0.6), transparent 70%),
+    radial-gradient(circle 20px at 20% 40%, rgba(255,255,255,0.5), transparent 70%),
+    radial-gradient(circle 30px at 88% 20%, rgba(255,255,255,0.55), transparent 70%),
+    radial-gradient(circle 18px at 78% 60%, rgba(255,255,255,0.5), transparent 70%),
+    radial-gradient(circle 26px at 15% 85%, rgba(255,255,255,0.55), transparent 70%),
+    radial-gradient(circle 22px at 85% 88%, rgba(255,255,255,0.6), transparent 70%),
+    radial-gradient(circle 32px at 50% 8%, rgba(255,255,255,0.5), transparent 70%);
+  animation: popitBubbles 8s ease-in-out infinite;
+}
+@keyframes popitBubbles {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50%      { transform: scale(1.1); opacity: 1; }
+}
+.tv-theme-popit .tv-root > main > div,
+.tv-theme-popit .tv-footer > div {
+  border-width: 4px !important;
+  border-color: rgba(139,92,246,0.4) !important;
+  border-radius: 40px !important;
+  box-shadow: 0 10px 0 rgba(91,33,182,0.18), 0 20px 40px rgba(139,92,246,0.25) !important;
+}
+.tv-theme-popit .tv-row-current {
+  background: linear-gradient(90deg, rgba(236,72,153,0.20), rgba(139,92,246,0.20)) !important;
+  animation: popitPulse 1.4s ease-in-out infinite;
+}
+@keyframes popitPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.01); }
+}
+.tv-theme-popit .tv-row-current .tv-avatar {
+  animation: popitBounce 1s ease-in-out infinite;
+  background: radial-gradient(circle at 30% 30%, #F472B6, #EC4899) !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 26px rgba(236,72,153,0.8) !important;
+}
+@keyframes popitBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-4px) scale(1.08); }
+}
+.tv-theme-popit .pin-dot.standing {
+  animation: popitPinPulse 1.5s ease-in-out infinite;
+}
+@keyframes popitPinPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.2); }
+}
+.tv-theme-popit .event-banner .banner-text {
+  -webkit-text-stroke: 5px #1E1B4B;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 #1E1B4B, 0 12px 24px rgba(30,27,75,0.4) !important;
+}
+
+
+/* BoWSys Post-game universal visibility fix */
+.tv-postgame .tv-result-card {
+  min-height: 0;
+}
+.tv-postgame .tv-result-card table {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+.tv-postgame .tv-result-card td {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+}
+.tv-postgame .tv-result-card td.truncate {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.tv-postgame .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)) !important;
+  gap: clamp(6px, 1vh, 16px) !important;
+}
+
+.tv-postgame .tv-result-card td {
+  font-size: clamp(12px, 1.4vw + 0.5vh, 22px) !important;
+  line-height: 1.2 !important;
+}
+.tv-postgame .tv-result-card h3 {
+  font-size: clamp(10px, 1.2vw, 16px) !important;
+  margin-bottom: clamp(4px, 0.5vh, 10px) !important;
+}
+
+@media (max-height: 750px) {
+  .tv-postgame {
+    padding: clamp(6px, 1.5vh, 16px) !important;
+  }
+  .tv-postgame h2 {
+    font-size: clamp(20px, 3.5vw, 42px) !important;
+  }
+  .tv-postgame .tv-postgame-trophy {
+    width: clamp(40px, 5vw, 64px) !important;
+    height: clamp(40px, 5vw, 64px) !important;
+    margin-bottom: 4px !important;
+  }
+  .tv-postgame .tv-result-card td {
+    font-size: clamp(11px, 1.2vw + 0.3vh, 18px) !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+  .tv-postgame .tv-invite {
+    font-size: clamp(16px, 2vw, 28px) !important;
+    margin-top: 4px !important;
+  }
+  .tv-postgame .tv-postgame-cta {
+    margin-top: 4px !important;
+    padding: 4px 12px !important;
+  }
+  .tv-postgame .tv-rank {
+    width: clamp(20px, 2vw, 28px) !important;
+    height: clamp(20px, 2vw, 28px) !important;
+    font-size: clamp(10px, 1vw, 14px) !important;
+  }
+}
+
+@media (max-height: 600px) {
+  .tv-postgame h2 { font-size: clamp(16px, 3vw, 32px) !important; }
+  .tv-postgame .tv-result-card td { font-size: clamp(10px, 1vw + 0.2vh, 15px) !important; }
+  .tv-postgame .tv-invite { font-size: clamp(14px, 1.8vw, 22px) !important; }
+  .tv-postgame .tv-result-card h3 { font-size: clamp(9px, 1vw, 12px) !important; }
+}
+
+
+/* BoWSys post-game contrast+layout fix v3 */
+.tv-postgame {
+  --pg-text: var(--text-primary, #ffffff);
+  --pg-accent: var(--accent-text, #fbbf24);
+  --pg-border: var(--card-border, rgba(255,255,255,0.15));
+}
+
+/* 1. Все hardcoded text-white / text-slate-* → тема */
+.tv-postgame .text-white,
+.tv-postgame .text-slate-300,
+.tv-postgame .text-slate-400,
+.tv-postgame .text-slate-500,
+.tv-postgame .text-gray-300,
+.tv-postgame .text-gray-400,
+.tv-postgame .text-gray-500 {
+  color: var(--pg-text) !important;
+}
+.tv-postgame .text-amber-300,
+.tv-postgame .text-amber-400,
+.tv-postgame .text-rose-300,
+.tv-postgame tr.text-amber-300 td {
+  color: var(--pg-accent) !important;
+}
+.tv-postgame .border-white\/10 {
+  border-color: var(--pg-border) !important;
+}
+
+/* 2. Таблицы: без обрезки, ширина по контенту */
+.tv-postgame .tv-result-card table {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+.tv-postgame .tv-result-card td,
+.tv-postgame .tv-result-card th {
+  width: auto !important;          /* перебивает w-7 / w-9 / w-12 */
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  padding-left: clamp(4px, 0.5vw, 12px) !important;
+  padding-right: clamp(4px, 0.5vw, 12px) !important;
+}
+/* Сохраняем ellipsis ТОЛЬКО для имени игрока */
+.tv-postgame .tv-result-card td.truncate {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* 3. Размеры: адаптив под 1080p / 720p / 600p */
+.tv-postgame .tv-result-card td {
+  font-size: clamp(12px, 1.4vw + 0.3vh, 22px) !important;
+  line-height: 1.2 !important;
+}
+.tv-postgame .tv-result-card h3 {
+  font-size: clamp(10px, 1.2vw, 16px) !important;
+  margin-bottom: clamp(4px, 0.5vh, 10px) !important;
+}
+.tv-postgame .tv-rank {
+  width: clamp(20px, 2vw, 30px) !important;
+  height: clamp(20px, 2vw, 30px) !important;
+  font-size: clamp(10px, 1vw, 14px) !important;
+}
+
+@media (max-height: 750px) {
+  .tv-postgame {
+    padding: clamp(6px, 1.5vh, 16px) !important;
+  }
+  .tv-postgame h2 {
+    font-size: clamp(20px, 3.5vw, 42px) !important;
+  }
+  .tv-postgame .tv-postgame-trophy {
+    width: clamp(40px, 5vw, 64px) !important;
+    height: clamp(40px, 5vw, 64px) !important;
+    margin-bottom: 4px !important;
+  }
+  .tv-postgame .tv-result-card td {
+    font-size: clamp(11px, 1.2vw + 0.3vh, 18px) !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+  .tv-postgame .tv-invite {
+    font-size: clamp(16px, 2vw, 28px) !important;
+    margin-top: 4px !important;
+  }
+  .tv-postgame .tv-postgame-cta {
+    margin-top: 4px !important;
+    padding: 4px 12px !important;
+  }
+}
+
+@media (max-height: 600px) {
+  .tv-postgame h2 { font-size: clamp(16px, 3vw, 32px) !important; }
+  .tv-postgame .tv-result-card td { font-size: clamp(10px, 1vw + 0.2vh, 15px) !important; }
+  .tv-postgame .tv-invite { font-size: clamp(14px, 1.8vw, 22px) !important; }
+  .tv-postgame .tv-result-card h3 { font-size: clamp(9px, 1vw, 12px) !important; }
+}
+
+/* Светлые темы — гарантируем тёмный текст в пост-игре */
+.tv-theme-russia .tv-postgame,
+.tv-theme-kids-cartoon .tv-postgame,
+.tv-theme-labubu .tv-postgame,
+.tv-theme-popit .tv-postgame {
+  --pg-text: #1A1A1A;
+  --pg-accent: #B45309;
+  --pg-border: rgba(0,0,0,0.15);
+}
+.tv-theme-russia .tv-postgame h2 {
+  color: #D52B1E !important;
+  -webkit-text-fill-color: #D52B1E !important;
+}
+.tv-theme-russia .tv-postgame .tv-result-card h3 {
+  color: #0039A6 !important;
+}
+.tv-theme-kids-cartoon .tv-postgame h2 {
+  color: #F59E0B !important;
+  -webkit-text-fill-color: #F59E0B !important;
+  -webkit-text-stroke: 3px #451A03 !important;
+  paint-order: stroke fill !important;
+}
+
+
+/* BoWSys post-game contrast fix v4 */
+.tv-postgame {
+  --pg-text: var(--text-primary, #ffffff);
+  --pg-accent: var(--accent-text, #fbbf24);
+}
+
+/* 1. Force dark text on light themes for the entire card */
+.tv-theme-russia .tv-postgame,
+.tv-theme-kids-cartoon .tv-postgame,
+.tv-theme-labubu .tv-postgame,
+.tv-theme-popit .tv-postgame {
+  color: #1A1A1A !important;
+  --pg-text: #1A1A1A;
+  --pg-accent: #B45309;
+}
+.tv-theme-russia .tv-postgame .tv-result-card,
+.tv-theme-russia .tv-postgame .tv-result-card td,
+.tv-theme-russia .tv-postgame .tv-result-card th,
+.tv-theme-russia .tv-postgame .tv-result-card h3,
+.tv-theme-russia .tv-postgame .tv-result-card span,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card td,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card th,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card h3,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card span,
+.tv-theme-labubu .tv-postgame .tv-result-card,
+.tv-theme-labubu .tv-postgame .tv-result-card td,
+.tv-theme-labubu .tv-postgame .tv-result-card th,
+.tv-theme-labubu .tv-postgame .tv-result-card h3,
+.tv-theme-labubu .tv-postgame .tv-result-card span,
+.tv-theme-popit .tv-postgame .tv-result-card,
+.tv-theme-popit .tv-postgame .tv-result-card td,
+.tv-theme-popit .tv-postgame .tv-result-card th,
+.tv-theme-popit .tv-postgame .tv-result-card h3,
+.tv-theme-popit .tv-postgame .tv-result-card span {
+  color: #1A1A1A !important;
+}
+
+/* 2. Restore accents (amber/rose) */
+.tv-theme-russia .tv-postgame .tv-result-card .text-amber-300,
+.tv-theme-russia .tv-postgame .tv-result-card .text-amber-400,
+.tv-theme-russia .tv-postgame .tv-result-card .text-rose-300,
+.tv-theme-russia .tv-postgame .tv-result-card .text-rose-400,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card .text-amber-300,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card .text-amber-400,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card .text-rose-300,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card .text-rose-400,
+.tv-theme-labubu .tv-postgame .tv-result-card .text-amber-300,
+.tv-theme-labubu .tv-postgame .tv-result-card .text-amber-400,
+.tv-theme-labubu .tv-postgame .tv-result-card .text-rose-300,
+.tv-theme-labubu .tv-postgame .tv-result-card .text-rose-400,
+.tv-theme-popit .tv-postgame .tv-result-card .text-amber-300,
+.tv-theme-popit .tv-postgame .tv-result-card .text-amber-400,
+.tv-theme-popit .tv-postgame .tv-result-card .text-rose-300,
+.tv-theme-popit .tv-postgame .tv-result-card .text-rose-400 {
+  color: #B45309 !important;
+}
+
+/* 3. Table layout: auto width, no ellipsis */
+.tv-postgame .tv-result-card table {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+.tv-postgame .tv-result-card th,
+.tv-postgame .tv-result-card td {
+  width: auto !important;
+  min-width: min-content !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+
+/* 4. Keep ellipsis ONLY for player names */
+.tv-postgame .tv-result-card td.truncate {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 140px !important;
+}
+
+/* 5. Rank circle text */
+.tv-theme-russia .tv-postgame .tv-rank,
+.tv-theme-kids-cartoon .tv-postgame .tv-rank,
+.tv-theme-labubu .tv-postgame .tv-rank,
+.tv-theme-popit .tv-postgame .tv-rank {
+  color: #1A1A1A !important;
+}
+
+/* 6. Borders in light themes */
+.tv-theme-russia .tv-postgame .tv-result-card tr,
+.tv-theme-kids-cartoon .tv-postgame .tv-result-card tr,
+.tv-theme-labubu .tv-postgame .tv-result-card tr,
+.tv-theme-popit .tv-postgame .tv-result-card tr {
+  border-top-color: rgba(0,0,0,0.1) !important;
+}
+
+
+/* BoWSys themed events v1 */
+
+/* ── Общие переменные для баннеров ─────────────────────────────────────── */
+.tv-theme-minecraft {
+  --tv-banner-color: #AEEA00;
+  --tv-banner-stroke: #1A1A1A;
+  --tv-banner-shadow: 6px 6px 0 #1A1A1A;
+  --tv-banner-font: 'Press Start 2P', 'VT323', monospace;
+  --tv-fx-color: #7CB342;
+}
+.tv-theme-handoff {
+  --tv-banner-color: #FBBF24;
+  --tv-banner-stroke: #064E3B;
+  --tv-banner-shadow: 0 8px 0 #B45309, 0 12px 24px rgba(0,0,0,0.5);
+  --tv-banner-font: 'Bebas Neue', 'Anton', Impact, sans-serif;
+  --tv-fx-color: #FBBF24;
+}
+.tv-theme-russia {
+  --tv-banner-color: #D52B1E;
+  --tv-banner-stroke: #0039A6;
+  --tv-banner-shadow: 0 6px 0 rgba(0,57,166,0.3);
+  --tv-banner-font: 'PT Sans', 'Roboto', sans-serif;
+  --tv-fx-color: #D52B1E;
+}
+.tv-theme-labubu {
+  --tv-banner-color: #EC4899;
+  --tv-banner-stroke: #831843;
+  --tv-banner-shadow: 0 6px 0 #831843, 0 12px 24px rgba(131,24,67,0.4);
+  --tv-banner-font: 'Baloo 2', 'Fredoka One', cursive;
+  --tv-fx-color: #EC4899;
+}
+.tv-theme-popit {
+  --tv-banner-color: #8B5CF6;
+  --tv-banner-stroke: #1E1B4B;
+  --tv-banner-shadow: 0 6px 0 #1E1B4B, 0 12px 24px rgba(30,27,75,0.4);
+  --tv-banner-font: 'Fredoka One', 'Bubblegum Sans', cursive;
+  --tv-fx-color: #8B5CF6;
+}
+.tv-theme-kids-cartoon {
+  --tv-banner-color: #F59E0B;
+  --tv-banner-stroke: #451A03;
+  --tv-banner-shadow: 0 4px 0 #451A03, 0 8px 0 rgba(69,26,3,0.5);
+  --tv-banner-font: 'Baloo 2', 'Comic Sans MS', cursive;
+  --tv-fx-color: #F59E0B;
+}
+
+/* ── Применение к баннерам ─────────────────────────────────────────────── */
+.tv-event-banner .tv-event-banner-text {
+  color: var(--tv-banner-color) !important;
+  font-family: var(--tv-banner-font) !important;
+  text-shadow: var(--tv-banner-shadow) !important;
+  -webkit-text-fill-color: var(--tv-banner-color) !important;
+  -webkit-text-stroke: 2px var(--tv-banner-stroke) !important;
+  paint-order: stroke fill;
+}
+
+/* Minecraft: пиксельная обводка */
+.tv-theme-minecraft .tv-event-banner-text {
+  -webkit-text-stroke: 4px #1A1A1A !important;
+  letter-spacing: 0.05em !important;
+}
+
+/* Russia: белый контур */
+.tv-theme-russia .tv-event-banner-text {
+  -webkit-text-stroke: 3px #FFFFFF !important;
+  text-shadow: 0 6px 0 #0039A6 !important;
+}
+
+/* Labubu/Popit/Kids: пухлый контур */
+.tv-theme-labubu .tv-event-banner-text,
+.tv-theme-popit .tv-event-banner-text,
+.tv-theme-kids-cartoon .tv-event-banner-text {
+  -webkit-text-stroke: 6px var(--tv-banner-stroke) !important;
+}
+
+/* ── FX-эффекты под тему ───────────────────────────────────────────────── */
+.tv-fx-shockwave, .tv-fx-pulse-waves, .tv-fx-starburst {
+  border-color: var(--tv-fx-color) !important;
+  background-color: var(--tv-fx-color) !important;
+}
+.tv-fx-explosion {
+  background: radial-gradient(circle, var(--tv-fx-color) 0%, transparent 60%) !important;
+}
+.tv-fx-rays div {
+  background: linear-gradient(to top, var(--tv-fx-color), transparent) !important;
+}
+.tv-fx-tornado {
+  background: conic-gradient(from 0deg, transparent, var(--tv-fx-color), transparent 60%) !important;
+}
+
+/* ── Стикеры в таблице ─────────────────────────────────────────────────── */
+.tv-theme-minecraft .sticker {
+  border-radius: 0 !important;
+  border: 2px solid #1A1A1A !important;
+  box-shadow: 2px 2px 0 #1A1A1A !important;
+  font-family: 'Press Start 2P', monospace !important;
+}
+.tv-theme-russia .sticker-strike { background-color: #D52B1E !important; color: #FFFFFF !important; }
+.tv-theme-russia .sticker-spare  { background-color: #0039A6 !important; color: #FFFFFF !important; }
+
+.tv-theme-kids-cartoon .sticker,
+.tv-theme-labubu .sticker,
+.tv-theme-popit .sticker {
+  border-radius: 50% !important;
+  border-width: 3px !important;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.15) !important;
+  animation: tvStickerBounce 1.5s ease-in-out infinite !important;
+}
+@keyframes tvStickerBounce {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.15) rotate(-5deg); }
+}
+
+.tv-theme-handoff .sticker {
+  border-radius: 4px !important;
+  border: 3px solid #FBBF24 !important;
+  background-color: #064E3B !important;
+  color: #FCD34D !important;
+}
+
+/* ── TV-сообщения (emoji/sticker/text) ─────────────────────────────────── */
+.tv-theme-minecraft .tv-msg-text {
+  font-family: 'Press Start 2P', monospace !important;
+  -webkit-text-stroke: 3px #1A1A1A !important;
+  background: #1A1A1A !important;
+  color: #AEEA00 !important;
+  -webkit-text-fill-color: #AEEA00 !important;
+  border-radius: 0 !important;
+}
+.tv-theme-russia .tv-msg-text {
+  background: #FFFFFF !important;
+  color: #D52B1E !important;
+  -webkit-text-fill-color: #D52B1E !important;
+  border: 4px solid #0039A6 !important;
+}
+.tv-theme-kids-cartoon .tv-msg-text,
+.tv-theme-labubu .tv-msg-text,
+.tv-theme-popit .tv-msg-text {
+  border-radius: 40px !important;
+  border: 6px solid var(--tv-banner-stroke) !important;
+  box-shadow: 0 8px 0 rgba(0,0,0,0.2) !important;
+}
+
+/* ═══ BoWSys v5.3 — дополнительные мощные FX для баннеров ═══ */
+@keyframes tvSupernova {
+  0%   { transform: translate(-50%,-50%) scale(.15); opacity: 0; filter: blur(0); }
+  18%  { opacity: 1; filter: blur(2px); }
+  100% { transform: translate(-50%,-50%) scale(1.75); opacity: 0; filter: blur(10px); }
+}
+.tv-fx-supernova {
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  animation: tvSupernova 1.25s cubic-bezier(.15,.7,.2,1) forwards;
+}
+
+@keyframes tvAuroraWave {
+  0%   { transform: translateX(-30%) skewY(-5deg); opacity: 0; }
+  25%  { opacity: .85; }
+  60%  { transform: translateX(15%) skewY(4deg); opacity: .55; }
+  100% { transform: translateX(40%) skewY(-2deg); opacity: 0; }
+}
+.tv-fx-aurora { animation: tvAuroraWave 2.2s ease-in-out infinite; filter: blur(18px); }
+
+@keyframes tvPrismSpin {
+  from { transform: translate(-50%,-50%) rotate(0deg) scale(.9); opacity: .2; }
+  30%  { opacity: .9; }
+  to   { transform: translate(-50%,-50%) rotate(360deg) scale(1.25); opacity: 0; }
+}
+.tv-fx-prism {
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  animation: tvPrismSpin 1.8s linear forwards;
+}
+
+@keyframes tvVortexPulse {
+  0%   { transform: translate(-50%,-50%) scale(.2) rotate(0deg); opacity: 0; }
+  30%  { opacity: .9; }
+  100% { transform: translate(-50%,-50%) scale(1.6) rotate(220deg); opacity: 0; }
+}
+.tv-fx-vortex {
+  background: conic-gradient(from 0deg, transparent, currentColor, transparent 35%, currentColor, transparent 70%);
+  mix-blend-mode: screen;
+  animation: tvVortexPulse 1.4s ease-out forwards;
+}
+
+@keyframes tvMeteorFly {
+  0%   { transform: translate(-30vw,-30vh) rotate(35deg); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translate(45vw,45vh) rotate(35deg); opacity: 0; }
+}
+.tv-fx-meteor {
+  width: 180px; height: 3px;
+  border-radius: 999px;
+  filter: drop-shadow(0 0 8px currentColor);
+  animation: tvMeteorFly 1.1s linear infinite;
+}
+
+@keyframes tvPixelPop {
+  0%,100% { transform: scale(0); opacity: 0; }
+  20%     { transform: scale(1); opacity: 1; }
+  55%     { transform: scale(.65); opacity: .7; }
+}
+.tv-fx-pixel {
+  width: 10px; height: 10px;
+  border-radius: 2px;
+  animation: tvPixelPop .9s steps(4,end) infinite;
+  box-shadow: 0 0 12px currentColor;
+}
+
+@keyframes tvSpotlightSweep {
+  0%   { transform: translateX(-30%) rotate(-8deg); opacity: 0; }
+  25%  { opacity: .9; }
+  100% { transform: translateX(30%) rotate(8deg); opacity: 0; }
+}
+.tv-fx-spotlight {
+  filter: blur(8px);
+  mix-blend-mode: screen;
+  animation: tvSpotlightSweep 1.6s ease-in-out infinite;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BoWSys FX Pack v1 — 22 эффекта + 6 entry (5.3.0)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── BULLET ────────────────────────────────────────────────────────── */
+.tv-fx-crosshair { width: 180px; height: 180px; border: 3px solid; border-radius: 50%;
+  transform: translate(-50%, -50%); animation: tvFxCrosshair 0.6s ease-out forwards; }
+@keyframes tvFxCrosshair { 0% { transform: translate(-50%,-50%) scale(2.5); opacity: 0; }
+  40% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(1); opacity: 0.3; } }
+.tv-fx-bullet-flash { width: 60px; height: 60px; border-radius: 50%;
+  transform: translate(-50%, -50%); animation: tvFxBulletFlash 0.6s 0.15s ease-out forwards; }
+@keyframes tvFxBulletFlash { 0% { transform: translate(-50%,-50%) scale(0.1); opacity: 0; }
+  30% { transform: translate(-50%,-50%) scale(1.5); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(4); opacity: 0; } }
+.tv-fx-bullet-trail { width: 260px; height: 4px; border-radius: 2px;
+  transform-origin: right center; transform: translate(-100%, -50%);
+  animation: tvFxBulletTrail 0.35s ease-out forwards; }
+@keyframes tvFxBulletTrail { 0% { transform: translate(-100%,-50%) scaleX(0); opacity: 0; }
+  40% { transform: translate(-100%,-50%) scaleX(1); opacity: 1; }
+  100% { transform: translate(-100%,-50%) scaleX(1); opacity: 0; } }
+
+/* ── CROSSBOW ──────────────────────────────────────────────────────── */
+.tv-fx-crossbow-arrow { top: 50%; left: 0; transform-origin: left center;
+  animation: tvFxCrossbowFly 0.6s cubic-bezier(0.4, 0, 0.8, 1) forwards; }
+@keyframes tvFxCrossbowFly { 0% { transform: translate(-220px,-50%) rotate(-15deg); opacity: 0; }
+  20% { opacity: 1; }
+  80% { transform: translate(calc(50vw - 100px),-50%) rotate(0deg); opacity: 1; }
+  100% { transform: translate(calc(50vw - 100px),-50%) rotate(0deg); opacity: 0; } }
+.tv-fx-crossbow-impact { width: 40px; height: 40px; border-radius: 50%;
+  transform: translate(-50%,-50%); opacity: 0;
+  animation: tvFxCrossbowImpact 0.4s 0.5s ease-out forwards; }
+@keyframes tvFxCrossbowImpact { 0% { transform: translate(-50%,-50%) scale(0.2); opacity: 0; }
+  40% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(3); opacity: 0; } }
+
+/* ── SNIPER-SCOPE ──────────────────────────────────────────────────── */
+.tv-fx-scope { display: flex; align-items: center; justify-content: center;
+  animation: tvFxScopeBg 1.2s ease-out forwards; }
+@keyframes tvFxScopeBg { 0% { background: rgba(0,0,0,0.6); }
+  70% { background: rgba(0,0,0,0.4); }
+  85% { background: rgba(255,255,255,0.9); }
+  100% { background: transparent; } }
+.tv-fx-scope-ring { width: 70vmin; height: 70vmin; border: 6px solid; border-radius: 50%;
+  box-shadow: 0 0 0 200vmax rgba(0,0,0,0.6);
+  animation: tvFxScopeRing 1s ease-out forwards; }
+@keyframes tvFxScopeRing { 0% { transform: scale(2.5); opacity: 0; }
+  50% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.9; } }
+.tv-fx-scope-cross-h { position: absolute; left: 15%; right: 15%; top: 50%;
+  height: 2px; transform: translateY(-50%); opacity: 0.8; }
+.tv-fx-scope-cross-v { position: absolute; top: 15%; bottom: 15%; left: 50%;
+  width: 2px; transform: translateX(-50%); opacity: 0.8; }
+
+/* ── SHURIKEN / AXE ────────────────────────────────────────────────── */
+.tv-fx-shuriken { font-size: 90px; transform: translate(-50%,-50%);
+  animation: tvFxShuriken 1.2s ease-out forwards; }
+@keyframes tvFxShuriken { 0% { transform: translate(-150vw,-100vh) rotate(0deg) scale(0.3); opacity: 0; }
+  60% { transform: translate(-50%,-50%) rotate(720deg) scale(1.1); opacity: 1; }
+  100% { transform: translate(-50%,-50%) rotate(1080deg) scale(1); opacity: 0.2; } }
+.tv-fx-axe { font-size: 100px; transform: translate(-50%,-50%);
+  animation: tvFxAxе 1s cubic-bezier(0.4, 0, 0.8, 1) forwards; }
+@keyframes tvFxAxе { 0% { transform: translate(-100vw,-100vh) rotate(-720deg); opacity: 0; }
+  70% { transform: translate(-50%,-50%) rotate(0deg) scale(1.15); opacity: 1; }
+  100% { transform: translate(-50%,-50%) rotate(0deg) scale(1); opacity: 0.5; } }
+
+/* ── EARTHQUAKE ────────────────────────────────────────────────────── */
+.tv-fx-earthquake-layer { animation: tvFxEarthquake 0.6s ease-in-out 3; }
+@keyframes tvFxEarthquake {
+  0%,100% { transform: translate(0,0); }
+  10% { transform: translate(-8px, -4px); }
+  25% { transform: translate(7px, 5px); }
+  40% { transform: translate(-6px, -5px); }
+  55% { transform: translate(5px, 4px); }
+  70% { transform: translate(-4px, 3px); }
+  85% { transform: translate(3px, -2px); }
+}
+.tv-fx-dust-left, .tv-fx-dust-right, .tv-fx-dust-bottom {
+  animation: tvFxDust 1.2s ease-out forwards; }
+@keyframes tvFxDust { 0% { opacity: 0; transform: scale(0.5); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.3); } }
+
+/* ── LAVA-POUR ─────────────────────────────────────────────────────── */
+.tv-fx-lava-pour { height: 0;
+  animation: tvFxLavaPour 2s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+@keyframes tvFxLavaPour { 0% { height: 0; }
+  40% { height: 60vh; }
+  100% { height: 110vh; } }
+.tv-fx-lava-drop { width: 6px; height: 20px; border-radius: 3px; top: 0;
+  animation: tvFxLavaDrop 1.8s linear infinite; }
+@keyframes tvFxLavaDrop { 0% { transform: translateY(-20px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(110vh); opacity: 0.4; } }
+
+/* ── VOLCANO ───────────────────────────────────────────────────────── */
+.tv-fx-volcano-erupt { width: 200vw; height: 200vh;
+  transform: translateX(-50%) scale(0.2); transform-origin: bottom center;
+  animation: tvFxVolcanoErupt 1.5s ease-out forwards; }
+@keyframes tvFxVolcanoErupt { 0% { transform: translateX(-50%) scale(0.2); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); opacity: 0.7; } }
+.tv-fx-volcano-spark { width: 8px; height: 8px; border-radius: 50%;
+  box-shadow: 0 0 12px currentColor;
+  animation: tvFxVolcanoSpark 1.4s ease-out infinite; }
+@keyframes tvFxVolcanoSpark { 0% { transform: translateY(0) scale(0.5); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-70vh) scale(1.2); opacity: 0; } }
+
+/* ── TSUNAMI ───────────────────────────────────────────────────────── */
+.tv-fx-tsunami { width: 100vw;
+  animation: tvFxTsunami 1.4s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+@keyframes tvFxTsunami { 0% { transform: translateX(-100%); }
+  70% { transform: translateX(20%); }
+  100% { transform: translateX(120%); } }
+
+/* ── FIREWORKS ─────────────────────────────────────────────────────── */
+.tv-fx-firework-burst { width: 40px; height: 40px; border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0%, transparent 60%);
+  animation: tvFxFirework 1.2s ease-out forwards; }
+@keyframes tvFxFirework { 0% { transform: scale(0.2); opacity: 0; }
+  30% { transform: scale(1.5); opacity: 1; }
+  60% { transform: scale(3); opacity: 0.8; box-shadow: 0 0 40px currentColor; }
+  100% { transform: scale(5); opacity: 0; } }
+
+/* ── EMOJI RAIN (money / coin / skull / crying / matryoshka / labubu) ─ */
+.tv-fx-fall-emoji { top: -60px; animation: tvFxFall 2s linear infinite;
+  will-change: transform, opacity; }
+@keyframes tvFxFall { 0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(110vh) rotate(540deg); opacity: 0.2; } }
+.tv-fx-rise-emoji { bottom: 0; animation: tvFxRise 2.2s linear infinite;
+  will-change: transform, opacity; }
+@keyframes tvFxRise { 0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-110vh) rotate(-360deg); opacity: 0.2; } }
+
+/* ── TROPHY-RISE ───────────────────────────────────────────────────── */
+.tv-fx-trophy-rise { font-size: 140px; transform: translateX(-50%);
+  animation: tvFxTrophyRise 1.8s ease-out forwards; }
+@keyframes tvFxTrophyRise { 0% { transform: translate(-50%, 110vh) rotate(-180deg); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translate(-50%, -30vh) rotate(0deg); opacity: 0.3; } }
+
+/* ── SHOOTING-STAR ─────────────────────────────────────────────────── */
+.tv-fx-shooting-star { top: -10%; left: -10%; width: 30vw; height: 4px;
+  transform: rotate(35deg); transform-origin: left center;
+  animation: tvFxShootingStar 1.4s ease-out forwards; }
+@keyframes tvFxShootingStar { 0% { transform: translate(-30vw,-30vh) rotate(35deg) scaleX(0); opacity: 0; }
+  20% { transform: translate(0,0) rotate(35deg) scaleX(1); opacity: 1; }
+  80% { transform: translate(60vw,60vh) rotate(35deg) scaleX(1.5); opacity: 1; }
+  100% { transform: translate(90vw,90vh) rotate(35deg) scaleX(0); opacity: 0; } }
+
+/* ── BOXING-GLOVE ──────────────────────────────────────────────────── */
+.tv-fx-boxing-glove { font-size: 140px; transform: translate(-50%,-50%);
+  animation: tvFxBoxingGlove 0.7s cubic-bezier(0.5, 0, 0.75, 1) forwards; }
+@keyframes tvFxBoxingGlove { 0% { transform: translate(-50%,-50%) scale(0.1) rotate(-45deg); opacity: 0; }
+  30% { transform: translate(-50%,-50%) scale(2) rotate(-10deg); opacity: 1; }
+  60% { transform: translate(-50%,-50%) scale(1.8) rotate(-15deg); }
+  100% { transform: translate(-50%,-50%) scale(2.5) rotate(-20deg); opacity: 0; } }
+
+/* ── FIST-PUNCH ────────────────────────────────────────────────────── */
+.tv-fx-fist-ring { width: 200px; height: 200px; border: 6px solid; border-radius: 50%;
+  animation: tvFxFistRing 0.6s ease-out forwards; }
+@keyframes tvFxFistRing { 0% { transform: scale(0.1); opacity: 1; }
+  60% { transform: scale(4); opacity: 0.7; }
+  100% { transform: scale(8); opacity: 0; } }
+
+/* ── FATALITY (adult) ──────────────────────────────────────────────── */
+.tv-fx-fatality-bg { background: radial-gradient(circle, rgba(200,0,0,0.85), rgba(80,0,0,0.95));
+  animation: tvFxFatalityBg 2s ease-out forwards; }
+@keyframes tvFxFatalityBg { 0% { opacity: 0; }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; } }
+.tv-fx-fatality-text { font-family: 'Impact', 'Bebas Neue', sans-serif;
+  font-size: clamp(80px, 22vw, 300px); font-weight: 900; letter-spacing: 0.05em;
+  color: #fff; -webkit-text-stroke: 6px #8B0000;
+  paint-order: stroke fill; text-shadow: 0 0 60px #ff0000;
+  animation: tvFxFatalityText 2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+@keyframes tvFxFatalityText { 0% { transform: scale(0.1) rotate(-15deg); opacity: 0; }
+  20% { transform: scale(1.3) rotate(3deg); opacity: 1; }
+  30% { transform: scale(1) rotate(0deg); }
+  90% { transform: scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1.2); opacity: 0; } }
+
+/* ── POG (adult) ───────────────────────────────────────────────────── */
+.tv-fx-pog-emoji { font-size: 60px;
+  animation: tvFxPog 1s ease-in-out infinite; }
+@keyframes tvFxPog { 0%,100% { transform: scale(1) rotate(-5deg); }
+  50% { transform: scale(1.3) rotate(5deg); } }
+
+/* ── HEADSHOT (adult) ──────────────────────────────────────────────── */
+.tv-fx-headshot-cross { width: 300px; height: 300px; border: 4px solid;
+  border-radius: 50%; transform: translate(-50%,-50%);
+  animation: tvFxHeadshotCross 1.5s ease-out forwards; }
+@keyframes tvFxHeadshotCross { 0% { transform: translate(-50%,-50%) scale(2); opacity: 0; }
+  30% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(1); opacity: 0.2; } }
+.tv-fx-headshot-text { font-family: 'Impact', sans-serif; font-size: clamp(60px, 14vw, 200px);
+  color: #fff; -webkit-text-stroke: 5px #dc2626;
+  paint-order: stroke fill; text-shadow: 0 0 60px #dc2626;
+  animation: tvFxHeadshotText 1.5s ease-out forwards; }
+@keyframes tvFxHeadshotText { 0% { transform: scale(0.3); opacity: 0; }
+  15% { transform: scale(1.1); opacity: 1; }
+  25% { transform: scale(1); }
+  85% { opacity: 1; }
+  100% { opacity: 0; } }
+
+/* ── NOSCOPE (adult) ───────────────────────────────────────────────── */
+.tv-fx-noscope { font-family: 'Impact', sans-serif; font-size: clamp(60px, 12vw, 180px);
+  font-weight: 900; -webkit-text-stroke: 4px currentColor;
+  transform: rotate(-15deg); text-shadow: 0 0 40px currentColor;
+  animation: tvFxNoscope 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+@keyframes tvFxNoscope { 0% { transform: rotate(-15deg) scale(0.2) translateX(-200%); opacity: 0; }
+  30% { transform: rotate(-15deg) scale(1.1) translateX(0); opacity: 1; }
+  100% { transform: rotate(-15deg) scale(1) translateX(0); opacity: 0.3; } }
+
+/* ── MINECRAFT TNT ─────────────────────────────────────────────────── */
+.tv-fx-mc-block { width: 48px; height: 48px;
+  background: linear-gradient(135deg, #7CB342 0%, #558B2F 50%, #1A1A1A 50%, #1A1A1A 100%);
+  border: 3px solid #1A1A1A; image-rendering: pixelated;
+  animation: tvFxMcBlock 1.4s ease-in forwards; }
+@keyframes tvFxMcBlock { 0% { transform: translateY(-100vh) rotate(0deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(100vh) rotate(360deg); opacity: 0.3; } }
+
+/* ── HANDOFF GOAL ──────────────────────────────────────────────────── */
+.tv-fx-goal-net { animation: tvFxGoalNet 1.5s ease-out forwards; }
+@keyframes tvFxGoalNet { 0% { opacity: 0; transform: scale(1.5); }
+  40% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.5; } }
+.tv-fx-goal-ball { font-size: 120px; top: 50%; left: -20%;
+  transform: translateY(-50%);
+  animation: tvFxGoalBall 1.2s cubic-bezier(0.4, 0, 0.8, 1) forwards; }
+@keyframes tvFxGoalBall { 0% { transform: translate(-20vw, -50%) scale(0.5); opacity: 0; }
+  30% { opacity: 1; }
+  80% { transform: translate(50vw, -50%) scale(1); }
+  100% { transform: translate(50vw, -50%) scale(0); opacity: 0; } }
+.tv-fx-goal-text { font-family: 'Bebas Neue', 'Anton', sans-serif;
+  font-size: clamp(100px, 20vw, 280px); font-weight: 900; color: #FCD34D;
+  -webkit-text-stroke: 6px #064E3B; paint-order: stroke fill;
+  text-shadow: 0 0 60px #FBBF24;
+  animation: tvFxGoalText 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+@keyframes tvFxGoalText { 0% { transform: scale(0.2); opacity: 0; }
+  20% { transform: scale(1.15); opacity: 1; }
+  30% { transform: scale(1); }
+  90% { opacity: 1; }
+  100% { opacity: 0; } }
+
+/* ── POPIT BURST ───────────────────────────────────────────────────── */
+.tv-fx-popit-bubble { width: 44px; height: 44px; border: 4px solid; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), transparent 60%);
+  animation: tvFxPopitBubble 0.8s ease-out forwards; }
+@keyframes tvFxPopitBubble { 0% { transform: scale(0.2); opacity: 0; }
+  40% { transform: scale(1.2); opacity: 1; }
+  70% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.8); opacity: 0; } }
+
+/* ── ENTRY: SPIN-IN ────────────────────────────────────────────────── */
+.tv-fx-enter-spin-in { animation: tvFxEnterSpin 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes tvFxEnterSpin { 0% { transform: rotate(-720deg) scale(0.2); opacity: 0; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; } }
+
+/* ── ENTRY: FLIP-IN ────────────────────────────────────────────────── */
+.tv-fx-enter-flip-in { animation: tvFxEnterFlip 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-style: preserve-3d; }
+@keyframes tvFxEnterFlip { 0% { transform: rotateY(90deg) scale(0.5); opacity: 0; }
+  100% { transform: rotateY(0deg) scale(1); opacity: 1; } }
+
+/* ── ENTRY: BOUNCE-IN ──────────────────────────────────────────────── */
+.tv-fx-enter-bounce-in { animation: tvFxEnterBounce 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes tvFxEnterBounce { 0% { transform: translateY(-120vh) scale(0.5); opacity: 0; }
+  50% { transform: translateY(20px) scale(1.1); opacity: 1; }
+  70% { transform: translateY(-10px) scale(0.95); }
+  100% { transform: translateY(0) scale(1); } }
+
+/* ── ENTRY: GLITCH-IN ──────────────────────────────────────────────── */
+.tv-fx-enter-glitch-in { animation: tvFxEnterGlitch 0.6s steps(4, end) both; }
+@keyframes tvFxEnterGlitch {
+  0% { transform: translateX(-30px) skewX(20deg); opacity: 0; filter: hue-rotate(0deg); }
+  20% { transform: translateX(20px) skewX(-20deg); opacity: 0.8; filter: hue-rotate(180deg); }
+  40% { transform: translateX(-15px) skewX(15deg); opacity: 0.9; filter: hue-rotate(90deg); }
+  60% { transform: translateX(10px) skewX(-10deg); opacity: 1; filter: hue-rotate(270deg); }
+  80% { transform: translateX(-5px) skewX(5deg); opacity: 1; filter: hue-rotate(0deg); }
+  100% { transform: translateX(0) skewX(0); opacity: 1; filter: none; } }
+
+/* ── ENTRY: GRAVITY-FALL ───────────────────────────────────────────── */
+.tv-fx-enter-gravity-fall { animation: tvFxEnterGravity 0.7s cubic-bezier(0.4, 0, 0.8, 1) both;
+  transform-origin: center; }
+@keyframes tvFxEnterGravity { 0% { transform: translate(60vw, -80vh) rotate(-45deg) scale(0.3); opacity: 0; }
+  60% { transform: translate(0, 20px) rotate(5deg) scale(1.05); opacity: 1; }
+  100% { transform: translate(0, 0) rotate(0) scale(1); } }
+
+/* ── ENTRY: WIPE ───────────────────────────────────────────────────── */
+.tv-fx-enter-wipe { animation: tvFxEnterWipe 0.6s cubic-bezier(0.4, 0, 0.6, 1) both;
+  clip-path: inset(0 100% 0 0); }
+@keyframes tvFxEnterWipe { 0% { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); } }
+
+/* BoWSys post-game base styles */
+.tv-postgame {
+  background: rgba(2, 6, 23, 0.96);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+}
+
+/* Light themes override post-game (in case not present) */
+.tv-theme-russia .tv-postgame,
+.tv-theme-kids-cartoon .tv-postgame,
+.tv-theme-labubu .tv-postgame,
+.tv-theme-popit .tv-postgame {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  color: #1A1A1A !important;
+}
+.tv-theme-minimal-light .tv-postgame,
+.tv-theme-pro-league .tv-postgame {
+  background: rgba(248, 250, 252, 0.97) !important;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  color: #0F172A !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Ball Indicator (v5.6.1) — 1-й / 2-й / БОНУС
+   ═══════════════════════════════════════════════════════════════════ */
+.tv-ball-indicator {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 14px;
+  padding: 10px 26px; border-radius: 999px;
+  font-family: var(--font-family, system-ui, sans-serif);
+  font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: 1.05rem; z-index: 55; pointer-events: none; user-select: none;
+  background: var(--ball-bg, rgba(0,0,0,0.78));
+  color: var(--ball-color, #fff);
+  border: 2px solid var(--ball-border, rgba(255,255,255,0.25));
+  box-shadow: var(--ball-glow, 0 6px 24px rgba(0,0,0,0.45));
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: ball-slide-in 0.4s cubic-bezier(0.22,1,0.36,1);
+}
+.tv-ball-indicator .tv-ball-emoji { font-size: 1.6em; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4)); }
+.tv-ball-indicator .tv-ball-label { white-space: nowrap; }
+.tv-ball-indicator .tv-ball-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2em; height: 2em; padding: 0 0.5em; border-radius: 999px;
+  font-size: 0.95em; font-weight: 900;
+  background: var(--ball-num-bg, rgba(255,255,255,0.2));
+}
+.tv-ball-indicator.tv-ball-1 {
+  --ball-bg: var(--accent, #3b82f6); --ball-color: #fff;
+  --ball-border: rgba(255,255,255,0.4); --ball-num-bg: rgba(255,255,255,0.22);
+  --ball-glow: 0 4px 20px rgba(37,99,235,0.55);
+}
+.tv-ball-indicator.tv-ball-2 {
+  --ball-bg: linear-gradient(135deg, #f59e0b, #eab308); --ball-color: #1a1a1a;
+  --ball-border: rgba(0,0,0,0.2); --ball-num-bg: rgba(0,0,0,0.15);
+  --ball-glow: 0 4px 22px rgba(245,158,11,0.55);
+}
+.tv-ball-indicator.tv-ball-bonus {
+  --ball-bg: linear-gradient(135deg, #ef4444, #f97316, #facc15, #ef4444);
+  --ball-color: #fff; --ball-border: rgba(255,255,255,0.55);
+  --ball-num-bg: rgba(255,255,255,0.3);
+  --ball-glow: 0 0 32px rgba(239,68,68,0.75), 0 6px 22px rgba(0,0,0,0.5);
+  background-size: 300% 300%; font-size: 1.15rem;
+  animation: ball-slide-in 0.4s ease-out,
+             ball-bonus-shift 2.4s linear infinite,
+             ball-bonus-pulse 1.1s ease-in-out infinite;
+}
+.tv-ball-indicator.tv-ball-bonus .tv-ball-emoji { animation: ball-bonus-spin 1.8s linear infinite; }
+
+/* ── per-theme ── */
+.tv-theme-classic-wood .tv-ball-indicator.tv-ball-1 {
+  --ball-bg: linear-gradient(135deg, #8b5a2b, #a0522d); --ball-color: #fef3c7;
+  --ball-border: rgba(254,243,199,0.5); --ball-glow: 0 4px 20px rgba(139,90,43,0.6);
+}
+.tv-theme-neon-night .tv-ball-indicator.tv-ball-1 {
+  --ball-bg: rgba(0,0,0,0.7); --ball-color: #00f0ff; --ball-border: #00f0ff;
+  --ball-glow: 0 0 20px #00f0ff, 0 0 40px rgba(0,240,255,0.6);
+}
+.tv-theme-neon-night .tv-ball-indicator.tv-ball-2 {
+  --ball-bg: rgba(0,0,0,0.7); --ball-color: #ff00e6; --ball-border: #ff00e6;
+  --ball-glow: 0 0 20px #ff00e6, 0 0 40px rgba(255,0,230,0.6);
+}
+.tv-theme-neon-night .tv-ball-indicator.tv-ball-bonus {
+  --ball-bg: linear-gradient(135deg, #ff00e6, #00f0ff); --ball-color: #000;
+  --ball-glow: 0 0 30px #ff00e6, 0 0 50px #00f0ff;
+}
+.tv-theme-minimal-light .tv-ball-indicator { background: #fff; color: #111827; border-color: #d1d5db; box-shadow: 0 4px 18px rgba(0,0,0,0.08); }
+.tv-theme-minimal-light .tv-ball-indicator.tv-ball-1 { --ball-bg: #fff; --ball-color: #111827; }
+.tv-theme-minimal-light .tv-ball-indicator.tv-ball-2 { --ball-bg: #fef3c7; --ball-color: #92400e; }
+.tv-theme-minimal-light .tv-ball-indicator.tv-ball-bonus { --ball-bg: linear-gradient(135deg, #fee2e2, #fef3c7); --ball-color: #991b1b; --ball-glow: 0 4px 20px rgba(239,68,68,0.3); }
+.tv-theme-retro-8bit .tv-ball-indicator { border-radius: 4px; border-width: 4px; font-family: "Press Start 2P", monospace; font-size: 0.75rem; padding: 10px 20px; image-rendering: pixelated; }
+.tv-theme-pro-league .tv-ball-indicator { --ball-bg: #0f172a; --ball-color: #f8fafc; --ball-border: #475569; }
+.tv-theme-pro-league .tv-ball-indicator.tv-ball-bonus { --ball-bg: linear-gradient(135deg, #dc2626, #7f1d1d); --ball-border: #fca5a5; }
+.tv-theme-cosmic .tv-ball-indicator { --ball-bg: rgba(76,29,149,0.8); --ball-color: #e9d5ff; --ball-border: #a78bfa; --ball-glow: 0 0 25px rgba(167,139,250,0.6); }
+.tv-theme-cosmic .tv-ball-indicator.tv-ball-bonus { --ball-bg: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b); }
+.tv-theme-ocean .tv-ball-indicator.tv-ball-1 { --ball-bg: linear-gradient(135deg, #0ea5e9, #0284c7); --ball-color: #fff; --ball-glow: 0 4px 22px rgba(14,165,233,0.6); }
+.tv-theme-cyber-neon .tv-ball-indicator { --ball-bg: rgba(10,10,15,0.85); --ball-color: #22d3ee; --ball-border: #22d3ee; --ball-glow: 0 0 20px #22d3ee; border-radius: 6px; }
+.tv-theme-cyber-neon .tv-ball-indicator.tv-ball-bonus { --ball-color: #f472b6; --ball-border: #f472b6; --ball-bg: rgba(20,5,15,0.85); --ball-glow: 0 0 20px #f472b6, 0 0 40px #22d3ee; }
+.tv-theme-royal-gold .tv-ball-indicator.tv-ball-1 { --ball-bg: linear-gradient(135deg, #b45309, #f59e0b); --ball-color: #1a0a00; --ball-border: #fcd34d; }
+.tv-theme-royal-gold .tv-ball-indicator.tv-ball-bonus { --ball-bg: linear-gradient(135deg, #fbbf24, #b45309, #fde68a); --ball-color: #1a0a00; }
+.tv-theme-kids-pop .tv-ball-indicator { font-size: 1.25rem; padding: 12px 30px; gap: 16px; box-shadow: 0 6px 0 rgba(0,0,0,0.2), 0 8px 28px rgba(0,0,0,0.3); }
+.tv-theme-kids-pop .tv-ball-indicator .tv-ball-emoji { font-size: 2em; }
+.tv-theme-matrix-green .tv-ball-indicator { --ball-bg: rgba(0,0,0,0.85); --ball-color: #22c55e; --ball-border: #22c55e; --ball-glow: 0 0 16px #22c55e; font-family: "Courier New", monospace; border-radius: 4px; }
+.tv-theme-matrix-green .tv-ball-indicator.tv-ball-bonus { --ball-color: #86efac; --ball-border: #86efac; --ball-glow: 0 0 24px #22c55e; }
+.tv-theme-cartoon-modern .tv-ball-indicator { border-radius: 24px; border-width: 3px; --ball-border: rgba(255,255,255,0.6); box-shadow: 0 4px 0 rgba(0,0,0,0.25), 0 8px 24px rgba(0,0,0,0.3); }
+.tv-theme-kids-cartoon .tv-ball-indicator { font-size: 1.35rem; padding: 14px 34px; gap: 18px; border-width: 3px; --ball-border: rgba(255,255,255,0.7); box-shadow: 0 8px 0 rgba(0,0,0,0.2), 0 10px 32px rgba(0,0,0,0.35); }
+.tv-theme-kids-cartoon .tv-ball-indicator .tv-ball-emoji { font-size: 2.1em; }
+.tv-theme-minecraft .tv-ball-indicator { border-radius: 0; border-width: 4px; font-family: "Minecraft", monospace; image-rendering: pixelated; box-shadow: inset -4px -4px 0 rgba(0,0,0,0.4), inset 4px 4px 0 rgba(255,255,255,0.2); }
+.tv-theme-minecraft .tv-ball-indicator.tv-ball-1 { --ball-bg: #4a7a3a; --ball-border: #2d4d22; --ball-color: #e6f2df; }
+.tv-theme-minecraft .tv-ball-indicator.tv-ball-2 { --ball-bg: #c9a447; --ball-border: #7a5e20; --ball-color: #2d2000; }
+.tv-theme-minecraft .tv-ball-indicator.tv-ball-bonus { --ball-bg: #b53a3a; --ball-border: #6a1616; --ball-color: #fff; }
+.tv-theme-handoff .tv-ball-indicator { --ball-bg: rgba(10,25,15,0.9); --ball-color: #86efac; --ball-border: #16a34a; --ball-glow: 0 4px 20px rgba(22,163,74,0.5); }
+.tv-theme-russia .tv-ball-indicator.tv-ball-1 { --ball-bg: linear-gradient(135deg, #fff 0%, #fff 33%, #0039a6 33%, #0039a6 66%, #d52b1e 66%, #d52b1e 100%); --ball-color: #fff; --ball-border: #fff; text-shadow: 0 0 4px rgba(0,0,0,0.9); }
+.tv-theme-russia .tv-ball-indicator.tv-ball-bonus { --ball-bg: linear-gradient(135deg, #d52b1e, #fff, #0039a6); --ball-color: #fff; --ball-border: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+.tv-theme-labubu .tv-ball-indicator { border-radius: 30px; border-width: 3px; --ball-border: rgba(255,200,220,0.8); }
+.tv-theme-labubu .tv-ball-indicator.tv-ball-bonus { --ball-bg: linear-gradient(135deg, #f9a8d4, #fbbf24, #f472b6); --ball-color: #3b0764; }
+.tv-theme-popit .tv-ball-indicator { border-radius: 999px; border-width: 4px; --ball-border: rgba(255,255,255,0.85); }
+.tv-theme-popit .tv-ball-indicator.tv-ball-bonus { --ball-bg: linear-gradient(135deg, #a78bfa, #f472b6, #fbbf24, #34d399); }
+
+@keyframes ball-slide-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(0.9); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0)     scale(1); }
+}
+@keyframes ball-bonus-pulse {
+  0%,100% { box-shadow: 0 0 32px rgba(239,68,68,0.75), 0 6px 22px rgba(0,0,0,0.5); }
+  50%     { box-shadow: 0 0 48px rgba(250,204,21,0.9), 0 6px 26px rgba(0,0,0,0.5); }
+}
+@keyframes ball-bonus-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes ball-bonus-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ball-kids-wiggle { 0%,100% { transform: translateX(-50%) rotate(-2deg); } 50% { transform: translateX(-50%) rotate(2deg); } }
+
+@media (max-width: 1024px) {
+  .tv-ball-indicator { top: 76px; padding: 8px 20px; font-size: 0.95rem; }
+  .tv-ball-indicator.tv-ball-bonus { font-size: 1rem; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   v5.6.1-fix: Ball Indicator в НИЖНЕМ ФУТЕРЕ (рядом с кеглями)
+   Позиция настраивается через переменную --ball-indicator-bottom
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  /* расстояние от низа экрана до индикатора — подгони под свой layout */
+  --ball-indicator-bottom: 150px;
+}
+
+.tv-ball-indicator {
+  top: auto !important;
+  bottom: var(--ball-indicator-bottom, 150px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  padding: 8px 22px;
+  font-size: 0.95rem;
+  gap: 12px;
+  z-index: 60;
+}
+.tv-ball-indicator .tv-ball-emoji { font-size: 1.5em; }
+.tv-ball-indicator.tv-ball-bonus { font-size: 1.05rem; }
+
+/* slide-in снизу (переопределяет исходный ball-slide-in) */
+@keyframes ball-slide-in-bottom {
+  from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(0.9); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0)     scale(1); }
+}
+
+.tv-ball-indicator.tv-ball-1,
+.tv-ball-indicator.tv-ball-2 {
+  animation: ball-slide-in-bottom 0.4s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.tv-ball-indicator.tv-ball-bonus {
+  animation: ball-slide-in-bottom 0.4s ease-out,
+             ball-bonus-shift 2.4s linear infinite,
+             ball-bonus-pulse 1.1s ease-in-out infinite !important;
+}
+
+/* kids-wiggle с правильным transform (нет горизонтального сдвига) */
+@keyframes ball-kids-wiggle-bottom {
+  0%, 100% { transform: translateX(-50%) rotate(-2deg); }
+  50%      { transform: translateX(-50%) rotate(2deg); }
+}
+.tv-theme-kids-pop .tv-ball-indicator.tv-ball-bonus {
+  animation: ball-slide-in-bottom 0.4s ease-out,
+             ball-bonus-pulse 0.8s ease-in-out infinite,
+             ball-kids-wiggle-bottom 2s ease-in-out infinite !important;
+}
+.tv-theme-kids-cartoon .tv-ball-indicator.tv-ball-bonus {
+  animation: ball-slide-in-bottom 0.4s ease-out,
+             ball-bonus-pulse 0.7s ease-in-out infinite,
+             ball-kids-wiggle-bottom 1.6s ease-in-out infinite !important;
+}
+.tv-theme-labubu .tv-ball-indicator.tv-ball-bonus {
+  animation: ball-slide-in-bottom 0.4s ease-out,
+             ball-bonus-pulse 0.85s ease-in-out infinite,
+             ball-kids-wiggle-bottom 2.2s ease-in-out infinite !important;
+}
+
+/* mobile / планшет — ниже и меньше */
+@media (max-width: 1024px) {
+  :root { --ball-indicator-bottom: 110px; }
+  .tv-ball-indicator { padding: 6px 16px; font-size: 0.85rem; }
+  .tv-ball-indicator.tv-ball-bonus { font-size: 0.95rem; }
+}

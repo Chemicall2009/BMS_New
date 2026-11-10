@@ -21,7 +21,7 @@ class TVMessageBus:
 
     def send(self, lane_id, kind, content, duration_ms=3000, style="default",
              audio_hint="", sender="admin") -> Dict[str, Any]:
-        if kind not in ("emoji", "sticker", "text", "animation"):
+        if kind not in ("emoji", "sticker", "text", "animation", "order_rating"):
             raise ValueError(f"kind must be emoji/sticker/text/animation, got {kind!r}")
         if not content:
             raise ValueError("content is empty")

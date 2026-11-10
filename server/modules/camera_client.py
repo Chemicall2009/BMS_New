@@ -1,6 +1,6 @@
 """BoWSys Camera Client for Pin Detection (AXIS P3304).
 Interface and computer vision pipeline for standing bowling pin detection.
-Supports Classic CV (thresholding & geometric pin masking), YOLOv8 stub, and Mock mode.
+Offline-only: Classic CV (ROI brightness thresholding & geometric pin masking) and Mock mode.
 """
 import asyncio
 import json
@@ -30,7 +30,13 @@ class CameraClient:
 
         self.config = cfg
         self.enabled: bool = bool(cfg.get("enabled", True))
-        self.mode: str = mode or cfg.get("mode", "classic")  # "classic" | "yolo" | "mock"
+        _mode = str(mode or cfg.get("mode", "classic") or "classic").lower()
+        # только офлайн-классический CV или mock; нейросети/онлайн отключены
+        self.mode: str = _mode if _mode in ("classic", "mock") else "classic"
+        if _mode not in ("classic", "mock"):
+            logger.warning("[Camera] mode '%s' disabled — using classic CV (offline only)", _mode)
+        # strict_detection=True — не записывать бросок при неуверенном распознавании
+        self.strict_detection: bool = bool(cfg.get("strict_detection", False))
         self.axis_url: str = cfg.get("axis_url", "http://192.168.2.151/axis-cgi/jpg/image.cgi")
         self.timeout_ms: int = int(cfg.get("timeout_ms", 800))
         self.timeout_s: float = max(0.1, self.timeout_ms / 1000.0)
@@ -379,6 +385,19 @@ class CameraClient:
         res["elapsed_ms"] = elapsed_ms
         return res
 
+    def _brightness_params(self, calibration: Dict[str, Any]) -> Dict[str, float]:
+        """День/UV профили: пороги яркости и классификации кегль."""
+        prof = str(calibration.get("brightness_profile", "day"))
+        profiles = calibration.get("brightness_profiles") or {}
+        pp = profiles.get(prof) if isinstance(profiles.get(prof), dict) else {}
+        return {
+            "v_min": float(pp.get("v_min", calibration.get("v_min", 140))),
+            "s_max": float(pp.get("s_max", calibration.get("s_max", 100))),
+            "gray_min": float(pp.get("gray_min", calibration.get("gray_min", 160))),
+            "standing": float(pp.get("standing_threshold", calibration.get("standing_threshold", 0.6))),
+            "fallen": float(pp.get("fallen_threshold", calibration.get("fallen_threshold", 0.2))),
+        }
+
     def _detect_pins(self, frame: np.ndarray, calibration: Dict[str, Any]) -> Optional[List[int]]:
         """Recognizes standing pins using classic computer vision:
         1. Homography perspective warp (if calibrated)
@@ -415,8 +434,11 @@ class CameraClient:
         v_channel = hsv[:, :, 2]
         s_channel = hsv[:, :, 1]
 
+        _bp = self._brightness_params(calibration)
+        stand_th, fall_th = _bp["standing"], _bp["fallen"]
+
         # White pin mask: bright value and low saturation, or strong grayscale brightness
-        white_mask = ((v_channel > 140) & (s_channel < 100)) | (gray > 160)
+        white_mask = ((v_channel > _bp["v_min"]) & (s_channel < _bp["s_max"])) | (gray > _bp["gray_min"])
 
         pin_positions = calibration.get("pin_positions", {})
         if len(pin_positions) != 10:
@@ -425,6 +447,13 @@ class CameraClient:
 
         pin_radius = int(calibration.get("pin_radius_px", 25))
         pin_radius = max(5, pin_radius)
+        pin_shape = str(calibration.get("pin_shape", "circle")).lower()
+        _ry = calibration.get("pin_radius_ry_px")
+        try:
+            pin_radius_ry = int(_ry) if (_ry is not None and pin_shape == "ellipse") else pin_radius
+        except Exception:
+            pin_radius_ry = pin_radius
+        pin_radius_ry = max(5, pin_radius_ry)
 
         standing_pins: List[int] = []
         uncertain = False
@@ -443,24 +472,29 @@ class CameraClient:
                 logger.error("[Camera] Pin %d coordinate [%d, %d] outside frame %dx%d", pin_id, cx, cy, w, h)
                 return None
 
-            # Bounding box for ROI
+            # Bounding box for ROI (ellipse-aware)
             x1 = max(0, cx - pin_radius)
             x2 = min(w, cx + pin_radius + 1)
-            y1 = max(0, cy - pin_radius)
-            y2 = min(h, cy + pin_radius + 1)
+            y1 = max(0, cy - pin_radius_ry)
+            y2 = min(h, cy + pin_radius_ry + 1)
 
             roi_mask = white_mask[y1:y2, x1:x2]
 
-            # Construct circular submask centered at (cx - x1, cy - y1)
+            # Construct pin submask (circle or ellipse)
             y_indices, x_indices = np.ogrid[: (y2 - y1), : (x2 - x1)]
-            dist_sq = (x_indices - (cx - x1)) ** 2 + (y_indices - (cy - y1)) ** 2
-            circle_submask = dist_sq <= (pin_radius**2)
+            dx = x_indices - (cx - x1)
+            dy = y_indices - (cy - y1)
+            if pin_shape == "ellipse":
+                dist = (dx / float(pin_radius)) ** 2 + (dy / float(pin_radius_ry)) ** 2
+                pin_submask = dist <= 1.0
+            else:
+                pin_submask = (dx ** 2 + dy ** 2) <= (pin_radius ** 2)
 
-            total_circle_pixels = int(np.sum(circle_submask))
+            total_circle_pixels = int(np.sum(pin_submask))
             if total_circle_pixels == 0:
                 continue
 
-            white_circle_pixels = int(np.sum(roi_mask & circle_submask))
+            white_circle_pixels = int(np.sum(roi_mask & pin_submask))
             ratio = white_circle_pixels / float(total_circle_pixels)
             ratios_debug[pin_id] = round(ratio, 3)
 
@@ -468,9 +502,9 @@ class CameraClient:
             # ratio > 0.6 => standing
             # ratio < 0.2 => fallen
             # 0.2 <= ratio <= 0.6 => uncertain!
-            if ratio > 0.6:
+            if ratio > stand_th:
                 standing_pins.append(pin_id)
-            elif ratio < 0.2:
+            elif ratio < fall_th:
                 # Pin is knocked down / absent
                 pass
             else:
@@ -521,6 +555,12 @@ class CameraClient:
             logger.info("[Camera] Mock mode for lane %s returned %s (%.1f ms)", lane_id, res, elapsed_ms)
             return res
 
+        # per-lane: можно отключить калибровку кегль (камера на несколько дорожек)
+        lane_cfg = self.get_lane_config(lane_id)
+        if bool(lane_cfg.get("ignore_pin_calibration")):
+            logger.info("[Camera] Lane %s: pin calibration disabled by setting (ignore_pin_calibration)", lane_id)
+            return None
+
         # Check calibration presence
         calib = self._load_calibration(lane_id)
         if calib is None:
@@ -532,15 +572,32 @@ class CameraClient:
             logger.error("[Camera] No snapshot URL configured for lane %s", lane_id)
             return None
 
-        # Fetch frame from AXIS camera
-        frame = await self._fetch_frame(url)
+        # Fetch frame with lane-specific credentials (digest/basic/auto)
+        frame, _ferr = await self._fetch_frame_with_error(url, lane_id=lane_id)
         if frame is None:
             logger.warning("[Camera] Frame fetch failed for lane %s", lane_id)
             return None
 
-        # Run CV detection
-        standing_pins = self._detect_pins(frame, calib)
+        # Run CV detection (ошибки детектора не должны ронять обработку броска)
+        try:
+            standing_pins = self._detect_pins(frame, calib)
+        except Exception as e:
+            logger.exception("[Camera] Lane %s: detector exception: %s", lane_id, e)
+            standing_pins = None
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+        if standing_pins is None and not self.strict_detection:
+            # Мягкий режим: берём лучшую догадку детектора, чтобы бросок не терялся
+            try:
+                detailed = self.detect_pins_detailed(frame, calib)
+                best = detailed.get("standing_pins")
+                if isinstance(best, list):
+                    logger.warning(
+                        "[Camera] Lane %s: uncertain result → best-effort standing=%s (уверенность низкая)",
+                        lane_id, best)
+                    return best
+            except Exception as e:
+                logger.warning("[Camera] Lane %s: best-effort detection failed: %s", lane_id, e)
 
         if standing_pins is not None:
             logger.info(
@@ -582,7 +639,15 @@ class CameraClient:
         lane_id: Any,
         pin_positions: Dict[str, List[int]],
         pin_radius_px: int = 25,
-        homography: Optional[str] = None
+        pin_shape: str = "circle",
+        pin_radius_ry_px: Optional[int] = None,
+        homography: Optional[str] = None,
+        standing_threshold: float = 0.6,
+        fallen_threshold: float = 0.2,
+        skip_geometry_check: bool = False,
+        brightness_profile: str = "day",
+        brightness_profiles: Optional[Dict[str, Any]] = None,
+        resolution: Optional[List[int]] = None
     ) -> Dict[str, Any]:
         """Saves pin calibration to data directory and updates memory cache."""
         key = self._canonical_lane_key(lane_id)
@@ -590,13 +655,25 @@ class CameraClient:
         os.makedirs(os.path.dirname(os.path.abspath(calib_path)), exist_ok=True)
 
         existing = self._calibrations.get(key) or {}
-        homography_val = homography or existing.get("homography", f"lane{key}_homography.npy")
+        homography_val = homography if homography is not None else existing.get("homography", f"lane{key}_homography.npy")
 
+        _shape = pin_shape if pin_shape in ("circle", "ellipse") else "circle"
+        _radius_ry = None
+        if _shape == "ellipse" and pin_radius_ry_px is not None:
+            try: _radius_ry = int(pin_radius_ry_px)
+            except Exception: _radius_ry = None
         data = {
             "lane_id": f"lane{key}",
             "calibrated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "resolution": [1280, 800],
+            "resolution": [int(resolution[0]), int(resolution[1])] if resolution else [1280, 800],
             "pin_radius_px": int(pin_radius_px),
+            "pin_shape": _shape,
+            "pin_radius_ry_px": _radius_ry,
+            "standing_threshold": float(standing_threshold),
+            "fallen_threshold": float(fallen_threshold),
+            "skip_geometry_check": bool(skip_geometry_check),
+            "brightness_profile": brightness_profile or "day",
+            "brightness_profiles": brightness_profiles or {},
             "pin_positions": {str(k): [int(v[0]), int(v[1])] for k, v in pin_positions.items()},
             "homography": homography_val
         }
@@ -608,10 +685,79 @@ class CameraClient:
         logger.info("[Camera] Successfully saved calibration for lane %s to %s", lane_id, calib_path)
         return data
 
+    # ─── Rake (sweep guard) calibration ─────────────────────────────
+    def _rake_path(self, lane_id: Any) -> str:
+        key = self._canonical_lane_key(lane_id)
+        return os.path.join(self.data_dir, f"lane{key}_rake.json")
+
+    def get_rake_calibration(self, lane_id: Any) -> Optional[Dict[str, Any]]:
+        path = self._rake_path(lane_id)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict) and data.get("points"):
+                return data
+        except Exception:
+            pass
+        return None
+
+    @staticmethod
+    def _patch_stats(frame: np.ndarray, x: int, y: int, r: int):
+        h, w = frame.shape[:2]
+        x1, x2 = max(0, x - r), min(w, x + r + 1)
+        y1, y2 = max(0, y - r), min(h, y + r + 1)
+        patch = frame[y1:y2, x1:x2].reshape(-1, 3).astype("float32")
+        return patch.mean(axis=0), patch.std(axis=0)
+
+    async def save_rake_calibration(self, lane_id: Any, points: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Запоминает вид меток грабель в верхнем (нулевом) положении."""
+        frame = await self.get_snapshot_image(lane_id)
+        if frame is None:
+            raise RuntimeError("camera frame unavailable")
+        refs = []
+        for p in points or []:
+            try:
+                x, y = int(p["x"]), int(p["y"])
+            except Exception:
+                continue
+            r = int(p.get("r", 16))
+            mean, std = self._patch_stats(frame, x, y, r)
+            refs.append({"x": x, "y": y, "r": r,
+                         "mean": mean.tolist(), "std": std.tolist()})
+        if not refs:
+            raise ValueError("points required")
+        data = {"lane_id": str(lane_id), "points": refs,
+                "calibrated_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        path = self._rake_path(lane_id)
+        os.makedirs(self.data_dir, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        logger.info("[Camera] Rake calibration saved for lane %s (%d markers)", lane_id, len(refs))
+        return data
+
+    async def get_rake_state(self, lane_id: Any, threshold: float = 40.0) -> Dict[str, Any]:
+        """Сравнивает текущий кадр с метками грабель. in_place=False → грабли в работе."""
+        calib = self.get_rake_calibration(lane_id)
+        if not calib:
+            return {"configured": False, "in_place": True, "score": 0.0}
+        frame = await self.get_snapshot_image(lane_id)
+        if frame is None:
+            return {"configured": True, "in_place": True, "score": 0.0, "error": "no_frame"}
+        diffs = []
+        for p in calib.get("points", []):
+            mean, std = self._patch_stats(frame, int(p["x"]), int(p["y"]), int(p.get("r", 16)))
+            ref_mean = np.array(p["mean"], dtype="float32")
+            ref_std = np.array(p["std"], dtype="float32")
+            d = float(np.linalg.norm(mean - ref_mean) + 0.5 * np.linalg.norm(std - ref_std))
+            diffs.append(d)
+        score = float(sum(diffs) / len(diffs)) if diffs else 0.0
+        return {"configured": True, "in_place": score < threshold,
+                "score": round(score, 1), "points": len(diffs)}
+
     async def capture_frame_with_meta(self, lane_id: Any) -> Tuple[Optional[np.ndarray], bool, Optional[str]]:
         """Attempts live camera fetch. If fails, returns fallback reference frame and error details."""
         url = self.get_lane_url(lane_id)
-        frame, err = await self._fetch_frame_with_error(url)
+        frame, err = await self._fetch_frame_with_error(url, lane_id=lane_id)
         if frame is not None:
             return frame, True, None
 
@@ -650,6 +796,16 @@ class CameraClient:
         t0 = time.perf_counter()
         pin_positions = calibration.get("pin_positions", {})
         pin_radius = int(calibration.get("pin_radius_px", 25))
+        pin_shape_det = str(calibration.get("pin_shape", "circle")).lower()
+        _ry2 = calibration.get("pin_radius_ry_px")
+        try:
+            pin_radius_ry_det = int(_ry2) if (_ry2 is not None and pin_shape_det == "ellipse") else pin_radius
+        except Exception:
+            pin_radius_ry_det = pin_radius
+        pin_radius = max(5, pin_radius)
+        pin_radius_ry_det = max(5, pin_radius_ry_det)
+        _bp = self._brightness_params(calibration)
+        stand_th, fall_th = _bp["standing"], _bp["fallen"]
 
         standing_pins: List[int] = []
         fallen_pins: List[int] = []
@@ -669,7 +825,7 @@ class CameraClient:
         gray = cv2.cvtColor(processed_frame, cv2.COLOR_BGR2GRAY)
         v_channel = hsv[:, :, 2]
         s_channel = hsv[:, :, 1]
-        white_mask = ((v_channel > 140) & (s_channel < 100)) | (gray > 160)
+        white_mask = ((v_channel > _bp["v_min"]) & (s_channel < _bp["s_max"])) | (gray > _bp["gray_min"])
 
         # Annotated image for UI preview
         vis = processed_frame.copy()
@@ -683,28 +839,33 @@ class CameraClient:
             cx, cy = int(coords[0]), int(coords[1])
             x1 = max(0, cx - pin_radius)
             x2 = min(w, cx + pin_radius + 1)
-            y1 = max(0, cy - pin_radius)
-            y2 = min(h, cy + pin_radius + 1)
+            y1 = max(0, cy - pin_radius_ry_det)
+            y2 = min(h, cy + pin_radius_ry_det + 1)
 
             roi_mask = white_mask[y1:y2, x1:x2]
             y_indices, x_indices = np.ogrid[: (y2 - y1), : (x2 - x1)]
-            dist_sq = (x_indices - (cx - x1)) ** 2 + (y_indices - (cy - y1)) ** 2
-            circle_submask = dist_sq <= (pin_radius ** 2)
+            dx = x_indices - (cx - x1)
+            dy = y_indices - (cy - y1)
+            if pin_shape_det == "ellipse":
+                dist = (dx / float(pin_radius)) ** 2 + (dy / float(pin_radius_ry_det)) ** 2
+                pin_submask = dist <= 1.0
+            else:
+                pin_submask = (dx ** 2 + dy ** 2) <= (pin_radius ** 2)
 
-            total_circle_pixels = int(np.sum(circle_submask))
+            total_circle_pixels = int(np.sum(pin_submask))
             ratio = 0.0
             if total_circle_pixels > 0:
-                white_circle_pixels = int(np.sum(roi_mask & circle_submask))
+                white_circle_pixels = int(np.sum(roi_mask & pin_submask))
                 ratio = white_circle_pixels / float(total_circle_pixels)
 
             ratio_round = round(ratio, 3)
             ratios[pin_id] = ratio_round
 
-            if ratio > 0.6:
+            if ratio > stand_th:
                 standing_pins.append(pin_id)
                 statuses[pin_id] = "standing"
                 color = (0, 220, 50)  # Green
-            elif ratio < 0.2:
+            elif ratio < fall_th:
                 fallen_pins.append(pin_id)
                 statuses[pin_id] = "fallen"
                 color = (70, 70, 220)  # Red
@@ -713,12 +874,16 @@ class CameraClient:
                 statuses[pin_id] = "uncertain"
                 color = (0, 180, 240)  # Amber
 
-            # Draw circle and pin number on preview
-            cv2.circle(vis, (cx, cy), pin_radius, color, 2, cv2.LINE_AA)
+            # Draw pin shape and number on preview
+            if pin_shape_det == "ellipse":
+                cv2.ellipse(vis, (cx, cy), (pin_radius, pin_radius_ry_det), 0, 0, 360, color, 2, cv2.LINE_AA)
+            else:
+                cv2.circle(vis, (cx, cy), pin_radius, color, 2, cv2.LINE_AA)
             cv2.circle(vis, (cx, cy), 2, (0, 0, 255), -1, cv2.LINE_AA)
             label = f"{pin_id} ({int(ratio_round*100)}%)"
-            cv2.putText(vis, label, (cx - pin_radius, cy - pin_radius - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 2, cv2.LINE_AA)
-            cv2.putText(vis, label, (cx - pin_radius, cy - pin_radius - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
+            _lbl_y = cy - (pin_radius_ry_det if pin_shape_det == "ellipse" else pin_radius) - 4
+            cv2.putText(vis, label, (cx - pin_radius, _lbl_y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 2, cv2.LINE_AA)
+            cv2.putText(vis, label, (cx - pin_radius, _lbl_y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
 
         standing_pins.sort()
         fallen_pins.sort()
@@ -734,6 +899,8 @@ class CameraClient:
             "uncertain": uncertain,
             "ratios": ratios,
             "statuses": statuses,
+            "standing_threshold": stand_th,
+            "fallen_threshold": fall_th,
             "elapsed_ms": elapsed_ms,
             "annotated_image": img_b64,
             "pin_count": len(standing_pins)

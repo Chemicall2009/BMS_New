@@ -1,0 +1,3448 @@
+"""BoWSys FastAPI Application.
+Unifies REST API (/api/*) and WebSocket (/ws) under a single port and asyncio event loop.
+"""
+import asyncio
+import logging
+import json
+import yaml
+import time
+import base64
+import os
+from pathlib import Path
+from typing import Dict, Any, Optional, List
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Request, Body, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
+from ..modules.state_manager import StateManager
+from ..modules.registry_manager import RegistryManager, _normalize_lane_id, _normalize_mac
+from ..modules.udp_sender import UDPSender
+from ..modules.camera_client import CameraClient
+from ..modules.tariff_engine import TariffEngine
+from ..modules.session_manager import SessionManager
+from ..modules.game_rules import BowlingScorer, tournament_tracker
+from .ws_api import WebSocketHub
+from ..modules.settings_manager import SettingsManager, pulse_ms
+from ..modules.tariffs_manager import TariffsManager
+from ..modules.stats_manager import StatsManager
+from ..modules.log_handler import ring_buffer_handler
+from ..modules.lane_utils import lane_to_camel, lane_payload, compute_tv_mode
+
+# BoWSys версии
+SERVER_VERSION = "5.11.1"
+FBOX_MIN_VERSION = "6.3.0"
+
+logger = logging.getLogger("BoWSys.FastAPI")
+
+# v6.0.18: per-lane locks — сериализация manual_shot/start/stop по дорожке
+import asyncio as _asyncio
+_lane_locks: dict = {}
+
+
+def _lane_lock(lane_id: int) -> _asyncio.Lock:
+    if lane_id not in _lane_locks:
+        _lane_locks[lane_id] = _asyncio.Lock()
+    return _lane_locks[lane_id]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Manual-shot decision table (mirrors ShotController._decide_action)
+# ──────────────────────────────────────────────────────────────────────────────
+def _manual_decide_action(ball: int, standing_pins: list, is_foul: bool) -> str:
+    """'strike_pulse' | 'half_cycle' | 'standard'.
+
+    В ручном режиме неизвестно, КАКИЕ кегли сбиты — только сколько.
+    Поэтому правило 7/10 не применяется (оно требует маску сбитых кеглей).
+    Всё остальное соответствует зафиксированной таблице.
+    """
+    standing = len(standing_pins)
+
+    if is_foul:
+        return "half_cycle" if standing == 10 else "standard"
+
+    if ball == 1:
+        if standing == 0:
+            return "strike_pulse"
+        if standing == 10:
+            return "half_cycle"
+        return "standard"
+
+    if ball == 2:
+        if standing == 10:
+            return "half_cycle"
+        return "standard"
+
+    if ball == 3:
+        if standing == 0:
+            return "strike_pulse"
+        if standing == 10:
+            return "half_cycle"
+        return "standard"
+
+    return "standard"
+
+
+# Dependency injection helpers
+def get_state_mgr(request: Request) -> StateManager:
+    return request.app.state.state_mgr
+
+def get_registry_mgr(request: Request) -> RegistryManager:
+    return request.app.state.registry_mgr
+
+def get_udp_sender(request: Request) -> UDPSender:
+    return request.app.state.udp_sender
+
+def get_ws_hub(request: Request) -> WebSocketHub:
+    return request.app.state.ws_hub
+
+def get_tariff_engine(request: Request) -> TariffEngine:
+    return request.app.state.tariff_engine
+
+def get_session_mgr(request: Request) -> SessionManager:
+    return request.app.state.session_mgr
+
+def get_camera_client(request: Request) -> Optional[CameraClient]:
+    return getattr(request.app.state, "camera_client", None)
+
+def get_scan_wait(request: Request) -> float:
+    return request.app.state.discovery_scan_wait
+
+
+def format_display_state(lane: Dict[str, Any], lane_id: int,
+                         registry_mgr: Optional[RegistryManager] = None,
+                         config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if not lane:
+        return {}
+    curr_idx = lane.get("current_player_idx", lane.get("currentPlayerIndex", 0))
+    raw_players = lane.get("players", [])
+    num_players = len(raw_players)
+
+    players_data = []
+    for idx, p in enumerate(raw_players):
+        if isinstance(p, dict):
+            p_name = p.get("name", f"Игрок {idx+1}")
+            p_frames = p.get("frames", [])
+            p_stickers = p.get("stickers", [])
+        else:
+            p_name = str(p)
+            p_frames = []
+            p_stickers = []
+
+        rolls_flat = []
+        if isinstance(p, dict) and "rolls" in p and isinstance(p["rolls"], list) and p["rolls"]:
+            rolls_flat = [r for r in p["rolls"] if isinstance(r, (int, float))]
+        else:
+            for f in p_frames:
+                if isinstance(f, list):
+                    rolls_flat.extend([v for v in f if isinstance(v, (int, float))])
+                elif isinstance(f, dict):
+                    rolls_flat.extend([v for v in f.get("rolls", []) if isinstance(v, (int, float))])
+
+        frames_calc = BowlingScorer.calculate_frame_scores(rolls_flat)
+        total_score = BowlingScorer.calculate_total_score(rolls_flat)
+
+        formatted_frames = []
+        strike_count = 0
+        has_strike = False
+        has_spare = False
+        for fc in frames_calc:
+            if fc["is_strike"]:
+                has_strike = True
+                strike_count += 1
+            if fc["is_spare"]:
+                has_spare = True
+            formatted_frames.append({
+                "frame": fc["frame"],
+                "rolls": fc["rolls"],
+                "global_start": fc.get("global_start", 0),
+                "score": fc["cumulative_score"] if fc["completed"] else None,
+                "frame_score": fc["frame_score"] if fc["completed"] else None,
+                "is_strike": fc["is_strike"],
+                "is_spare": fc["is_spare"],
+                "completed": fc["completed"],
+            })
+
+        stickers = list(p_stickers)
+        if strike_count >= 3 and "turkey" not in stickers:
+            stickers.append("turkey")
+        elif has_strike and "strike" not in stickers:
+            stickers.append("strike")
+        if has_spare and "spare" not in stickers:
+            stickers.append("spare")
+
+        is_active = (idx == curr_idx)
+        is_next = (num_players > 1 and idx == (curr_idx + 1) % num_players)
+
+        players_data.append({
+            "slot": idx,
+            "name": p_name,
+            "total_score": total_score,
+            "is_active": is_active,
+            "is_next": is_next,
+            "frames": formatted_frames,
+            "stickers": stickers,
+            "foul_rolls": list(p.get("foul_rolls", [])) if isinstance(p, dict) else [],
+        })
+
+    if "standing_pins" not in lane or lane.get("standing_pins") is None:
+        standing_pins = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    else:
+        standing_pins = lane.get("standing_pins") or []
+    pins_data = lane.get("pins")
+    if isinstance(pins_data, dict) and isinstance(pins_data.get("standing"), list):
+        standing_pins = pins_data["standing"]
+
+    spd_cms = lane.get("spd_cms", 0) or 0
+    is_valid_spd = spd_cms > 0 and lane.get("spd_valid", True)
+    speed_kmh = round(spd_cms * 0.036, 1) if is_valid_spd else 0.0
+
+    last_shot_info = lane.get("last_shot") or {}
+    shot_result = last_shot_info.get("result")
+    if not shot_result:
+        pins_kd = 10 - len(standing_pins)
+        if lane.get("foul"):
+            shot_result = "foul"
+        elif pins_kd == 10:
+            shot_result = "strike"
+        elif pins_kd == 0:
+            shot_result = "gutter"
+        else:
+            shot_result = "open"
+
+    now = time.time()
+    eb = lane.get("event_banner")
+    active_banner = eb if (eb and (now - eb.get("triggered_at", 0)) < 5) else None
+
+    messages_list = getattr(format_display_state, "_messages", [])
+    active_messages = [
+        m for m in messages_list
+        if m.get("expires_at", 0) > now
+        and (m.get("lanes") == "all" or str(lane_id) in [str(x) for x in (m.get("lanes") if isinstance(m.get("lanes"), list) else [m.get("lanes")])])
+    ]
+
+    lane_theme = "modern-dark"
+    if registry_mgr and str(lane_id) in registry_mgr.static_lanes:
+        lane_theme = registry_mgr.static_lanes[str(lane_id)].get("theme", "modern-dark")
+
+    # ---- Foul countdown (ТВ-панель) ----
+    foul_pending = lane.get("foul_pending") or {}
+    foul_countdown = None
+    if foul_pending:
+        deadline = float(foul_pending.get("deadline") or 0)
+        remaining_ms = max(0, int((deadline - now) * 1000)) if deadline else 0
+        foul_countdown = {
+            "active": True,
+            "token": foul_pending.get("token"),
+            "remaining_ms": remaining_ms,
+            "remaining_sec": round(remaining_ms / 1000.0, 1),
+            "window_sec": foul_pending.get("window_sec"),
+        }
+
+    return {
+        "lane_id": lane_id,
+        "status": lane.get("status", "free"),
+        "club_name": (config or {}).get("clubName", "Боулинг Центр"),
+        "tariff": lane.get("tariff") or {"name": "Стандарт"},
+        "game": {
+            "active": lane.get("status") in ["busy", "time_expired"],
+            "status": lane.get("status", "free"),
+            "mode": lane.get("mode", "time"),
+            "current_player_index": curr_idx,
+            "frame": lane.get("current_frame", 1),
+            "ball": lane.get("ball_in_frame", 1),
+            "ball_in_frame": lane.get("ball_in_frame", 1),
+            "time_left_min": lane.get("time_left_min", 0),
+            "game_count_left": lane.get("game_count_left", 0),
+            "game_count_played": lane.get("game_count_played", 0),
+            "owed_minutes": lane.get("owed_minutes", 0)
+        },
+        "players": players_data,
+        "pins": {
+            "standing": standing_pins,
+            "last_knocked": [p for p in range(1, 11) if p not in standing_pins]
+        },
+        "last_shot": {
+            "speed_cms": spd_cms,
+            "speed_kmh": speed_kmh,
+            "is_valid": is_valid_spd,
+            "pins_knocked": 10 - len(standing_pins),
+            "result": shot_result
+        },
+        "event_banner": active_banner,
+        "foul_countdown": foul_countdown,
+        "messages": active_messages,
+        "theme": lane_theme,
+        "game_over": bool(lane.get("game_over")),
+        "game_results": lane.get("game_results"),
+        "tournament_ranking": lane.get("tournament_ranking"),
+        "intermission": {
+            "active": bool(lane.get("game_over")),
+            "started_at": lane.get("intermission_started_at", 0),
+            "remaining_sec": (max(0, 30 - int(now - lane.get("intermission_started_at", 0)))
+                              if lane.get("game_over") else 0),
+        },
+        "updated_at": now
+    }
+
+
+def create_app(
+    state_mgr: StateManager,
+    registry_mgr: RegistryManager,
+    udp_sender: UDPSender,
+    ws_hub: WebSocketHub,
+    tariff_engine: TariffEngine,
+    session_mgr: SessionManager,
+    shot_controller: Optional[Any] = None,
+    config: Optional[Dict[str, Any]] = None,
+    camera_client: Optional[CameraClient] = None,
+    settings_mgr: Optional[SettingsManager] = None,
+    tariffs_mgr: Optional[TariffsManager] = None,
+    stats_mgr: Optional[StatsManager] = None,
+) -> FastAPI:
+
+    # v5.5.0-fix: shot_controller access helper
+    def _require_shot_controller():
+        _sc = getattr(app.state, 'shot_controller', None)
+        if _sc is None:
+            raise HTTPException(500, 'shot_controller not initialized')
+        return _sc
+    settings_mgr = settings_mgr or SettingsManager("data/settings.json")
+    tariffs_mgr = tariffs_mgr or TariffsManager("data/tariffs.json")
+    stats_mgr = stats_mgr or StatsManager("data/stats.json")
+    app = FastAPI(
+        title="BoWSys Central Server",
+        description="Unified REST and WebSocket API for AMF Pinsetter Automation and Display",
+        version=SERVER_VERSION
+    )
+
+    # Store instances in app state
+    app.state.state_mgr = state_mgr
+    app.state.registry_mgr = registry_mgr
+    app.state.udp_sender = udp_sender
+    app.state.ws_hub = ws_hub
+    try:
+        from server.modules.tv_message_bus import set_ws_broadcast as _set_tvbus_ws
+        async def _tvbus_broadcast_wrapper(evt, data):
+            try:
+                await ws_hub.broadcast(evt, data)
+            except Exception:
+                pass
+        _set_tvbus_ws(lambda evt, data: __import__("asyncio").create_task(_tvbus_broadcast_wrapper(evt, data)))
+        logger.info("[BOOT] tv_message_bus WS-instant wired")
+    except Exception as _e:
+        logger.warning("[BOOT] tv_message_bus WS-instant failed: %s", _e)
+
+    app.state.tariff_engine = tariff_engine
+    app.state.session_mgr = session_mgr
+    app.state.camera_client = camera_client or CameraClient(config=(config or {}).get("camera", {}))
+    app.state.shot_controller = shot_controller
+
+    def _lane_camel(lane):
+        if not isinstance(lane, dict):
+            return lane
+        out = lane_to_camel(lane)
+        pins = lane.get("pins")
+        if isinstance(pins, dict) and isinstance(pins.get("standing"), list):
+            out["standingPins"] = pins["standing"]
+            out["lastKnocked"] = pins.get("last_knocked") or []
+        # BoWSys: inject theme from registry if not in lane
+        if "theme" not in out:
+            _lid = out.get("id")
+            if _lid is None:
+                # identity search
+                for _k, _v in state_mgr.lanes.items():
+                    if _v is lane:
+                        _lid = _k
+                        break
+            if _lid is not None:
+                try:
+                    _th = (registry_mgr.static_lanes or {}).get(str(_lid), {}).get("theme")
+                    if _th is not None:
+                        out["theme"] = _th
+                except Exception:
+                    pass
+        return out
+
+    def _lane_payload(lane_id, lane):
+        return {"lane_id": lane_id, "lane": _lane_camel(lane)}
+
+    app.state.settings_mgr = settings_mgr
+    app.state.tariffs_mgr = tariffs_mgr
+    app.state.stats_mgr = stats_mgr
+
+    async def _broadcast_log(entry: Dict[str, Any]) -> None:
+        try:
+            await ws_hub.broadcast("SERVER_LOG", entry)
+        except Exception:
+            pass
+    ring_buffer_handler.set_broadcast(_broadcast_log)
+    app.state.config = config or {}
+
+    discovery_cfg = (config or {}).get("discovery", {})
+    app.state.discovery_scan_wait = float(discovery_cfg.get("scan_wait_s", 3.0))
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    messages_file_path = Path("data/messages.json")
+    messages_list = []
+    if messages_file_path.exists():
+        try:
+            with open(messages_file_path, "r", encoding="utf-8") as f:
+                messages_list = json.load(f) or []
+        except Exception:
+            pass
+    app.state.messages = messages_list
+    format_display_state._messages = messages_list
+
+    def save_messages():
+        try:
+            messages_file_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(messages_file_path, "w", encoding="utf-8") as f:
+                json.dump(messages_list, f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
+
+    # v4: mount /api/system router
+    try:
+        from server.api.system_api import make_router as _make_sys_router
+        app.include_router(_make_sys_router())
+        logger.info("[BOOT] /api/system router mounted")
+    except Exception as _e:
+        logger.warning("[BOOT] /api/system router failed: %s", _e)
+
+    @app.get("/api/messages")
+    async def list_messages():
+        now = time.time()
+        active = [m for m in messages_list if m.get("expires_at", 0) > now]
+        return {"messages": active}
+
+    @app.post("/api/messages")
+    async def create_message(payload: Dict[str, Any] = Body(...), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        text = str(payload.get("text", ""))[:200]
+        if not text:
+            raise HTTPException(status_code=400, detail="Text required")
+        lanes = payload.get("lanes", "all")
+        severity = payload.get("severity", "info")
+        ttl_minutes = int(payload.get("ttl_minutes", payload.get("ttl", 60)))
+        now = time.time()
+        expires_at = now + ttl_minutes * 60 if ttl_minutes > 0 else now + 86400 * 365
+        msg = {
+            "id": int(time.time() * 1000),
+            "text": text,
+            "lanes": lanes,
+            "severity": severity,
+            "created_at": now,
+            "expires_at": expires_at
+        }
+        messages_list.append(msg)
+        app.state.messages = messages_list
+        format_display_state._messages = messages_list
+        save_messages()
+
+        targets = [1, 2, 3, 4] if lanes == "all" else [int(x) for x in lanes if str(x).isdigit()]
+        for lid in targets:
+            await ws_hub.broadcast_to_lane(lid, "MESSAGE_UPDATE", msg)
+        await ws_hub.broadcast("MESSAGE_UPDATE", msg)
+        return {"ok": True, "success": True, "id": msg["id"], "message": msg}
+
+    @app.delete("/api/messages/{msg_id}")
+    async def delete_message(msg_id: int, ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        nonlocal messages_list
+        messages_list[:] = [m for m in messages_list if m.get("id") != msg_id]
+        app.state.messages = messages_list
+        format_display_state._messages = messages_list
+        save_messages()
+        for lid in [1, 2, 3, 4]:
+            await ws_hub.broadcast_to_lane(lid, "MESSAGE_CLEAR", {"id": msg_id})
+        await ws_hub.broadcast("MESSAGE_CLEAR", {"id": msg_id})
+        return {"ok": True, "success": True, "id": msg_id}
+
+
+    # ═══════ BoWSys 5.5.0: FBox Monitor / Debug API ═══════
+    from ..modules import fbox_ws_client as _fbox_ws_mod
+
+    def _get_fbox_ws(lane_id: int):
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if not ip:
+            return None
+        mgr = _fbox_ws_mod.get_manager()
+        return mgr.get_or_create(lane_id, ip)
+
+    @app.get("/api/debug/lanes/{lane_id}/status")
+    async def debug_lane_status(lane_id: int):
+        ws = _get_fbox_ws(lane_id)
+        if ws is None:
+            raise HTTPException(404, "FBox not found for lane")
+        return {"lane_id": lane_id, "fbox": ws.snapshot()}
+
+    @app.post("/api/debug/lanes/{lane_id}/relay")
+    async def debug_relay(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        ws = _get_fbox_ws(lane_id)
+        if ws is None:
+            raise HTTPException(404, "FBox not found")
+        relay_name = str(payload.get("relay", "")).upper()
+        if relay_name not in ("PWR", "CYC", "1_2", "LAMP"):
+            raise HTTPException(400, "relay must be PWR|CYC|1_2|LAMP")
+        state = bool(payload.get("state", True))
+        duration_ms = int(payload.get("duration_ms", 700) or 700)
+        # LAMP — через UDP STRIKE_PULSE (нет прямого RELAY_CTRL для LAMP в FW)
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if not ip:
+            raise HTTPException(404, "FBox IP not configured for lane")
+        # BoWSys 5.5.0: all relays via UDP (FBox doesn't handle WS RELAY_CTRL)
+        sent = None
+        ok = False
+        if relay_name == "PWR":
+            if state:
+                ok = udp_sender.power_on(ip); sent = "POWER_ON"
+            else:
+                ok = udp_sender.power_off(ip); sent = "POWER_OFF"
+        elif relay_name == "CYC":
+            if state:
+                ok = udp_sender.cycle(ip, duration_ms); sent = f"CYCLE:{duration_ms}"
+            else:
+                ok = udp_sender.reset(ip); sent = "RESET"
+        elif relay_name == "1_2":
+            if state:
+                # BoWSys 5.5.0: MOD_1_2 = только реле 14 (без CYC), как в боевом режиме
+                ok = udp_sender.mod_1_2(ip, duration_ms); sent = f"MOD_1_2:{duration_ms}"
+            else:
+                ok = udp_sender.reset(ip); sent = "RESET"
+        elif relay_name == "LAMP":
+            if state:
+                ok = udp_sender.strike_pulse(ip, duration_ms); sent = f"STRIKE_PULSE:{duration_ms}"
+            else:
+                ok = udp_sender.reset(ip); sent = "RESET"
+        logger.info("[DEBUG-ACTION] lane %d relay=%s state=%s dur=%d → %s ok=%s",
+                    lane_id, relay_name, state, duration_ms, sent, ok)
+        return {"ok": ok, "relay": relay_name, "state": state, "duration_ms": duration_ms, "sent": sent}
+
+    @app.post("/api/debug/lanes/{lane_id}/inject")
+    async def debug_inject(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        from ..modules.protocol import FBoxEvent
+        evt_name = str(payload.get("event", "")).upper()
+        if not evt_name:
+            raise HTTPException(400, "event required")
+        params = dict(payload.get("params") or {})
+        params["_sim"] = 1
+        dry_run = bool(payload.get("dry_run", False))
+        sim_standing = payload.get("sim_standing")
+        if sim_standing is not None:
+            try:
+                sim_standing = [int(x) for x in sim_standing]
+            except Exception:
+                raise HTTPException(400, "sim_standing must be array of ints")
+            lane["_sim_override"] = {"standing": sim_standing}
+        if dry_run:
+            lane["_dry_run"] = True
+        evt = FBoxEvent(name=evt_name, params=params,
+                        lane_id=f"lane{lane_id}", source_ip="sim",
+                        raw=f"[SIM] {evt_name}")
+        force_relay = bool(payload.get("force_relay", True))
+        # Запомним номер броска ДО record_roll (иначе после await будет уже следующий)
+        _ball_before = int(lane.get("ball_in_frame", 1))
+        try:
+            await _require_shot_controller().handle_event(evt, lane_id)
+            # BoWSys 5.5.0: full direct sequence (CYCLE + 2600ms + modifier)
+            if force_relay and evt_name == "SHOT_NOW":
+                _ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+                if _ip:
+                    udp_sender.cycle(_ip, 700)
+                    logger.info("[SIM] direct: CYCLE:700 → %s (ball=%d)", _ip, _ball_before)
+                    _action = _direct_modifier_for(_ball_before, sim_standing, is_foul=bool(lane.get("foul")))
+                    if _action:
+                        async def _delayed_mod(ip=_ip, a=_action):
+                            await asyncio.sleep(2.6)
+                            if a == "STRIKE_PULSE":
+                                udp_sender.strike_pulse(ip, 700)
+                                logger.info("[SIM] direct: STRIKE_PULSE:700 (after 2600ms)")
+                            elif a == "MOD_1_2":
+                                udp_sender.mod_1_2(ip, 700)
+                                logger.info("[SIM] direct: MOD_1_2:700 (after 2600ms)")
+                        asyncio.create_task(_delayed_mod())
+        finally:
+            lane.pop("_dry_run", None)
+        logger.info("[DEBUG-ACTION] lane %d inject=%s dry=%s force_relay=%s standing=%s",
+                    lane_id, evt_name, dry_run, force_relay, sim_standing)
+        return {"ok": True, "event": evt_name, "dry_run": dry_run}
+
+    SCENARIOS = {
+        "strike": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": []},
+        ],
+        "spare": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [1, 3, 5, 7]},
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": []},
+        ],
+        "gutter": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]},
+        ],
+        "open": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [1, 2, 3, 4, 5, 6, 7]},
+        ],
+        "split": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [7, 10]},
+        ],
+        "tap7": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [1, 2, 3, 4, 5, 6, 8, 9, 10]},
+        ],
+        "tap10": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [1, 2, 3, 4, 5, 6, 7, 8, 9]},
+        ],
+        "foul_in_window": [
+            {"event": "FOL_DETECTED"},
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": []},
+        ],
+        "foul_strike": [
+            {"event": "FOL_DETECTED"},
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": []},
+        ],
+        "camera_dead": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": None},
+        ],
+        "perfect_game": (
+            [{"event": "BD1_TRIP"},
+             {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+             {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": []}] * 12
+        ),
+    }
+
+    async def _run_scenario(lane_id: int, steps: list, delay_ms: int, dry_run: bool, force_relay: bool = True):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            return
+        from ..modules.protocol import FBoxEvent
+        if dry_run:
+            lane["_dry_run"] = True
+        try:
+            for i, step in enumerate(steps, 1):
+                evt_name = step["event"]
+                params = dict(step.get("params") or {})
+                params["_sim"] = 1
+                sim_standing = step.get("sim_standing", "__omit__")
+                if sim_standing != "__omit__":
+                    lane["_sim_override"] = {"standing": sim_standing}
+                evt = FBoxEvent(name=evt_name, params=params,
+                                lane_id=f"lane{lane_id}", source_ip="sim", raw=f"[SIM] {evt_name}")
+                _ball_before = int(lane.get("ball_in_frame", 1))
+                try:
+                    await _require_shot_controller().handle_event(evt, lane_id)
+                    # BoWSys 5.5.0: full direct sequence (CYCLE + 2600ms + modifier)
+                    if force_relay and evt_name == "SHOT_NOW":
+                        _ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+                        if _ip:
+                            udp_sender.cycle(_ip, 700)
+                            logger.info("[SIM] step %d/%d direct: CYCLE:700 → %s (ball=%d)", i, len(steps), _ip, _ball_before)
+                            _stnd = step.get("sim_standing")
+                            _action = _direct_modifier_for(_ball_before, _stnd, is_foul=bool(lane.get("foul")))
+                            if _action:
+                                async def _delayed_mod(ip=_ip, a=_action, s=i):
+                                    await asyncio.sleep(2.6)
+                                    if a == "STRIKE_PULSE":
+                                        udp_sender.strike_pulse(ip, 700)
+                                        logger.info("[SIM] step %d/%d direct: STRIKE_PULSE:700", s, len(steps))
+                                    elif a == "MOD_1_2":
+                                        udp_sender.mod_1_2(ip, 700)
+                                        logger.info("[SIM] step %d/%d direct: MOD_1_2:700", s, len(steps))
+                                asyncio.create_task(_delayed_mod())
+                except Exception as e:
+                    logger.warning("[SIM] step %d/%d %s failed: %s", i, len(steps), evt_name, e)
+                try:
+                    await ws_hub.broadcast("SIM_PROGRESS", {"lane_id": lane_id, "step": i,
+                                                            "total": len(steps), "event": evt_name})
+                except Exception:
+                    pass
+                if delay_ms > 0:
+                    await asyncio.sleep(delay_ms / 1000.0)
+        finally:
+            lane.pop("_dry_run", None)
+
+    @app.post("/api/debug/lanes/{lane_id}/scenario")
+    async def debug_scenario(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        name = str(payload.get("scenario", "")).lower()
+        if name not in SCENARIOS:
+            raise HTTPException(400, f"scenario must be one of {list(SCENARIOS.keys())}")
+        delay_ms = int(payload.get("delay_ms", 0) or 0)
+        dry_run = bool(payload.get("dry_run", False))
+        force_relay = bool(payload.get("force_relay", True))
+        steps = SCENARIOS[name]
+        asyncio.create_task(_run_scenario(lane_id, steps, delay_ms, dry_run, force_relay))
+        logger.info("[DEBUG-ACTION] lane %d scenario=%s steps=%d dry=%s force_relay=%s",
+                    lane_id, name, len(steps), dry_run, force_relay)
+        return {"ok": True, "scenario": name, "steps": len(steps), "delay_ms": delay_ms}
+
+    @app.post("/api/debug/lanes/{lane_id}/reset_state")
+    async def debug_reset_state(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        for k in ("_dry_run", "_sim_override", "_shot_processing", "_shot_now_processing",
+                  "_guard_early_sent", "_guard_sent_at", "_suspected_reverse", "sensor_fault",
+                  "foul_pending", "foul", "event_banner"):
+            lane.pop(k, None)
+        lane["shot_state"] = "IDLE"
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+        logger.info("[DEBUG-ACTION] lane %d reset_state", lane_id)
+        return {"ok": True}
+
+
+    @app.post("/api/debug/lanes/{lane_id}/reset_game")
+    async def debug_reset_game(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """v5.9.3: ПОЛНЫЙ сброс игры — фрейм 1, бросок 1, пустые rolls, 10 кегль."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        # Сброс shot-флагов
+        for k in ("_dry_run", "_sim_override", "_shot_processing", "_shot_now_processing",
+                  "_shot_now_started_at", "_guard_early_sent", "_guard_sent_at",
+                  "_suspected_reverse", "sensor_fault", "foul_pending", "foul",
+                  "event_banner", "_cycle_sent_at", "_last_snapshot_at"):
+            lane.pop(k, None)
+        # Сброс игрового состояния
+        lane["shot_state"] = "IDLE"
+        lane["current_frame"] = 1
+        lane["ball_in_frame"] = 1
+        lane["current_player_idx"] = 0
+        lane["standing_pins"] = list(range(1, 11))
+        lane["foul"] = False
+        lane["game_over"] = False
+        lane["game_results"] = None
+        lane["pinsetter_2nd"] = False
+        for p in lane.get("players", []):
+            p["rolls"] = []
+            p["frames"] = []
+            p["total_score"] = 0
+            p.pop("foul_rolls", None)
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+        logger.info("[DEBUG] lane %d RESET GAME (full)", lane_id)
+        return {"ok": True, "lane_id": lane_id, "full_reset": True}
+
+    @app.post("/api/debug/lanes/{lane_id}/get_pins")
+    async def debug_get_pins(lane_id: int):
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if not ip:
+            raise HTTPException(404, "FBox not found")
+        udp_sender.get_pins(ip)
+        return {"ok": True, "sent": "GET_PINS"}
+
+    @app.post("/api/debug/lanes/{lane_id}/dump")
+    async def debug_dump(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        what = str(payload.get("what", "lane")).lower()
+        lane = state_mgr.lanes.get(lane_id)
+        if what == "lane":
+            if not lane:
+                raise HTTPException(404)
+            return {"lane": lane}
+        if what == "settings":
+            return {"settings": settings_mgr.get()}
+        if what == "registry":
+            return {"devices": registry_mgr.devices, "static_lanes": registry_mgr.static_lanes}
+        if what == "fbox":
+            ws = _get_fbox_ws(lane_id)
+            return {"fbox": ws.snapshot() if ws else None}
+        raise HTTPException(400, f"what must be lane|settings|registry|fbox")
+
+    @app.get("/api/debug/lanes/{lane_id}/tasks")
+    async def debug_tasks(lane_id: int):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404)
+        tasks = {}
+        for key in ("_early_guard_sent", "_shot_processing", "_shot_now_processing",
+                    "_suspected_reverse"):
+            if key in lane:
+                tasks[key] = lane[key]
+        pending = lane.get("foul_pending")
+        if pending:
+            tasks["foul_pending"] = {"token": pending.get("token"),
+                                     "remaining_sec": round(max(0, pending.get("deadline", 0) - time.time()), 1)}
+        return {"lane_id": lane_id, "tasks": tasks, "shot_state": lane.get("shot_state")}
+    def _direct_modifier_for(ball, sim_standing, is_foul=False):
+        """Какое реле (модификатор) дёргать после CYCLE — для direct-диагностики.
+
+        Возвращает "STRIKE_PULSE" | "MOD_1_2" | None (standard).
+
+        ball — номер броска в фрейме ДО record_roll (1/2/3).
+        Логика синхронизирована с shot_controller._decide_action:
+          ball=1, standing=0 → STRIKE_PULSE
+          ball=2, standing=0 → None (спэр — пинспоттер сам выставит кегли)
+          ball=3, standing=0 → STRIKE_PULSE (3-й страйк в 10-й рамке)
+          ball=N, standing=10 (гуттер) → MOD_1_2
+          ball=1, standing=9 (сбита только 7 или 10) → MOD_1_2
+          foul=True, standing=10 → MOD_1_2
+          foul=True, standing<10 → None
+          остальное → None
+        """
+        if sim_standing is None:
+            return None
+        try:
+            n = len(sim_standing)
+        except Exception:
+            return None
+
+        # Фол — приоритетное правило
+        if is_foul:
+            return "MOD_1_2" if n == 10 else None  # только гуттер → модификатор
+
+        # Гуттер → 1/2 (шасси выставит новые кегли для 2-го броска)
+        if n == 10:
+            return "MOD_1_2"
+
+        # Все сбиты
+        if n == 0:
+            if ball == 2:
+                return None  # спэр — стандартный цикл, без страйк-пульса
+            return "STRIKE_PULSE"  # ball=1 (страйк) или ball=3 (3-й страйк)
+
+        # Сбита ровно одна 7 или 10 (стандартный "tap")
+        if n == 9:
+            try:
+                knocked = set(range(1, 11)) - set(int(x) for x in sim_standing)
+            except Exception:
+                return None
+            if knocked == {7} or knocked == {10}:
+                return "MOD_1_2"
+
+        return None  # open/split — стандартный цикл
+
+    # ═══════ end FBox Monitor API ═══════
+
+
+    # ═══════ BoWSys 5.5.1: Camera latency test ═══════
+    @app.post("/api/camera/{lane_id}/latency-test")
+    async def camera_latency_test(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        count = max(3, min(100, int(payload.get("count", 20) or 20)))
+        do_save = bool(payload.get("save", True))
+        results: list = []
+        errors: list = []
+        for i in range(count):
+            t0 = time.time()
+            try:
+                pins = await asyncio.wait_for(camera_client.get_standing_pins(lane_id), timeout=8.0)
+                dt_ms = (time.time() - t0) * 1000.0
+                if pins is None:
+                    errors.append({"i": i, "reason": "None", "ms": round(dt_ms, 1)})
+                else:
+                    results.append(dt_ms)
+            except asyncio.TimeoutError:
+                errors.append({"i": i, "reason": "timeout>8s"})
+            except Exception as e:
+                errors.append({"i": i, "reason": str(e)[:100]})
+        if not results:
+            return {"ok": False, "count_requested": count, "errors": errors[:10]}
+        results.sort()
+        n = len(results)
+        def _p(p): return results[min(n-1, int(n*p))]
+        p50, p95, p99 = _p(0.50), _p(0.95), _p(0.99)
+        out = {"ok": True, "count_ok": n, "count_requested": count,
+               "count_errors": len(errors),
+               "min_ms": round(results[0],1), "p50_ms": round(p50,1),
+               "p95_ms": round(p95,1), "p99_ms": round(p99,1),
+               "max_ms": round(results[-1],1), "errors": errors[:10]}
+        if do_save:
+            try:
+                gs = dict(settings_mgr.get().get("gameSettings", {}))
+                gs["cameraLatencyMs"] = int(round(p95))
+                gs["cameraSnapshotTimeoutMs"] = max(int(gs.get("cameraSnapshotTimeoutMs", 1500)), int(p95 * 1.5))
+                settings_mgr.update({"gameSettings": gs})
+                out["saved_cameraLatencyMs"] = gs["cameraLatencyMs"]
+                out["saved_cameraSnapshotTimeoutMs"] = gs["cameraSnapshotTimeoutMs"]
+                logger.info("[LATENCY] lane %d: p50=%.0f p95=%.0f p99=%.0f max=%.0f → saved latency=%d timeout=%d",
+                            lane_id, p50, p95, p99, results[-1], gs["cameraLatencyMs"], gs["cameraSnapshotTimeoutMs"])
+            except Exception as e:
+                out["save_error"] = str(e)
+        return out
+
+
+    # ═══════ BoWSys 5.5.2: Camera MJPEG live stream ═══════
+    _camera_stream_last_frame = {}
+    _camera_stream_locks = {}
+
+    async def _mjpeg_generator(lane_id: int, fps: int, quality: int):
+        """MJPEG generator: single-flight fetch + last-frame fallback."""
+        try:
+            import cv2 as _cv
+        except ImportError:
+            logger.error("[STREAM] cv2 not installed")
+            return
+        interval = 1.0 / max(1, min(30, fps))
+        q = max(30, min(95, quality))
+        lock = _camera_stream_locks.setdefault(lane_id, asyncio.Lock())
+        while True:
+            try:
+                # Пропускаем fetch, если кто-то другой уже тянет кадр с этой камеры
+                if lock.locked():
+                    payload = _camera_stream_last_frame.get(lane_id)
+                    if payload:
+                        yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + payload + b"\r\n")
+                    await asyncio.sleep(interval)
+                    continue
+                async with lock:
+                    try:
+                        frame = await asyncio.wait_for(
+                            camera_client.get_snapshot_image(lane_id),
+                            timeout=2.0,
+                        )
+                        if frame is not None:
+                            ok, buf = _cv.imencode(".jpg", frame, [_cv.IMWRITE_JPEG_QUALITY, q])
+                            if ok:
+                                _camera_stream_last_frame[lane_id] = buf.tobytes()
+                    except asyncio.TimeoutError:
+                        logger.debug("[STREAM] lane %d fetch timeout", lane_id)
+                    except Exception as e:
+                        logger.debug("[STREAM] lane %d fetch err: %s", lane_id, e)
+                payload = _camera_stream_last_frame.get(lane_id)
+                if payload:
+                    yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + payload + b"\r\n")
+                await asyncio.sleep(interval)
+            except asyncio.CancelledError:
+                logger.info("[STREAM] lane %d client disconnected", lane_id)
+                break
+            except Exception as e:
+                logger.warning("[STREAM] lane %d err: %s", lane_id, e)
+                await asyncio.sleep(interval)
+
+    @app.get("/api/camera/{lane_id}/stream")
+    async def camera_stream(lane_id: int, fps: int = 10, q: int = 75):
+        """MJPEG live stream (для настройки оптики/зума камеры)."""
+        from fastapi.responses import StreamingResponse
+        return StreamingResponse(
+            _mjpeg_generator(lane_id, fps, q),
+            media_type="multipart/x-mixed-replace; boundary=frame",
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )
+
+    # ═══════ BoWSys 5.6.0: Sensor polarity ═══════
+    @app.post("/api/debug/reapply_polarity")
+    async def reapply_polarity_endpoint():
+        """Принудительно применить sensorPolarity на все FBox."""
+        if not hasattr(registry_mgr, "apply_sensor_polarity"):
+            raise HTTPException(500, "apply_sensor_polarity not implemented")
+        n = registry_mgr.apply_sensor_polarity(udp_sender, settings_mgr)
+        return {"ok": True, "devices_updated": n}
+
+
+    # ═══════ v5.7.4: /timing-v2 — расширенные данные для гибридного режима ═══════
+    @app.get("/api/lanes/{lane_id}/timing-v2")
+    async def get_lane_timing_v2(lane_id: int):
+        lane = state_mgr.lanes.get(lane_id) or {}
+        gs = settings_mgr.get().get("gameSettings", {}) or {}
+
+        hybrid = bool(gs.get("hybridSnapshotEnabled", False))
+        known_lat = int(gs.get("cameraLatencyMs", 0) or 0)
+        snap_timeout = int(gs.get("cameraSnapshotTimeoutMs", 1500) or 1500)
+
+        actual_lat = lane.get("_snapshot_latency_ms")
+        last_snap_at = lane.get("_last_snapshot_at")
+        cycle_sent_at = lane.get("_cycle_sent_at")
+
+        snap_status = "no_data"
+        if actual_lat is not None and known_lat > 0:
+            if actual_lat > known_lat * 1.5:
+                snap_status = "slow"
+            elif actual_lat > known_lat * 1.2:
+                snap_status = "warm"
+            else:
+                snap_status = "ok"
+        elif actual_lat is not None:
+            snap_status = "ok"
+
+        return {
+            "laneId": lane_id,
+            "hybridEnabled": hybrid,
+            "cameraLatencyMs": known_lat,
+            "cameraSnapshotTimeoutMs": snap_timeout,
+            "actualLatencyMs": actual_lat,
+            "snapStatus": snap_status,
+            "lastSnapshotAt": last_snap_at,
+            "cycleSentAt": cycle_sent_at,
+            "guardDownDelayMs": int(gs.get("guardDownDelayMs", 1300) or 1300),
+            "strikeModifierWindowMs": int(gs.get("strikeModifierWindowMs", 2600) or 2600),
+            "spd_cms": int(lane.get("spd_cms", 0) or 0),
+            "to_pins_ms": int(lane.get("to_pins_ms", 0) or 0),
+        }
+
+
+    # ═══════ v5.8.0: Camera Presets ═══════
+    @app.get("/api/camera/presets")
+    async def get_camera_presets():
+        presets_path = Path("data/camera_presets.json")
+        if not presets_path.is_file():
+            return {"vendors": {}}
+        return json.loads(presets_path.read_text(encoding="utf-8"))
+
+    @app.post("/api/camera/onvif-discover")
+    async def onvif_discover(payload: Dict[str, Any] = Body(default={})):
+        """WS-Discovery: ищет ONVIF-камеры в сети (multicast 239.255.255.250:3702)."""
+        try:
+            import socket, struct, time
+            from xml.etree import ElementTree as ET
+        except Exception as e:
+            raise HTTPException(500, f"import error: {e}")
+        timeout = float(payload.get("timeout", 3.0) or 3.0)
+        results = []
+        msg = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope" '
+            'xmlns:w="http://schemas.xmlsoap.org/ws/2004/08/addressing" '
+            'xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery" '
+            'xmlns:dn="http://www.onvif.org/ver10/network/wsdl">'
+            '<e:Header><w:MessageID>uuid:84ede3de-7dec-11d0-c360-f01234567890</w:MessageID>'
+            '<w:To>urn:schemas-xmlsoap-org:ws:2005:04:discovery</w:To>'
+            '<w:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</w:Action></e:Header>'
+            '<e:Body><d:Probe><d:Types>dn:NetworkVideoTransmitter</d:Types></d:Probe></e:Body>'
+            '</e:Envelope>'
+        ).encode()
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+        s.settimeout(timeout)
+        try:
+            s.sendto(msg, ("239.255.255.250", 3702))
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                try:
+                    data, addr = s.recvfrom(65535)
+                except socket.timeout:
+                    break
+                try:
+                    root = ET.fromstring(data)
+                    ns = {"d": "http://schemas.xmlsoap.org/ws/2005/04/discovery",
+                          "a": "http://schemas.xmlsoap.org/ws/2004/08/addressing"}
+                    xaddr = None
+                    for el in root.iter():
+                        if el.tag.endswith("XAddrs"):
+                            xaddr = (el.text or "").split()[0] if el.text else None
+                            break
+                    if addr[0] not in [r["ip"] for r in results]:
+                        results.append({"ip": addr[0], "xaddr": xaddr})
+                except Exception:
+                    pass
+        finally:
+            s.close()
+        return {"found": results, "count": len(results)}
+
+
+    # ═══════ v5.9.0: Firmware OTA ═══════
+    from fastapi import UploadFile, File as FastFile
+    from ..modules.firmware_manager import FirmwareManager as _FwMgr
+
+    _fw_mgr = _FwMgr(
+        settings_mgr=settings_mgr,
+        registry_mgr=registry_mgr,
+        state_mgr=state_mgr,
+        broadcast_fn=ws_hub.broadcast if ws_hub else None,
+    )
+    app.state.fw_mgr = _fw_mgr
+
+    @app.get("/api/firmware/status")
+    async def fw_status():
+        fs = settings_mgr.get().get("firmwareSettings", {}) or {}
+        return {
+            "files": _fw_mgr.list_files(),
+            "lanes": _fw_mgr.lane_status(),
+            "progress": _fw_mgr.get_progress(),
+            "espota_available": bool(__import__("server.modules.firmware_manager", fromlist=["_find_espota"])._find_espota()),
+            "settings": fs,
+        }
+
+    @app.post("/api/firmware/upload")
+    async def fw_upload(file: UploadFile = FastFile(...)):
+        if not file.filename:
+            raise HTTPException(400, "no filename")
+        try:
+            content = await file.read()
+            result = _fw_mgr.save_upload(file.filename, content)
+            logger.info("[FW] uploaded %s (%d bytes)", result["name"], result["size"])
+            return {"success": True, **result}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.delete("/api/firmware/{filename}")
+    async def fw_delete(filename: str):
+        if _fw_mgr.delete_file(filename):
+            return {"success": True}
+        raise HTTPException(404, "file not found")
+
+    @app.post("/api/firmware/flash")
+    async def fw_flash(payload: Dict[str, Any] = Body(default={})):
+        lane_ids = payload.get("lane_ids") or []
+        file = payload.get("file")
+        password = payload.get("password", "")
+        force = bool(payload.get("force", False))
+        if not lane_ids or not file:
+            raise HTTPException(400, "lane_ids and file required")
+        try:
+            lane_ids = [int(x) for x in lane_ids]
+        except Exception:
+            raise HTTPException(400, "lane_ids must be int[]")
+        result = await _fw_mgr.start_flash(lane_ids, file, password, force=force)
+        logger.info("[FW] flash request: file=%s lanes=%s result=%s", file, lane_ids, result)
+        return result
+
+    @app.post("/api/firmware/rollback")
+    async def fw_rollback(payload: Dict[str, Any] = Body(default={})):
+        lid = int(payload.get("lane_id") or 0)
+        if not lid:
+            raise HTTPException(400, "lane_id required")
+        password = payload.get("password", "")
+        force = bool(payload.get("force", False))
+        return await _fw_mgr.start_rollback(lid, password, force=force)
+
+    @app.post("/api/firmware/github-check")
+    async def fw_gh_check():
+        return await _fw_mgr.github_check()
+
+    @app.post("/api/firmware/github-download")
+    async def fw_gh_download(payload: Dict[str, Any] = Body(default={})):
+        url = payload.get("download_url")
+        name = payload.get("filename")
+        if not url or not name:
+            raise HTTPException(400, "download_url and filename required")
+        return await _fw_mgr.github_download(url, name)
+
+    @app.put("/api/firmware/settings")
+    async def fw_settings(payload: Dict[str, Any] = Body(default={})):
+        cur = dict(settings_mgr.get().get("firmwareSettings", {}) or {})
+        cur.update(payload or {})
+        settings_mgr.update({"firmwareSettings": cur})
+        return {"success": True, "firmwareSettings": cur}
+
+
+    # ═══════ v5.9.1: System clock sync (from browser) ═══════
+    import subprocess as _subprocess
+
+    def _run_clock_cmd(cmd: list, use_sudo: bool = False, timeout: int = 5):
+        full = (["sudo", "-n"] + cmd) if use_sudo else cmd
+        try:
+            r = _subprocess.run(full, capture_output=True, text=True, timeout=timeout)
+            return r.returncode, r.stdout.strip(), r.stderr.strip()
+        except _subprocess.TimeoutExpired:
+            return -1, "", "timeout"
+        except FileNotFoundError:
+            return -2, "", "not found"
+        except Exception as _e:
+            return -3, "", str(_e)
+
+    def _clock_read_tz() -> str:
+        rc, out, _ = _run_clock_cmd(["timedatectl", "show", "--property=Timezone", "--value"])
+        if rc == 0:
+            return out or "?"
+        try:
+            return open("/etc/timezone").read().strip()
+        except Exception:
+            return "?"
+
+    def _clock_read_ntp() -> bool:
+        rc, out, _ = _run_clock_cmd(["timedatectl", "show", "--property=NTPSynchronized", "--value"])
+        return rc == 0 and out.lower() == "yes"
+
+    def _clock_can_sudo() -> bool:
+        rc, _, _ = _run_clock_cmd(
+            ["timedatectl", "show", "--property=Timezone", "--value"], use_sudo=True)
+        return rc == 0
+
+    def _clock_snapshot() -> dict:
+        import datetime as _dt
+        now = _dt.datetime.now()
+        utc = _dt.datetime.now(_dt.timezone.utc)
+        return {
+            "epoch": now.timestamp(),
+            "iso": now.isoformat(timespec="seconds"),
+            "utc_iso": utc.isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "tz": _clock_read_tz(),
+            "ntp_synced": _clock_read_ntp(),
+            "can_set_time": _clock_can_sudo(),
+        }
+
+    @app.get("/api/system/clock")
+    async def system_clock_get():
+        return _clock_snapshot()
+
+    @app.post("/api/system/clock")
+    async def system_clock_set(payload: Dict[str, Any] = Body(default={})):
+        epoch = payload.get("epoch")
+        tz = payload.get("tz")
+        do_time = bool(payload.get("set_time", True))
+        do_tz = bool(payload.get("set_tz", False))
+        disable_ntp = bool(payload.get("disable_ntp", True))
+        results = []
+
+        if do_tz and tz:
+            if not isinstance(tz, str) or not re.match(r'^[A-Za-z0-9_+\-/]+$', tz):
+                return {"ok": False, "error": "invalid tz"}
+            try:
+                import zoneinfo as _zi
+                if tz not in _zi.available_timezones():
+                    return {"ok": False, "error": f"unknown tz: {tz}"}
+            except Exception:
+                pass
+            rc, out, err = _run_clock_cmd(["timedatectl", "set-timezone", tz], use_sudo=True)
+            results.append({"op": "set_tz", "ok": rc == 0, "detail": out or err or tz})
+
+        if do_time and epoch is not None:
+            try:
+                ts = float(epoch)
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "invalid epoch"}
+            if ts < 1_500_000_000 or ts > 4_000_000_000:
+                return {"ok": False, "error": "epoch out of range"}
+            if disable_ntp:
+                _run_clock_cmd(["timedatectl", "set-ntp", "false"], use_sudo=True)
+            import datetime as _dt
+            target = _dt.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+            rc, out, err = _run_clock_cmd(["timedatectl", "set-time", target], use_sudo=True)
+            results.append({"op": "set_time", "ok": rc == 0, "detail": out or err or target})
+            try:
+                logger.info("[CLOCK] set_time target=%s rc=%d", target, rc)
+            except Exception:
+                pass
+
+        resp = _clock_snapshot()
+        resp["ok"] = all(r["ok"] for r in results) if results else False
+        resp["results"] = results
+        return resp
+
+
+    # ═══════ v5.9.2: System Monitor v2 ═══════
+    import sys as _sys
+    import platform as _platform
+
+    @app.get("/api/system/monitor-v2")
+    async def system_monitor_v2():
+        try:
+            import psutil as _ps
+        except ImportError:
+            _ps = None
+        import time as _t
+        import os as _os
+
+        r = {
+            "ts": _t.time(),
+            "hostname": _platform.node(),
+            "platform": _platform.platform(),
+            "python": _sys.version.split()[0],
+            "uptime_sec": 0, "boot_time": 0,
+            "cpu": {"percent": None, "count": None, "freq_mhz": None,
+                    "load_avg": None, "per_core": []},
+            "mem": {"total": 0, "used": 0, "available": 0, "percent": 0,
+                    "swap_total": 0, "swap_used": 0},
+            "disk": {"total": 0, "used": 0, "free": 0, "percent": 0},
+            "net": {"rx_bytes": 0, "tx_bytes": 0},
+            "processes": [],
+        }
+        if _ps is None:
+            r["error"] = "psutil not installed (pip install psutil)"
+            return r
+        try:
+            r["uptime_sec"] = int(_t.time() - _ps.boot_time())
+            r["boot_time"] = _ps.boot_time()
+            r["cpu"]["percent"] = _ps.cpu_percent(interval=None)
+            r["cpu"]["count"] = _ps.cpu_count(logical=True)
+            r["cpu"]["per_core"] = _ps.cpu_percent(interval=None, percpu=True)
+            try:
+                f = _ps.cpu_freq()
+                if f: r["cpu"]["freq_mhz"] = round(f.current, 0)
+            except Exception: pass
+            try:
+                if hasattr(_os, "getloadavg"):
+                    r["cpu"]["load_avg"] = [round(x, 2) for x in _os.getloadavg()]
+            except Exception: pass
+            m = _ps.virtual_memory()
+            r["mem"] = {"total": m.total, "used": m.used, "available": m.available,
+                        "percent": m.percent}
+            try:
+                s = _ps.swap_memory()
+                r["mem"]["swap_total"] = s.total
+                r["mem"]["swap_used"] = s.used
+            except Exception: pass
+            d = _ps.disk_usage("/")
+            r["disk"] = {"total": d.total, "used": d.used, "free": d.free,
+                         "percent": d.percent}
+            n = _ps.net_io_counters()
+            r["net"] = {"rx_bytes": n.bytes_recv, "tx_bytes": n.bytes_sent}
+            try:
+                procs = []
+                for p in _ps.process_iter(['pid', 'name', 'cpu_percent', 'memory_info']):
+                    try:
+                        i = p.info
+                        cpu = i.get('cpu_percent') or 0
+                        mi = i.get('memory_info')
+                        mem_mb = (mi.rss / 1024 / 1024) if mi else 0
+                        procs.append({"pid": i['pid'],
+                                      "name": (i.get('name') or '?')[:24],
+                                      "cpu": round(cpu, 1),
+                                      "mem_mb": round(mem_mb, 1)})
+                    except Exception: pass
+                procs.sort(key=lambda x: x['cpu'], reverse=True)
+                r["processes"] = procs[:6]
+            except Exception: pass
+        except Exception as e:
+            r["error"] = str(e)
+        return r
+
+    @app.get("/api/system/logs")
+    async def system_logs(lines: int = 30):
+        from pathlib import Path as _P
+        p = _P("runtime/logs/server.log")
+        if not p.exists():
+            return {"lines": [], "path": str(p)}
+        try:
+            with open(p, "r", encoding="utf-8", errors="replace") as f:
+                content = f.readlines()
+            return {"lines": [l.rstrip() for l in content[-max(1, min(500, lines)):]],
+                    "path": str(p)}
+        except Exception as e:
+            return {"lines": [], "error": str(e)}
+
+    @app.post("/api/system/power")
+    async def system_power(payload: Dict[str, Any] = Body(default={})):
+        action = str(payload.get("action", "")).lower()
+        if action not in ("reboot", "shutdown", "restart-bowsys"):
+            raise HTTPException(400, "action must be reboot|shutdown|restart-bowsys")
+        import subprocess as _sp
+        cmd = {
+            "reboot": ["sudo", "-n", "systemctl", "reboot"],
+            "shutdown": ["sudo", "-n", "systemctl", "poweroff"],
+            "restart-bowsys": ["sudo", "-n", "systemctl", "restart", "bowsys.service"],
+        }[action]
+        try:
+            _sp.Popen(cmd, stdout=_sp.DEVNULL, stderr=_sp.DEVNULL,
+                      start_new_session=True)
+            logger.warning("[SYS] power action=%s scheduled", action)
+            return {"ok": True, "action": action,
+                    "note": "system will act in ~2 sec"}
+        except Exception as e:
+            raise HTTPException(500, str(e))
+
+
+    # ═══════ v5.10.0: Polarity calibration ═══════
+    @app.post("/api/debug/lanes/{lane_id}/polarity-calibrate")
+    async def polarity_calibrate(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Читает RAW GPIO с FBox и предлагает полярность.
+
+        Логика:
+        - raw=HIGH (1) → idle=HIGH → active=LOW → рекомендую polarity=LOW
+        - raw=LOW (0)  → idle=LOW  → active=HIGH → рекомендую polarity=HIGH
+        """
+        import asyncio as _asyncio
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if not ip:
+            raise HTTPException(404, "FBox IP not found")
+
+        # Отправить GET_PINS
+        udp_sender.get_pins(ip)
+        await _asyncio.sleep(1.5)
+
+        # Найти последний PINS в логе (или через WS)
+        # Проще — читаем последний PINS из runtime/logs/server.log
+        from pathlib import Path as _P
+        log_path = _P("runtime/logs/server.log")
+        if not log_path.exists():
+            raise HTTPException(500, "no log file")
+
+        raw = {}
+        try:
+            with open(log_path, "r", encoding="utf-8", errors="replace") as f:
+                lines = f.readlines()[-200:]  # последние 200 строк
+            for line in reversed(lines):
+                if "PINS:" in line:
+                    # Парсим PINS:bd1=1:bd2=0:...:raw_bd1=1:...
+                    for pair in line.split("PINS:")[1].split(":"):
+                        if "=" in pair:
+                            k, v = pair.strip().split("=", 1)
+                            raw[k.strip()] = v.strip()
+                    break
+        except Exception as e:
+            raise HTTPException(500, f"parse error: {e}")
+
+        if not raw:
+            raise HTTPException(503, "no PINS response from FBox — check HB")
+        if "raw_bd1" not in raw:
+            raise HTTPException(501,
+                "raw_bd1 not in PINS — нужна прошивка 6.5.1+. "
+                f"Текущий PINS: {raw}")
+
+        # Вычислить рекомендации
+        rec = {}
+        for key, raw_key in (("bd1", "raw_bd1"), ("bd2", "raw_bd2"),
+                              ("fol", "raw_fol"), ("2nd", "raw_2nd")):
+            if raw_key in raw:
+                idle_level = "HIGH" if raw[raw_key] == "1" else "LOW"
+                active_level = "low" if idle_level == "HIGH" else "high"
+                rec[key] = {
+                    "raw": int(raw[raw_key]),
+                    "idle_level": idle_level,
+                    "recommended_polarity": active_level,
+                    "current_polarity": (settings_mgr.get()
+                        .get("gameSettings", {}).get("sensorPolarity", {}).get(key, "?")),
+                }
+
+        # Предупреждения
+        warnings = []
+        for key, r in rec.items():
+            if r["recommended_polarity"] != r["current_polarity"]:
+                warnings.append(
+                    f"{key.upper()}: recommended={r['recommended_polarity']} "
+                    f"(idle={r['idle_level']}), current={r['current_polarity']}"
+                )
+
+        # Проверка что все в покое
+        if all(r["raw"] == 1 for r in rec.values() if r["idle_level"] == "HIGH"):
+            pass  # ok для high-idle датчиков
+        elif all(r["raw"] == 0 for r in rec.values() if r["idle_level"] == "LOW"):
+            pass  # ok для low-idle датчиков
+
+        return {
+            "ok": True,
+            "lane_id": lane_id,
+            "ip": ip,
+            "raw_pins": raw,
+            "recommendations": rec,
+            "warnings": warnings,
+            "note": "Убедитесь что на дорожке нет шара и рук перед калибровкой",
+        }
+
+    @app.post("/api/debug/lanes/{lane_id}/polarity-apply")
+    async def polarity_apply(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Применяет полярности (сохраняет в settings + SET_POLARITY на FBox)."""
+        pol = payload.get("polarity")
+        if not isinstance(pol, dict):
+            raise HTTPException(400, "polarity dict required")
+        for k in ("bd1", "bd2", "fol", "2nd"):
+            if k in pol and pol[k] not in ("high", "low"):
+                raise HTTPException(400, f"invalid {k}: {pol[k]}")
+        cur = dict(settings_mgr.get().get("gameSettings", {}).get("sensorPolarity", {}) or {})
+        cur.update({k: v for k, v in pol.items() if v in ("high", "low")})
+        settings_mgr.update({"gameSettings": {"sensorPolarity": cur}})
+        n = registry_mgr.apply_sensor_polarity(udp_sender, settings_mgr)
+        logger.info("[POLARITY-CAL] applied: %s → %d device(s)", cur, n)
+        return {"ok": True, "sensorPolarity": cur, "devices_updated": n}
+
+
+    # ═══════ v5.11.2: Rake indicator test mode ═══════
+    @app.post("/api/debug/lanes/{lane_id}/rake-indicator-toggle")
+    async def rake_indicator_toggle(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Включает _force_rake_indicator на N секунд для теста TV."""
+        import asyncio as _asyncio
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        duration_sec = int(payload.get("duration_sec", 30) or 30)
+        duration_sec = max(5, min(300, duration_sec))
+        enable = bool(payload.get("enable", True))
+
+        if not enable:
+            lane.pop("_force_rake_indicator", None)
+            lane.pop("_force_rake_until", None)
+            await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+            return {"ok": True, "lane_id": lane_id, "forced": False}
+
+        lane["_force_rake_indicator"] = True
+        lane["_force_rake_until"] = time.time() + duration_sec
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+        logger.info("[RAKE-TEST] lane %d: forced for %ds", lane_id, duration_sec)
+
+        # Автосброс
+        async def _auto_off(lid: int, until: float):
+            await _asyncio.sleep(duration_sec + 0.5)
+            _l = state_mgr.lanes.get(lid)
+            if _l and _l.get("_force_rake_until") == until:
+                _l.pop("_force_rake_indicator", None)
+                _l.pop("_force_rake_until", None)
+                try:
+                    await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lid, "lane": _lane_camel({**_l, "id": lid})})
+                except Exception:
+                    pass
+
+        _asyncio.create_task(_auto_off(lane_id, lane["_force_rake_until"]))
+        return {"ok": True, "lane_id": lane_id, "forced": True,
+                "duration_sec": duration_sec, "until": lane["_force_rake_until"]}
+    @app.get("/api/version")
+    async def get_version():
+        import sys, platform
+        return {
+            "server": SERVER_VERSION,
+            "fbox_min": FBOX_MIN_VERSION,
+            "admin": SERVER_VERSION,
+            "python": sys.version.split()[0],
+            "platform": platform.platform(),
+        }
+
+    @app.get("/api/health")
+    async def health_check(
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        return {
+            "status": "ok",
+            "version": SERVER_VERSION,
+            "timestamp": int(time.time()),
+            "lanes_count": len(state_mgr.lanes),
+            "ws_subscribers": len(ws_hub.subscribers)
+        }
+
+    @app.get("/api/lanes")
+    async def get_lanes(state_mgr: StateManager = Depends(get_state_mgr)):
+        # BoWSys: use _lane_camel so theme from registry is injected
+        _out = []
+        for k, l in state_mgr.lanes.items():
+            _l = {**l, "id": int(k)}
+            _lc = _lane_camel(_l)
+            _lc["id"] = int(k)
+            _out.append(_lc)
+        return {"lanes": _out}
+
+    @app.get("/api/lanes/{lane_id}")
+    async def get_lane(lane_id: int, state_mgr: StateManager = Depends(get_state_mgr)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(status_code=404, detail=f"Lane {lane_id} not found")
+        return {"lane": {**lane_to_camel(lane), "id": lane_id}}
+
+    # ──────────────────────────────────────────────────────────────────
+    # Preflight — проверка кегль при старте новой игры
+    # ──────────────────────────────────────────────────────────────────
+    async def _run_preflight(lane_id: int) -> Dict[str, Any]:
+        """Pered startom NOVOJ igry: polnyj CYCLE -> zhdem zavershenie -> proverka 10 kegel'.
+
+        Garantii:
+          1. Tol'ko novaya igra (frame=1, ball=1) - inache skip.
+          2. Vsegda polnyj CYCLE (ne HALF) - garantirovanno sbrosit 2nd ball.
+          3. Zhdem polnogo cikla pensettera (~5s) pered snimkom.
+          4. Esli kamer nedostupna - vsyo rawno delaem CYCLE (safety).
+          5. Esli posle CYCLE ne 10 kegel' - povtornyj CYCLE odin raz.
+          6. Sbrasyvaem pinsetter_2nd=False posle uspeshnogo CYCLE.
+        """
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            return {"ok": False, "error": "lane not found"}
+        if lane.get("status") != "busy" or int(lane.get("current_frame", 1) or 1) != 1 or int(lane.get("ball_in_frame", 1) or 1) != 1:
+            return {"ok": True, "skipped": True, "reason": "not_new_game",
+                    "frame": lane.get("current_frame"), "ball": lane.get("ball_in_frame")}
+        gs = settings_mgr.get().get("gameSettings") or {}
+        if not bool(gs.get("rakeControlEnabled", True)):
+            return {"ok": True, "skipped": True, "reason": "rake_control_off"}
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if not ip:
+            return {"ok": False, "error": "fbox not found"}
+
+        pulse_cycle = pulse_ms(settings_mgr, "cycle")
+        full_cycle_s = float(gs.get("preflightCycleWaitSec", 5.0) or 5.0)
+        was_2nd = bool(lane.get("pinsetter_2nd"))
+
+        lane["preflight"] = {"running": True, "started_at": time.time(), "was_2nd": was_2nd}
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+
+        try:
+            logger.info("Lane %d: preflight CYCLE (was_2nd=%s)", lane_id, was_2nd)
+            udp_sender.cycle(ip, pulse_cycle)
+            await asyncio.sleep(full_cycle_s)
+
+            standing = None
+            if camera_client is not None:
+                try:
+                    standing = await asyncio.wait_for(camera_client.get_standing_pins(lane_id), timeout=6.0)
+                except Exception as e:
+                    logger.warning("preflight lane %d camera error: %s", lane_id, e)
+
+            all_stand = bool(standing is not None and sorted(set(int(x) for x in standing)) == list(range(1, 11)))
+
+            if standing is None:
+                action = "cycle_only_camera_unavailable"
+                logger.warning("Lane %d: preflight camera unavailable - trusting CYCLE result", lane_id)
+            elif all_stand:
+                action = "all_standing"
+                logger.info("Lane %d: preflight all 10 pins standing", lane_id)
+            else:
+                logger.warning("Lane %d: preflight %d pins after cycle, retrying CYCLE", lane_id, len(standing))
+                udp_sender.cycle(ip, pulse_cycle)
+                await asyncio.sleep(full_cycle_s)
+                action = "retry_cycle_%d_pins" % len(standing)
+                try:
+                    if camera_client is not None:
+                        standing2 = await asyncio.wait_for(camera_client.get_standing_pins(lane_id), timeout=6.0)
+                        if standing2:
+                            standing = standing2
+                            all_stand = sorted(set(int(x) for x in standing2)) == list(range(1, 11))
+                except Exception:
+                    pass
+
+            lane["pinsetter_2nd"] = False
+            lane["preflight"] = {
+                "running": False,
+                "all_standing": all_stand,
+                "standing": standing,
+                "action": action,
+                "was_2nd": was_2nd,
+                "at": time.time(),
+            }
+            logger.info("Lane %d: preflight done - standing=%s was_2nd=%s action=%s",
+                        lane_id, standing, was_2nd, action)
+            await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+            return {"ok": True, "all_standing": all_stand, "standing": standing,
+                    "action": action, "was_2nd": was_2nd}
+        except Exception as e:
+            lane["preflight"] = {"running": False, "error": str(e), "at": time.time()}
+            logger.warning("Lane %d: preflight failed: %s", lane_id, e)
+            return {"ok": False, "error": str(e)}
+
+    @app.get("/api/lanes/{lane_id}/timing")
+    async def get_lane_timing(lane_id: int):
+        """BoWSys: тайминги для визуализации в Equipment/Overview."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        gs = settings_mgr.get().get("gameSettings") or {}
+        return {
+            "lane_id": lane_id,
+            "shot_state": lane.get("shot_state", "IDLE"),
+            "spd_cms": lane.get("spd_cms", 0) or 0,
+            "to_pins_ms": lane.get("to_pins_ms", 0) or 0,
+            "cycle_sent_at": lane.get("_cycle_sent_at"),
+            "last_snapshot_at": lane.get("_last_snapshot_at"),
+            "timers": {
+                "postImpactMs": int(gs.get("postImpactMs", 2600)),
+                "guardDownDelayMs": int(gs.get("guardDownDelayMs", 1300)),
+                "strikeModifierWindowMs": int(gs.get("strikeModifierWindowMs", 2600)),
+            },
+        }
+
+    @app.post("/api/lanes/{lane_id}/tone")
+    async def set_lane_tone(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """BoWSys: сменить tone (standard/kids/adult) на лету."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        tone = str(payload.get("tone", "")).lower().strip()
+        if tone not in ("standard", "kids", "adult"):
+            raise HTTPException(400, f"tone must be standard|kids|adult, got {tone!r}")
+        old = lane.get("tone", "standard")
+        if tone == "adult":
+            expected = str((settings_mgr.get().get("gameSettings") or {}).get("adultPassword") or "boss1")
+            if str(payload.get("password", "")) != expected:
+                logger.warning("Lane %d: adult mode rejected — wrong password", lane_id)
+                raise HTTPException(403, "Неверный пароль для режима 18+")
+            lane["adult_unlocked_at"] = time.time()
+        else:
+            lane.pop("adult_unlocked_at", None)
+        lane["tone"] = tone
+        logger.info("Lane %d: tone changed %s -> %s", lane_id, old, tone)
+        try:
+            await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+        except Exception:
+            pass
+        return {"success": True, "lane_id": lane_id, "tone": tone, "previous": old}
+
+    @app.post("/api/lanes/{lane_id}/preflight")
+    async def preflight_lane(lane_id: int):
+        return await _run_preflight(lane_id)
+
+    @app.post("/api/lanes/{lane_id}/start")
+    async def start_game(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        players = payload.get("players", ["Игрок 1"])
+        duration = payload.get("duration", 60)
+        tariff = payload.get("tariff")
+        payment_type = payload.get("payment_type", "prepaid")
+        mode = payload.get("mode", "time")
+        games = int(payload.get("games", 0))
+        tone = str(payload.get("tone", "standard") or "standard").lower().strip()
+        if tone == "adult":
+            lane_before = state_mgr.lanes.get(lane_id) or {}
+            unlocked = (time.time() - float(lane_before.get("adult_unlocked_at") or 0)) < 300
+            expected = str((settings_mgr.get().get("gameSettings") or {}).get("adultPassword") or "boss1")
+            if not unlocked and str(payload.get("adult_password", "")) != expected:
+                raise HTTPException(403, "Режим 18+ требует пароль")
+            state_mgr.lanes.setdefault(lane_id, {})["adult_unlocked_at"] = time.time()
+
+        state_mgr.start_game(lane_id, players, duration, tariff, payment_type, mode=mode, games=games, tone=tone)
+        try:
+            price = float((tariff or {}).get("price", 0)) * int(duration) / 60.0
+            if price > 0:
+                stats_mgr.record_game_start(price, (tariff or {}).get("name", ""))
+                await ws_hub.broadcast("STATS_UPDATE", {"stats": stats_mgr.get()})
+        except Exception:
+            pass
+        fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if fbox_ip:
+            udp_sender.power_on(fbox_ip)
+        try:
+            if bool((settings_mgr.get().get("gameSettings") or {}).get("preflightEnabled", True)):
+                await _run_preflight(lane_id)
+        except Exception as e:
+            logger.warning("Lane %d: preflight skipped: %s", lane_id, e)
+
+        lane = state_mgr.lanes[lane_id]
+        lane.pop("adult_unlocked_at", None)
+        lane["game_over"] = False
+        lane["intermission_started_at"] = 0
+        lane.pop("game_results", None)
+        lane.pop("tournament_ranking", None)
+        import time as _t
+        lane["_last_time_tick"] = _t.time()
+        lane["_start_time"] = _t.time()
+        lane.pop("_owed_alerted", None)
+        lane.pop("expired_at", None)
+        logger.info("Lane %d: START duration=%d min, time_left=%d min, tick=%.0f",
+                    lane_id, int(duration), int(lane.get("time_left_min", 0)), lane["_last_time_tick"])
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        logger.info("REST: Started game on lane %d", lane_id)
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/stop")
+    async def stop_game(
+        lane_id: int,
+        state_mgr: StateManager = Depends(get_state_mgr),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        if lane_id not in state_mgr.lanes:
+            raise HTTPException(status_code=404, detail=f"Lane {lane_id} not found")
+
+        state_mgr.stop_game(lane_id)
+        _stopped = state_mgr.lanes.get(lane_id)
+        if _stopped is not None:
+            _stopped["tone"] = "standard"
+        fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if fbox_ip:
+            udp_sender.power_off(fbox_ip)
+            try:
+                _idle = int((settings_mgr.get().get("gameSettings") or {}).get("pwrIdleTimeoutSec", 70))
+                udp_sender.set_idle_timeout(fbox_ip, _idle)
+            except Exception:
+                pass
+
+        lane = state_mgr.lanes[lane_id]
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        logger.info("REST: Stopped game on lane %d", lane_id)
+        return {"success": True, "lane_id": lane_id}
+
+    @app.post("/api/lanes/{lane_id}/reopen")
+    async def reopen_lane(
+        lane_id: int,
+        state_mgr: StateManager = Depends(get_state_mgr),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        if lane_id not in state_mgr.lanes:
+            raise HTTPException(status_code=404, detail=f"Lane {lane_id} not found")
+        lane = state_mgr.lanes[lane_id]
+        lg = lane.get("last_game")
+        if not lg or not isinstance(lg, dict):
+            raise HTTPException(status_code=400, detail="No previous game to reopen")
+        if not isinstance(lg.get("players"), list) or not lg["players"]:
+            raise HTTPException(status_code=400, detail="Previous game has no players")
+        import copy as _copy, time as _t
+        fields = [
+            "mode", "players", "current_player_idx", "current_frame",
+            "ball_in_frame", "time_left_min", "duration_min",
+            "game_count_left", "game_count_played", "owed_minutes",
+            "tariff", "payment_type", "is_paid", "standing_pins",
+            "shot_state", "pins", "last_shot", "event_banner",
+            "game_results", "tournament_ranking",
+        ]
+        for f in fields:
+            if f in lg:
+                lane[f] = _copy.deepcopy(lg[f])
+            else:
+                lane.pop(f, None)
+        lane["status"] = "busy"
+        lane["game_over"] = False
+        lane["intermission_started_at"] = 0
+        lane["_last_time_tick"] = _t.time()
+        lane["_start_time"] = _t.time()
+        lane.pop("expired_at", None)
+        fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if fbox_ip:
+            udp_sender.power_on(fbox_ip)
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+        logger.info("Lane %d: REOPENED (players=%d)", lane_id, len(lane.get("players", [])))
+        return {"success": True, "lane_id": lane_id, "lane": lane}
+
+    @app.post("/api/lanes/{lane_id}/test_banner")
+    async def test_banner(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        import time as _t
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        btype = str(payload.get("type", "TURKEY")).upper()
+        lane["event_banner"] = {"type": btype, "triggered_at": _t.time(),
+                                "payload": {"pins_knocked": 10, "standing": []}}
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+        return {"success": True, "banner": btype}
+
+    @app.post("/api/lanes/{lane_id}/finish_game")
+    async def finish_game_debug(
+        lane_id: int,
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        """v12: debug — принудительно завершить партию."""
+        from server.modules.game_rules import BowlingScorer as _BS
+        import time as _t
+        try:
+            from server.modules.game_rules import tournament_tracker as _TT
+        except ImportError:
+            _TT = None
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(status_code=404, detail=f"Lane {lane_id} not found")
+        _results = _BS.get_game_results(lane.get("players") or [], max_frames=10)
+        _sid = lane.get("order_id") or f"lane{lane_id}"
+        if _TT is not None:
+            _TT.record_game(_sid, _results)
+            _ranking = _TT.get_ranking(_sid)
+        else:
+            logger.warning("finish_game: tournament_tracker missing, ranking=[]")
+            _ranking = []
+        lane["game_over"] = True
+        lane["intermission_started_at"] = _t.time()
+        lane["game_results"] = _results
+        lane["tournament_ranking"] = _ranking
+        lane["status"] = "finished"
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+        await ws_hub.broadcast("GAME_OVER", {
+            "lane_id": lane_id,
+            "game_results": _results,
+            "winner": _results[0]["name"] if _results else None,
+            "tournament_ranking": _ranking,
+        })
+        logger.info("Lane %d: FINISH_GAME (debug) winner=%s", lane_id, _results[0]["name"] if _results else "?")
+        return {"success": True, "game_results": _results, "tournament_ranking": _ranking}
+
+    # ──────────────────────────────────────────────────────────────────
+    # Manual shot — используется как fallback при сбое камеры.
+    # Решение по реле приведено к той же таблице, что и в ShotController.
+    # ──────────────────────────────────────────────────────────────────
+    @app.post("/api/lanes/{lane_id}/manual_shot")
+    async def manual_shot(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        async with _lane_lock(lane_id):
+            return await _manual_shot_impl(lane_id, payload, state_mgr, registry_mgr, udp_sender, ws_hub)
+
+    async def _manual_shot_impl(
+        lane_id: int,
+        payload: Dict[str, Any],
+        state_mgr: StateManager,
+        registry_mgr: RegistryManager,
+        udp_sender: UDPSender,
+        ws_hub: WebSocketHub,
+    ):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane or lane["status"] != "busy":
+            raise HTTPException(status_code=400, detail="Lane is not currently busy")
+        if lane.get("game_over"):
+            if lane["status"] != "busy":
+                raise HTTPException(status_code=400, detail="Game is over — start new game")
+            lane["game_over"] = False
+            lane["game_results"] = None
+            lane["tournament_ranking"] = None
+            lane["club_records"] = None
+            lane["intermission_started_at"] = None
+            lane["current_frame"] = 1
+            lane["ball_in_frame"] = 1
+            lane["current_player_idx"] = 0
+            lane["standing_pins"] = list(range(1, 11))
+            for _p in lane.get("players", []):
+                _p["rolls"] = []
+                _p["frames"] = []
+                _p["total_score"] = 0
+                _p["stickers"] = []
+                _p.pop("foul_rolls", None)
+            await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+            logger.info("REST: lane %d — new game starts with this throw", lane_id)
+
+        pins_hit = int(payload.get("pins_hit", payload.get("pins_knocked", 10)))
+        is_foul = bool(payload.get("is_foul", False))
+        speed_cms = int(payload.get("speed_cms", 0) or 0)
+        if speed_cms > 0:
+            lane["spd_cms"] = speed_cms
+            lane["spd_valid"] = True
+
+        ball_before = lane.get("ball_in_frame", 1)
+        player_idx_before = lane.get("current_player_idx", 0)
+        prev_standing = list(lane.get("standing_pins", list(range(1, 11))))
+        if pins_hit >= len(prev_standing):
+            standing_after = []
+        else:
+            standing_after = list(prev_standing)[pins_hit:]
+        lane["standing_pins"] = standing_after
+
+        state_mgr.record_roll(lane_id, pins_hit, is_foul=is_foul)
+        lane["last_shot"] = {
+            "speed_cms": speed_cms,
+            "speed_kmh": round(speed_cms * 0.036, 1) if speed_cms > 0 else 0.0,
+            "is_valid": speed_cms > 0,
+            "pins_knocked": pins_hit,
+            "result": ("foul" if is_foul else ("strike" if len(standing_after) == 0 else "open")),
+        }
+
+        # === Баннер события ===
+        try:
+            frames_now = []
+            if lane.get("players"):
+                pi = min(player_idx_before, len(lane["players"]) - 1)
+                frames_now = lane["players"][pi].get("frames", []) or []
+            result_type = None
+            if is_foul:
+                result_type = "FOUL"
+            elif ball_before == 1 and len(standing_after) == 0 and pins_hit >= 10:
+                strikes = 1
+                for fr in reversed(frames_now[:-1]):
+                    if isinstance(fr, dict) and fr.get("is_strike"):
+                        strikes += 1
+                    else:
+                        break
+                result_type = ("FIVE_PLUS" if strikes >= 5 else "QUAD" if strikes == 4
+                               else "TURKEY" if strikes == 3 else "DOUBLE" if strikes == 2 else "STRIKE")
+            elif ball_before == 2 and len(standing_after) == 0 and pins_hit > 0:
+                result_type = "SPARE"
+            elif pins_hit == 0:
+                result_type = "GUTTER" if ball_before == 1 else "MISS"
+            elif ball_before == 2:
+                result_type = "MISS"
+            if result_type:
+                lane["event_banner"] = {
+                    "type": result_type,
+                    "triggered_at": __import__("time").time(),
+                    "payload": {"pins_knocked": pins_hit, "standing": standing_after,
+                                "tone": lane.get("tone", "standard")},
+                }
+                lane["shot_state"] = "IDLE"
+        except Exception as _be:
+            logger.warning("manual banner classification failed: %s", _be)
+
+        # === Решение по реле (таблица из ShotController._decide_action) ===
+        fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        rake_on = bool((settings_mgr.get().get("gameSettings") or {}).get("rakeControlEnabled", True))
+        if fbox_ip and rake_on:
+            action = _manual_decide_action(ball_before, standing_after, is_foul)
+            logger.info(
+                "REST: manual shot lane %d — ball=%d pins_hit=%d standing=%s foul=%s action=%s",
+                lane_id, ball_before, pins_hit, standing_after, is_foul, action)
+            if action == "strike_pulse":
+                try:
+                    udp_sender.strike_pulse(fbox_ip, pulse_ms(settings_mgr, "strike"))
+                except TypeError:
+                    # старая версия udp_sender без ms — прошивка применит дефолт
+                    udp_sender.strike_pulse(fbox_ip)
+            elif action == "half_cycle":
+                udp_sender.half_cycle(fbox_ip, pulse_ms(settings_mgr, "half"))
+            # else: "standard" — пинспеттер сам завершит цикл, команд не шлём
+
+        # === Завершение партии ===
+        _completed = lane.pop("game_completed_results", None)
+        if _completed and not lane.get("game_over"):
+            try:
+                from ..modules.club_records import ClubRecords
+                _sid = lane.get("order_id") or f"lane{lane_id}"
+                try:
+                    tournament_tracker.record_game(_sid, _completed)
+                    _ranking = tournament_tracker.get_ranking(_sid)
+                except Exception:
+                    _ranking = []
+                try:
+                    _records = ClubRecords().update(lane_id, _completed)
+                except Exception:
+                    _records = {}
+                lane["game_over"] = True
+                lane["intermission_started_at"] = time.time()
+                lane["game_results"] = _completed
+                lane["tournament_ranking"] = _ranking
+                lane["club_records"] = _records
+                await ws_hub.broadcast("GAME_OVER", {
+                    "lane_id": lane_id,
+                    "game_results": _completed,
+                    "winner": _completed[0]["name"] if _completed else None,
+                    "tournament_ranking": _ranking,
+                    "club_records": _records,
+                    "invite_player": (lane.get("players") or [{}])[0].get("name"),
+                })
+                await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+                logger.info("REST: GAME_OVER lane %d winner=%s", lane_id,
+                            _completed[0]["name"] if _completed else "?")
+            except Exception as _e:
+                logger.error("Manual GAME_OVER finalize error: %s", _e)
+
+        await ws_hub.broadcast("GAME_UPDATE", _lane_payload(lane_id, lane))
+        logger.info("REST: Manual roll recorded on lane %d: %d pins, spd=%d", lane_id, pins_hit, speed_cms)
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/extend")
+    async def extend_lane(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        tariff_engine: TariffEngine = Depends(get_tariff_engine),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        add_min = int(payload.get("add_minutes", 0))
+        add_games = int(payload.get("add_games", 0))
+        if add_min <= 0 and add_games <= 0:
+            raise HTTPException(400, "add_minutes or add_games required")
+
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+
+        was_inactive = lane.get("status") in ("free", "time_expired")
+        await tariff_engine.extend_session(lane_id, add_minutes=add_min, add_games=add_games)
+        if was_inactive and lane.get("status") not in ("busy",):
+            lane["status"] = "busy"
+        lane["time_left_min"] = int(lane.get("time_left_min", 0)) + add_min
+        lane["last_activity_at"] = time.time()
+        if lane.get("status") == "time_expired":
+            lane["status"] = "busy"
+            lane["allow_current_frame"] = False
+
+        tariff = lane.get("tariff") or {}
+        price = float(tariff.get("price", 0)) * add_min / 60.0
+        if price > 0:
+            stats_mgr.record_extension_revenue(price, f"+{add_min}мин")
+            await ws_hub.broadcast("STATS_UPDATE", {"stats": stats_mgr.get()})
+
+        await ws_hub.broadcast("TIMER_EXTENDED", {
+            "lane_id": lane_id, "added_minutes": add_min,
+            "time_left": lane.get("time_left_min"), "lane": _lane_camel(lane),
+        })
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": _lane_camel(lane)})
+        logger.info("REST: Extended lane %d by %d min (revenue +%.2f)", lane_id, add_min, price)
+        return {
+            "success": True,
+            "lane_id": lane_id,
+            "added_minutes": add_min,
+            "revenue": price,
+            "lane": _lane_camel(lane),
+        }
+
+    @app.get("/api/lanes/{lane_id}/balance")
+    async def get_lane_balance(
+        lane_id: int,
+        state_mgr: StateManager = Depends(get_state_mgr)
+    ):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(status_code=404, detail="Lane not found")
+        return {
+            "time_left_min": lane.get("time_left_min", 0),
+            "game_count_left": lane.get("game_count_left", 0),
+            "owed_minutes": lane.get("owed_minutes", 0),
+            "mode": lane.get("mode", "time")
+        }
+
+    @app.post("/api/lanes/{lane_id}/tariff")
+    async def change_lane_tariff(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        tariff_engine: TariffEngine = Depends(get_tariff_engine),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        new_tariff = payload.get("tariff")
+        if not new_tariff:
+            raise HTTPException(status_code=400, detail="tariff is required")
+        tariff_engine.rebalance_tariff(lane_id, new_tariff)
+        lane = tariff_engine.state_mgr.lanes.get(lane_id)
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/transfer")
+    async def transfer_lane_api(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        session_mgr: SessionManager = Depends(get_session_mgr)
+    ):
+        to_id = payload.get("to_lane_id")
+        if to_id is None:
+            raise HTTPException(status_code=400, detail="to_lane_id is required")
+        success = await session_mgr.transfer_lane(lane_id, int(to_id))
+        if not success:
+            raise HTTPException(status_code=409, detail="Transfer failed (source not busy or dest not free)")
+        return {"success": True}
+
+    @app.post("/api/lanes/{lane_id}/split")
+    async def split_roster_api(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        session_mgr: SessionManager = Depends(get_session_mgr)
+    ):
+        to_id = payload.get("to_lane_id")
+        indices = payload.get("player_indices")
+        if to_id is None or indices is None:
+            raise HTTPException(status_code=400, detail="to_lane_id and player_indices are required")
+        success = await session_mgr.split_roster(lane_id, int(to_id), indices)
+        if not success:
+            raise HTTPException(status_code=409, detail="Split failed")
+        return {"success": True}
+
+    @app.put("/api/lanes/{lane_id}/players/{player_idx}/rolls")
+    async def replace_player_rolls(
+        lane_id: int, player_idx: int, payload: Dict[str, Any] = Body(default={}),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        """BoWSys: заменить ПОЛНЫЙ массив rolls игрока (для модалки редактирования)."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        players = lane.get("players", [])
+        if player_idx < 0 or player_idx >= len(players):
+            raise HTTPException(404, "Player not found")
+        new_rolls = payload.get("rolls")
+        if not isinstance(new_rolls, list):
+            raise HTTPException(400, "rolls must be an array")
+        clean = []
+        for r in new_rolls:
+            try:
+                v = int(r)
+            except Exception:
+                v = 0
+            clean.append(max(0, min(10, v)))
+        player = players[player_idx]
+        player["rolls"] = clean
+        max_frames = 10
+        if str(lane.get("mode", "")).startswith("mad_"):
+            try:
+                max_frames = int(str(lane["mode"]).split("_")[1])
+            except Exception:
+                max_frames = 10
+        BowlingScorer.recalculate_player(player, max_frames=max_frames)
+        logger.info("Lane %d: player %d rolls replaced with %d rolls", lane_id, player_idx, len(clean))
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+        return {"success": True, "lane_id": lane_id, "player_idx": player_idx,
+                "player": player, "total": player.get("total_score")}
+
+    @app.post("/api/lanes/{lane_id}/players/{player_idx}/frames/{frame_idx}")
+    async def edit_player_frame(
+        lane_id: int,
+        player_idx: int,
+        frame_idx: int,
+        payload: Dict[str, Any] = Body(default={}),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(status_code=404, detail="Lane not found")
+        if player_idx >= len(lane["players"]):
+            raise HTTPException(status_code=404, detail="Player not found")
+        new_rolls = payload.get("rolls")
+        if new_rolls is None:
+            raise HTTPException(status_code=400, detail="rolls are required")
+
+        player = lane["players"][player_idx]
+        
+        # BoWSys: splice frame rolls into player.rolls (NOT replace whole array!)
+        max_frames = 10
+        if lane.get("mode", "").startswith("mad_"):
+            try:
+                max_frames = int(lane["mode"].split("_")[1])
+            except Exception:
+                max_frames = 10
+        
+        frames = BowlingScorer.calculate_frame_scores(player.get("rolls", []), max_frames=max_frames)
+        if frame_idx < 0 or frame_idx >= max_frames:
+            raise HTTPException(400, f"frame_idx {frame_idx} out of range 0..{max_frames-1}")
+        
+        # Find global_start and length of this frame in the flat array
+        gs = 0
+        old_len = 0
+        if frame_idx < len(frames):
+            gs = frames[frame_idx].get("global_start", 0)
+            old_len = len(frames[frame_idx].get("rolls", []))
+        else:
+            # Frame not yet reached - append at end
+            gs = len(player.get("rolls", []))
+            old_len = 0
+        
+        # Sanitize new frame rolls
+        clean = []
+        for r in new_rolls:
+            try:
+                v = int(r)
+            except Exception:
+                v = 0
+            clean.append(max(0, min(10, v)))
+        
+        # Splice: [before this frame] + [new frame rolls] + [after this frame]
+        flat = list(player.get("rolls", []))
+        before = flat[:gs]
+        after = flat[gs + old_len:]
+        player["rolls"] = before + clean + after
+        
+        BowlingScorer.recalculate_player(player, max_frames=max_frames)
+        await ws_hub.broadcast("GAME_UPDATE", _lane_payload(lane_id, lane))
+        return {"success": True, "player": player, "frame_idx": frame_idx, "spliced_at": gs}
+
+    @app.patch("/api/lanes/{lane_id}/players/{player_idx}")
+    async def rename_player(
+        lane_id: int,
+        player_idx: int,
+        payload: Dict[str, Any] = Body(...),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        players = lane.get("players", [])
+        if player_idx < 0 or player_idx >= len(players):
+            raise HTTPException(404, "Player not found")
+        new_name = str(payload.get("name", "")).strip()[:32]
+        if not new_name:
+            raise HTTPException(400, "name is required")
+        if isinstance(players[player_idx], dict):
+            players[player_idx]["name"] = new_name
+        else:
+            players[player_idx] = new_name
+        await ws_hub.broadcast_to_lane(lane_id, "PLAYERS_UPDATED", {
+            "lane_id": lane_id,
+            "players": [
+                {"slot": i, "name": p.get("name") if isinstance(p, dict) else str(p)}
+                for i, p in enumerate(players)
+            ],
+        })
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        logger.info("REST: Renamed player %d on lane %d -> %s", player_idx, lane_id, new_name)
+        return {"success": True, "lane_id": lane_id, "player_idx": player_idx, "name": new_name}
+
+    def _tournament_sid(state_mgr: StateManager, lane_id: int) -> str:
+        lane = state_mgr.lanes.get(lane_id) or {}
+        return lane.get("order_id") or f"lane{lane_id}"
+
+    @app.get("/api/tournament/{lane_id}/ranking")
+    async def get_tournament_ranking(lane_id: int, state_mgr: StateManager = Depends(get_state_mgr)):
+        return {
+            "lane_id": lane_id,
+            "order_id": _tournament_sid(state_mgr, lane_id),
+            "ranking": tournament_tracker.get_ranking(_tournament_sid(state_mgr, lane_id)),
+        }
+
+    @app.post("/api/tournament/{lane_id}/reset")
+    async def reset_tournament(lane_id: int, state_mgr: StateManager = Depends(get_state_mgr)):
+        sid = _tournament_sid(state_mgr, lane_id)
+        tournament_tracker.reset_session(sid)
+        lane = state_mgr.lanes.get(lane_id)
+        if lane is not None:
+            lane["tournament_ranking"] = None
+        return {"success": True, "lane_id": lane_id, "order_id": sid}
+
+    @app.post("/api/tournament/{lane_id}/update")
+    async def update_tournament(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        state_mgr: StateManager = Depends(get_state_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        rows = payload.get("ranking")
+        if not isinstance(rows, list):
+            raise HTTPException(status_code=400, detail="ranking must be a list")
+        sid = _tournament_sid(state_mgr, lane_id)
+        tournament_tracker.replace_ranking(sid, rows)
+        ranking = tournament_tracker.get_ranking(sid)
+        lane = state_mgr.lanes.get(lane_id)
+        if lane is not None:
+            lane["tournament_ranking"] = ranking
+            await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+            await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+        return {"success": True, "lane_id": lane_id, "ranking": ranking}
+
+    @app.get("/api/registry")
+    async def get_registry(registry_mgr: RegistryManager = Depends(get_registry_mgr)):
+        return {
+            "updated": registry_mgr.last_updated,
+            "devices": registry_mgr.devices
+        }
+
+    @app.post("/api/discovery/scan")
+    async def discovery_scan(
+        payload: Dict[str, Any] = Body(default={}),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        scan_wait: float = Depends(get_scan_wait)
+    ):
+        import ipaddress
+
+        net = (settings_mgr.get().get("networkSettings") or {})
+        bcast = net.get("broadcastIp") or "255.255.255.255"
+        port = int(net.get("udpCommandsPort") or 8890)
+        targets = {bcast}
+        extra_bcasts = net.get("broadcastTargets") or []
+        if isinstance(extra_bcasts, str):
+            extra_bcasts = [x.strip() for x in extra_bcasts.split(",") if x.strip()]
+        for b in extra_bcasts:
+            targets.add(str(b))
+
+        for dev in registry_mgr.devices.values():
+            if dev.get("ip"):
+                targets.add(dev["ip"])
+        for lane in (registry_mgr.static_lanes or {}).values():
+            if lane.get("fbox_ip"):
+                targets.add(lane["fbox_ip"])
+
+        cidr = str(payload.get("cidr") or "").strip()
+        if not cidr and payload.get("sweep"):
+            cidr = f"{net.get('canonicalIp', '192.168.2.20')}/{net.get('subnetMask', '255.255.255.0')}"
+        scanned_network = None
+        if cidr:
+            try:
+                network = ipaddress.ip_network(cidr, strict=False)
+                hosts = list(network.hosts())[:254]
+                targets.update(str(h) for h in hosts)
+                scanned_network = str(network)
+            except Exception as e:
+                logger.warning("Discovery CIDR parse failed (%s): %s", cidr, e)
+
+        for ip in sorted(targets):
+            udp_sender.send_command(ip, "PING", port=port)
+        logger.info("Discovery scan: %d targets (%s, bcast=%s)", len(targets), scanned_network or "known+broadcast", bcast)
+
+        if scan_wait > 0:
+            await asyncio.sleep(scan_wait)
+
+        return {
+            "ok": True,
+            "status": "scanning",
+            "subnet": scanned_network or f"broadcast {bcast}",
+            "targets": sorted(targets)[:256],
+            "scanned_at": int(time.time()),
+            "pending": list(registry_mgr.pending_devices.values()),
+            "registered": [d for d in registry_mgr.devices.values() if d.get("status") == "ok"]
+        }
+
+    @app.get("/api/registry/pending")
+    async def get_pending(registry_mgr: RegistryManager = Depends(get_registry_mgr)):
+        return {"devices": list(registry_mgr.pending_devices.values())}
+
+    @app.post("/api/registry/bind")
+    async def bind_device(
+        payload: Dict[str, Any] = Body(default={}),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        ip = payload.get("ipAddress")
+        lane_id = payload.get("laneId")
+        mac = payload.get("macAddress", "")
+        if ip is None or lane_id is None:
+            raise HTTPException(status_code=400, detail="ipAddress and laneId are required")
+
+        force = bool(payload.get("force"))
+        if ip and not force:
+            verified = any(d.get("ip") == ip for d in registry_mgr.devices.values())
+            if not verified:
+                udp_sender.send_command(ip, "PING", port=8890)
+                for _ in range(15):
+                    await asyncio.sleep(0.1)
+                    if ip in registry_mgr.pending_devices or any(d.get("ip") == ip for d in registry_mgr.devices.values()):
+                        verified = True
+                        break
+            if not verified:
+                raise HTTPException(status_code=409,
+                    detail=f"Устройство {ip} не ответило на PING. Проверьте сеть/питание или привяжите принудительно (force).")
+
+        lane_canonical = _normalize_lane_id(lane_id)
+        device_key = f"fbox_{lane_canonical}"
+        mac_normalized = _normalize_mac(mac)
+
+        registry_mgr.update_device(device_key, ip_address=ip, mac=mac_normalized)
+        if ip:
+            udp_sender.send_command(ip, f"SET_LANE:{lane_canonical}")
+            try:
+                idle_s = int((settings_mgr.get().get("gameSettings") or {}).get("pwrIdleTimeoutSec", 70))
+                udp_sender.set_idle_timeout(ip, idle_s)
+            except Exception as e:
+                logger.warning("bind: set_idle_timeout failed: %s", e)
+
+        await ws_hub.broadcast("REGISTRY_UPDATE", {"devices": registry_mgr.devices})
+        logger.info("Bound device %s (%s) to lane %s (canonical=%s)", mac_normalized, ip, lane_id, lane_canonical)
+        return {"success": True, "laneId": lane_id, "ipAddress": ip}
+
+    # ==================== CAMERA & CALIBRATION API ====================
+
+    @app.get("/api/camera/config")
+    async def get_camera_config(
+        camera_client: Optional[CameraClient] = Depends(get_camera_client),
+        state_mgr: StateManager = Depends(get_state_mgr)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+
+        lanes_info = {}
+        for lane_id in state_mgr.lanes.keys():
+            calib = camera_client.get_calibration_data(lane_id)
+            l_cfg = camera_client.get_lane_config(lane_id)
+            raw_pass = l_cfg.get("password")
+            lanes_info[str(lane_id)] = {
+                "lane_id": lane_id,
+                "url": l_cfg["url"],
+                "username": l_cfg["username"],
+                "password": "********" if raw_pass else None,
+                "auth_type": l_cfg["auth_type"],
+                "verify_ssl": l_cfg["verify_ssl"],
+                "is_calibrated": calib is not None and len(calib.get("pin_positions", {})) == 10,
+                "calibrated_at": calib.get("calibrated_at") if calib else None,
+                "pin_radius_px": calib.get("pin_radius_px", 25) if calib else 25,
+                "homography": calib.get("homography") if calib else None
+            }
+
+        return {
+            "enabled": camera_client.enabled,
+            "mode": camera_client.mode,
+            "timeout_ms": camera_client.timeout_ms,
+            "axis_url": camera_client.axis_url,
+            "data_dir": camera_client.data_dir,
+            "lanes": lanes_info
+        }
+
+    @app.post("/api/camera/config")
+    async def update_camera_config(
+        payload: Dict[str, Any] = Body(default={}),
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+
+        if "enabled" in payload:
+            camera_client.enabled = bool(payload["enabled"])
+        if "mode" in payload:
+            camera_client.mode = str(payload["mode"])
+        if "timeout_ms" in payload:
+            camera_client.timeout_ms = int(payload["timeout_ms"])
+            camera_client.timeout_s = max(0.1, camera_client.timeout_ms / 1000.0)
+        if "axis_url" in payload:
+            camera_client.axis_url = str(payload["axis_url"])
+
+        config_path = "server/config.yaml"
+        try:
+            cfg = {}
+            if os.path.exists(config_path):
+                with open(config_path, "r", encoding="utf-8") as f:
+                    cfg = yaml.safe_load(f) or {}
+            if "camera" not in cfg:
+                cfg["camera"] = {}
+            cfg["camera"]["enabled"] = camera_client.enabled
+            cfg["camera"]["mode"] = camera_client.mode
+            cfg["camera"]["timeout_ms"] = camera_client.timeout_ms
+            cfg["camera"]["axis_url"] = camera_client.axis_url
+
+            lanes_payload = payload.get("lanes", {})
+            if isinstance(lanes_payload, dict):
+                if "lanes" not in cfg["camera"]:
+                    cfg["camera"]["lanes"] = {}
+                for k, ldata in lanes_payload.items():
+                    canonical = camera_client._canonical_lane_key(k)
+                    if canonical not in cfg["camera"]["lanes"]:
+                        cfg["camera"]["lanes"][canonical] = {}
+                    if isinstance(ldata, dict):
+                        if ldata.get("url") is not None:
+                            cfg["camera"]["lanes"][canonical]["url"] = ldata["url"]
+                        if ldata.get("username") is not None:
+                            cfg["camera"]["lanes"][canonical]["username"] = ldata["username"]
+                        new_pass = ldata.get("password")
+                        existing_pass = cfg["camera"]["lanes"][canonical].get("password")
+                        if new_pass and new_pass != "********":
+                            cfg["camera"]["lanes"][canonical]["password"] = new_pass
+                        elif not existing_pass and new_pass:
+                            cfg["camera"]["lanes"][canonical]["password"] = new_pass
+                        if ldata.get("auth_type"):
+                            cfg["camera"]["lanes"][canonical]["auth_type"] = ldata["auth_type"]
+                        if ldata.get("verify_ssl") is not None:
+                            cfg["camera"]["lanes"][canonical]["verify_ssl"] = bool(ldata["verify_ssl"])
+
+            camera_client.lanes_cfg = cfg["camera"].get("lanes", {})
+
+            with open(config_path, "w", encoding="utf-8") as f:
+                yaml.dump(cfg, f, default_flow_style=False, allow_unicode=True)
+            logger.info("Saved camera configuration to %s", config_path)
+        except Exception as e:
+            logger.warning("Could not persist camera config to file: %s", e)
+
+        return {
+            "success": True,
+            "enabled": camera_client.enabled,
+            "mode": camera_client.mode,
+            "timeout_ms": camera_client.timeout_ms,
+            "axis_url": camera_client.axis_url
+        }
+
+    @app.post("/api/camera/discover")
+    async def discover_cameras(payload: Dict[str, Any] = Body(default={})):
+        import ipaddress as _ip
+        net = (settings_mgr.get().get("networkSettings") or {})
+        cidr = str(payload.get("cidr") or "").strip()
+        if not cidr:
+            ip = net.get("canonicalIp", "192.168.2.20")
+            mask = net.get("subnetMask", "255.255.255.0")
+            try:
+                cidr = str(_ip.ip_network(f"{ip}/{mask}", strict=False))
+            except Exception:
+                cidr = "192.168.2.0/24"
+        try:
+            network = _ip.ip_network(cidr, strict=False)
+        except Exception:
+            raise HTTPException(status_code=400, detail=f"Некорректный CIDR: {cidr}")
+        hosts = list(network.hosts())[:254]
+        timeout = max(0.1, min(1.5, float(payload.get("timeout_ms", 350)) / 1000.0))
+        sem = asyncio.Semaphore(96)
+        HTTP_PORTS = (80, 8080, 8000, 81)
+        CAM_PORTS = (554, 8554)
+
+        async def port_open(ip, port):
+            try:
+                r, w = await asyncio.wait_for(asyncio.open_connection(str(ip), port), timeout)
+                w.close()
+                return True
+            except Exception:
+                return False
+
+        async def http_get(ip, port, path="/"):
+            try:
+                r, w = await asyncio.wait_for(asyncio.open_connection(str(ip), port), timeout)
+                req = f"GET {path} HTTP/1.0\r\nHost: {ip}\r\nUser-Agent: BoWSys\r\n\r\n"
+                w.write(req.encode()); await w.drain()
+                data = await asyncio.wait_for(r.read(2048), 1.0)
+                w.close()
+                head = data.decode("latin-1", errors="ignore")
+                first = head.split("\r\n", 1)[0]
+                parts = first.split(" ")
+                status = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else None
+                return status, head
+            except Exception:
+                return None, ""
+
+        async def probe(host_ip):
+            async with sem:
+                opens = await asyncio.gather(*(port_open(host_ip, p) for p in HTTP_PORTS + CAM_PORTS))
+                http_open = [p for p, ok in zip(HTTP_PORTS, opens[:len(HTTP_PORTS)]) if ok]
+                rtsp_open = [p for p, ok in zip(CAM_PORTS, opens[len(HTTP_PORTS):]) if ok]
+                if not http_open and not rtsp_open:
+                    return None
+                kind, vendor, status, head = "unknown", "", None, ""
+                snap_url = ""
+                if http_open:
+                    port = http_open[0]
+                    status, head = await http_get(host_ip, port)
+                    low = head.lower()
+                    if "axis" in low or "axis-cgi" in low:
+                        kind, vendor = "axis", "Axis"
+                        snap_url = f"http://{host_ip}:{port}/axis-cgi/jpg/image.cgi"
+                    elif "hikvision" in low or "server: webs" in low:
+                        kind, vendor = "hikvision", "Hikvision"
+                        snap_url = f"http://{host_ip}:{port}/ISAPI/Streaming/channels/101/picture"
+                    elif "dahua" in low:
+                        kind, vendor = "dahua", "Dahua"
+                        snap_url = f"http://{host_ip}:{port}/cgi-bin/snapshot.cgi"
+                    elif "tp-link" in low or "tapo" in low:
+                        kind, vendor = "tapo", "TP-Link"
+                    elif "onvif" in low or 'realm="onvif"' in low:
+                        kind, vendor = "onvif", "ONVIF"
+                    elif status in (401, 403) or status in (301, 302):
+                        kind, vendor = "http", "HTTP camera"
+                    if status in (401, 403) and not snap_url:
+                        snap_url = f"http://{host_ip}:{port}/"
+                    if status not in (401, 403):
+                        st2, h2 = await http_get(host_ip, port, "/onvif/device_service")
+                        if st2 in (200, 401):
+                            kind, vendor = "onvif", vendor or "ONVIF"
+                if rtsp_open and kind == "unknown":
+                    kind, vendor = "rtsp", "RTSP"
+                if kind == "unknown":
+                    return None
+                return {"ip": str(host_ip), "kind": kind, "vendor": vendor,
+                        "status": status, "http_ports": http_open, "rtsp_ports": rtsp_open,
+                        "snapshot_url": snap_url, "axis": kind == "axis"}
+
+        results = await asyncio.gather(*(probe(h) for h in hosts))
+        found = [r for r in results if r]
+        return {"cidr": str(network), "scanned": len(hosts), "found": found}
+
+    @app.post("/api/camera/probe")
+    async def probe_camera_url(payload: Dict[str, Any] = Body(default={}),
+                               camera_client: Optional[CameraClient] = Depends(get_camera_client)):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+        url = str(payload.get("url") or "").strip()
+        if not url:
+            raise HTTPException(status_code=400, detail="url is required")
+        try:
+            frame, err = await asyncio.wait_for(camera_client._fetch_frame_with_error(url), timeout=8)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        if frame is None:
+            return {"ok": False, "error": err or "нет кадра"}
+        try:
+            h, w = frame.shape[:2]
+        except Exception:
+            h = w = 0
+        return {"ok": True, "width": w, "height": h}
+
+    @app.post("/api/camera/bind")
+    async def bind_camera_to_lane(
+        payload: Dict[str, Any] = Body(default={}),
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+
+        lane_id = payload.get("laneId")
+        lane_ids = payload.get("laneIds")
+        url = payload.get("url")
+        if not url:
+            raise HTTPException(status_code=400, detail="url is required")
+        if lane_ids is None:
+            if lane_id is None:
+                raise HTTPException(status_code=400, detail="laneId or laneIds is required")
+            lane_ids = [lane_id]
+        if not isinstance(lane_ids, list) or not lane_ids:
+            raise HTTPException(status_code=400, detail="laneIds must be a non-empty list")
+        clean_lanes = []
+        for lid in lane_ids:
+            try:
+                clean_lanes.append(int(lid))
+            except Exception:
+                continue
+        if not clean_lanes:
+            raise HTTPException(status_code=400, detail="Некорректные laneIds")
+
+        new_pass = payload.get("password")
+        config_path = "server/config.yaml"
+        cfg = {}
+        try:
+            if os.path.exists(config_path):
+                with open(config_path, "r", encoding="utf-8") as f:
+                    cfg = yaml.safe_load(f) or {}
+        except Exception:
+            cfg = {}
+
+        for lid in clean_lanes:
+            canonical = camera_client._canonical_lane_key(lid)
+            camera_client.bind_lane_url(lid, url)
+            if "lanes" not in camera_client.config:
+                camera_client.config["lanes"] = {}
+            lane_dict = camera_client.config["lanes"].setdefault(canonical, {})
+            lane_dict["url"] = url
+            if payload.get("username") is not None:
+                lane_dict["username"] = payload["username"]
+            if new_pass and new_pass != "********":
+                lane_dict["password"] = new_pass
+            if payload.get("auth_type"):
+                lane_dict["auth_type"] = payload["auth_type"]
+            if payload.get("verify_ssl") is not None:
+                lane_dict["verify_ssl"] = bool(payload["verify_ssl"])
+            if payload.get("ignore_pin_calibration") is not None:
+                lane_dict["ignore_pin_calibration"] = bool(payload["ignore_pin_calibration"])
+
+            cfg.setdefault("camera", {}).setdefault("lanes", {}).setdefault(canonical, {})
+            tgt = cfg["camera"]["lanes"][canonical]
+            tgt["url"] = url
+            if payload.get("username") is not None:
+                tgt["username"] = payload["username"]
+            if new_pass and new_pass != "********":
+                tgt["password"] = new_pass
+            if payload.get("auth_type"):
+                tgt["auth_type"] = payload["auth_type"]
+            if payload.get("verify_ssl") is not None:
+                tgt["verify_ssl"] = bool(payload["verify_ssl"])
+            if payload.get("ignore_pin_calibration") is not None:
+                tgt["ignore_pin_calibration"] = bool(payload["ignore_pin_calibration"])
+
+        try:
+            with open(config_path, "w", encoding="utf-8") as f:
+                yaml.dump(cfg, f, default_flow_style=False, allow_unicode=True)
+            logger.info("Persisted camera binding for lanes %s to %s: %s", clean_lanes, url, config_path)
+        except Exception as e:
+            logger.warning("Could not persist camera binding: %s", e)
+
+        return {"success": True, "laneIds": clean_lanes, "laneId": clean_lanes[0], "url": url}
+
+    @app.get("/api/camera/{lane_id}/calibration")
+    async def get_lane_calibration(
+        lane_id: int,
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+
+        calib = camera_client.get_calibration_data(lane_id)
+        if not calib:
+            calib = {
+                "lane_id": f"lane{lane_id}",
+                "resolution": [1280, 800],
+                "pin_radius_px": 25,
+                "pin_positions": {
+                    "1": [640, 720], "2": [560, 680], "3": [720, 680],
+                    "4": [480, 640], "5": [640, 640], "6": [800, 640],
+                    "7": [400, 600], "8": [560, 600], "9": [720, 600], "10": [880, 600]
+                },
+                "homography": f"lane{lane_id}_homography.npy"
+            }
+
+        frame, is_live, err = await camera_client.capture_frame_with_meta(lane_id)
+        img_b64 = ""
+        if frame is not None:
+            import cv2
+            ret, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+            if ret:
+                img_b64 = f"data:image/jpeg;base64,{base64.b64encode(buf.tobytes()).decode('ascii')}"
+
+        return {
+            "lane_id": lane_id,
+            "calibration": calib,
+            "snapshot": img_b64,
+            "is_live": is_live,
+            "warning": err if not is_live else None,
+            "url": camera_client.get_lane_url(lane_id),
+            "width": int(frame.shape[1]) if frame is not None else None,
+            "height": int(frame.shape[0]) if frame is not None else None
+        }
+
+    @app.post("/api/camera/{lane_id}/calibration")
+    async def save_lane_calibration(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(...),
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+
+        pin_positions = payload.get("pin_positions")
+        if not pin_positions or len(pin_positions) != 10:
+            raise HTTPException(status_code=400, detail="pin_positions must contain exactly 10 pins (1..10)")
+
+        pin_radius = int(payload.get("pin_radius_px", 25))
+        pin_shape = str(payload.get("pin_shape", "circle") or "circle").lower()
+        if pin_shape not in ("circle", "ellipse"):
+            pin_shape = "circle"
+        _ry = payload.get("pin_radius_ry_px")
+        try:
+            pin_radius_ry_px = int(_ry) if (_ry is not None and pin_shape == "ellipse") else None
+        except Exception:
+            pin_radius_ry_px = None
+        homography = payload.get("homography")
+        stand_th = float(payload.get("standing_threshold", 0.6))
+        fall_th = float(payload.get("fallen_threshold", 0.2))
+        skip_geo = bool(payload.get("skip_geometry_check", False))
+        brightness_profile = str(payload.get("brightness_profile", "day") or "day")
+        brightness_profiles = payload.get("brightness_profiles") if isinstance(payload.get("brightness_profiles"), dict) else {}
+        resolution = payload.get("resolution") if isinstance(payload.get("resolution"), (list, tuple)) and len(payload.get("resolution")) == 2 else None
+        stand_th = max(0.3, min(0.95, stand_th))
+        fall_th = max(0.02, min(stand_th - 0.05, fall_th))
+
+        saved = camera_client.save_calibration(lane_id, pin_positions, pin_radius_px=pin_radius,
+                                               pin_shape=pin_shape, pin_radius_ry_px=pin_radius_ry_px,
+                                               homography=homography, standing_threshold=stand_th,
+                                               fallen_threshold=fall_th, skip_geometry_check=skip_geo,
+                                               brightness_profile=brightness_profile, brightness_profiles=brightness_profiles,
+                                               resolution=resolution)
+        return {"success": True, "lane_id": lane_id, "calibration": saved}
+
+    @app.post("/api/camera/{lane_id}/calibrate/auto")
+    async def auto_calibrate_pins(
+        lane_id: int,
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+
+        frame = await camera_client.get_snapshot_image(lane_id)
+        if frame is None:
+            raise HTTPException(status_code=500, detail="Could not acquire frame for auto-calibration")
+
+        try:
+            from calibrate import auto_detect_pins
+            detected = auto_detect_pins(frame, expected_count=10)
+            if not detected:
+                from calibrate import DEFAULT_POSITIONS_1280x800
+                detected = DEFAULT_POSITIONS_1280x800
+                logger.info("Auto-detection fell back to standard equilateral bowling triangle")
+            return {
+                "success": True,
+                "lane_id": lane_id,
+                "pin_positions": detected,
+                "count": len(detected)
+            }
+        except Exception as e:
+            logger.error("Auto-calibration error: %s", e)
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/api/camera/{lane_id}/rake_calibration")
+    async def get_rake_calibration(
+        lane_id: int,
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+        return {"calibration": camera_client.get_rake_calibration(lane_id)}
+
+    @app.post("/api/camera/{lane_id}/rake_calibration")
+    async def save_rake_calibration(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+        points = payload.get("points") or []
+        try:
+            data = await camera_client.save_rake_calibration(lane_id, points)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        return {"success": True, "calibration": data}
+
+    @app.get("/api/camera/{lane_id}/rake_state")
+    async def get_rake_state(
+        lane_id: int,
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+        return await camera_client.get_rake_state(lane_id)
+
+    @app.get("/api/camera/{lane_id}/snapshot")
+    async def get_camera_snapshot(
+        lane_id: int,
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+
+        frame, is_live, err = await camera_client.capture_frame_with_meta(lane_id)
+        if frame is None:
+            raise HTTPException(status_code=500, detail=err or "Failed to capture snapshot from camera")
+
+        import cv2
+        ret, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        if not ret:
+            raise HTTPException(status_code=500, detail="JPEG encoding failed")
+
+        img_b64 = f"data:image/jpeg;base64,{base64.b64encode(buf.tobytes()).decode('ascii')}"
+        return JSONResponse({
+            "success": True,
+            "lane_id": lane_id,
+            "image": img_b64,
+            "width": int(frame.shape[1]),
+            "height": int(frame.shape[0]),
+            "is_live": is_live,
+            "warning": err if not is_live else None,
+            "url": camera_client.get_lane_url(lane_id)
+        }, headers={"Cache-Control": "no-store, max-age=0"})
+
+    @app.post("/api/camera/{lane_id}/test")
+    async def test_camera_recognition(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+        res = await camera_client.test_lane_connection(lane_id, payload)
+        return res
+
+    @app.post("/api/camera/{lane_id}/validate")
+    async def validate_camera_calibration(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        camera_client: Optional[CameraClient] = Depends(get_camera_client)
+    ):
+        if not camera_client:
+            raise HTTPException(status_code=500, detail="Camera subsystem not initialized")
+        warnings: List[str] = []
+        cfg = camera_client.get_lane_config(lane_id)
+        calib = camera_client.get_calibration_data(lane_id)
+        frame, is_live, err = await camera_client.capture_frame_with_meta(lane_id)
+        resolution = None
+        if frame is not None:
+            try:
+                resolution = [int(frame.shape[1]), int(frame.shape[0])]
+            except Exception:
+                pass
+        if not is_live:
+            warnings.append(err or "камера не отдаёт живой кадр")
+        if not calib or not isinstance(calib.get("pin_positions"), dict) or len(calib.get("pin_positions", {})) != 10:
+            warnings.append("калибровка кегль отсутствует или неполная (нужно 10 меток)")
+        detection = {}
+        geometry = {"valid": None, "rows": [], "min_distance": None, "pin_radius": None}
+        if frame is not None and calib:
+            temp = dict(calib)
+            try:
+                if payload.get("standing_threshold") is not None:
+                    temp["standing_threshold"] = float(payload["standing_threshold"])
+                if payload.get("fallen_threshold") is not None:
+                    temp["fallen_threshold"] = float(payload["fallen_threshold"])
+            except Exception:
+                pass
+            try:
+                detection = camera_client.detect_pins_detailed(frame, temp)
+            except Exception as e:
+                warnings.append(f"ошибка детекции: {e}")
+                detection = {}
+            positions = calib.get("pin_positions") or {}
+            if len(positions) == 10:
+                pts = []
+                for k, v in positions.items():
+                    try:
+                        pts.append((int(k), float(v[0]), float(v[1])))
+                    except Exception:
+                        pass
+                pos_radius = float(calib.get("pin_radius_px", 25) or 25)
+                geometry["pin_radius"] = pos_radius
+                if len(pts) == 10:
+                    import math
+                    mind = None
+                    for i in range(len(pts)):
+                        for j in range(i + 1, len(pts)):
+                            d = math.hypot(pts[i][1] - pts[j][1], pts[i][2] - pts[j][2])
+                            mind = d if mind is None else min(mind, d)
+                    geometry["min_distance"] = round(mind or 0, 1)
+                    if mind is not None and mind < pos_radius * 1.1:
+                        warnings.append("метки кегль слишком близко друг к другу — перекалибруйте")
+                    ys = sorted(p[2] for p in pts)
+                    rows = []
+                    for y in ys:
+                        if not rows or abs(y - rows[-1][-1]) > pos_radius * 1.6:
+                            rows.append([y])
+                        else:
+                            rows[-1].append(y)
+                    counts = sorted(len(r) for r in rows)
+                    geometry["rows"] = counts
+                    geometry["skipped"] = bool(calib.get("skip_geometry_check"))
+                    if not geometry["skipped"] and sorted(counts) not in ([1, 2, 3, 4], [1, 2, 3, 4, 0]):
+                        warnings.append(f"геометрия меток не похожа на 10 кегль (строки: {counts})")
+                    geometry["valid"] = geometry["skipped"] or not any("геометрия" in w for w in warnings)
+            if detection:
+                unc = int(detection.get("uncertain_count") or (1 if detection.get("uncertain") else 0))
+                ratios = detection.get("ratios") or {}
+                near = 0
+                st = float(temp.get("standing_threshold", 0.6))
+                ft = float(temp.get("fallen_threshold", 0.2))
+                for v in ratios.values():
+                    try:
+                        if ft - 0.08 <= float(v) <= st + 0.08:
+                            near += 1
+                    except Exception:
+                        pass
+                if unc > 0:
+                    warnings.append(f"есть неуверенные кегли ({unc}); проверьте калибровку/освещение")
+                if near >= 3:
+                    warnings.append(f"{near} меток близко к порогам — настройте чувствительность")
+        return {
+            "lane_id": lane_id, "ok": len(warnings) == 0,
+            "live": bool(is_live), "camera_warning": err, "resolution": resolution,
+            "camera_config": {k: cfg.get(k) for k in ("url", "username", "auth_type", "ignore_pin_calibration")},
+            "calibration_exists": bool(calib),
+            "detection": detection,
+            "geometry": geometry,
+            "warnings": warnings,
+        }
+
+    # ==================== TV DISPLAY & SIGNAGE API ====================
+
+    @app.get("/api/tv/whoami")
+    async def tv_whoami(
+        request: Request,
+        registry_mgr: RegistryManager = Depends(get_registry_mgr)
+    ):
+        client_ip = request.client.host if request.client else "127.0.0.1"
+        detected_lane = None
+        for lane_str, lane_data in registry_mgr.static_lanes.items():
+            disp_ip = lane_data.get("display_ip") or lane_data.get("xmp_ip")
+            if disp_ip == client_ip:
+                if lane_str.isdigit():
+                    detected_lane = int(lane_str)
+                else:
+                    detected_lane = lane_str
+                break
+        if not detected_lane:
+            for key, dev in registry_mgr.devices.items():
+                if dev.get("ip") == client_ip or dev.get("display_ip") == client_ip:
+                    lane_raw = str(dev.get("lane_id", "")).replace("lane", "")
+                    if lane_raw.isdigit():
+                        detected_lane = int(lane_raw)
+                        break
+        return {"lane_id": detected_lane, "ip": client_ip}
+
+    @app.get("/api/display/lane/{lane_id}")
+    async def get_display_lane(
+        lane_id: int,
+        state_mgr: StateManager = Depends(get_state_mgr),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr)
+    ):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(status_code=404, detail=f"Lane {lane_id} not found")
+        display_state = format_display_state(lane, lane_id, registry_mgr, app.state.config)
+        return display_state
+
+    @app.get("/api/display/lane/{lane_id}/theme")
+    async def get_display_lane_theme(
+        lane_id: int,
+        registry_mgr: RegistryManager = Depends(get_registry_mgr)
+    ):
+        lane_str = str(lane_id)
+        theme = "modern-dark"
+        if lane_str in registry_mgr.static_lanes:
+            theme = registry_mgr.static_lanes[lane_str].get("theme", "modern-dark")
+        return {"lane_id": lane_id, "theme": theme}
+
+    @app.post("/api/display/lane/{lane_id}/theme")
+    async def set_display_lane_theme(
+        lane_id: int,
+        payload: Dict[str, Any] = Body(default={}),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        ws_hub: WebSocketHub = Depends(get_ws_hub)
+    ):
+        theme = payload.get("theme", "modern-dark")
+        lane_str = str(lane_id)
+        if lane_str not in registry_mgr.static_lanes:
+            registry_mgr.static_lanes[lane_str] = {}
+        registry_mgr.static_lanes[lane_str]["theme"] = theme
+        if os.path.exists(registry_mgr.lanes_path):
+            try:
+                with open(registry_mgr.lanes_path, "w", encoding="utf-8") as f:
+                    json.dump({"lanes": registry_mgr.static_lanes}, f, indent=2, ensure_ascii=False)
+            except Exception as e:
+                logger.error("Failed to update lanes.json theme: %s", e)
+        # BoWSys: sync theme to lane state (so WS/TV pick it up immediately)
+        if lane_id in state_mgr.lanes:
+            state_mgr.lanes[lane_id]["theme"] = theme
+
+        await ws_hub.broadcast_to_lane(lane_id, "THEME_CHANGE", {"lane_id": lane_id, "theme": theme})
+        # BoWSys: broadcast full lane with new theme so all clients update
+        _lane = state_mgr.lanes.get(lane_id)
+        if _lane is not None:
+            try:
+                await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel(_lane)})
+            except Exception as _e:
+                logger.warning("theme: GAME_UPDATE broadcast failed: %s", _e)
+        return {"success": True, "lane_id": lane_id, "theme": theme}
+
+    # ==================== NETWORK SETTINGS ====================
+
+    @app.get("/api/network/settings")
+    async def get_network_settings():
+        defaults = {
+            "canonicalIp": "192.168.2.20",
+            "subnetMask": "255.255.255.0",
+            "gateway": "192.168.2.1",
+            "broadcastIp": "192.168.2.255",
+            "udpEventsPort": 8888,
+            "udpCommandsPort": 8890,
+            "restWsPort": 3000,
+            "autoDiscoveryEnabled": True,
+            "discoveryIntervalSec": 30,
+            "mdnsPrefix": "bowsys-lane",
+        }
+        defaults.update(settings_mgr.get().get("networkSettings") or {})
+        return defaults
+
+    @app.put("/api/network/settings")
+    async def put_network_settings(payload: Dict[str, Any] = Body(default={})):
+        settings_mgr.update({"networkSettings": payload})
+        merged = settings_mgr.get().get("networkSettings") or {}
+        return {"success": True, "networkSettings": merged}
+
+    @app.websocket("/ws")
+    async def websocket_endpoint(websocket: WebSocket):
+        await websocket.accept()
+        ws_hub.register(websocket)
+        try:
+            _lane_themes = {
+                str(_lid): registry_mgr.static_lanes.get(str(_lid), {}).get("theme", "modern-dark")
+                for _lid in state_mgr.lanes.keys()
+            }
+            # INIT_STATE: use _lane_camel for theme injection
+            _lanes_camel = []
+            for kk, vv in state_mgr.lanes.items():
+                _lid = int(kk)
+                _l = {**vv, "id": _lid}
+                _lc = _lane_camel(_l)
+                _lc["id"] = _lid
+                _lanes_camel.append(_lc)
+            init_payload = json.dumps({
+                "type": "INIT_STATE",
+                "data": {
+                    "lanes": _lanes_camel,
+                    "registry": registry_mgr.devices,
+                    "themes": _lane_themes,
+                    "settings": settings_mgr.get(),
+                    "tariffs": tariffs_mgr.get_all(),
+                    "stats": stats_mgr.get(),
+                    "logs": ring_buffer_handler.get_logs(),
+                    "timestamp": int(time.time())
+                }
+            }, ensure_ascii=False)
+            await websocket.send_text(init_payload)
+
+            while True:
+                data = await websocket.receive_text()
+                try:
+                    msg = json.loads(data)
+                    msg_type = msg.get("type") or msg.get("action")
+                    if msg_type == "subscribe":
+                        l_id = msg.get("lane_id")
+                        role = msg.get("role", "display")
+                        ws_hub.subscribe(websocket, lane_id=l_id, role=role)
+                    elif msg_type == "ping":
+                        await websocket.send_text(json.dumps({"type": "PONG", "timestamp": int(time.time())}))
+                except Exception as e:
+                    logger.debug("WS message parse error: %s", e)
+        except WebSocketDisconnect:
+            logger.info("WS client disconnected")
+        except Exception as e:
+            logger.debug("WS connection error: %s", e)
+        finally:
+            ws_hub.unregister(websocket)
+
+    # Optional FrontDesk static HTML route
+    frontdesk_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontdesk", "index.html"))
+    if os.path.exists(frontdesk_path):
+        @app.get("/frontdesk", response_class=HTMLResponse)
+        async def serve_frontdesk():
+            with open(frontdesk_path, "r", encoding="utf-8") as f:
+                return f.read()
+
+    # ==================== SETTINGS / TARIFFS / STATS / SHIFT / LOGS ====================
+    @app.get("/api/club/records")
+    async def club_records_endpoint():
+        from ..modules.club_records import ClubRecords
+        return {"records": ClubRecords().get()}
+
+    @app.put("/api/club/records")
+    async def club_records_save(payload: Dict[str, Any] = Body(default={})):
+        from ..modules.club_records import ClubRecords
+        best = payload.get("best")
+        if not isinstance(best, list):
+            raise HTTPException(status_code=400, detail="best list required")
+        return {"success": True, "records": ClubRecords().replace(best)}
+
+    @app.get("/api/settings")
+    async def get_settings():
+        return {"settings": settings_mgr.get()}
+
+    @app.put("/api/settings")
+    async def put_settings(
+        payload: Dict[str, Any] = Body(default={}),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+    ):
+        old = settings_mgr.get()
+        updated = settings_mgr.update(payload or {})
+        old_gs = old.get("gameSettings") or {}
+        new_gs = updated.get("gameSettings") or {}
+        # SET_IDLE_TIMEOUT — только при реальном изменении
+        try:
+            old_idle = int(old_gs.get("pwrIdleTimeoutSec", 70))
+            new_idle = int(new_gs.get("pwrIdleTimeoutSec", 70))
+            if old_idle != new_idle:
+                for dev_key, dev in (registry_mgr.devices or {}).items():
+                    ip = dev.get("ip") or dev.get("ip_address")
+                    if ip:
+                        udp_sender.set_idle_timeout(ip, new_idle)
+        except Exception as e:
+            logger.warning("put_settings: set_idle_timeout failed: %s", e)
+        # SET_TIMERS — только при изменении любого из защитных таймеров
+        try:
+            keys = ("sensorFaultWaitMs", "safetyToPinsMs", "postImpactMs", "foulLockMs", "safeGuardMs")
+            defaults = {"sensorFaultWaitMs": 4000, "safetyToPinsMs": 3500, "postImpactMs": 2600,
+                        "foulLockMs": 800, "safeGuardMs": 2500}
+            old_vals = tuple(int(old_gs.get(k, defaults[k])) for k in keys)
+            new_vals = tuple(int(new_gs.get(k, defaults[k])) for k in keys)
+            if old_vals != new_vals:
+                timers_cmd = ("SET_TIMERS:bd2=%d:safety=%d:post=%d:foul=%d:guard=%d" % new_vals)
+                for dev_key, dev in (registry_mgr.devices or {}).items():
+                    ip = dev.get("ip") or dev.get("ip_address")
+                    ver = str(dev.get("version") or dev.get("ver") or "")
+                    try:
+                        vt = tuple(int(x) for x in ver.split(".")[:3]) if ver else (0,)
+                        supported = vt >= (6, 2, 0)
+                    except Exception:
+                        supported = False
+                    if ip and supported:
+                        udp_sender.send_command(ip, timers_cmd)
+        except Exception as e:
+            logger.warning("put_settings: set_timers failed: %s", e)
+        # SET_POLARITY — только при изменении sensorPolarity
+        try:
+            old_pol = (old_gs.get("sensorPolarity") or {})
+            new_pol = (new_gs.get("sensorPolarity") or {})
+            if old_pol != new_pol and hasattr(registry_mgr, "apply_sensor_polarity"):
+                _n = registry_mgr.apply_sensor_polarity(udp_sender, settings_mgr)
+                logger.info("[POLARITY] re-applied to %d device(s) after settings change", _n)
+        except Exception as e:
+            logger.warning("put_settings: apply_sensor_polarity failed: %s", e)
+        await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": updated})
+        return {"success": True, "settings": updated}
+
+    # ==================== BACKUPS ====================
+    @app.get("/api/backups")
+    async def list_backups():
+        from ..modules.backup_manager import BackupManager
+        return {"backups": BackupManager().list_backups()}
+
+    @app.post("/api/backups/create")
+    async def create_backup():
+        from ..modules.backup_manager import BackupManager
+        path = BackupManager().create("manual")
+        return {"success": bool(path), "path": path}
+
+    @app.post("/api/backups/restore")
+    async def restore_backup(payload: Dict[str, Any] = Body(default={})):
+        from ..modules.backup_manager import BackupManager
+        name = str(payload.get("name") or "").strip()
+        if not name or "/" in name or ".." in name:
+            raise HTTPException(status_code=400, detail="Некорректное имя бэкапа")
+        try:
+            copied = BackupManager().restore_backup(name)
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="Бэкап не найден")
+        return {"success": True, "restored_files": copied,
+                "note": "Для применения настроек перезапустите сервер"}
+
+    @app.get("/api/tariffs")
+    async def get_tariffs():
+        return {"tariffs": tariffs_mgr.get_all()}
+
+    @app.put("/api/tariffs")
+    async def put_tariffs(payload: Dict[str, Any] = Body(default={}), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        tariffs = payload.get("tariffs") or payload.get("newTariffs") or []
+        updated = tariffs_mgr.replace(tariffs)
+        await ws_hub.broadcast("TARIFFS_UPDATE", {"tariffs": updated})
+        return {"success": True, "tariffs": updated}
+
+    @app.get("/api/stats")
+    async def get_stats(
+        state_mgr: StateManager = Depends(get_state_mgr),
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+    ):
+        active = sum(1 for l in state_mgr.lanes.values() if l.get("status") == "busy")
+        total = len(state_mgr.lanes)
+        out = stats_mgr.compose(active, total)
+        out["equipment"] = {"devices": registry_mgr.devices}
+        return {"stats": out}
+
+    @app.get("/api/logs")
+    async def get_logs():
+        return {"logs": ring_buffer_handler.get_logs()}
+
+    @app.post("/api/shift/open")
+    async def shift_open(ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        shift = stats_mgr.open_shift()
+        await ws_hub.broadcast("STATS_UPDATE", {"stats": stats_mgr.get()})
+        return {"success": True, "shift": shift}
+
+    @app.post("/api/shift/close")
+    async def shift_close(ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        shift = stats_mgr.close_shift()
+        await ws_hub.broadcast("STATS_UPDATE", {"stats": stats_mgr.get()})
+        return {"success": True, "shift": shift}
+
+    @app.post("/api/lanes/{lane_id}/pause")
+    async def lane_pause(lane_id: int, state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        lane["status"] = "paused"
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/resume")
+    async def lane_resume(lane_id: int, state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        lane["status"] = "busy"
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/paid")
+    async def lane_paid(lane_id: int, payload: Dict[str, Any] = Body(default={}),
+                        state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        lane["is_paid"] = bool(payload.get("is_paid", payload.get("isPaid", True)))
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.patch("/api/lanes/{lane_id}")
+    async def lane_update(lane_id: int, payload: Dict[str, Any] = Body(default={}),
+                          state_mgr: StateManager = Depends(get_state_mgr),
+                          ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        if "duration" in payload and payload["duration"] is not None:
+            dur = int(payload["duration"])
+            lane["time_left_min"] = dur; lane["duration"] = dur
+        if "tariffId" in payload:
+            t = tariffs_mgr.find(payload.get("tariffId"))
+            if t: lane["tariff"] = t
+        if "tariff" in payload and isinstance(payload["tariff"], dict):
+            lane["tariff"] = payload["tariff"]
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/players")
+    async def lane_add_player(lane_id: int, payload: Dict[str, Any] = Body(default={}),
+                              state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        name = str(payload.get("name") or payload.get("playerName") or "").strip()[:32]
+        if not name: raise HTTPException(400, "name required")
+        lane.setdefault("players", []).append({"name": name, "rolls": [], "frames": [], "total_score": 0, "stickers": []})
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.delete("/api/lanes/{lane_id}/players/{player_idx}")
+    async def lane_remove_player(lane_id: int, player_idx: int,
+                                 state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        players = lane.get("players", [])
+        if player_idx < 0 or player_idx >= len(players):
+            raise HTTPException(404, "Player not found")
+        players.pop(player_idx)
+        if lane.get("current_player_idx", 0) >= len(players):
+            lane["current_player_idx"] = 0
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/link/{target_lane_id}")
+    async def lane_link(lane_id: int, target_lane_id: int,
+                        state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        src = state_mgr.lanes.get(lane_id); dst = state_mgr.lanes.get(target_lane_id)
+        if not src or not dst: raise HTTPException(404, "Lane not found")
+        if src.get("linked_lane_id") == target_lane_id:
+            src.pop("linked_lane_id", None); dst.pop("linked_lane_id", None)
+        else:
+            src["linked_lane_id"] = target_lane_id; dst["linked_lane_id"] = lane_id
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": src})
+        await ws_hub.broadcast("STATUS", {"lane_id": target_lane_id, "lane": dst})
+        return {"success": True}
+
+    # ==================== TEST CAMERA FRAMES ====================
+    try:
+        if Path("data/test").is_dir():
+            app.mount("/test-cam", StaticFiles(directory="data/test"), name="test-cam")
+            logger.info("[BOOT] /test-cam mounted from data/test")
+    except Exception as _e:
+        logger.warning("[BOOT] test-cam mount failed: %s", _e)
+
+    # ==================== SPA (React) ====================
+    from fastapi.responses import FileResponse
+    DIST_DIR = Path("dist").resolve()
+    if (DIST_DIR / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
+    if (DIST_DIR / "fonts").is_dir():
+        app.mount("/fonts", StaticFiles(directory=DIST_DIR / "fonts"), name="fonts")
+
+    def _spa_response():
+        idx = DIST_DIR / "index.html"
+        if idx.is_file():
+            return FileResponse(idx)
+        return HTMLResponse("<h1>UI не собран</h1><p>Выполни <code>npm run build</code>.</p>", status_code=503)
+
+    # BoWSys PWA static files (manifest, sw, icons)
+    @app.get("/manifest.json", include_in_schema=False)
+    async def _pwa_manifest():
+        p = Path("dist/manifest.json")
+        if p.is_file():
+            return FileResponse(p, media_type="application/manifest+json")
+        p2 = Path("public/manifest.json")
+        if p2.is_file():
+            return FileResponse(p2, media_type="application/manifest+json")
+        raise HTTPException(404)
+
+    @app.get("/sw.js", include_in_schema=False)
+    async def _pwa_sw():
+        p = Path("dist/sw.js")
+        if p.is_file():
+            return FileResponse(p, media_type="application/javascript",
+                                headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+        p2 = Path("public/sw.js")
+        if p2.is_file():
+            return FileResponse(p2, media_type="application/javascript",
+                                headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+        raise HTTPException(404)
+
+    @app.get("/icon-192.svg", include_in_schema=False)
+    async def _pwa_icon192():
+        for base in ("dist", "public"):
+            p = Path(base) / "icon-192.svg"
+            if p.is_file():
+                return FileResponse(p, media_type="image/svg+xml")
+        raise HTTPException(404)
+
+    @app.get("/icon-512.svg", include_in_schema=False)
+    async def _pwa_icon512():
+        for base in ("dist", "public"):
+            p = Path(base) / "icon-512.svg"
+            if p.is_file():
+                return FileResponse(p, media_type="image/svg+xml")
+        raise HTTPException(404)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def _favicon():
+        from fastapi.responses import Response
+        _ico = bytes([
+            0,0,1,0,1,0,1,1,0,0,1,0,24,0,48,0,0,0,22,0,0,0,40,0,0,0,
+            1,0,0,0,2,0,0,0,1,0,24,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,255,255,255,0,0,0
+        ])
+        return Response(content=_ico, media_type="image/x-icon")
+
+    for _route in ("/", "/admin", "/admin/{section}", "/operator", "/tv", "/tv/{lane_id:int}", "/server", "/equipment"):
+        app.add_api_route(_route, _spa_response, methods=["GET"], include_in_schema=False)
+
+    return app

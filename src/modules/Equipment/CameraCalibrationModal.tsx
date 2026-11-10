@@ -51,6 +51,18 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
 }) => {
   const [pinPositions, setPinPositions] = useState<Record<string, [number, number]>>(DEFAULT_PIN_POSITIONS);
   const [pinRadius, setPinRadius] = useState<number>(25);
+  const [pinShape, setPinShape] = useState<"circle" | "ellipse">("circle");
+  const [pinRadiusY, setPinRadiusY] = useState<number>(25);
+  const [zoom, setZoom] = useState<number>(1);
+  const [natural, setNatural] = useState<{w:number;h:number}>({ w: 1280, h: 800 });
+  const [standTh, setStandTh] = useState<number>(0.6);
+  const [fallTh, setFallTh] = useState<number>(0.2);
+  const [skipGeo, setSkipGeo] = useState<boolean>(false);
+  const [brightProfile, setBrightProfile] = useState<"day" | "uv">("day");
+  const [brightProfiles, setBrightProfiles] = useState<any>({
+    day: { v_min: 140, s_max: 100, gray_min: 160, standing_threshold: 0.6, fallen_threshold: 0.2 },
+    uv:  { v_min: 90,  s_max: 160, gray_min: 80,  standing_threshold: 0.45, fallen_threshold: 0.15 },
+  });
   const [selectedPin, setSelectedPin] = useState<string>("1");
   const [snapshotImage, setSnapshotImage] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -83,9 +95,29 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
         if (data.calibration?.pin_radius_px) {
           setPinRadius(Number(data.calibration.pin_radius_px));
         }
+        if (data.calibration?.pin_shape === "ellipse") {
+          setPinShape("ellipse");
+        }
+        if (data.calibration?.pin_radius_ry_px) {
+          setPinRadiusY(Number(data.calibration.pin_radius_ry_px));
+        } else if (data.calibration?.pin_radius_px) {
+          setPinRadiusY(Number(data.calibration.pin_radius_px));
+        }
+        if (data.calibration?.standing_threshold !== undefined) {
+          setStandTh(Number(data.calibration.standing_threshold));
+        }
+        if (data.calibration?.fallen_threshold !== undefined) {
+          setFallTh(Number(data.calibration.fallen_threshold));
+        }
+        setSkipGeo(Boolean(data.calibration?.skip_geometry_check));
+        if (data.calibration?.brightness_profile) setBrightProfile(data.calibration.brightness_profile === "uv" ? "uv" : "day");
+        if (data.calibration?.brightness_profiles && typeof data.calibration.brightness_profiles === "object") {
+          setBrightProfiles((prev: any) => ({ ...prev, ...data.calibration.brightness_profiles }));
+        }
         if (data.snapshot) {
           setSnapshotImage(data.snapshot);
         }
+        if (data.width && data.height) setNatural({ w: Number(data.width), h: Number(data.height) });
         if (typeof data.is_live === "boolean") {
           setIsLive(data.is_live);
         }
@@ -105,8 +137,12 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
   const handleFetchSnapshot = () => {
     setIsCapturing(true);
     setStatusMessage({ text: "Запрос кадра с камеры или эталона...", type: "info" });
-    fetch(`/api/camera/${laneId}/snapshot`)
-      .then((res) => res.json())
+    fetch(`/api/camera/${laneId}/snapshot?t=${Date.now()}`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.detail || data?.error || `HTTP ${res.status}`);
+        return data;
+      })
       .then((data) => {
         if (data.image) {
           setSnapshotImage(data.image);
@@ -176,7 +212,11 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
     setIsTesting(true);
     setStatusMessage({ text: "Тестирование распознавания...", type: "info" });
     fetch(`/api/camera/${laneId}/test`, { method: "POST" })
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.detail || data?.error || `HTTP ${res.status}`);
+        return data;
+      })
       .then((data) => {
         setTestResult(data);
         if (data.success) {
@@ -187,11 +227,11 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
             type: "success",
           });
         } else {
-          setStatusMessage({ text: data.error || "Ошибка распознавания", type: "error" });
+          setStatusMessage({ text: data.error || data.detail || "Ошибка распознавания", type: "error" });
         }
       })
-      .catch(() => {
-        setStatusMessage({ text: "Ошибка при выполнении теста", type: "error" });
+      .catch((err) => {
+        setStatusMessage({ text: err?.message || "Ошибка при выполнении теста", type: "error" });
       })
       .finally(() => {
         setIsTesting(false);
@@ -208,6 +248,18 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
       body: JSON.stringify({
         pin_positions: pinPositions,
         pin_radius_px: pinRadius,
+        pin_shape: pinShape,
+        pin_radius_ry_px: pinShape === "ellipse" ? pinRadiusY : null,
+        resolution: [natural.w, natural.h],
+        standing_threshold: standTh,
+        fallen_threshold: fallTh,
+        skip_geometry_check: skipGeo,
+        brightness_profile: brightProfile,
+        brightness_profiles: { ...brightProfiles, [brightProfile]: {
+          ...(brightProfiles[brightProfile] || {}), v_min: brightProfiles[brightProfile]?.v_min ?? 140,
+          s_max: brightProfiles[brightProfile]?.s_max ?? 100, gray_min: brightProfiles[brightProfile]?.gray_min ?? 160,
+          standing_threshold: standTh, fallen_threshold: fallTh,
+        } },
       }),
     })
       .then((res) => res.json())
@@ -244,8 +296,8 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
     const normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const normY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
 
-    const imgX = Math.round(normX * 1280);
-    const imgY = Math.round(normY * 800);
+    const imgX = Math.round(normX * natural.w);
+    const imgY = Math.round(normY * natural.h);
 
     setPinPositions((prev) => ({
       ...prev,
@@ -267,8 +319,8 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
     if (!selectedPin) return;
     setPinPositions((prev) => {
       const cur = prev[selectedPin] || [640, 720];
-      const newX = Math.max(0, Math.min(1280, cur[0] + dx));
-      const newY = Math.max(0, Math.min(800, cur[1] + dy));
+      const newX = Math.max(0, Math.min(natural.w, cur[0] + dx));
+      const newY = Math.max(0, Math.min(natural.h, cur[1] + dy));
       return {
         ...prev,
         [selectedPin]: [newX, newY],
@@ -330,6 +382,12 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
               </motion.div>
             )}
 
+{/* v5.5.2: Live view button */}
+            <button onClick={() => window.open(`/admin/camera-live?lane=${laneId}`, "_blank")}
+                    title="Live view — настройка оптики/зума"
+                    className="px-3 py-1.5 mr-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1.5 border border-rose-500/30">
+              📺 Live
+            </button>
             <button
               onClick={onClose}
               className="size-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
@@ -373,6 +431,17 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                 </button>
               </div>
 
+              <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-800/80 border border-slate-700">
+                <button onClick={() => setZoom(z => Math.max(1, +(z - 0.25).toFixed(2)))} className="size-7 rounded-lg hover:bg-slate-700 text-slate-300 flex items-center justify-center" title="Уменьшить">
+                  <MaterialIcon name="remove" className="text-base" />
+                </button>
+                <span className="w-14 text-center text-[11px] font-black text-slate-300">×{zoom.toFixed(2)}</span>
+                <button onClick={() => setZoom(z => Math.min(4, +(z + 0.25).toFixed(2)))} className="size-7 rounded-lg hover:bg-slate-700 text-slate-300 flex items-center justify-center" title="Увеличить">
+                  <MaterialIcon name="add" className="text-base" />
+                </button>
+                <button onClick={() => setZoom(1)} className="px-2 h-7 rounded-lg hover:bg-slate-700 text-slate-400 text-[10px] font-bold" title="Сбросить масштаб">100%</button>
+              </div>
+
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleRunTest}
@@ -387,18 +456,28 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
 
             {/* Interactive Frame Box (16:10 aspect ratio matching 1280x800) */}
             <div
+              className="relative w-full max-w-4xl bg-slate-900 rounded-2xl overflow-auto border border-slate-800 shadow-2xl select-none"
+              style={{ touchAction: "none", aspectRatio: `${natural.w} / ${natural.h}` }}
+            >
+            <div
               ref={containerRef}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
-              className="relative w-full max-w-4xl aspect-[16/10] bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl select-none"
-              style={{ touchAction: "none" }}
+              className="relative"
+              style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
             >
               {/* Background Reference / Snapshot Frame */}
               {snapshotImage ? (
                 <img
                   src={snapshotImage}
                   alt="Lane snapshot"
-                  className="w-full h-full object-cover pointer-events-none"
+                  className="w-full h-full object-fill pointer-events-none"
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth && img.naturalHeight) {
+                      setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+                    }
+                  }}
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-600">
@@ -442,12 +521,12 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                 const ratio = testResult?.ratios?.[pinNum];
 
                 // Coordinate percentages
-                const leftPct = (coords[0] / 1280) * 100;
-                const topPct = (coords[1] / 800) * 100;
+                const leftPct = (coords[0] / natural.w) * 100;
+                const topPct = (coords[1] / natural.h) * 100;
 
                 // Radius percentages
-                const radX = (pinRadius / 1280) * 100;
-                const radY = (pinRadius / 800) * 100;
+                const radX = (pinRadius / natural.w) * 100;
+                const radY = ((pinShape === "ellipse" ? pinRadiusY : pinRadius) / natural.h) * 100;
 
                 // Color coding
                 let borderColor = "border-blue-400";
@@ -490,7 +569,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                       width: `${radX * 2}%`,
                       height: `${radY * 2}%`,
                     }}
-                    title={`Кегля ${pinIdStr}: [${coords[0]}, ${coords[1]}]`}
+                    title={`Метка ${pinIdStr}: [${coords[0]}, ${coords[1]}]`}
                   >
                     {/* Center crosshair */}
                     <div className="size-1.5 bg-white rounded-full pointer-events-none" />
@@ -505,7 +584,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                         textColor
                       )}
                     >
-                      Кегля {pinIdStr}
+                      {pinIdStr}
                       {ratio !== undefined && (
                         <span className="ml-1 opacity-90 text-[9px]">
                           ({Math.round(ratio * 100)}%)
@@ -522,12 +601,13 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                   <div className="size-2 rounded-full bg-blue-500 animate-pulse" />
                   <span>Кадр: 1280×800 px</span>
                   <span>•</span>
-                  <span>Радиус кегли: {pinRadius} px</span>
+                  <span>Радиус метки: {pinShape === "ellipse" ? `${pinRadius}×${pinRadiusY}` : pinRadius} px</span>
                 </div>
 
                 <div className="px-2.5 py-1 bg-black/60 backdrop-blur-md rounded-lg border border-white/10 flex items-center gap-2">
-                  <span>Перетаскивайте кегли мышью или настраивайте стрелками</span>
+                  <span>Перетаскивайте метки мышью или настраивайте стрелками</span>
                 </div>
+              </div>
               </div>
             </div>
           </div>
@@ -544,18 +624,127 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                   </label>
                   <span className="text-xs font-mono font-bold text-blue-400">{pinRadius} px</span>
                 </div>
-                <input
-                  type="range"
-                  min="10"
-                  max="50"
-                  step="1"
-                  value={pinRadius}
-                  onChange={(e) => setPinRadius(parseInt(e.target.value) || 25)}
-                  className="w-full accent-blue-500 cursor-pointer"
-                />
+                {/* Форма ROI */}
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => setPinShape("circle")}
+                    className={cn(
+                      "flex-1 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all",
+                      pinShape === "circle"
+                        ? "bg-blue-600 text-white border-blue-500"
+                        : "bg-slate-900 text-slate-400 border-slate-700 hover:border-slate-500"
+                    )}
+                  >⭕ Круг</button>
+                  <button
+                    onClick={() => setPinShape("ellipse")}
+                    className={cn(
+                      "flex-1 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all",
+                      pinShape === "ellipse"
+                        ? "bg-blue-600 text-white border-blue-500"
+                        : "bg-slate-900 text-slate-400 border-slate-700 hover:border-slate-500"
+                    )}
+                  >⬭ Овал</button>
+                </div>
+                {/* Радиус X */}
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                    <span>{pinShape === "ellipse" ? "Радиус X (горизонт.)" : "Радиус кегли"}</span>
+                    <span className="font-mono text-blue-400">{pinRadius} px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="5"
+                    max="100"
+                    step="1"
+                    value={pinRadius}
+                    onChange={(e) => setPinRadius(parseInt(e.target.value) || 25)}
+                    className="w-full accent-blue-500 cursor-pointer"
+                  />
+                </div>
+                {/* Радиус Y (только для овала) */}
+                {pinShape === "ellipse" && (
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                      <span>Радиус Y (вертикаль)</span>
+                      <span className="font-mono text-blue-400">{pinRadiusY} px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="5"
+                      max="150"
+                      step="1"
+                      value={pinRadiusY}
+                      onChange={(e) => setPinRadiusY(parseInt(e.target.value) || 25)}
+                      className="w-full accent-blue-500 cursor-pointer"
+                    />
+                  </div>
+                )}
                 <p className="text-[10px] text-slate-400 leading-tight">
-                  Стандарт для AXIS P3304: 25 px. Регулирует радиус круглой маски детектора.
+                  {pinShape === "circle"
+                    ? "Стандарт AXIS P3304: 25 px. Если камера далеко/близко — 8-50 px."
+                    : "Овал — когда кегля на кадре вытянута (перспектива, угол камеры). Y обычно больше X."}
                 </p>
+              </div>
+
+              {/* Sensitivity */}
+              <div className="p-4 bg-slate-800/60 rounded-2xl border border-slate-700/60 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <MaterialIcon name="tune" className="text-base text-amber-400" />
+                    Чувствительность детектора
+                  </label>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                    <span>Порог «стоит»</span><span className="font-mono text-emerald-300">{Math.round(standTh * 100)}%</span>
+                  </div>
+                  <input type="range" min={0.4} max={0.9} step={0.01} value={standTh}
+                         onChange={(e) => setStandTh(Number(e.target.value))}
+                         className="w-full accent-emerald-500" />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                    <span>Порог «сбита»</span><span className="font-mono text-rose-300">{Math.round(fallTh * 100)}%</span>
+                  </div>
+                  <input type="range" min={0.02} max={0.4} step={0.01} value={fallTh}
+                         onChange={(e) => setFallTh(Number(e.target.value))}
+                         className="w-full accent-rose-500" />
+                </div>
+                <p className="text-[10px] text-slate-400 leading-tight">
+                  Между порогами — «неуверенно». Увеличьте «стоит», если детектор путает кегли; уменьшите — если пропускает стоящие.
+                </p>
+                <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                  <input type="checkbox" checked={skipGeo} onChange={(e) => setSkipGeo(e.target.checked)} className="size-4 accent-amber-500" />
+                  <span className="text-[10px] font-bold text-slate-300">Тестовая картинка — не проверять геометрию</span>
+                </label>
+
+              {/* Профиль освещения: день / UV (космический боулинг) */}
+              <div className="p-4 bg-slate-800/60 rounded-2xl border border-slate-700/60 space-y-3">
+                <label className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <MaterialIcon name="light_mode" className="text-base text-amber-400" /> Профиль освещения
+                </label>
+                <select value={brightProfile} onChange={(e) => {
+                    const p = e.target.value as "day" | "uv";
+                    setBrightProfile(p);
+                    const pp = brightProfiles[p] || {};
+                    setStandTh(Number(pp.standing_threshold ?? (p === "uv" ? 0.45 : 0.6)));
+                    setFallTh(Number(pp.fallen_threshold ?? (p === "uv" ? 0.15 : 0.2)));
+                  }}
+                  className="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200">
+                  <option value="day">День / обычный свет</option>
+                  <option value="uv">UV / Cosmic Bowling</option>
+                </select>
+                <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-400">
+                  {[["v_min","V min"],["s_max","S max"],["gray_min","Gray min"]].map(([k,label]) => (
+                    <label key={k} className="font-bold">{label}
+                      <input type="number" value={Number(brightProfiles[brightProfile]?.[k] ?? (k==="v_min"?140:k==="s_max"?100:160))}
+                        onChange={(e) => setBrightProfiles((prev: any) => ({ ...prev, [brightProfile]: { ...(prev[brightProfile]||{}), [k]: Number(e.target.value) } }))}
+                        className="w-full mt-1 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200" />
+                    </label>
+                  ))}
+                </div>
+                <p className="text-[10px] text-slate-400">Пороги яркости для выбранного профиля. UV — для неона/УФ, где кегли флуоресцируют.</p>
+              </div>
               </div>
 
               {/* Selected Pin Fine-Tuning */}
@@ -566,7 +755,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                       <div className="size-7 rounded-lg bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 flex items-center justify-center font-black text-xs">
                         #{selectedPin}
                       </div>
-                      <span className="text-xs font-bold text-white">Кегля {selectedPin}</span>
+                      <span className="text-xs font-bold text-white">Метка {selectedPin}</span>
                     </div>
 
                     <div className="flex items-center gap-1 text-xs font-mono text-slate-400">

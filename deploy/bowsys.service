@@ -1,0 +1,24 @@
+[Unit]
+Description=BoWSys Bowling Server
+Documentation=file:///home/bowling/BoWSys/README-deploy.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=bowling
+Group=bowling
+WorkingDirectory=/home/bowling/BoWSys
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHON_PATH=/home/bowling/BoWSys
+ExecStart=/home/bowling/BoWSys/.venv/bin/python3 -m server.main
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

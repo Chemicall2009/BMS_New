@@ -1,0 +1,28 @@
+{
+  "updated": 1794242087,
+  "devices": {
+    "fbox_lane1": {
+      "type": "fbox",
+      "lane_id": "lane1",
+      "ip": "192.168.2.95",
+      "mac": "8440E3D8CBB0",
+      "version": "6.5.0",
+      "uptime_s": 674,
+      "last_seen": 1794241992,
+      "status": "offline",
+      "relays": {
+        "PWR": 0,
+        "CYC": 0,
+        "1_2": 0
+      },
+      "inputs": {
+        "BD1": 1,
+        "BD2": 1,
+        "FOL": 0,
+        "2ND": 0,
+        "LAMP": 0
+      },
+      "rssi": -42
+    }
+  }
+}

@@ -1,9 +1,0 @@
-#!/bin/bash
-# BoWSys dev entry point — Python spawned by server/index.ts
-# This script should ONLY run 'npm run dev'.
-# DO NOT add 'python3 -m server.main &' — Express spawns it.
-set -e
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
-mkdir -p runtime/logs logs
-echo "=== BoWSys: npm run dev (Python spawned by Express) ==="
-exec npm run dev

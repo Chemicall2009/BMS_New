@@ -1,3 +1,4 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { clsx, type ClassValue } from "clsx";
@@ -5,6 +6,8 @@ import { twMerge } from "tailwind-merge";
 import { EquipmentState, ESP32Cam, BCM, SystemSettings, DiscoveredDevice, NetworkSettings, Lane } from "../../types";
 import { CameraCalibrationModal } from "./CameraCalibrationModal";
 import { CameraBindingModal } from "./CameraBindingModal";
+import { FirmwarePanel } from "./FirmwarePanel";
+import { LaneTimingCardV3 } from "./LaneTimingCardV3";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -13,6 +16,1621 @@ function cn(...inputs: ClassValue[]) {
 const MaterialIcon = ({ name, className, onClick }: { name: string; className?: string; onClick?: () => void }) => (
   <span className={cn("material-symbols-outlined", className)} onClick={onClick}>{name}</span>
 );
+
+
+function formatUptime(sec: number): string {
+  const v = Math.max(0, Math.floor(Number(sec) || 0));
+  if (!v) return "—";
+  const d = Math.floor(v / 86400), h = Math.floor((v % 86400) / 3600), m = Math.floor((v % 3600) / 60);
+  return [d ? d + "д" : "", h ? h + "ч" : "", m + "м"].filter(Boolean).join(" ");
+}
+
+
+function RakeCalibrationCard() {
+  const [lane, setLane] = React.useState(1);
+  const [img, setImg] = React.useState<string | null>(null);
+  const [natural, setNatural] = React.useState({ w: 1280, h: 800 });
+  const [points, setPoints] = React.useState<{ x: number; y: number }[]>([]);
+  const [state, setState] = React.useState<any>(null);
+  const [msg, setMsg] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+
+  const load = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`/api/camera/${lane}/snapshot?t=${Date.now()}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.detail || "нет кадра");
+      setImg(j.image);
+      setPoints([]);
+      setState(null);
+    } catch (e: any) {
+      setMsg(e?.message || "Камера недоступна");
+    } finally { setBusy(false); }
+  };
+  React.useEffect(() => { load(); }, [lane]);
+
+  const addPoint = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * natural.w);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * natural.h);
+    setPoints(prev => (prev.length >= 4 ? prev : [...prev, { x, y }]));
+  };
+
+  const save = async () => {
+    if (points.length === 0) { setMsg("Отметьте хотя бы 2 точки на граблях"); return; }
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`/api/camera/${lane}/rake_calibration`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ points: points.map(p => ({ ...p, r: 16 })) }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.detail || "ошибка сохранения");
+      setMsg("Метки сохранены");
+    } catch (e: any) { setMsg(e?.message || "Ошибка"); }
+    finally { setBusy(false); }
+  };
+
+  const check = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`/api/camera/${lane}/rake_state`);
+      const j = await r.json();
+      setState(j);
+    } catch { setMsg("Не удалось проверить"); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+            <MaterialIcon name="auto_awesome_motion" className="text-blue-600" /> Калибровка грабель
+          </h3>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Отметьте 2–4 точки на граблях в верхнем (нулевом) положении. Если при игре метки смещаются — грабли в работе.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <select value={lane} onChange={e => setLane(Number(e.target.value))}
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">
+            {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+          </select>
+          <button onClick={load} disabled={busy} className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold disabled:opacity-50">
+            Обновить кадр
+          </button>
+          <button onClick={save} disabled={busy || points.length === 0} className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold disabled:opacity-50">
+            Сохранить метки
+          </button>
+          <button onClick={check} disabled={busy} className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-50">
+            Проверить
+          </button>
+        </div>
+      </div>
+
+      {state && (
+        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-black uppercase ${
+          !state.configured ? "bg-slate-100 text-slate-500" : state.in_place ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+        }`}>
+          <span className="size-2 rounded-full bg-current" />
+          {!state.configured ? "Не откалибровано" : state.in_place ? "Грабли на месте" : "Грабли в работе"}
+          {state.configured && typeof state.score === "number" ? ` · ${state.score}` : ""}
+        </div>
+      )}
+      {msg && <p className="text-xs font-bold text-slate-500">{msg}</p>}
+
+      <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950 select-none">
+        {img ? (
+          <div className="relative cursor-crosshair" onClick={addPoint}>
+            <img src={img} alt="rake" className="w-full h-auto opacity-90"
+                 onLoad={e => setNatural({ w: (e.target as HTMLImageElement).naturalWidth || 1280, h: (e.target as HTMLImageElement).naturalHeight || 800 })} />
+            {points.map((p, i) => (
+              <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                   style={{ left: `${(p.x / natural.w) * 100}%`, top: `${(p.y / natural.h) * 100}%` }}>
+                <div className="size-4 rounded-full border-2 border-white bg-blue-500 shadow-lg" />
+                <span className="absolute left-5 -top-1 text-[10px] font-black text-white drop-shadow">{i + 1}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="h-48 flex items-center justify-center text-slate-500 text-xs font-bold uppercase">
+            {busy ? "Загрузка кадра…" : "Кадр недоступен"}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between text-[11px] text-slate-400">
+        <span>Отмечено точек: {points.length} / 4 · клик по кадру добавляет метку</span>
+        {points.length > 0 && (
+          <button onClick={() => setPoints([])} className="font-bold hover:text-rose-600">Сбросить метки</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TimerNum({ label, hint, value, min, max, step, onChange }: any) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
+      <div>
+        <p className="text-xs font-bold text-slate-700">{label}</p>
+        {hint && <p className="text-[10px] text-slate-400">{hint}</p>}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <input type="number" min={min} max={max} step={step || 1} value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-20 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-center font-bold outline-none" />
+        <span className="text-[10px] text-slate-400 font-bold">{label.includes("сек") ? "сек" : label.includes("мс") ? "мс" : ""}</span>
+      </div>
+    </div>
+  );
+}
+
+
+
+function LaneTimingCardV2({ settings, onUpdateSettings }: any) {
+  const [selLane, setSelLane] = useState<number>(1);
+  const [laneData, setLaneData] = useState<any>(null);
+  const [camInfo, setCamInfo] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [lastUpdated, setLastUpdated] = useState<number>(0);
+  const [latencyBusy, setLatencyBusy] = useState<boolean>(false);
+  const [latencyResult, setLatencyResult] = useState<any>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch(`/api/lanes/${selLane}/timing-v2?t=${Date.now()}`).catch(() => null),
+        fetch(`/api/camera/${selLane}/calibration?t=${Date.now()}`).catch(() => null),
+      ]);
+      if (r1 && r1.ok) setLaneData(await r1.json());
+      if (r2 && r2.ok) setCamInfo(await r2.json());
+      setLastUpdated(Date.now());
+    } catch (e) { console.warn("timing refresh", e); }
+    finally { setLoading(false); }
+  }, [selLane]);
+
+  useEffect(() => {
+    refresh();
+    const t = setInterval(refresh, 5000);
+    return () => clearInterval(t);
+  }, [refresh]);
+
+  const gs = settings?.gameSettings || {};
+  const hybrid = laneData?.hybridEnabled ?? gs.hybridSnapshotEnabled ?? false;
+  const knownLat = laneData?.cameraLatencyMs ?? gs.cameraLatencyMs ?? 0;
+  const snapTimeout = laneData?.cameraSnapshotTimeoutMs ?? gs.cameraSnapshotTimeoutMs ?? 1500;
+  const actualLat = laneData?.actualLatencyMs;
+  const snapStatus = laneData?.snapStatus || "no_data";
+  const guardDelay = laneData?.guardDownDelayMs ?? gs.guardDownDelayMs ?? 1300;
+  const modWindow = laneData?.strikeModifierWindowMs ?? gs.strikeModifierWindowMs ?? 2600;
+  const spd = Number(laneData?.spd_cms || 0);
+  const toPins = Number(laneData?.to_pins_ms || 0);
+
+  const setGs = (patch: any) => onUpdateSettings?.({ ...settings, gameSettings: { ...gs, ...patch } });
+
+  const measureLatency = async () => {
+    setLatencyBusy(true);
+    try {
+      const r = await fetch(`/api/camera/${selLane}/latency-test`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 20, save: true }),
+      });
+      const j = await r.json();
+      setLatencyResult(j);
+      if (j?.ok && j.saved_cameraLatencyMs !== undefined) {
+        setGs({
+          cameraLatencyMs: j.saved_cameraLatencyMs,
+          cameraSnapshotTimeoutMs: j.saved_cameraSnapshotTimeoutMs,
+        });
+      }
+      refresh();
+    } catch (e) { console.error(e); }
+    finally { setLatencyBusy(false); }
+  };
+
+  const warnings: string[] = [];
+  if (camInfo && camInfo.is_live === false) {
+    warnings.push("Камера возвращает эталон — проверь питание и URL");
+  }
+  if (hybrid && !knownLat) {
+    warnings.push("Гибрид включён, но латентность не задана (0). Нажми «Замерить латентность».");
+  }
+  if (hybrid && knownLat && snapTimeout < knownLat * 1.2) {
+    warnings.push(`Таймаут ${snapTimeout} мс < известной латентности ${knownLat}×1.2 — снимки будут падать`);
+  }
+  if (snapStatus === "slow") {
+    warnings.push(`Реальная латентность ${Math.round(actualLat)} мс > 1.5× известной (${knownLat}) — риск пропуска окна модификатора`);
+  }
+  if (snapStatus === "warm") {
+    warnings.push(`Латентность ${Math.round(actualLat)} мс незначительно выше известной (${knownLat}) — следи за стабильностью`);
+  }
+
+  const snapStatusColor =
+    snapStatus === "ok" ? "bg-emerald-500" :
+    snapStatus === "warm" ? "bg-amber-500" :
+    snapStatus === "slow" ? "bg-rose-500" : "bg-slate-400";
+  const snapStatusLabel =
+    snapStatus === "ok" ? "OK" :
+    snapStatus === "warm" ? "WARM" :
+    snapStatus === "slow" ? "SLOW" : "—";
+
+  return (
+    <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h3 className="font-black text-lg">Камера и тайминги</h3>
+          <p className="text-xs text-slate-500">
+            Визуальный контроль снимков — подстраивай таймеры в реальном времени
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <select
+            value={selLane}
+            onChange={e => setSelLane(Number(e.target.value))}
+            className="px-2 py-1 text-xs border rounded"
+          >
+            {[1, 2, 3, 4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+          </select>
+          {camInfo?.is_live ? (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white uppercase">● LIVE</span>
+          ) : (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-300 text-slate-600 uppercase">OFFLINE</span>
+          )}
+          {lastUpdated > 0 && (
+            <span className="text-[10px] text-slate-400 font-mono">
+              {new Date(lastUpdated).toLocaleTimeString("ru-RU")}
+            </span>
+          )}
+          <button
+            onClick={refresh}
+            disabled={loading}
+            className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-bold disabled:opacity-40"
+          >
+            {loading ? "..." : "Обновить"}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+        <div className="bg-slate-50 rounded-lg p-2">
+          <div className="text-[10px] text-slate-500 uppercase font-bold">Разрешение</div>
+          <div className="font-mono font-bold">
+            {camInfo?.width && camInfo?.height ? `${camInfo.width}×${camInfo.height}` : "—"}
+          </div>
+        </div>
+        <div className="bg-slate-50 rounded-lg p-2">
+          <div className="text-[10px] text-slate-500 uppercase font-bold">Скорость</div>
+          <div className="font-mono font-bold">{spd} см/с</div>
+        </div>
+        <div className="bg-slate-50 rounded-lg p-2">
+          <div className="text-[10px] text-slate-500 uppercase font-bold">До кегль</div>
+          <div className="font-mono font-bold">{toPins} мс</div>
+        </div>
+        <div className="bg-slate-50 rounded-lg p-2">
+          <div className="text-[10px] text-slate-500 uppercase font-bold">Снимок в</div>
+          <div className="font-mono font-bold">
+            {laneData?.lastSnapshotAt
+              ? new Date(laneData.lastSnapshotAt * 1000).toLocaleTimeString("ru-RU")
+              : "—"}
+          </div>
+        </div>
+      </div>
+
+      <div className={`rounded-xl p-3 border-2 ${hybrid ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-slate-50"}`}>
+        <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${hybrid ? "bg-emerald-600 text-white" : "bg-slate-400 text-white"}`}>
+              {hybrid ? "ГИБРИД" : "LEGACY"}
+            </span>
+            <span className={`px-2 py-0.5 rounded text-[10px] font-black text-white ${snapStatusColor}`}>
+              SNAP: {snapStatusLabel}
+            </span>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!hybrid}
+                onChange={e => setGs({ hybridSnapshotEnabled: e.target.checked })}
+              />
+              <span className="text-xs font-bold">Снимок ДО CYCLE</span>
+            </label>
+          </div>
+          {hybrid && (
+            <button
+              onClick={measureLatency}
+              disabled={latencyBusy}
+              className="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold disabled:opacity-40"
+            >
+              {latencyBusy ? "Замер..." : "Замерить латентность"}
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+          <label className="flex flex-col gap-0.5">
+            <span className="text-[10px] text-slate-500 uppercase font-bold">Латентность камеры (мс)</span>
+            <input
+              type="number"
+              min={0}
+              max={10000}
+              step={50}
+              value={knownLat}
+              onChange={e => setGs({ cameraLatencyMs: Number(e.target.value) })}
+              className="px-2 py-1 border rounded text-xs font-mono"
+            />
+          </label>
+          <label className="flex flex-col gap-0.5">
+            <span className="text-[10px] text-slate-500 uppercase font-bold">Таймаут снимка (мс)</span>
+            <input
+              type="number"
+              min={300}
+              max={8000}
+              step={100}
+              value={snapTimeout}
+              onChange={e => setGs({ cameraSnapshotTimeoutMs: Number(e.target.value) })}
+              className="px-2 py-1 border rounded text-xs font-mono"
+            />
+          </label>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[10px] text-slate-500 uppercase font-bold">Реальная латентность</span>
+            <div className="px-2 py-1 border rounded text-xs font-mono bg-white">
+              {actualLat != null ? `${Math.round(actualLat)} мс` : "—"}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <div className="text-[10px] text-slate-500 uppercase font-bold mb-1">Последовательность</div>
+          <div className="flex items-center gap-1 text-[10px] font-mono flex-wrap">
+            {hybrid ? (
+              <>
+                <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">SHOT_NOW</span>
+                <span className="text-slate-400">→</span>
+                <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 font-bold">
+                  СНИМОК ~{actualLat != null ? Math.round(actualLat) : knownLat || "?"} мс
+                </span>
+                <span className="text-slate-400">→</span>
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">CYCLE</span>
+                <span className="text-slate-400">→</span>
+                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">
+                  +{modWindow} мс → модификатор
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">SHOT_NOW</span>
+                <span className="text-slate-400">→</span>
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">CYCLE</span>
+                <span className="text-slate-400">→</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
+                  пауза {guardDelay} мс
+                </span>
+                <span className="text-slate-400">→</span>
+                <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 font-bold">СНИМОК</span>
+                <span className="text-slate-400">→</span>
+                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">
+                  +{modWindow} мс → модификатор
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {latencyResult?.ok && (
+          <div className="mt-2 text-[10px] font-mono bg-white border rounded p-2 space-y-0.5">
+            <div>
+              p50: <b>{latencyResult.p50_ms}ms</b> · p95: <b className="text-cyan-700">{latencyResult.p95_ms}ms</b>
+              {" · "} p99: <b>{latencyResult.p99_ms}ms</b> · max: {latencyResult.max_ms}ms
+            </div>
+            {latencyResult.saved_cameraLatencyMs !== undefined && (
+              <div className="text-emerald-700">
+                ✓ сохранено: latency={latencyResult.saved_cameraLatencyMs}ms, timeout={latencyResult.saved_cameraSnapshotTimeoutMs}ms
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+        <label className={`flex flex-col gap-0.5 ${hybrid ? "opacity-50" : ""}`}>
+          <span className="text-[10px] text-slate-500 uppercase font-bold">
+            Пауза до снимка (мс){hybrid ? " — только legacy" : ""}
+          </span>
+          <input
+            type="number"
+            min={200}
+            max={6000}
+            step={100}
+            value={guardDelay}
+            disabled={hybrid}
+            onChange={e => setGs({ guardDownDelayMs: Number(e.target.value) })}
+            className="px-2 py-1 border rounded text-xs font-mono disabled:bg-slate-100"
+          />
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span className="text-[10px] text-slate-500 uppercase font-bold">Окно модификатора (мс)</span>
+          <input
+            type="number"
+            min={2000}
+            max={3500}
+            step={100}
+            value={modWindow}
+            onChange={e => setGs({ strikeModifierWindowMs: Number(e.target.value) })}
+            className="px-2 py-1 border rounded text-xs font-mono"
+          />
+        </label>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[10px] text-slate-500 uppercase font-bold">Режим</span>
+          <div className={`px-2 py-1 rounded text-xs font-bold text-center ${hybrid ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+            {hybrid ? "HYBRID" : "LEGACY"}
+          </div>
+        </div>
+      </div>
+
+      {warnings.length > 0 && (
+        <div className="space-y-1">
+          {warnings.map((w, i) => (
+            <div key={i} className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              <span>⚠️</span>
+              <span>{w}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+function LaneTimingCard({ settings, onUpdateSettings }: any) {
+  const [selectedLane, setSelectedLane] = React.useState(1);
+  const [timing, setTiming] = React.useState<any>(null);
+  const [flash, setFlash] = React.useState(false);
+  const [lastSeenShotState, setLastSeenShotState] = React.useState<string>("");
+  const lastSnapRef = React.useRef<number>(0);
+  const gs = settings?.gameSettings || {};
+
+  React.useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const r = await fetch(`/api/lanes/${selectedLane}/timing?t=${Date.now()}`);
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!alive) return;
+        setTiming(j);
+        const snapAt = Number(j.last_snapshot_at || 0);
+        if (snapAt > lastSnapRef.current) {
+          lastSnapRef.current = snapAt;
+          setFlash(true);
+          setTimeout(() => setFlash(false), 900);
+        }
+        if (j.shot_state && j.shot_state !== lastSeenShotState) {
+          setLastSeenShotState(j.shot_state);
+        }
+      } catch {}
+    };
+    poll();
+    const t = setInterval(poll, 700);
+    return () => { alive = false; clearInterval(t); };
+  }, [selectedLane]);
+
+  const postImpact = Number(gs.postImpactMs ?? 2600);
+  const guardDelay = Number(gs.guardDownDelayMs ?? 1300);
+  const modWindow = Number(gs.strikeModifierWindowMs ?? 2600);
+  const toPins = Number(timing?.to_pins_ms || 0);
+  const spd = Number(timing?.spd_cms || 0);
+  const hasLive = toPins > 0;
+
+  // Тайминги относительно BD2 (T=0). Если снимков не было — берём типичное 325 мс.
+  const tPins = hasLive ? toPins : 325;
+  const tShotNow = tPins + postImpact;
+  const tCycle = tShotNow;
+  const tCamera = tCycle + guardDelay;
+  const tModifier = tCycle + modWindow;
+  const totalT = Math.max(tModifier, 1);
+  const pShot = (tShotNow / totalT) * 100;
+  const pCam = (tCamera / totalT) * 100;
+
+  const setGs = (patch: any) => onUpdateSettings?.({ ...settings, gameSettings: { ...gs, ...patch } });
+
+  const shotState = timing?.shot_state || "IDLE";
+  const stateColor =
+    shotState === "SHOT_READY" ? "bg-emerald-500" :
+    shotState === "GUARD_DOWN" ? "bg-amber-500" :
+    shotState === "BD1_WAIT" || shotState === "BD2_WAIT" ? "bg-blue-500" :
+    shotState === "AWAIT_MANUAL" ? "bg-rose-500" : "bg-slate-300";
+
+  return (
+    <div className={cn(
+      "bg-white p-6 rounded-2xl border shadow-sm transition-all duration-200",
+      flash ? "border-emerald-500 ring-4 ring-emerald-200 scale-[1.005]" : "border-slate-200"
+    )}>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 className="text-sm font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+            <MaterialIcon name="photo_camera" className={flash ? "text-emerald-500" : "text-blue-600"} />
+            Камера и тайминги
+            {flash && (
+              <span className="text-emerald-500 font-black animate-pulse text-[10px] px-2 py-0.5 bg-emerald-100 rounded">
+                📸 СНИМОК
+              </span>
+            )}
+          </h3>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Визуальный контроль снимков камеры — подстраивай таймеры в реальном времени
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase", stateColor, "text-white")}>
+            <span className="size-1.5 bg-white rounded-full" />
+            {shotState}
+          </span>
+          <select
+            value={selectedLane}
+            onChange={(e) => setSelectedLane(Number(e.target.value))}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold outline-none"
+          >
+            {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {/* Live статусы */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Скорость</p>
+          <p className="text-lg font-black text-slate-800 tabular-nums">
+            {spd > 0 ? `${(spd * 0.036).toFixed(1)} км/ч` : '—'}
+          </p>
+          <p className="text-[10px] text-slate-400">{toPins > 0 ? `до кеглей ${toPins} мс` : 'нет броска'}</p>
+        </div>
+        <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+          <p className="text-[10px] font-bold uppercase text-slate-400">SHOT_NOW / CYCLE</p>
+          <p className="text-lg font-black text-slate-800 tabular-nums">{tShotNow} мс</p>
+          <p className="text-[10px] text-slate-400">BD2 + {postImpact}</p>
+        </div>
+        <div className={cn(
+          "p-3 rounded-lg border transition-all",
+          flash ? "bg-emerald-50 border-emerald-300" : "bg-slate-50 border-slate-100"
+        )}>
+          <p className="text-[10px] font-bold uppercase text-slate-400">📸 Камера</p>
+          <p className="text-lg font-black text-slate-800 tabular-nums">{tCamera} мс</p>
+          <p className="text-[10px] text-slate-400">CYC + {guardDelay}</p>
+        </div>
+        <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Модификатор</p>
+          <p className="text-lg font-black text-slate-800 tabular-nums">{tModifier} мс</p>
+          <p className="text-[10px] text-slate-400">CYC + {modWindow}</p>
+        </div>
+      </div>
+
+      {/* Timeline bar */}
+      <div className="mb-4">
+        <div className="flex justify-between text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">
+          <span>BD2</span>
+          <span className="text-blue-500">SHOT_NOW / CYC</span>
+          <span className="text-emerald-600">📸 Камера</span>
+          <span className="text-amber-600">Модификатор</span>
+        </div>
+        <div className="relative h-4 bg-slate-100 rounded-full overflow-hidden">
+          <div className="absolute top-0 left-0 h-full bg-blue-400/70"
+               style={{ width: `${pShot}%` }} />
+          <div className="absolute top-0 h-full bg-emerald-400/80"
+               style={{ left: `${pShot}%`, width: `${pCam - pShot}%` }} />
+          <div className="absolute top-0 h-full bg-amber-400/80"
+               style={{ left: `${pCam}%`, width: `${100 - pCam}%` }} />
+          {flash && (
+            <div className="absolute top-0 h-full w-1.5 bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.95)]"
+                 style={{ left: `${pCam}%`, transform: "translateX(-50%)" }} />
+          )}
+          {/* Маркер BD2 (начало) */}
+          <div className="absolute top-0 left-0 h-full w-0.5 bg-slate-900" />
+        </div>
+        <div className="flex justify-between text-[10px] text-slate-400 mt-1 tabular-nums">
+          <span>0</span>
+          <span>{tShotNow}</span>
+          <span>{tCamera}</span>
+          <span>{tModifier} мс</span>
+        </div>
+      </div>
+
+      {/* Редактируемые таймеры */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+        <TimerNum
+          label="Post impact (BD2 → SHOT_NOW), мс"
+          hint="Пауза после удара, чтобы кегли улеглись"
+          value={postImpact}
+          min={100} max={5000} step={100}
+          onChange={(v: number) => setGs({ postImpactMs: v })}
+        />
+        <TimerNum
+          label="Guard delay (SHOT_NOW → камера), мс"
+          hint="Опускание грабель перед снимком"
+          value={guardDelay}
+          min={200} max={3000} step={100}
+          onChange={(v: number) => setGs({ guardDownDelayMs: v })}
+        />
+        <TimerNum
+          label="Окно модификатора (CYC → STR/1-2), мс"
+          hint="Должно быть 2500–3000 для шасси"
+          value={modWindow}
+          min={1000} max={3500} step={100}
+          onChange={(v: number) => setGs({ strikeModifierWindowMs: v })}
+        />
+      </div>
+    </div>
+  );
+}
+
+function TimersPanel({ settings, onUpdateSettings }: { settings: any; onUpdateSettings?: (s: any) => void }) {
+  const gs = settings?.gameSettings || {};
+  const tv = settings?.tvSettings || {};
+  const setGame = (patch: any) => onUpdateSettings?.({ ...settings, gameSettings: { ...gs, ...patch } });
+  const setTv = (patch: any) => onUpdateSettings?.({ ...settings, tvSettings: { ...tv, ...patch } });
+
+  // v5.10.0: polarity auto-calibration
+  const [polCalibrating, setPolCalibrating] = React.useState(false);
+  const [polResult, setPolResult] = React.useState<any>(null);
+  const [polLane, setPolLane] = React.useState(1);
+  const runPolCalibrate = async () => {
+    setPolCalibrating(true);
+    try {
+      const r = await fetch(`/api/debug/lanes/${polLane}/polarity-calibrate`, {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}'
+      });
+      const j = await r.json();
+      if (r.ok) setPolResult(j);
+      else alert('Ошибка: ' + (j.detail || 'unknown'));
+    } catch (e) { alert('Ошибка: ' + e); }
+    finally { setPolCalibrating(false); }
+  };
+  const applyPolCalibrate = async () => {
+    if (!polResult?.recommendations) return;
+    const pol: any = {};
+    for (const k of ['bd1','bd2','fol','2nd']) {
+      if (polResult.recommendations[k]) pol[k] = polResult.recommendations[k].recommended_polarity;
+    }
+    const r = await fetch(`/api/debug/lanes/${polLane}/polarity-apply`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ polarity: pol })
+    });
+    const j = await r.json();
+    if (r.ok) {
+      alert('✓ Применено на ' + j.devices_updated + ' устройство(а)');
+      setPolResult(null);
+      onUpdateSettings?.({...settings, gameSettings: {...gs, sensorPolarity: j.sensorPolarity}});
+    } else alert('Ошибка: ' + (j.detail || 'unknown'));
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h3 className="text-lg font-black uppercase italic tracking-tight text-slate-900">Таймеры и задержки</h3>
+        <p className="text-xs text-slate-400">Все значения сохраняются сразу и применяются сервером без перезапуска.</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <h4 className="text-[11px] font-black uppercase tracking-widest text-blue-600 mb-2">Бросок / грабли</h4>
+          <div className="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+            <div>
+              <p className="text-xs font-bold text-slate-700">Проверка кегль при старте</p>
+              <p className="text-[10px] text-slate-400">Гард → снимок → 10/10 кегль; иначе пересчёт</p>
+            </div>
+            <input type="checkbox" checked={Boolean(gs.preflightEnabled ?? true)}
+              onChange={(e) => setGame({ preflightEnabled: e.target.checked })}
+              className="size-5 accent-emerald-600" />
+          </div>
+          <div className="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+            <div>
+              <p className="text-xs font-bold text-slate-700">Учитывать грабли</p>
+              <p className="text-[10px] text-slate-400">Выкл. — сервер не шлёт CYCLE/HALF/STRIKE, FBox работает сам; на ТВ только информация</p>
+            </div>
+            <input type="checkbox" checked={Boolean(gs.rakeControlEnabled ?? true)}
+              onChange={(e) => setGame({ rakeControlEnabled: e.target.checked })}
+              className="size-5 accent-blue-600" />
+          </div>
+          <div className="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+            <div>
+              <p className="text-xs font-bold text-slate-700">Команда гарда</p>
+              <p className="text-[10px] text-slate-400">Что отправлять после удара</p>
+            </div>
+            <select value={gs.guardDownCommand || "CYCLE"} onChange={(e) => setGame({ guardDownCommand: e.target.value })}
+              className="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
+              <option value="CYCLE">CYCLE (стандарт)</option>
+              <option value="HALF_CYCLE">HALF_CYCLE</option>
+              <option value="NONE">Не отправлять</option>
+            </select>
+          </div>
+          <TimerNum label="Пауза до снимка, мс" hint="Ожидание опускания гарда" value={Number(gs.guardDownDelayMs ?? 1800)} min={200} max={6000} step={100}
+               onChange={(v: number) => setGame({ guardDownDelayMs: v })} />
+          <TimerNum label="Ожидание возврата грабель, сек" hint="Сколько ждать грабли в исходном положении" value={Number(gs.rakeReturnTimeoutSec ?? 15)} min={5} max={60}
+               onChange={(v: number) => setGame({ rakeReturnTimeoutSec: v })} />
+          <TimerNum label="Порог датчика грабель" hint="Больше — грабли считаются не в исходном положении" value={Number(gs.rakeThreshold ?? 60)} min={10} max={150}
+               onChange={(v: number) => setGame({ rakeThreshold: v })} />
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <h4 className="text-[11px] font-black uppercase tracking-widest text-violet-600 mb-2">Защитные таймеры FBox (sensor fault / safety)</h4>
+          <p className="text-[10px] text-amber-600 font-bold mb-2">Таймеры датчиков/прошивки применяются на FBox после прошивки 6.2.1; серверные задержки (гард, снимок) — сразу.</p>
+          <TimerNum label="Ожидание BD2 (sensor fault), мс" hint="BD1 без BD2 → синтетический бросок по safety-таймеру"
+               value={Number(gs.sensorFaultWaitMs ?? 4000)} min={500} max={15000} step={100}
+               onChange={(v: number) => setGame({ sensorFaultWaitMs: v })} />
+          <TimerNum label="Неизвестная скорость → до кегль, мс" hint="Защитное время, если скорость не посчитана"
+               value={Number(gs.safetyToPinsMs ?? 3500)} min={500} max={15000} step={100}
+               onChange={(v: number) => setGame({ safetyToPinsMs: v })} />
+          <TimerNum label="Время после удара (post impact), мс" hint="Пауза перед запросом SHOT_NOW"
+               value={Number(gs.postImpactMs ?? 2600)} min={300} max={10000} step={100}
+               onChange={(v: number) => setGame({ postImpactMs: v })} />
+          <TimerNum label="Блокировка команд после фола, мс" hint="CYCLE/HALF/STRIKE игнорируются после FOL"
+               value={Number(gs.foulLockMs ?? 800)} min={0} max={5000} step={100}
+               onChange={(v: number) => setGame({ foulLockMs: v })} />
+          <TimerNum label="Аварийное опускание гарда, мс" hint="Если сервер не ответил после SHOT_NOW"
+               value={Number(gs.safeGuardMs ?? 2500)} min={500} max={10000} step={100}
+               onChange={(v: number) => setGame({ safeGuardMs: v })} />
+          <TimerNum label="Гард после подлёта шара, мс" hint="Через сколько после достижения кегль опускать грабли"
+               value={Number(gs.guardLeadMs ?? 150)} min={0} max={3000} step={50}
+               onChange={(v: number) => setGame({ guardLeadMs: v })} />
+          <TimerNum label="Коэффициент скорости шара" hint="1.0 = норма; 0.1 если скорость завышена в 10 раз"
+               value={Number(gs.ballSpeedScale ?? 1)} min={0.01} max={10} step={0.01}
+               onChange={(v: number) => setGame({ ballSpeedScale: v })} />
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          {/* v5.5.1: гибридная логика снимка */}
+          <div className="border-t pt-3 mt-3">
+            <div className="text-xs font-bold text-slate-600 mb-2">📸 Гибридный режим камеры</div>
+            <label className="flex items-center gap-2 text-xs mb-2 cursor-pointer">
+              <input type="checkbox"
+                     checked={!!(settings?.gameSettings?.hybridSnapshotEnabled)}
+                     onChange={e => onUpdateSettings?.({ gameSettings: { ...(settings?.gameSettings||{}), hybridSnapshotEnabled: e.target.checked } })} />
+              <span>Снимок ДО CYCLE (гибрид)</span>
+            </label>
+            <label className="flex items-center gap-2 text-xs mb-1">
+              <span className="w-48">Латентность камеры (мс):</span>
+              <input type="number" min={0} max={10000} step={50}
+                     value={Number(settings?.gameSettings?.cameraLatencyMs ?? 0)}
+                     onChange={e => onUpdateSettings?.({ gameSettings: { ...(settings?.gameSettings||{}), cameraLatencyMs: Number(e.target.value) } })}
+                     className="w-24 px-2 py-1 border rounded text-xs" />
+              <span className="text-slate-400 text-[10px]">0 = авто</span>
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              <span className="w-48">Таймаут снимка (мс):</span>
+              <input type="number" min={300} max={8000} step={100}
+                     value={Number(settings?.gameSettings?.cameraSnapshotTimeoutMs ?? 1500)}
+                     onChange={e => onUpdateSettings?.({ gameSettings: { ...(settings?.gameSettings||{}), cameraSnapshotTimeoutMs: Number(e.target.value) } })}
+                     className="w-24 px-2 py-1 border rounded text-xs" />
+            </label>
+          </div>
+{/* v5.6.0: полярность датчиков */}
+          <div className="border-t pt-3 mt-3">
+            <div className="text-xs font-bold text-slate-600 mb-2">⚡ Полярность датчиков</div>
+            <p className="text-[10px] text-slate-400 mb-2">
+              Активный уровень сигнала. Применяется на FBox через <code>SET_POLARITY</code> (FW ≥ 6.5.0).
+            </p>
+            {(["bd1", "bd2", "fol", "2nd"] as const).map(key => {
+              const labels: Record<string, {name: string, hint: string}> = {
+                bd1: { name: "BD1", hint: "1-й датчик шара" },
+                bd2: { name: "BD2", hint: "2-й датчик шара" },
+                fol: { name: "FOL", hint: "линия заступа" },
+                "2nd": { name: "2ND", hint: "флаг 2-го броска" },
+              };
+              const cur = (settings?.gameSettings?.sensorPolarity?.[key] || "high").toLowerCase();
+              return (
+                <div key={key} className="flex items-center gap-2 mb-1.5 text-xs">
+                  <span className="w-12 font-mono font-bold text-slate-700">{labels[key].name}</span>
+                  <span className="w-32 text-[10px] text-slate-400">{labels[key].hint}</span>
+                  <div className="flex gap-1">
+                    {(["high", "low"] as const).map(lv => (
+                      <button key={lv} type="button"
+                              onClick={() => onUpdateSettings?.({ gameSettings: { ...(settings?.gameSettings || {}), sensorPolarity: { ...(settings?.gameSettings?.sensorPolarity || {}), [key]: lv } } })}
+                              className={cn("px-3 py-1 rounded text-[10px] font-black uppercase border transition-all",
+                                cur === lv
+                                  ? (lv === "high" ? "bg-emerald-500 text-white border-emerald-600" : "bg-rose-500 text-white border-rose-600")
+                                  : "bg-white text-slate-500 border-slate-200 hover:border-slate-400"
+                              )}>
+                        {lv}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            <button type="button"
+                    onClick={async () => {
+                      try {
+                        const r = await fetch("/api/debug/reapply_polarity", { method: "POST" });
+                        const j = await r.json();
+                        alert(`Полярность отправлена на ${j.devices_updated || 0} устройств(а)`);
+                      } catch (e) { alert("Ошибка: " + e); }
+                    }}
+                    className="mt-2 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600">
+              📡 Применить на FBox
+            </button>
+
+            {/* v5.10.0: авто-калибровка полярности */}
+            <div className="mt-3 pt-3 border-t border-slate-200">
+              <div className="text-xs font-bold text-slate-600 mb-2">📐 Калибровка полярности (авто)</div>
+              <p className="text-[10px] text-slate-500 mb-2">
+                1. Убери шар с дорожки, не касайся датчиков.<br/>
+                2. Нажми «Зафиксировать покой» — прочитаю raw GPIO и предложу полярность.
+              </p>
+              <div className="flex items-center gap-2 mb-2">
+                <select value={polLane} onChange={e => setPolLane(Number(e.target.value))}
+                        className="px-2 py-1 rounded border border-slate-200 text-xs font-bold">
+                  {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                </select>
+                <button type="button" onClick={runPolCalibrate} disabled={polCalibrating}
+                        className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-black uppercase disabled:opacity-40">
+                  {polCalibrating ? 'Читаю...' : '📐 Зафиксировать покой'}
+                </button>
+              </div>
+              {polResult?.recommendations && (
+                <div className="bg-slate-50 border border-slate-200 rounded p-2 text-[10px] font-mono space-y-1">
+                  <div className="font-black text-slate-700 mb-1">Рекомендации:</div>
+                  {['bd1','bd2','fol','2nd'].map(k => {
+                    const r = polResult.recommendations[k];
+                    if (!r) return null;
+                    const changed = r.recommended_polarity !== r.current_polarity;
+                    return (
+                      <div key={k} className={changed ? 'text-amber-700 font-black' : 'text-slate-600'}>
+                        {k.toUpperCase()}: idle={r.idle_level} → recommend=<b>{String(r.recommended_polarity).toUpperCase()}</b>
+                        {' '}(текущая: {String(r.current_polarity).toUpperCase()})
+                        {changed && ' ⚠'}
+                      </div>
+                    );
+                  })}
+                  {polResult.warnings?.length > 0 && (
+                    <div className="mt-2 pt-2 border-t border-slate-300 text-rose-700">
+                      ⚠ Отличий: {polResult.warnings.length} — применить?
+                    </div>
+                  )}
+                  <button type="button" onClick={applyPolCalibrate}
+                          className="w-full mt-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase">
+                    ✓ Применить рекомендованные
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+          <h4 className="text-[11px] font-black uppercase tracking-widest text-rose-600 mb-2">Фол</h4>
+          <TimerNum label="Окно подтверждения фола, сек" hint="Если шар не прошёл за это время — фол отменяется"
+               value={Number(gs.foulConfirmWindowSec ?? 5)} min={1} max={30}
+               onChange={(v: number) => setGame({ foulConfirmWindowSec: v })} />
+          <div className="flex items-center justify-between gap-3 py-2">
+            <div>
+              <p className="text-xs font-bold text-slate-700">Учитывать фолы</p>
+              <p className="text-[10px] text-slate-400">В детском режиме игнорируется всегда</p>
+            </div>
+            <input type="checkbox" checked={Boolean(gs.foulsEnabled)}
+              onChange={(e) => setGame({ foulsEnabled: e.target.checked })}
+              className="size-5 accent-rose-600" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <h4 className="text-[11px] font-black uppercase tracking-widest text-amber-600 mb-2">Питание PWR</h4>
+          <TimerNum label="Сон при простое, сек" hint="Бездействие → POWER_OFF" value={Number(gs.pwrIdleTimeoutSec ?? 30)} min={10} max={3600} step={5}
+               onChange={(v: number) => setGame({ pwrIdleTimeoutSec: v })} />
+          <div className="flex items-center justify-between gap-3 py-2">
+            <div>
+              <p className="text-xs font-bold text-slate-700">Сон во время игры</p>
+              <p className="text-[10px] text-slate-400">Разбудит первый бросок</p>
+            </div>
+            <input type="checkbox" checked={Boolean(gs.pwrSleepWhileBusy)}
+              onChange={(e) => setGame({ pwrSleepWhileBusy: e.target.checked })}
+              className="size-5 accent-blue-600" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <h4 className="text-[11px] font-black uppercase tracking-widest text-cyan-600 mb-2">ТВ-панель</h4>
+          <TimerNum label="Предупреждение об окончании, мин" hint="Жёлтый режим warning" value={Number(tv.warnMinutes ?? 5)} min={1} max={60}
+               onChange={(v: number) => setTv({ warnMinutes: v })} />
+          <TimerNum label="Сон дорожки, мин" hint="Свободная дорожка уходит в sleep" value={Number(tv.sleepTimeoutMin ?? 30)} min={5} max={1440}
+               onChange={(v: number) => setTv({ sleepTimeoutMin: v })} />
+        </div>
+      </div>
+
+      <div className="bg-slate-50 rounded-2xl border border-slate-200 p-5 text-[11px] text-slate-500 leading-relaxed">
+        <p className="font-black uppercase tracking-widest text-slate-600 mb-1">Таймеры прошивки FBox (справочно)</p>
+        <p>BD1→BD2 окно скорости: 20–3500 мс · защитное ожидание BD2: 4000 мс · неизвестная скорость: 3500 мс до кегль · после удара: 2600 мс · окно ожидания BD2: 7000 мс.</p>
+        <p className="mt-1">Меняются только перепрошивкой (config.h); серверные таймеры выше применяются на лету.</p>
+      </div>
+    </div>
+  );
+}
+
+function WizardPanel({ settings, onUpdateSettings, cameraConfig, bcms, onOpenCalibration, onOpenBinding }: any) {
+  const [lane, setLane] = React.useState(1);
+  const [busy, setBusy] = React.useState<boolean>(false);
+  const [busyProgress, setBusyProgress] = React.useState<{ step: number, total: number } | null>(null);
+  const [timing, setTiming] = React.useState<any>(null);
+  const [validate, setValidate] = React.useState<any>(null);
+  const [rake, setRake] = React.useState<any>(null);
+  const [lastChecked, setLastChecked] = React.useState<number>(0);
+  const [msg, setMsg] = React.useState<string>("");
+  const [msgType, setMsgType] = React.useState<"ok" | "err" | "info">("info");
+  const [latencyBusy, setLatencyBusy] = React.useState<boolean>(false);
+  const [latencyResult, setLatencyResult] = React.useState<any>(null);
+  const [showRake, setShowRake] = React.useState<boolean>(false);
+  const [now, setNow] = React.useState<number>(Date.now());
+
+  const gs = settings?.gameSettings || {};
+  const bcm: any = (bcms || []).find((b: any) => Number(b.laneId) === Number(lane));
+
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 10000);
+    return () => clearInterval(t);
+  }, []);
+
+  const setGs = (patch: any) => onUpdateSettings?.({ ...settings, gameSettings: { ...gs, ...patch } });
+
+  const showMsg = (text: string, type: "ok" | "err" | "info" = "info") => {
+    setMsg(text); setMsgType(type);
+    setTimeout(() => setMsg(""), 4000);
+  };
+
+  const runAll = React.useCallback(async () => {
+    setBusy(true);
+    setBusyProgress({ step: 0, total: 3 });
+    setLatencyResult(null);
+    let done = 0;
+    const inc = () => { done++; setBusyProgress({ step: done, total: 3 }); };
+
+    const tasks = [
+      (async () => {
+        try {
+          const r = await fetch(`/api/lanes/${lane}/timing-v2?t=${Date.now()}`);
+          if (r.ok) setTiming(await r.json());
+        } catch {}
+        finally { inc(); }
+      })(),
+      (async () => {
+        try {
+          const r = await fetch(`/api/camera/${lane}/validate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              standing_threshold: Number(gs.standingThreshold ?? 0.6),
+              fallen_threshold: Number(gs.fallenThreshold ?? 0.2),
+            }),
+          });
+          if (r.ok) setValidate(await r.json());
+          else setValidate({ error: true });
+        } catch { setValidate({ error: true }); }
+        finally { inc(); }
+      })(),
+      (async () => {
+        try {
+          const r = await fetch(`/api/camera/${lane}/rake_state`);
+          if (r.ok) setRake(await r.json());
+        } catch {}
+        finally { inc(); }
+      })(),
+    ];
+    await Promise.allSettled(tasks);
+    setLastChecked(Date.now());
+    setBusy(false);
+    setBusyProgress(null);
+  }, [lane, gs.standingThreshold, gs.fallenThreshold]);
+
+  React.useEffect(() => {
+    setTiming(null); setValidate(null); setRake(null); setShowRake(false);
+    runAll();
+  }, [lane, runAll]);
+
+  const measureLatency = async () => {
+    setLatencyBusy(true);
+    try {
+      const r = await fetch(`/api/camera/${lane}/latency-test`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 20, save: true }),
+      });
+      const j = await r.json();
+      setLatencyResult(j);
+      if (j?.ok) {
+        setGs({
+          cameraLatencyMs: j.saved_cameraLatencyMs,
+          cameraSnapshotTimeoutMs: j.saved_cameraSnapshotTimeoutMs,
+        });
+        showMsg(`Латентность замерена: p95 = ${j.p95_ms} мс`, "ok");
+        setTimeout(runAll, 1200);
+      }
+    } catch { showMsg("Ошибка замера латентности", "err"); }
+    finally { setLatencyBusy(false); }
+  };
+
+  const checks = {
+    camera: timing?.hybridEnabled ? (timing?.snapStatus === "ok" || timing?.snapStatus === "warm") : !!validate?.live,
+    pins: !!(validate && validate.live && !validate.error && (validate.warnings?.length === 0) && !validate.detection?.uncertain),
+    rake: !!(rake?.configured && rake?.in_place),
+    timers: true,
+    fbox: !!bcm,
+  };
+  const okCount = Object.values(checks).filter(Boolean).length;
+  const totalSteps = 5;
+  const warnCount = totalSteps - okCount;
+
+  const summaryItems = [
+    {
+      id: "camera", title: "Камера", ok: checks.camera,
+      detail: timing ? (
+        timing.snapStatus === "ok" ? "OK" :
+        timing.snapStatus === "warm" ? "WARM" :
+        timing.snapStatus === "slow" ? "SLOW" :
+        (timing.hybridEnabled ? "нет данных" : "legacy")
+      ) : "нет данных",
+    },
+    {
+      id: "pins", title: "Кегли", ok: checks.pins,
+      detail: validate?.detection ? `${validate.detection.standing_pins?.length ?? 0}/10` : "нет данных",
+    },
+    {
+      id: "rake", title: "Грабли", ok: checks.rake,
+      detail: rake?.in_place ? "на месте" : (rake?.configured ? "в работе" : "не откалиброваны"),
+    },
+    {
+      id: "timers", title: "Таймеры", ok: checks.timers,
+      detail: `CYC ${gs.pulseCycleMs ?? 700} · guard ${gs.guardDownDelayMs ?? 1300} · mod ${gs.strikeModifierWindowMs ?? 2600}`,
+    },
+    {
+      id: "fbox", title: "FBox", ok: checks.fbox,
+      detail: bcm?.firmwareVersion || "не найден",
+    },
+  ];
+
+  const copyReport = () => {
+    try {
+      const report = {
+        checked_at: new Date(lastChecked).toISOString(),
+        lane,
+        timing,
+        validate,
+        rake,
+        bcm: bcm ? {
+          ver: bcm.firmwareVersion,
+          ip: bcm.ipAddress,
+          rssi: bcm.rssi,
+          uptime: bcm.uptimeSec,
+          inputs: bcm.inputs,
+        } : null,
+        gameSettings: {
+          hybridSnapshotEnabled: gs.hybridSnapshotEnabled,
+          cameraLatencyMs: gs.cameraLatencyMs,
+          cameraSnapshotTimeoutMs: gs.cameraSnapshotTimeoutMs,
+          postImpactMs: gs.postImpactMs,
+          guardDownDelayMs: gs.guardDownDelayMs,
+          strikeModifierWindowMs: gs.strikeModifierWindowMs,
+          pulseCycleMs: gs.pulseCycleMs,
+          pulseHalfCycleMs: gs.pulseHalfCycleMs,
+          pulseStrikeMs: gs.pulseStrikeMs,
+        },
+        summary: summaryItems,
+      };
+      navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+      showMsg("✓ Отчёт скопирован в буфер обмена", "ok");
+    } catch { showMsg("Не удалось скопировать", "err"); }
+  };
+
+  const relTime = (ts: number) => {
+    if (!ts) return "—";
+    const s = Math.floor((now - ts) / 1000);
+    if (s < 10) return "только что";
+    if (s < 60) return `${s} сек назад`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m} мин назад`;
+    return `${Math.floor(m / 60)} ч назад`;
+  };
+
+  const StepStatus = ({ ok }: { ok: boolean }) => (
+    <span className={cn(
+      "size-7 rounded-full flex items-center justify-center text-[11px] font-black shrink-0",
+      ok ? "bg-emerald-500 text-white" : "bg-amber-500 text-white"
+    )}>
+      {ok ? "✓" : "!"}
+    </span>
+  );
+
+  const WarnItem = ({ children }: { children: React.ReactNode }) => (
+    <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+      <span className="shrink-0">⚠️</span>
+      <span>{children}</span>
+    </div>
+  );
+
+  const MiniNum = ({ label, k, min, max, step, hint }: any) => (
+    <label className="flex flex-col gap-0.5">
+      <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{label}</span>
+      <input
+        type="number"
+        min={min} max={max} step={step ?? 1}
+        value={Number(gs[k] ?? 0)}
+        onChange={(e) => setGs({ [k]: Number(e.target.value) })}
+        className="px-2 py-1 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:border-blue-500"
+      />
+      {hint && <span className="text-[9px] text-slate-400">{hint}</span>}
+    </label>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="size-12 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white flex items-center justify-center shadow-lg">
+              <MaterialIcon name="auto_fix_high" className="text-2xl" />
+            </div>
+            <div>
+              <h3 className="text-lg font-black uppercase italic tracking-tight text-slate-900">Мастер настройки</h3>
+              <p className="text-[11px] text-slate-500">
+                {lastChecked > 0 ? `Проверено ${relTime(lastChecked)}` : "Автопроверка…"}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <select
+              value={lane}
+              onChange={(e) => setLane(Number(e.target.value))}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"
+            >
+              {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+            </select>
+            <button
+              onClick={runAll}
+              disabled={busy}
+              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase disabled:opacity-50 flex items-center gap-2"
+            >
+              <MaterialIcon name={busy ? "sync" : "refresh"} className={cn("text-base", busy && "animate-spin")} />
+              {busy ? "Проверяю…" : "Проверить всё"}
+            </button>
+            <button
+              onClick={copyReport}
+              disabled={!validate && !timing}
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+              title="Скопировать JSON с полным отчётом"
+            >
+              <MaterialIcon name="content_copy" className="text-base" />
+              Отчёт
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-5 gap-2">
+          {[
+            { n: 1, label: "Камера", ok: checks.camera },
+            { n: 2, label: "Кегли", ok: checks.pins },
+            { n: 3, label: "Грабли", ok: checks.rake },
+            { n: 4, label: "Таймеры", ok: checks.timers },
+            { n: 5, label: "FBox", ok: checks.fbox },
+          ].map(s => (
+            <div key={s.n} className={cn(
+              "flex items-center gap-2 p-2 rounded-xl border-2 transition-all",
+              s.ok ? "bg-emerald-50 border-emerald-300" : "bg-amber-50 border-amber-300"
+            )}>
+              <span className={cn(
+                "size-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0",
+                s.ok ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"
+              )}>
+                {s.ok ? "✓" : s.n}
+              </span>
+              <span className={cn(
+                "text-[10px] font-black uppercase tracking-wider truncate",
+                s.ok ? "text-emerald-800" : "text-amber-800"
+              )}>{s.label}</span>
+            </div>
+          ))}
+        </div>
+
+        {busyProgress && (
+          <div>
+            <div className="flex justify-between text-[10px] text-slate-500 font-bold mb-1">
+              <span>Проверка…</span>
+              <span>{busyProgress.step}/{busyProgress.total}</span>
+            </div>
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-500 transition-all"
+                style={{ width: `${(busyProgress.step / busyProgress.total) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {!busy && lastChecked > 0 && (
+          <div className={cn(
+            "flex items-center gap-3 p-3 rounded-xl border-2",
+            warnCount === 0 ? "bg-emerald-50 border-emerald-300" : "bg-amber-50 border-amber-300"
+          )}>
+            <MaterialIcon
+              name={warnCount === 0 ? "check_circle" : "warning"}
+              className={cn("text-2xl shrink-0", warnCount === 0 ? "text-emerald-600" : "text-amber-600")}
+            />
+            <div className="flex-1 min-w-0">
+              <p className={cn("text-sm font-black", warnCount === 0 ? "text-emerald-900" : "text-amber-900")}>
+                {warnCount === 0 ? "Готово к игре" : `${okCount}/${totalSteps} OK · ${warnCount} требуют внимания`}
+              </p>
+              <p className="text-[11px] text-slate-600 truncate">
+                {summaryItems.filter(s => !s.ok).map(s => s.title).join(", ") || "Все проверки пройдены"}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {msg && (
+          <div className={cn(
+            "text-[11px] font-bold px-3 py-1.5 rounded-lg",
+            msgType === "ok" ? "bg-emerald-50 text-emerald-700" :
+            msgType === "err" ? "bg-rose-50 text-rose-700" :
+            "bg-blue-50 text-blue-700"
+          )}>{msg}</div>
+        )}
+      </div>
+
+      <div className={cn(
+        "bg-white rounded-2xl border p-5 space-y-3",
+        checks.camera ? "border-emerald-200" : "border-amber-200"
+      )}>
+        <div className="flex items-center gap-3">
+          <StepStatus ok={checks.camera} />
+          <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">1. Камера</h4>
+          <span className="ml-auto flex items-center gap-2">
+            {timing?.snapStatus && (
+              <span className={cn(
+                "px-2 py-0.5 rounded-full text-[9px] font-black uppercase text-white",
+                timing.snapStatus === "ok" ? "bg-emerald-500" :
+                timing.snapStatus === "warm" ? "bg-amber-500" :
+                timing.snapStatus === "slow" ? "bg-rose-500" : "bg-slate-400"
+              )}>{timing.snapStatus}</span>
+            )}
+            {timing?.hybridEnabled && (
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-blue-100 text-blue-800">
+                hybrid
+              </span>
+            )}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+          <div className="bg-slate-50 rounded-lg p-2">
+            <div className="text-[9px] text-slate-500 uppercase font-black">Статус</div>
+            <div className="font-bold">
+              {validate?.live ? <span className="text-emerald-600">LIVE</span> : <span className="text-rose-600">OFFLINE</span>}
+            </div>
+          </div>
+          <div className="bg-slate-50 rounded-lg p-2">
+            <div className="text-[9px] text-slate-500 uppercase font-black">Разрешение</div>
+            <div className="font-mono font-bold">
+              {validate?.resolution ? `${validate.resolution[0]}×${validate.resolution[1]}` : "—"}
+            </div>
+          </div>
+          <div className="bg-slate-50 rounded-lg p-2">
+            <div className="text-[9px] text-slate-500 uppercase font-black">Латентность</div>
+            <div className="font-mono font-bold">{gs.cameraLatencyMs || "0"} мс</div>
+          </div>
+          <div className="bg-slate-50 rounded-lg p-2">
+            <div className="text-[9px] text-slate-500 uppercase font-black">Реальная</div>
+            <div className="font-mono font-bold">
+              {timing?.actualLatencyMs != null ? `${Math.round(timing.actualLatencyMs)} мс` : "—"}
+            </div>
+          </div>
+        </div>
+
+        {validate?.snapshot && (
+          <img
+            src={validate.snapshot}
+            alt="camera"
+            className="w-full rounded-xl border border-slate-200 max-h-40 object-cover"
+          />
+        )}
+
+        {timing?.hybridEnabled && !gs.cameraLatencyMs && (
+          <WarnItem>Гибрид включён, но латентность не задана (0 мс). Нажми «Замерить латентность».</WarnItem>
+        )}
+        {timing?.snapStatus === "slow" && (
+          <WarnItem>Реальная латентность {Math.round(timing.actualLatencyMs)} мс &gt; 1.5× известной ({gs.cameraLatencyMs} мс) — риск пропуска окна модификатора.</WarnItem>
+        )}
+        {validate && !validate.live && (
+          <WarnItem>Камера offline — проверь питание, кабель, URL и аутентификацию.</WarnItem>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => window.open(`/admin/camera-live?lane=${lane}`, "_blank")}
+            className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-black uppercase"
+          >
+            <MaterialIcon name="videocam" className="text-sm mr-1" /> Live view
+          </button>
+          {timing?.hybridEnabled && (
+            <button
+              onClick={measureLatency}
+              disabled={latencyBusy}
+              className="px-3 py-1.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-[10px] font-black uppercase disabled:opacity-50"
+            >
+              {latencyBusy ? "Замер..." : "Замерить латентность"}
+            </button>
+          )}
+          {onOpenBinding && (
+            <button
+              onClick={() => onOpenBinding(lane)}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black uppercase"
+            >
+              <MaterialIcon name="link" className="text-sm mr-1" /> Перенастроить
+            </button>
+          )}
+        </div>
+
+        {latencyResult?.ok && (
+          <div className="text-[10px] font-mono bg-emerald-50 border border-emerald-200 rounded-lg p-2">
+            p50: <b>{latencyResult.p50_ms}ms</b> · p95: <b className="text-emerald-700">{latencyResult.p95_ms}ms</b> · p99: {latencyResult.p99_ms}ms · max: {latencyResult.max_ms}ms
+            {latencyResult.saved_cameraLatencyMs !== undefined && (
+              <div className="text-emerald-700 mt-1">✓ сохранено: latency={latencyResult.saved_cameraLatencyMs}ms, timeout={latencyResult.saved_cameraSnapshotTimeoutMs}ms</div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className={cn(
+        "bg-white rounded-2xl border p-5 space-y-3",
+        checks.pins ? "border-emerald-200" : "border-amber-200"
+      )}>
+        <div className="flex items-center gap-3">
+          <StepStatus ok={checks.pins} />
+          <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">2. Кегли и чувствительность</h4>
+          {validate?.detection && (
+            <span className="ml-auto text-[10px] font-bold text-slate-500">
+              {validate.detection.standing_pins?.length ?? 0}/10 стоят
+            </span>
+          )}
+        </div>
+
+        {validate?.detection ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+            <div className="bg-slate-50 rounded-lg p-2">
+              <div className="text-[9px] text-slate-500 uppercase font-black">Стоят</div>
+              <div className="font-mono font-bold text-emerald-700">
+                {validate.detection.standing_pins?.join(", ") || "—"}
+              </div>
+            </div>
+            <div className="bg-slate-50 rounded-lg p-2">
+              <div className="text-[9px] text-slate-500 uppercase font-black">Сбиты</div>
+              <div className="font-mono font-bold text-rose-700">
+                {validate.detection.fallen_pins?.join(", ") || "—"}
+              </div>
+            </div>
+            <div className="bg-slate-50 rounded-lg p-2">
+              <div className="text-[9px] text-slate-500 uppercase font-black">Неуверенные</div>
+              <div className="font-bold">
+                {validate.detection.uncertain ? <span className="text-amber-600">есть</span> : <span className="text-emerald-600">нет</span>}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-[11px] text-slate-400">Нет данных — камера недоступна.</p>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="text-[11px]">
+            <span className="text-slate-500 font-bold">Порог «стоит»: </span>
+            <b>{Math.round((gs.standingThreshold ?? 0.6) * 100)}%</b>
+          </div>
+          <div className="text-[11px]">
+            <span className="text-slate-500 font-bold">Порог «сбита»: </span>
+            <b>{Math.round((gs.fallenThreshold ?? 0.2) * 100)}%</b>
+          </div>
+        </div>
+
+        {validate?.warnings?.map((w: string, i: number) => (
+          <WarnItem key={i}>{w}</WarnItem>
+        ))}
+
+        {onOpenCalibration && (
+          <button
+            onClick={() => onOpenCalibration(lane)}
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black uppercase"
+          >
+            <MaterialIcon name="tune" className="text-sm mr-1" /> Настроить пороги / ROI
+          </button>
+        )}
+      </div>
+
+      <div className={cn(
+        "bg-white rounded-2xl border p-5 space-y-3",
+        checks.rake ? "border-emerald-200" : "border-amber-200"
+      )}>
+        <div className="flex items-center gap-3">
+          <StepStatus ok={checks.rake} />
+          <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">3. Грабли</h4>
+        </div>
+
+        {rake ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+            <div className="bg-slate-50 rounded-lg p-2">
+              <div className="text-[9px] text-slate-500 uppercase font-black">Калибровка</div>
+              <div className="font-bold">
+                {rake.configured ? <span className="text-emerald-600">есть</span> : <span className="text-rose-600">нет</span>}
+              </div>
+            </div>
+            <div className="bg-slate-50 rounded-lg p-2">
+              <div className="text-[9px] text-slate-500 uppercase font-black">Положение</div>
+              <div className="font-bold">
+                {rake.in_place ? <span className="text-emerald-600">в исходном</span> : <span className="text-rose-600">в работе</span>}
+              </div>
+            </div>
+            <div className="bg-slate-50 rounded-lg p-2">
+              <div className="text-[9px] text-slate-500 uppercase font-black">Score</div>
+              <div className="font-mono font-bold">{rake.score ?? "—"}</div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-[11px] text-slate-400">Нет данных.</p>
+        )}
+
+        {!rake?.configured && (
+          <WarnItem>Грабли не откалиброваны — сервер не сможет определить, вернулись ли они в исходное положение.</WarnItem>
+        )}
+
+        <button
+          onClick={() => setShowRake(s => !s)}
+          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black uppercase"
+        >
+          <MaterialIcon name="straighten" className="text-sm mr-1" />
+          {showRake ? "Скрыть калибровку" : "Открыть калибровку грабель"}
+        </button>
+
+        {showRake && (
+          <div className="mt-3">
+            <RakeCalibrationCard />
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div className="flex items-center gap-3">
+          <StepStatus ok={checks.timers} />
+          <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">4. Таймеры</h4>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-wider text-blue-600 mb-2">🎳 Бросок</p>
+            <div className="grid grid-cols-2 gap-2">
+              <MiniNum label="Post impact, мс" k="postImpactMs" min={300} max={5000} step={100} hint="удар → SHOT_NOW" />
+              <MiniNum label="Guard delay, мс" k="guardDownDelayMs" min={200} max={6000} step={100} hint="SHOT_NOW → снимок" />
+              <MiniNum label="Окно модиф., мс" k="strikeModifierWindowMs" min={2000} max={3500} step={100} hint="CYC → STR/1-2" />
+              <MiniNum label="Guard lead, мс" k="guardLeadMs" min={0} max={3000} step={50} hint="(legacy)" />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 mb-2">⚡ Импульсы</p>
+            <div className="grid grid-cols-2 gap-2">
+              <MiniNum label="CYCLE, мс" k="pulseCycleMs" min={100} max={5000} step={50} hint="реле 13" />
+              <MiniNum label="MOD_1_2, мс" k="pulseHalfCycleMs" min={100} max={5000} step={50} hint="реле 14" />
+              <MiniNum label="STRIKE, мс" k="pulseStrikeMs" min={100} max={5000} step={50} hint="реле 15" />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-wider text-violet-600 mb-2">🛡️ Защита</p>
+            <div className="grid grid-cols-2 gap-2">
+              <MiniNum label="Sensor fault, мс" k="sensorFaultWaitMs" min={500} max={15000} step={100} hint="BD1 без BD2" />
+              <MiniNum label="Safety to pins, мс" k="safetyToPinsMs" min={500} max={15000} step={100} hint="неизв. скор." />
+              <MiniNum label="Foul lock, мс" k="foulLockMs" min={0} max={5000} step={100} hint="после FOL" />
+              <MiniNum label="Safe guard, мс" k="safeGuardMs" min={500} max={10000} step={100} hint="авто-сброс" />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-wider text-cyan-600 mb-2">📸 Камера</p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-[10px] font-bold uppercase text-slate-600">Гибрид</span>
+                <input
+                  type="checkbox"
+                  checked={!!gs.hybridSnapshotEnabled}
+                  onChange={(e) => setGs({ hybridSnapshotEnabled: e.target.checked })}
+                  className="size-4 accent-blue-600"
+                />
+              </label>
+              <MiniNum label="Latency, мс" k="cameraLatencyMs" min={0} max={10000} step={50} hint="известная" />
+              <MiniNum label="Snap timeout, мс" k="cameraSnapshotTimeoutMs" min={300} max={8000} step={100} hint="макс. ожидание" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className={cn(
+        "bg-white rounded-2xl border p-5 space-y-3",
+        checks.fbox ? "border-emerald-200" : "border-rose-200"
+      )}>
+        <div className="flex items-center gap-3">
+          <StepStatus ok={checks.fbox} />
+          <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">5. F-Box и пины</h4>
+        </div>
+
+        {bcm ? (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+              <div className="bg-slate-50 rounded-lg p-2">
+                <div className="text-[9px] text-slate-500 uppercase font-black">Прошивка</div>
+                <div className="font-mono font-bold">v{bcm.firmwareVersion || "—"}</div>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-2">
+                <div className="text-[9px] text-slate-500 uppercase font-black">Uptime</div>
+                <div className="font-mono font-bold">{formatUptime(bcm.uptimeSec || 0)}</div>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-2">
+                <div className="text-[9px] text-slate-500 uppercase font-black">RSSI</div>
+                <div className="font-mono font-bold">
+                  {typeof bcm.rssi === "number" ? `${bcm.rssi} dBm` : "—"}
+                </div>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-2">
+                <div className="text-[9px] text-slate-500 uppercase font-black">UDP drops</div>
+                <div className="font-mono font-bold">{bcm.drops ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-5 gap-1.5">
+              {[
+                { key: "BD1", label: "BD1" },
+                { key: "BD2", label: "BD2" },
+                { key: "LAMP", label: "STRIKE" },
+                { key: "FOL", label: "FOL" },
+                { key: "2ND", label: "2ND" },
+              ].map((p) => {
+                const on = Number(bcm.inputs?.[p.key] || 0) === 1;
+                return (
+                  <div key={p.key} className={cn(
+                    "p-2 rounded-lg border text-center transition-all",
+                    on ? "bg-emerald-50 border-emerald-300" : "bg-slate-50 border-slate-200"
+                  )}>
+                    <div className="text-[9px] font-black uppercase text-slate-600">{p.label}</div>
+                    <div className={cn(
+                      "mx-auto mt-1 size-2.5 rounded-full",
+                      on ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]" : "bg-slate-300"
+                    )} />
+                  </div>
+                );
+              })}
+            </div>
+
+            {Number(bcm.inputs?.FOL) === 1 && (
+              <WarnItem>FOL = 1 (ACTIVE) — если на датчике нет помехи, проверь полярность или провод.</WarnItem>
+            )}
+            {(bcm.drops ?? 0) > 10 && (
+              <WarnItem>UDP drops = {bcm.drops} — возможно, слабая связь с FBox.</WarnItem>
+            )}
+            {(!bcm.inputs || Object.keys(bcm.inputs).length === 0) && (
+              <WarnItem>Нет телеметрии пинов — нужна прошивка ≥ 6.1.8.</WarnItem>
+            )}
+          </>
+        ) : (
+          <WarnItem>FBox для дорожки {lane} не найден в реестре. Проверь сеть или привяжи вручную.</WarnItem>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => window.open(`/admin/fbox-debug?lane=${lane}`, "_blank")}
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black uppercase"
+          >
+            <MaterialIcon name="monitor_heart" className="text-sm mr-1" /> FBox Debug
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 
 export const EquipmentPanel = ({ 
   equipment,
@@ -32,7 +1650,20 @@ export const EquipmentPanel = ({
   const bcmsSafe: BCM[] = ((equipment as any)?.bcms as BCM[]) || [];
   // ──────────────────────────────────────────────────────────────────
 
-  const [activeSubTab, setActiveSubTab] = useState<"overview" | "cameras" | "bcms" | "discovery" | "network">("overview");
+  const [activeSubTab, setActiveSubTab] = useState<"overview" | "cameras" | "bcms" | "discovery" | "network" | "timers" | "wizard" | "firmware">("overview");
+  const [manualIp, setManualIp] = React.useState("");
+  const [manualLane, setManualLane] = React.useState(1);
+  const [scanCidr, setScanCidr] = React.useState("");
+  const [camCidr, setCamCidr] = React.useState("");
+  const [camFound, setCamFound] = React.useState<any[]>([]);
+  const [manualCamUrl, setManualCamUrl] = React.useState<string>("");
+  const [manualCamUser, setManualCamUser] = React.useState<string>("");
+  const [manualCamPass, setManualCamPass] = React.useState<string>("");
+  const [manualCamMsg, setManualCamMsg] = React.useState<string>("");
+  const [manualCamBusy, setManualCamBusy] = React.useState<string>("");
+  const [camScanning, setCamScanning] = React.useState(false);
+  const [camTargetLane, setCamTargetLane] = React.useState(1);
+  const [bindingInitialUrl, setBindingInitialUrl] = React.useState<string>("");
   const [calibratingCamId, setCalibratingCamId] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [bindingDevice, setBindingDevice] = useState<DiscoveredDevice | null>(null);
@@ -42,7 +1673,7 @@ export const EquipmentPanel = ({
   // Camera Subsystem State
   const [cameraConfig, setCameraConfig] = useState<{
     enabled: boolean;
-    mode: "classic" | "yolo" | "mock";
+    mode: "classic" | "mock";
     timeout_ms: number;
     axis_url: string;
     lanes: Record<string, { lane_id: number; url: string; is_calibrated: boolean; calibrated_at?: string; pin_radius_px: number }>;
@@ -77,7 +1708,7 @@ export const EquipmentPanel = ({
     refreshCameraConfig();
   }, []);
 
-  const handleSaveCameraSettings = (newSettings: { enabled: boolean; mode: "classic" | "yolo" | "mock"; timeout_ms: number; axis_url: string }) => {
+  const handleSaveCameraSettings = (newSettings: { enabled: boolean; mode: "classic" | "mock"; timeout_ms: number; axis_url: string }) => {
     fetch("/api/camera/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -290,6 +1921,11 @@ export const EquipmentPanel = ({
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
+          <button onClick={() => window.open(`/admin/camera-live?lane=${cam.laneId || cam.lane_id || 1}`, "_blank")}
+                  title="Live view — настройка оптики/зума"
+                  className="px-2 py-1 mr-2 rounded text-[10px] font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 flex items-center gap-1">
+            <MaterialIcon name="videocam" className="text-sm" /> Live
+          </button>
           {renderStatusBadge(cam.status)}
           {cam.lastResult && typeof cam.lastResult.confidence === 'number' && !isNaN(cam.lastResult.confidence) && (
             <div className={cn(
@@ -298,6 +1934,7 @@ export const EquipmentPanel = ({
             )}>
               Conf: {(cam.lastResult.confidence * 100).toFixed(0)}%
             </div>
+        
           )}
         </div>
       </div>
@@ -305,12 +1942,14 @@ export const EquipmentPanel = ({
       <div className="aspect-video bg-slate-900 rounded-xl mb-4 overflow-hidden relative flex items-center justify-center group/stream">
         {cam.status === "online" ? (
           <div className="absolute inset-0 flex items-center justify-center">
-             <img 
-               src={cam.streamUrl || `https://api.dicebear.com/7.x/initials/svg?seed=cam${cam.id}&size=400`} 
-               alt="Stream" 
-               className="w-full h-full object-cover opacity-80"
-               referrerPolicy="no-referrer"
-             />
+             {cam.streamUrl ? (
+               <img src={cam.streamUrl} alt="Stream" className="w-full h-full object-cover opacity-80" referrerPolicy="no-referrer" />
+             ) : (
+               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-800 to-slate-950 text-slate-500">
+                 <span className="material-symbols-outlined text-3xl">videocam_off</span>
+                 <span className="text-[10px] font-bold uppercase tracking-widest">Нет видеопотока</span>
+               </div>
+             )}
              <div className="absolute top-3 left-3 px-2 py-1 bg-black/50 backdrop-blur-md rounded text-[9px] font-bold text-white uppercase tracking-widest flex items-center gap-2">
                <div className="size-1.5 bg-rose-500 rounded-full animate-pulse" />
                LIVE
@@ -357,7 +1996,14 @@ export const EquipmentPanel = ({
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Дорожка {bcm.laneId} • FW v{bcm.firmwareVersion || "5.1.0"}</p>
           </div>
         </div>
-        {renderStatusBadge(bcm.status)}
+        <div className="flex items-center gap-1.5">
+          {renderStatusBadge(bcm.status)}
+          <button onClick={() => window.open(`/admin/fbox-debug?lane=${bcm.laneId}`, "_blank")}
+                  title="FBox Monitor: live входы/реле/симуляция/латентность"
+                  className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600 transition-colors">
+            <MaterialIcon name="monitor_heart" className="text-[18px]" />
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3 mb-4">
@@ -375,22 +2021,63 @@ export const EquipmentPanel = ({
         </div>
       </div>
 
+      <div className="space-y-2 mb-4">
+        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Статусы пинов</p>
+        <div className="grid grid-cols-5 gap-1.5">
+          {[
+            { key: "BD1", label: "BD1" },
+            { key: "BD2", label: "BD2" },
+            { key: "LAMP", label: "STRIKE" },
+            { key: "FOL", label: "FOUL" },
+            { key: "2ND", label: "2ND" },
+          ].map(pin => {
+            const on = Number((bcm as any).inputs?.[pin.key] || 0) === 1;
+            return (
+              <div key={pin.key} className={cn("p-1.5 rounded-lg border text-center",
+                on ? "bg-emerald-50 border-emerald-200" : "bg-slate-50 border-slate-100")}>
+                <p className="text-[8px] font-black uppercase tracking-wider text-slate-500">{pin.label}</p>
+                <div className={cn("mx-auto mt-1 size-2 rounded-full", on ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,.6)]" : "bg-slate-300")} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-4">
         <div>
           <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">IP Адрес</p>
           <p className="text-xs font-mono text-slate-600">{bcm.ipAddress}</p>
         </div>
         <div>
-          <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">Uptime</p>
-          <p className="text-xs font-mono text-slate-600">12д 4ч 22м</p>
+          <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">Сигнал Wi-Fi</p>
+          {(() => {
+            const rssi = (bcm as any).rssi;
+            if (typeof rssi !== "number") return <p className="text-xs text-slate-400">—</p>;
+            const bars = rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : 1;
+            return (
+              <div className="flex items-center gap-2">
+                <div className="flex items-end gap-0.5 h-4">
+                  {[1,2,3,4].map(n => (
+                    <div key={n} className={cn("w-1 rounded-sm", n <= bars ? "bg-emerald-500" : "bg-slate-200")}
+                         style={{ height: `${n * 25}%` }} />
+                  ))}
+                </div>
+                <span className="text-[10px] font-mono text-slate-500">{rssi} dBm</span>
+              </div>
+            );
+          })()}
         </div>
+      </div>
+      <div className="pt-2">
+        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">Uptime</p>
+        <p className="text-xs font-mono text-slate-600">{formatUptime((bcm as any).uptimeSec || 0)}</p>
       </div>
     </div>
   );
 
   return (
     <div className="flex flex-col h-full bg-slate-50">
-      <header className="h-16 flex items-center justify-between px-8 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">
+      <header className="equip-header h-16 flex items-center justify-between px-8 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">
         <div>
           <h2 className="text-lg font-bold tracking-tight">Управление оборудованием и сетью</h2>
           <p className="text-[11px] text-slate-500 font-medium uppercase tracking-widest">
@@ -444,10 +2131,46 @@ export const EquipmentPanel = ({
           >
             <MaterialIcon name="router" className="text-sm" /> Сеть и Сервер
           </button>
+          <button
+            onClick={() => setActiveSubTab("timers")}
+            className={cn(
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+              activeSubTab === "timers" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"
+            )}
+          >
+            <MaterialIcon name="timer" className="text-sm" /> Таймеры
+          </button>
+          <button
+            onClick={() => setActiveSubTab("wizard")}
+            className={cn(
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+              activeSubTab === "wizard" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"
+            )}
+          >
+            <MaterialIcon name="auto_fix_high" className="text-sm" /> Мастер
+          </button><button
+            onClick={() => setActiveSubTab("wizard")}
+            className={cn(
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+              activeSubTab === "wizard" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"
+            )}
+          >
+            <MaterialIcon name="auto_fix_high" className="text-sm" /> Мастер
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab("firmware")}
+            className={cn(
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+              activeSubTab === "firmware" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"
+            )}
+          >
+            <MaterialIcon name="system_update" className="text-sm" /> Прошивка
+          </button>
         </div>
       </header>
 
-      <div className="p-8 flex-1 overflow-y-auto space-y-6">
+      <div className="equip-content p-8 flex-1 overflow-y-auto space-y-6">
         {scanMessage && (
           <div className="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl text-xs font-bold flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-2">
@@ -461,7 +2184,28 @@ export const EquipmentPanel = ({
         )}
 
         <AnimatePresence mode="wait">
-          {activeSubTab === "overview" && (
+          {activeSubTab === "firmware" && (
+            <motion.div key="firmware" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+              <FirmwarePanel />
+            </motion.div>
+          )}
+
+          {activeSubTab === "timers" && (
+          <TimersPanel settings={settings as any} onUpdateSettings={onUpdateSettings} />
+        )}
+
+        {activeSubTab === "wizard" && (
+          <WizardPanel
+            settings={settings as any}
+            onUpdateSettings={onUpdateSettings}
+            cameraConfig={cameraConfig}
+            bcms={bcmsSafe}
+            onOpenCalibration={(lane) => setActiveCalibLane(lane)}
+            onOpenBinding={(lane: number) => { setBindingInitialUrl(""); setActiveBindingLane(lane); }}
+            />
+        )}
+
+        {activeSubTab === "overview" && (
             <motion.div 
               key="overview"
               initial={{ opacity: 0, y: 10 }}
@@ -514,13 +2258,23 @@ export const EquipmentPanel = ({
                 </div>
               </div>
 
+              <LaneTimingCardV3 settings={settings} onUpdateSettings={onUpdateSettings} />
+
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div className="space-y-4">
                   <h3 className="text-sm font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <MaterialIcon name="videocam" className="text-lg" /> Камеры
                   </h3>
                   <div className="grid grid-cols-1 gap-4">
-                    {camerasSafe.slice(0, 2).map(cam => <React.Fragment key={cam.id}>{renderCameraCard(cam)}</React.Fragment>)}
+                    {camerasSafe.length === 0 ? (
+                      <div className="border border-dashed border-slate-200 rounded-2xl p-8 text-center space-y-2">
+                        <span className="material-symbols-outlined text-3xl text-slate-300">videocam_off</span>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Камеры не подключены</p>
+                        <p className="text-[11px] text-slate-400">Запустите автопоиск или привяжите камеру вручную</p>
+                      </div>
+                    ) : (
+                      camerasSafe.slice(0, 2).map(cam => <React.Fragment key={cam.id}>{renderCameraCard(cam)}</React.Fragment>)
+                    )}
                   </div>
                 </div>
                 <div className="space-y-4">
@@ -543,6 +2297,119 @@ export const EquipmentPanel = ({
               exit={{ opacity: 0, y: -10 }}
               className="space-y-8"
             >
+
+              <RakeCalibrationCard />
+
+              {/* Поиск камер в сети */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+                      <MaterialIcon name="videocam" className="text-blue-600" /> Поиск камер в сети
+                    </h3>
+                    <p className="text-[11px] text-slate-400 mt-1">Универсальный поиск: Axis, Hikvision, Dahua, ONVIF, RTSP и любые HTTP-камеры (порты 80/8080/8000/81/554/8554).</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input value={camCidr} onChange={(e) => setCamCidr(e.target.value)}
+                           placeholder={`${localNet.canonicalIp.split(".").slice(0,3).join(".")}.0/24`}
+                           className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono w-44" />
+                    <select value={camTargetLane} onChange={(e) => setCamTargetLane(Number(e.target.value))}
+                            className="px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold">
+                      {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                    </select>
+                    <button
+                      onClick={async () => {
+                        setCamScanning(true);
+                        try {
+                          const r = await fetch("/api/camera/discover", {
+                            method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ cidr: camCidr.trim() || undefined }),
+                          });
+                          const j = await r.json();
+                          setCamFound(Array.isArray(j?.found) ? j.found : []);
+                        } catch { setCamFound([]); }
+                        finally { setCamScanning(false); }
+                      }}
+                      className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase"
+                    >{camScanning ? "Сканирую…" : "Найти камеры"}</button>
+                  </div>
+                </div>
+                {camFound.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {camFound.map((c) => (
+                      <div key={c.ip} className="flex items-center gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50">
+                        <span className="material-symbols-outlined text-emerald-600">videocam</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-mono text-xs font-bold text-slate-800">{c.ip}</p>
+                          <p className="text-[10px] text-slate-500 truncate">
+                            {c.vendor || c.kind || "камера"} · HTTP {c.status ?? "—"}
+                            {Array.isArray(c.rtsp_ports) && c.rtsp_ports.length > 0 && ` · RTSP ${c.rtsp_ports.join(",")}`}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => { setBindingInitialUrl(c.snapshot_url || `http://${c.ip}/`); setActiveBindingLane(camTargetLane); }}
+                          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-black uppercase shrink-0"
+                        >Привязать</button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400">{camScanning ? "Идёт сканирование подсети…" : "Камеры не найдены. Укажите CIDR и запустите поиск."}</p>
+                )}
+              </div>
+              {/* Ручное добавление камеры */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 className="text-sm font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
+                  <MaterialIcon name="add_a_photo" className="text-blue-600" /> Добавить камеру вручную
+                </h3>
+                <p className="text-[11px] text-slate-400">Любая IP-камера: HTTP JPEG-снимок или RTSP-поток. Можно указать логин/пароль.</p>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <input value={manualCamUrl} onChange={(e) => setManualCamUrl(e.target.value)}
+                         placeholder="http://192.168.1.10/snapshot.jpg или rtsp://..."
+                         className="md:col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
+                  <input value={manualCamUser} onChange={(e) => setManualCamUser(e.target.value)} placeholder="Логин"
+                         className="px-3 py-2 rounded-lg border border-slate-200 text-xs" />
+                  <input value={manualCamPass} onChange={(e) => setManualCamPass(e.target.value)} placeholder="Пароль" type="password"
+                         className="px-3 py-2 rounded-lg border border-slate-200 text-xs" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select value={camTargetLane} onChange={(e) => setCamTargetLane(Number(e.target.value))}
+                          className="px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold">
+                    {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                  </select>
+                  <button onClick={async () => {
+                      setManualCamBusy("probe"); setManualCamMsg("");
+                      try {
+                        const r = await fetch("/api/camera/probe", { method: "POST", headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ url: manualCamUrl.trim() }) });
+                        const j = await r.json();
+                        setManualCamMsg(j.ok ? `Кадр получен: ${j.width}×${j.height}` : `Ошибка: ${j.error || "нет кадра"}`);
+                      } catch { setManualCamMsg("Нет связи с сервером"); }
+                      finally { setManualCamBusy(""); }
+                    }} disabled={!manualCamUrl.trim() || !!manualCamBusy}
+                    className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-black uppercase disabled:opacity-40">
+                    {manualCamBusy === "probe" ? "Проверяю…" : "Проверить кадр"}
+                  </button>
+                  <button onClick={async () => {
+                      setManualCamBusy("bind"); setManualCamMsg("");
+                      try {
+                        const r = await fetch("/api/camera/bind", { method: "POST", headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ laneId: camTargetLane, url: manualCamUrl.trim(),
+                                                 username: manualCamUser.trim() || undefined,
+                                                 password: manualCamPass || undefined, auth_type: "digest" }) });
+                        const j = await r.json();
+                        if (r.ok) { setManualCamMsg(`Привязано к дорожке ${camTargetLane}`); refreshCameraConfig(); }
+                        else setManualCamMsg(j?.detail || "Ошибка привязки");
+                      } catch { setManualCamMsg("Нет связи с сервером"); }
+                      finally { setManualCamBusy(""); }
+                    }} disabled={!manualCamUrl.trim() || !!manualCamBusy}
+                    className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-black uppercase disabled:opacity-40">
+                    {manualCamBusy === "bind" ? "Привязываю…" : "Привязать"}
+                  </button>
+                  {manualCamMsg && <span className="text-[11px] font-bold text-slate-500">{manualCamMsg}</span>}
+                </div>
+              </div>
+
               {/* Camera Subsystem Control Banner */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -599,7 +2466,7 @@ export const EquipmentPanel = ({
                       Алгоритм распознавания
                     </label>
                     <div className="flex bg-slate-100 p-1 rounded-xl">
-                      {(["classic", "yolo", "mock"] as const).map(mode => (
+                      {(["classic", "mock"] as const).map(mode => (
                         <button
                           key={mode}
                           onClick={() => handleSaveCameraSettings({ ...cameraConfig, mode })}
@@ -610,16 +2477,14 @@ export const EquipmentPanel = ({
                               : "text-slate-500 hover:text-slate-900"
                           )}
                         >
-                          {mode === "classic" ? "Classic CV" : mode === "yolo" ? "YOLOv8" : "Mock (Тест)"}
+                          {mode === "classic" ? "Classic CV" : "Mock (Тест)"}
                         </button>
                       ))}
                     </div>
                     <p className="text-[10px] text-slate-400">
-                      {cameraConfig.mode === "classic" 
-                        ? "OpenCV сегментация HSV & яркости в круговых ROI (рекомендуется)" 
-                        : cameraConfig.mode === "yolo" 
-                        ? "Нейросетевая модель детекции кеглей" 
-                        : "Эмуляция для тестирования и отладки"}
+                      {cameraConfig.mode === "classic"
+                        ? "Офлайн-детекция: порог яркости в круговых зонах-мишенях (без нейросетей)"
+                        : "Эмуляция для тестирования и отладки (без камеры)"}
                     </p>
                   </div>
 
@@ -828,7 +2693,7 @@ export const EquipmentPanel = ({
                       <MaterialIcon name="radar" className="text-blue-600 text-2xl" /> Сканер автопоиска подсети
                     </h3>
                     <p className="text-xs text-slate-500 font-medium mt-1">
-                      Широковещательный адрес: <span className="font-mono font-bold text-slate-700">{localNet.broadcastIp}:{localNet.udpCommandsPort}</span> • Диапазон: <span className="font-mono font-bold text-slate-700">192.168.2.1 - 192.168.2.254</span>
+                      Широковещательный адрес: <span className="font-mono font-bold text-slate-700">{localNet.broadcastIp}:{localNet.udpCommandsPort}</span> • Сервер: <span className="font-mono font-bold text-slate-700">{localNet.canonicalIp}</span>
                     </p>
                   </div>
                   <button 
@@ -855,6 +2720,78 @@ export const EquipmentPanel = ({
                     </div>
                   </div>
                 )}
+              </div>
+
+              {/* Ручная привязка и скан другой подсети */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <MaterialIcon name="settings_ethernet" className="text-blue-600" /> Другая сеть / ручная привязка
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Если FBox в другой подсети и не виден в автопоиске — укажите его IP вручную или просканируйте нужный диапазон.
+                </p>
+                <div className="flex flex-wrap items-end gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Дорожка</label>
+                    <select value={manualLane} onChange={(e) => setManualLane(Number(e.target.value))}
+                            className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">
+                      {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                    </select>
+                  </div>
+                  <div className="flex-1 min-w-[180px]">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">IP FBox32</label>
+                    <input value={manualIp} onChange={(e) => setManualIp(e.target.value)}
+                           placeholder="192.168.2.95"
+                           className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (!manualIp.trim()) { setScanMessage("Укажите IP"); return; }
+                      try {
+                        const r = await fetch("/api/registry/bind", {
+                          method: "POST", headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ ipAddress: manualIp.trim(), laneId: manualLane }),
+                        });
+                        let j = await r.json();
+                        if (r.status === 409 && window.confirm(`${j?.detail || "Устройство не ответило"}\n\nПривязать принудительно?`)) {
+                          const r2 = await fetch("/api/registry/bind", {
+                            method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ ipAddress: manualIp.trim(), laneId: manualLane, force: true }),
+                          });
+                          j = await r2.json();
+                          setScanMessage(r2.ok ? `Привязано принудительно: ${manualIp} → дорожка ${manualLane}` : (j?.detail || "Ошибка привязки"));
+                        } else {
+                          setScanMessage(r.ok ? `Привязано: ${manualIp} → дорожка ${manualLane}` : (j?.detail || "Ошибка привязки"));
+                        }
+                      } catch { setScanMessage("Ошибка сети при привязке"); }
+                    }}
+                    className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-black uppercase"
+                  >Привязать по IP</button>
+
+                  <div className="flex-1 min-w-[200px]">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Сканировать подсеть (CIDR)</label>
+                    <input value={scanCidr} onChange={(e) => setScanCidr(e.target.value)}
+                           placeholder="192.168.3.0/24"
+                           className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        setIsScanning(true);
+                        const r = await fetch("/api/discovery/scan", {
+                          method: "POST", headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ cidr: scanCidr.trim() || undefined, sweep: !scanCidr.trim() }),
+                        });
+                        const j = await r.json();
+                        setScanMessage(`Просканировано: ${j?.subnet || "—"} (${(j?.targets || []).length} адресов)`);
+                        refreshRegistry();
+                      } catch { setScanMessage("Ошибка сканирования подсети"); }
+                      finally { setIsScanning(false); }
+                    }}
+                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase"
+                  >Сканировать</button>
+                </div>
+                {scanMessage && <p className="text-[11px] font-bold text-slate-500">{scanMessage}</p>}
               </div>
 
               {/* Таблица обнаруженных устройств */}
@@ -1339,12 +3276,19 @@ export const EquipmentPanel = ({
                 {/* Viewport */}
                 <div className="flex-1 bg-slate-950 p-8 flex items-center justify-center relative overflow-hidden">
                   <div className="relative aspect-video w-full max-w-3xl bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10 group">
-                    <img 
-                      src={calibratingCam.streamUrl || `https://api.dicebear.com/7.x/initials/svg?seed=cam${calibratingCam.id}&size=1280`} 
-                      className="w-full h-full object-cover opacity-60"
-                      alt="Calibration Stream"
-                      referrerPolicy="no-referrer"
-                    />
+                    {calibratingCam.streamUrl ? (
+                      <img
+                        src={calibratingCam.streamUrl}
+                        className="w-full h-full object-cover opacity-60"
+                        alt="Calibration Stream"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 to-black text-slate-600">
+                        <span className="material-symbols-outlined text-4xl">videocam_off</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest">Нет сигнала камеры</span>
+                      </div>
+                    )}
                     
                     {/* ROI Editor Overlay */}
                     <div className="absolute inset-0">
@@ -1428,11 +3372,15 @@ export const EquipmentPanel = ({
         {activeBindingLane !== null && (
           <CameraBindingModal
             laneId={activeBindingLane}
-            initialConfig={cameraConfig.lanes[String(activeBindingLane)]}
-            onClose={() => setActiveBindingLane(null)}
+            initialConfig={{
+              ...(cameraConfig.lanes[String(activeBindingLane)] || {}),
+              ...(bindingInitialUrl ? { url: bindingInitialUrl, username: "root", password: "" } : {}),
+            }}
+            onClose={() => { setActiveBindingLane(null); setBindingInitialUrl(""); }}
             onBound={() => {
               refreshCameraConfig();
               setActiveBindingLane(null);
+              setBindingInitialUrl("");
             }}
           />
         )}

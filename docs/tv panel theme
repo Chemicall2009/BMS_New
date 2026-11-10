@@ -1,0 +1,945 @@
+# ТЗ: Разработка новых тем TV-панели BoWSys
+
+Создам полный комплект документов: **ТЗ**, **шаблоны**, **чек-лист тестирования**. Три файла готовы к передаче стороннему разработчику.
+
+```bash
+cd /home/rog/BoWSys && mkdir -p docs/themes && cat > docs/themes/THEME_DEVELOPMENT_SPEC.md <<'MDEOF'
+# BoWSys TV Theme — Technical Specification
+## ТЗ для стороннего разработчика тем
+
+**Версия документа:** 1.0 · **Дата:** 2026-11-09
+**Целевая версия BoWSys:** 5.7.3+
+**Ответственный:** Team Lead BoWSys
+
+---
+
+## 1. Обзор и цели
+
+Разработать **новую тему визуализации** для TV-панели BoWSys (боулинг-центр).
+Тема отображается на **табло дорожки** в зале: 1280×720 — 3840×2160, в **fullscreen-режиме**
+на постоянной работе 12-16 часов в день.
+
+**Ключевые принципы:**
+
+1. **Производительность важнее красоты.** Все эффекты — с оглядкой на слабое железо.
+2. **5 уровней качества (q1..q5).** Владелец зала выбирает под свой медиаплеер.
+3. **Мгновенная читаемость.** Счёт и статус видны с 5-7 метров.
+4. **Никаких внешних ассетов.** Только CSS + emoji (для нулевой задержки загрузки).
+5. **Доступность.** `prefers-reduced-motion`, контраст AAA для больших текстов.
+
+**Чего НЕ должно быть:** падающий FPS ниже 25, лишняя нагрузка GPU, glitch-эффекты
+на весь экран, задержка при загрузке.
+
+---
+
+## 2. Целевые устройства (медиаплееры)
+
+Система устанавливается на **4 типа медиаплееров**. При разработке учитывать **все 4**.
+
+| Tier | Устройство | CPU / GPU | RAM | Ожидание |
+|------|-----------|-----------|-----|----------|
+| **S** | Современный Android TV (2023+) | A55+, Mali-G57+ | 4 GB | q5 без потерь, 4K |
+| **A** | Старый Android Box (2019-2021) | A53, Mali-G31 | 2 GB | q4 уверенно, q5 с просадками |
+| **B** | Raspberry Pi 4 (2 GB) | Cortex-A72, VideoCore VI | 2 GB | q3 уверенно, q4 выборочно, q5 → 15-20 fps |
+| **C** | Raspberry Pi 3 / TV-стик 2018 | A53, VideoCore IV | 1 GB | q1-q2 стабильно, q3 терпимо |
+
+**Ключевое требование:**
+- **q1** — плавно на **Tier C** (10+ летние устройства)
+- **q3** — плавно на **Tier B** (Raspberry Pi 4)
+- **q5** — плавно на **Tier S** (современный Android TV)
+
+**Целевые FPS:** 30 (не 60!). Тема не должна пытаться в 60 fps — экономим батарею и нагрев.
+
+---
+
+## 3. 5 уровней качества
+
+Каждая тема **обязана** поддерживать **все 5 уровней**. Переключение — через `data-quality="N"` на корневом `<div class="tv-theme-{id}">`.
+
+### 3.1. Таблица уровней
+
+| Q | Название | Бюджет FPS | GPU % | Что разрешено | Что запрещено |
+|---|----------|-----------|-------|---------------|---------------|
+| **1** | Static | 0 fps loss | 0% | Только цвета, градиенты, тени, borders | Любые `animation`, `transition` |
+| **2** | Minimal | ≤ 1 fps | ≤ 5% | ≤ 2 простых анимации (transform/opacity) | filter, backdrop-filter |
+| **3** | Light | ≤ 3 fps | ≤ 15% | ≤ 5 анимаций, `box-shadow`, простой `filter: brightness` | `backdrop-filter`, 3D |
+| **4** | Medium | ≤ 5 fps | ≤ 30% | ≤ 10 анимаций, `drop-shadow`, `blur`, множественные pseudo | Тяжёлый `backdrop-filter` на больших площадях |
+| **5** | Heavy | ≤ 10 fps | ≤ 50% | Всё разрешено: 3D, конфетти, fireworks, множественные слои | 60 fps-цели, более 25 одновременных анимаций |
+
+### 3.2. Правила по уровням
+
+**q1 — базовый:**
+```css
+.tv-root[data-quality="1"] *,
+.tv-root[data-quality="1"] *::before,
+.tv-root[data-quality="1"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+```
+Тема должна **выглядеть стильно без единой анимации**. Если без анимаций — скучно, значит
+тема требует переработки базового визуала.
+
+**q2 — минимализм:**
+- Максимум **2 анимации** на весь экран
+- Только `transform: translate/scale/rotate` и `opacity`
+- **Нет** `filter`, `box-shadow` с blur, `backdrop-filter`
+- **Пример:** статичные снежинки с 1 медленным движением, мигание точки
+
+**q3 — лёгкий (default для большинства залов):**
+- Максимум **5 анимаций**
+- Разрешены `box-shadow`, `filter: brightness()`, `filter: drop-shadow(0 2px 4px)`
+- Длительность анимаций: **1.5–6 сек** (не быстрее — раздражает)
+- **Запрещён** `backdrop-filter`, множественные слои
+
+**q4 — средний:**
+- Максимум **10 анимаций**
+- Разрешены `filter: blur()`, `drop-shadow`, несколько pseudo-слоёв, `will-change: transform`
+- `backdrop-filter` — **только на площади ≤ 300×300 px** (одна карточка, не весь экран)
+
+**q5 — тяжёлый:**
+- Максимум **20-25 одновременных** анимаций
+- Всё разрешено, включая 3D (`transform-style: preserve-3d`), конфетти, fireworks
+- `will-change` — только на **≤ 5 элементах**
+- **Обязательно** `prefers-reduced-motion` fallback (см. §7)
+
+### 3.3. Как реализовать
+
+Все правила качества в CSS **гейтятся** через `[data-quality="N"]`:
+
+```css
+/* q1 — базовые стили работают всегда */
+.tv-theme-mytheme { background: ...; }
+
+/* q3 — эффект виден только при q3+ */
+.tv-theme-mytheme[data-quality="3"] .tv-score-table,
+.tv-theme-mytheme[data-quality="4"] .tv-score-table,
+.tv-theme-mytheme[data-quality="5"] .tv-score-table {
+  animation: mytheme-pulse 3s ease-in-out infinite;
+}
+```
+
+**НЕ** пишите `[data-quality="3"]` без явного перечисления `q3, q4, q5` — CSS не наследует
+атрибуты каскадом.
+
+---
+
+## 4. Обязательные CSS-переменные (палитра)
+
+Тема **обязана** определить все эти переменные. Значения — через CSS custom properties на
+`.tv-theme-{id}`. Если какой-то переменной нет, берётся fallback из базовой темы.
+
+```css
+.tv-theme-mytheme {
+  /* Базовые цвета */
+  --bg:           #0a0e1a;                              /* фон экрана */
+  --header-bg:    rgba(10, 14, 26, 0.95);               /* фон шапки */
+  --header-text:  #f1f5f9;                              /* текст шапки */
+  --accent:       #7dd3fc;                              /* акцент (кнопки, линии) */
+  --accent-text:  #fbbf24;                              /* текст акцента */
+  --accent-glow:  0 0 28px rgba(125,211,252,0.55);      /* свечение акцента */
+
+  /* Карточки / таблицы */
+  --card-bg:      rgba(15, 23, 42, 0.85);
+  --card-border:  rgba(125, 211, 252, 0.18);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+
+  /* Специфичные */
+  --timer-bg:     rgba(30, 41, 59, 0.9);
+  --ticker-bg:    #0f172a;
+  --event-strike: #fbbf24;
+  --event-foul:   #ef4444;
+
+  /* Шрифт (только system или @font-face в delivery) */
+  --font-family:  system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Таблица */
+  --table-header-bg:  rgba(125, 211, 252, 0.08);
+  --table-row-hover:  rgba(125, 211, 252, 0.06);
+  --table-row-active: rgba(251, 191, 36, 0.14);
+}
+```
+
+### Требования к контрасту
+
+| Пара | Минимум | Стандарт |
+|------|---------|----------|
+| `--text-primary` на `--bg` | 7:1 | AAA |
+| `--header-text` на `--header-bg` | 4.5:1 | AA |
+| `--accent-text` на `--accent` | 4.5:1 | AA |
+| `--text-secondary` на `--bg` | 3:1 | AA-Large |
+
+Проверка: https://webaim.org/resources/contrastchecker/
+
+---
+
+## 5. Обязательные классы и состояния
+
+Тема **обязана** стилизовать следующие классы. Все они присутствуют в DOM по умолчанию.
+
+### 5.1. Layout классы
+
+| Класс | Что это | Обязательно |
+|-------|---------|-------------|
+| `.tv-score-table` | главная таблица счёта | да |
+| `.tv-player-head` | заголовок игрока | да |
+| `.tv-pin-deck` | треугольник кегль | да |
+| `.tv-timer` | таймер игры | да |
+| `[class*="ticker"]` | бегущая строка снизу | да |
+| `.tv-postgame` | оверлей после игры | да |
+| `.tv-row-current` | текущий игрок | да (подсветка) |
+| `.tv-ball-indicator` | индикатор 1/2/БОНУС | да |
+
+### 5.2. Event banners (баннеры)
+
+Все баннеры — `.tv-banner-{TYPE}`. Минимум нужно стилизовать:
+
+| Type | Смысл | Триггер |
+|------|-------|---------|
+| `STRIKE` | страйк | 1-й бросок, 10 сбито |
+| `SPARE` | спэр | 2-й бросок, добил |
+| `TURKEY` | 3 страйка подряд | серия |
+| `DOUBLE` | 2 страйка подряд | серия |
+| `QUAD` | 4 страйка подряд | серия |
+| `FIVE_PLUS` | 5+ страйков | серия |
+| `PERFECT_GAME` | 12 страйков | 300 очков |
+| `GUTTER` | гуттер | 0 сбито на 1-м |
+| `FOUL` | заступ | фол |
+| `MISS` | промах | не добил |
+| `SPLIT` | сплит | 1-я кегля стоит |
+| `SPLIT_PICKUP` | взял сплит | 2-й бросок |
+
+### 5.3. Ball indicator
+
+```css
+.tv-ball-indicator.tv-ball-1     { /* 1-й бросок */ }
+.tv-ball-indicator.tv-ball-2     { /* 2-й бросок */ }
+.tv-ball-indicator.tv-ball-bonus { /* бонус (10-й фрейм) */ }
+```
+
+**Не забыть:** `.tv-ball-indicator .tv-ball-emoji`, `.tv-ball-label`, `.tv-ball-num`.
+
+---
+
+## 6. Анимации — правила и бюджет
+
+### 6.1. Разрешённые свойства (по приоритету)
+
+| Свойство | Стоимость | Использование |
+|----------|-----------|---------------|
+| `transform` (translate/scale/rotate) | ⭐ идеально (GPU) | везде |
+| `opacity` | ⭐ идеально (GPU) | везде |
+| `filter: brightness/hue-rotate` | ⭐⭐ средне | q3+ |
+| `filter: drop-shadow` | ⭐⭐⭐ дорого | q4+ |
+| `filter: blur` | ⭐⭐⭐⭐ очень дорого | q4+ (малая площадь) |
+| `box-shadow` (без blur) | ⭐⭐ средне | q3+ |
+| `box-shadow` (с blur) | ⭐⭐⭐ дорого | q4+ |
+| `background-position` | ⭐⭐⭐ дорого (paint) | q3+ (малая площадь) |
+| `backdrop-filter` | ⭐⭐⭐⭐⭐ экстремально | q5 (≤300×300 px) |
+
+### 6.2. Запрещено анимировать
+
+- `width`, `height`, `top`, `left`, `right`, `bottom` — **вызывают layout reflow**
+- `margin`, `padding` — reflow
+- `font-size` — reflow (используйте `transform: scale`)
+- `background-image` — невозможно
+- `border-radius` — reflow (норм на маленьких элементах)
+
+### 6.3. Бюджет FPS по уровням
+
+**Суммарный бюджет анимаций** (одновременно на экране):
+
+| Q | Max animations | Длительность | FPS loss (target) |
+|---|---------------|--------------|-------------------|
+| q1 | 0 | — | 0 |
+| q2 | 2 | ≥ 3 сек | ≤ 1 |
+| q3 | 5 | ≥ 2 сек | ≤ 3 |
+| q4 | 10 | ≥ 1.5 сек | ≤ 5 |
+| q5 | 20-25 | ≥ 1 сек | ≤ 10 |
+
+**Правила:**
+- Длительность: **не короче 1 сек** на q4, **не короче 2 сек** на q3 — быстрее = раздражение
+- Infinite loops: **всегда** `ease-in-out` или `linear`, не `steps()` если не нужно
+- `will-change: transform` — только на q4/q5, **≤ 5 элементов** одновременно
+- **Не** используйте `animation-delay` больше чем на 2 элементах — теряется синхронность
+
+### 6.4. Naming convention для keyframes
+
+```
+tx-{theme-id}-{purpose}
+```
+
+Примеры:
+```css
+@keyframes tx-aurora-star-twinkle { ... }
+@keyframes tx-aurora-snow-fall { ... }
+@keyframes tx-aurora-gift-bounce { ... }
+```
+
+**Не** используйте общие имена типа `pulse`, `fade` — конфликты между темами.
+
+---
+
+## 7. prefers-reduced-motion
+
+**Обязательное требование** — поддержка `prefers-reduced-motion`.
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .tv-theme-mytheme *,
+  .tv-theme-mytheme *::before,
+  .tv-theme-mytheme *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+```
+
+Дополнительно: **все эмодзи-анимации** (🎅, 🎁) тоже должны исчезать. Пользователь с
+эпилепсией или в тихом режиме не должен видеть мерцание.
+
+---
+
+## 8. Структура сдачи
+
+Разработчик сдаёт **один пакет** для каждой темы:
+
+```
+themes/
+└── mytheme/
+    ├── theme.css           ← все стили (обязательно)
+    ├── theme.ts            ← TS-объект для THEMES (обязательно)
+    ├── README.md           ← описание (опционально)
+    └── preview-q3.png      ← скриншот при q3 (обязательно)
+```
+
+### 8.1. theme.ts — объект для THEMES
+
+```typescript
+export const mytheme = {
+  id: "mytheme",                     // kebab-case, латиница, уникален
+  label: "My Theme",                  // для UI, отображается в админке
+  preview: "/themes/mytheme/preview-q3.png",
+  colors: {
+    bg: "#0a0e1a",
+    headerBg: "rgba(10,14,26,0.95)",
+    headerText: "#f1f5f9",
+    accent: "#7dd3fc",
+    accentText: "#fbbf24",
+    accentGlow: "0 0 28px rgba(125,211,252,0.55)",
+    cardBg: "rgba(15,23,42,0.85)",
+    cardBorder: "rgba(125,211,252,0.18)",
+    textPrimary: "#f1f5f9",
+    textSecondary: "#94a3b8",
+    timerBg: "rgba(30,41,59,0.9)",
+    tickerBg: "#0f172a",
+    eventStrike: "#fbbf24",
+    eventFoul: "#ef4444",
+    fontFamily: "system-ui, sans-serif",
+    tableHeaderBg: "rgba(125,211,252,0.08)",
+    tableRowHover: "rgba(125,211,252,0.06)",
+    tableRowActive: "rgba(251,191,36,0.14)",
+  },
+  supportedQuality: [1, 2, 3, 4, 5],   // все 5 обязательны
+  reducedMotion: true,                  // обязано быть true
+};
+```
+
+### 8.2. Naming rules
+
+- **ID темы:** `[a-z0-9-]+` — только латиница, цифры, дефис
+- **Не** используйте пробелы, юникод, emoji в ID
+- **Уникальность:** ID не должен конфликтовать с существующими (`modern-dark`, `lego-classic`, `new-year`, ...)
+- **Label:** человекочитаемое название, ≤ 20 символов
+- **Класс CSS:** всегда `.tv-theme-{id}` (автоматически)
+
+---
+
+## 9. Тестирование — обязательный чек-лист
+
+Разработчик **перед сдачей** проводит тесты. Список — в `THEME_QUALITY_CHECKLIST.md`.
+
+**Минимум 8 проверок:**
+1. Визуальная целостность на всех q1..q5
+2. FPS на целевом устройстве (замер через Chrome DevTools)
+3. `prefers-reduced-motion` работает
+4. Контраст текста ≥ 4.5:1 (проверка через WebAIM)
+5. Нет layout shift (CLS = 0)
+6. Работает в fullscreen 1920×1080 и 1280×720
+7. Все event banners отображаются (список из §5.2)
+8. 5 минут непрерывной работы без memory leak
+
+---
+
+## 10. Условия приёмки
+
+Тема **принимается**, если:
+
+- ✅ Проходит **все** пункты чек-листа `THEME_QUALITY_CHECKLIST.md`
+- ✅ q1 работает на Tier C (Raspberry Pi 3) — 30 fps
+- ✅ q3 работает на Tier B (Raspberry Pi 4) — 30 fps
+- ✅ q5 работает на Tier S (Android TV 2023) — ≥ 25 fps
+- ✅ Не ломает существующие темы (CSS изолирован)
+- ✅ Нет загружаемых внешних ресурсов (только CSS + system emoji)
+- ✅ Код прошёл review Team Lead
+
+**Возврат на доработку**, если:
+- ❌ Мерцание/glitch на весь экран (эпилепсия)
+- ❌ Пропадают элементы на q1 или q2
+- ❌ FPS падает ниже 20 на q3 (Tier B)
+- ❌ Есть внешние ассеты (картинки, шрифты)
+
+---
+
+## 11. Примеры (эталонные)
+
+В репозитории уже есть **3 эталонные темы**, на которые ориентироваться:
+
+1. **`new-year`** (Aurora Night) — q1-q5 полный, эмодзи-декор (🎅🍊🎁)
+2. **`lego-classic`** — q1-q5 полный, стилизация под конструктор
+3. **`cyber-neon`** — q1-q5, glitch-эффекты, gated правильно
+
+**Изучи их CSS перед началом работы:**
+```bash
+grep "tv-theme-new-year" src/tv-extra.css | head -50
+grep "tv-theme-lego-classic" src/tv-extra.css | head -50
+```
+
+---
+
+## 12. Контакты и вопросы
+
+- **Team Lead:** [уточнить]
+- **Дизайн-ревью:** [уточнить]
+- **Технический ревью:** [уточнить]
+
+**Вопросы** — в issue трекер с тегом `theme`.
+
+---
+
+## Приложение A: Быстрый старт
+
+1. Скопируйте `THEME_TEMPLATE.css` → `themes/mytheme/theme.css`
+2. Скопируйте `THEME_TEMPLATE.ts` → `themes/mytheme/theme.ts`
+3. Замените `mytheme` на свой ID везде
+4. Пройдите по чек-листу `THEME_QUALITY_CHECKLIST.md`
+5. Сдайте пакет Team Lead
+
+**Готово!** Дальше — приёмка.
+MDEOF
+```
+
+Теперь шаблоны:
+
+```bash
+cd /home/rog/BoWSys && cat > docs/themes/THEME_TEMPLATE.css <<'CSSEOF'
+/* ═══════════════════════════════════════════════════════════════════
+   BoWSys TV Theme Template
+   Theme: mytheme — описание в одну строку
+   Author: <имя>
+   Date: YYYY-MM-DD
+   Target quality: q1..q5 (все обязательно)
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ────────── 1. БАЗОВЫЕ ПЕРЕМЕННЫЕ ────────── */
+
+.tv-theme-mytheme {
+  --bg:              #0a0e1a;
+  --header-bg:       rgba(10, 14, 26, 0.95);
+  --header-text:     #f1f5f9;
+  --accent:          #7dd3fc;
+  --accent-text:     #fbbf24;
+  --accent-glow:     0 0 28px rgba(125, 211, 252, 0.55);
+  --card-bg:         rgba(15, 23, 42, 0.85);
+  --card-border:     rgba(125, 211, 252, 0.18);
+  --text-primary:    #f1f5f9;
+  --text-secondary:  #94a3b8;
+  --timer-bg:        rgba(30, 41, 59, 0.9);
+  --ticker-bg:       #0f172a;
+  --event-strike:    #fbbf24;
+  --event-foul:      #ef4444;
+  --font-family:     system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --table-header-bg: rgba(125, 211, 252, 0.08);
+  --table-row-hover: rgba(125, 211, 252, 0.06);
+  --table-row-active: rgba(251, 191, 36, 0.14);
+
+  /* Фон и текст */
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  position: relative;
+}
+
+/* ────────── 2. HEADER ────────── */
+
+.tv-theme-mytheme header {
+  background: var(--header-bg);
+  color: var(--header-text);
+  border-bottom: 2px solid var(--accent);
+  position: relative;
+  isolation: isolate;
+}
+.tv-theme-mytheme header > * { position: relative; z-index: 1; }
+
+.tv-theme-mytheme header .text-3xl,
+.tv-theme-mytheme header .text-2xl {
+  color: var(--accent-text);
+  text-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+}
+
+/* ────────── 3. SCORE TABLE ────────── */
+
+.tv-theme-mytheme .tv-score-table {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  backdrop-filter: blur(8px);  /* только q4+, см. §3.2 */
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+.tv-theme-mytheme thead th {
+  background: var(--table-header-bg);
+  color: var(--accent);
+  border-bottom: 1px solid var(--card-border);
+}
+.tv-theme-mytheme tbody td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.tv-theme-mytheme .tv-row-current {
+  background: var(--table-row-active);
+  border-left: 3px solid var(--accent-text);
+}
+
+/* ────────── 4. PIN DECK ────────── */
+
+.tv-theme-mytheme .tv-pin-deck {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ────────── 5. TIMER ────────── */
+
+.tv-theme-mytheme .tv-timer {
+  background: var(--timer-bg);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+/* ────────── 6. TICKER ────────── */
+
+.tv-theme-mytheme [class*="ticker"] {
+  background: var(--ticker-bg);
+  color: var(--accent);
+  border-top: 1px solid var(--card-border);
+}
+
+/* ────────── 7. BALL INDICATOR ────────── */
+
+.tv-theme-mytheme .tv-ball-indicator {
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+}
+.tv-theme-mytheme .tv-ball-indicator.tv-ball-1 {
+  --ball-bg: var(--card-bg);
+  --ball-color: var(--accent);
+  --ball-border: var(--accent);
+}
+.tv-theme-mytheme .tv-ball-indicator.tv-ball-2 {
+  --ball-bg: var(--card-bg);
+  --ball-color: var(--accent-text);
+  --ball-border: var(--accent-text);
+}
+.tv-theme-mytheme .tv-ball-indicator.tv-ball-bonus {
+  --ball-bg: linear-gradient(135deg, var(--accent), var(--accent-text));
+  --ball-color: #fff;
+  --ball-border: var(--accent-text);
+}
+
+/* ────────── 8. EVENT BANNERS ────────── */
+
+.tv-theme-mytheme .tv-banner-STRIKE,
+.tv-theme-mytheme .tv-banner-TURKEY,
+.tv-theme-mytheme .tv-banner-DOUBLE,
+.tv-theme-mytheme .tv-banner-QUAD,
+.tv-theme-mytheme .tv-banner-FIVE_PLUS,
+.tv-theme-mytheme .tv-banner-PERFECT_GAME {
+  background: linear-gradient(135deg, var(--event-strike), #f59e0b);
+  color: #0a0e1a;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-radius: 16px;
+  box-shadow: 0 0 40px rgba(251, 191, 36, 0.55);
+}
+.tv-theme-mytheme .tv-banner-SPARE,
+.tv-theme-mytheme .tv-banner-SPLIT_PICKUP {
+  background: linear-gradient(135deg, #34d399, #22d3ee);
+  color: #0a0e1a;
+  border-radius: 16px;
+}
+.tv-theme-mytheme .tv-banner-FOUL,
+.tv-theme-mytheme .tv-banner-GUTTER,
+.tv-theme-mytheme .tv-banner-MISS {
+  background: linear-gradient(135deg, var(--event-foul), #b91c1c);
+  color: #fff;
+  border-radius: 16px;
+}
+
+/* ────────── 9. POST-GAME ────────── */
+
+.tv-theme-mytheme .tv-postgame {
+  background: var(--bg);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   QUALITY LEVELS
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ─────── Q1: базовый (без анимаций) ─────── */
+.tv-theme-mytheme[data-quality="1"] *,
+.tv-theme-mytheme[data-quality="1"] *::before,
+.tv-theme-mytheme[data-quality="1"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ─────── Q2: 2 простые анимации ─────── */
+.tv-theme-mytheme[data-quality="2"] .tv-row-current {
+  animation: tx-mytheme-pulse 4s ease-in-out infinite;
+}
+
+/* ─────── Q3: 5 анимаций, box-shadow ─────── */
+.tv-theme-mytheme[data-quality="3"] .tv-row-current,
+.tv-theme-mytheme[data-quality="4"] .tv-row-current,
+.tv-theme-mytheme[data-quality="5"] .tv-row-current {
+  animation: tx-mytheme-pulse 3s ease-in-out infinite;
+}
+
+.tv-theme-mytheme[data-quality="3"] .tv-ball-indicator,
+.tv-theme-mytheme[data-quality="4"] .tv-ball-indicator,
+.tv-theme-mytheme[data-quality="5"] .tv-ball-indicator {
+  animation: tx-mytheme-indicator-glow 2.4s ease-in-out infinite;
+}
+
+/* ─────── Q4: 10 анимаций, drop-shadow ─────── */
+.tv-theme-mytheme[data-quality="4"] .tv-pin-deck,
+.tv-theme-mytheme[data-quality="5"] .tv-pin-deck {
+  animation: tx-mytheme-deck-float 6s ease-in-out infinite;
+}
+
+/* ─────── Q5: 20+ анимаций, полный набор ─────── */
+.tv-theme-mytheme[data-quality="5"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 15% 20%, #fff, transparent 2px),
+    radial-gradient(1px 1px at 45% 65%, #fff, transparent 2px),
+    radial-gradient(1.5px 1.5px at 75% 30%, #fff, transparent 3px);
+  animation: tx-mytheme-stars-twinkle 4s ease-in-out infinite;
+}
+.tv-theme-mytheme[data-quality="5"]:has(.tv-banner-STRIKE) .tv-score-table,
+.tv-theme-mytheme[data-quality="5"]:has(.tv-ball-bonus) .tv-score-table {
+  animation: tx-mytheme-frost 1.5s ease-out;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   KEYFRAMES (все через префикс tx-mytheme-)
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes tx-mytheme-pulse {
+  0%, 100% { opacity: 0.9; }
+  50%      { opacity: 1; }
+}
+
+@keyframes tx-mytheme-indicator-glow {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.2); }
+}
+
+@keyframes tx-mytheme-deck-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+@keyframes tx-mytheme-stars-twinkle {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+
+@keyframes tx-mytheme-frost {
+  0%   { box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+  40%  { box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 60px rgba(251,191,36,0.6); }
+  100% { box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PREFERS-REDUCED-MOTION (обязательно)
+   ═══════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-theme-mytheme *,
+  .tv-theme-mytheme *::before,
+  .tv-theme-mytheme *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+CSSEOF
+```
+
+И TS шаблон:
+
+```bash
+cd /home/rog/BoWSys && cat > docs/themes/THEME_TEMPLATE.ts <<'TSEOF'
+/**
+ * BoWSys TV Theme — Template
+ * Theme: mytheme
+ * Author: <имя>
+ * Date: YYYY-MM-DD
+ *
+ * Скопируйте этот файл → themes/mytheme/theme.ts
+ * Замените mytheme на свой ID.
+ */
+
+export const mytheme = {
+  id: "mytheme",
+  label: "My Theme",
+  preview: "/themes/mytheme/preview-q3.png",
+
+  colors: {
+    bg:              "#0a0e1a",
+    headerBg:        "rgba(10, 14, 26, 0.95)",
+    headerText:      "#f1f5f9",
+    accent:          "#7dd3fc",
+    accentText:      "#fbbf24",
+    accentGlow:      "0 0 28px rgba(125, 211, 252, 0.55)",
+    cardBg:          "rgba(15, 23, 42, 0.85)",
+    cardBorder:      "rgba(125, 211, 252, 0.18)",
+    textPrimary:     "#f1f5f9",
+    textSecondary:   "#94a3b8",
+    timerBg:         "rgba(30, 41, 59, 0.9)",
+    tickerBg:        "#0f172a",
+    eventStrike:     "#fbbf24",
+    eventFoul:       "#ef4444",
+    fontFamily:      "system-ui, -apple-system, 'Segoe UI', sans-serif",
+    tableHeaderBg:   "rgba(125, 211, 252, 0.08)",
+    tableRowHover:   "rgba(125, 211, 252, 0.06)",
+    tableRowActive:  "rgba(251, 191, 36, 0.14)",
+  },
+
+  /** Все 5 уровней обязательны */
+  supportedQuality: [1, 2, 3, 4, 5] as const,
+
+  /** Поддержка prefers-reduced-motion (обязательно true) */
+  reducedMotion: true,
+
+  /** Метаданные для админки */
+  meta: {
+    author: "<имя>",
+    version: "1.0.0",
+    targetTier: "S" as "S" | "A" | "B" | "C", // см. §2 ТЗ
+    q5TargetFps: 25,                          // FPS на целевой устройстве
+  },
+};
+
+export type MyTheme = typeof mytheme;
+TSEOF
+```
+
+И чек-лист:
+
+```bash
+cd /home/rog/BoWSys && cat > docs/themes/THEME_QUALITY_CHECKLIST.md <<'MDEOF'
+# Theme Quality Checklist
+
+**Тема:** _________________
+**Разработчик:** _________________
+**Дата:** _________________
+
+## A. Визуальная проверка (q1..q5)
+
+Прогнать **каждый уровень** на целевом устройстве, отметить ✓.
+
+| Проверка | q1 | q2 | q3 | q4 | q5 |
+|----------|----|----|----|----|----|
+| Header: цвета, читаемость, нет наложений |  |  |  |  |  |
+| Score table: границы, текущий игрок подсвечен |  |  |  |  |  |
+| Pin deck: треугольник кегль, нет обрезки |  |  |  |  |  |
+| Timer: цифры видны, фон не сливается |  |  |  |  |  |
+| Ticker: бегущая строка читаема |  |  |  |  |  |
+| Ball indicator: 1/2/BONUS виден, не перекрыт |  |  |  |  |  |
+| Event banners: все 12 типов (STRIKE, SPARE, ...) |  |  |  |  |  |
+| Post-game: результаты видны |  |  |  |  |  |
+
+## B. Performance (замер FPS)
+
+Chrome DevTools → Performance → 5 сек записи → fps graph.
+
+| Q | Target FPS | Measured (Tier S) | Measured (Tier A/B) | ОК? |
+|---|-----------|-------------------|---------------------|-----|
+| q1 | 60 |  |  |  |
+| q2 | 55 |  |  |  |
+| q3 | 45 |  |  |  |
+| q4 | 35 |  |  |  |
+| q5 | 25 |  |  |  |
+
+**Критично:** q1 на Tier C (Raspberry Pi 3) — **30 fps минимум**.
+q3 на Tier B (Raspberry Pi 4) — **30 fps минимум**.
+
+## C. Accessibility
+
+- [ ] `prefers-reduced-motion: reduce` — все анимации отключены
+- [ ] Контраст `--text-primary` на `--bg` ≥ 7:1
+- [ ] Контраст `--header-text` на `--header-bg` ≥ 4.5:1
+- [ ] Контраст `--accent-text` на `--accent` ≥ 4.5:1
+- [ ] Нет мерцания > 3 раз/сек (эпилепсия)
+- [ ] Все иконки/эмодзи имеют текстовые fallback
+
+## D. Совместимость
+
+- [ ] Fullscreen 1920×1080 — всё видно
+- [ ] Fullscreen 1280×720 — всё видно
+- [ ] Fullscreen 3840×2160 (4K) — если применимо
+- [ ] Работает на Chrome (последняя версия)
+- [ ] Работает на Firefox (последняя версия)
+- [ ] Работает на Safari (последняя версия)
+
+## E. Overlap / Layout
+
+**Включить debug overlay** (`document.body.classList.add('tv-debug-overlaps')`)
+и проверить на **q5**:
+
+- [ ] 🎅/декоративные эмодзи не перекрывают BallIndicator
+- [ ] Снег/частицы не закрывают текст счёта
+- [ ] Event banners не перекрывают header
+- [ ] Timer не перекрывает счёт
+- [ ] Pin deck не перекрывает ticker
+- [ ] Post-game overlay полностью перекрывает фон
+
+## F. Stability
+
+- [ ] 5 минут непрерывного показа без memory leak
+- [ ] DevTools → Memory → Snapshot до/после — рост < 5 MB
+- [ ] 50 смен игроков подряд — нет утечки
+- [ ] 20 страйков подряд — FPS не падает
+- [ ] Переключение q1→q5→q1 — все эффекты корректно вкл/выкл
+
+## G. Code review
+
+- [ ] Все ключи CSS-переменных из §4 ТЗ использованы
+- [ ] Все классы из §5 стилизованы (или намеренно не стилизованы — с комментарием)
+- [ ] Keyframes имеют префикс `tx-{theme-id}-`
+- [ ] Нет глобальных `*` селекторов без `[data-quality]` гейта
+- [ ] Нет `!important` без причины
+- [ ] CSS изолирован (не ломает другие темы)
+- [ ] `prefers-reduced-motion` блок присутствует
+- [ ] Нет внешних ассетов (`url()` на внешние файлы)
+
+## H. Приёмка
+
+| Проверил | ФИО | Подпись | Дата |
+|----------|-----|---------|------|
+| Разработчик |  |  |  |
+| Дизайн-ревью |  |  |  |
+| Team Lead |  |  |  |
+
+**Статус:** ⬜ Принято / ⬜ На доработку
+MDEOF
+
+echo "OK — созданы 4 файла:"
+ls -la docs/themes/
+```
+
+## Что получилось
+
+| Файл | Размер | Назначение |
+|---|---|---|
+| `THEME_DEVELOPMENT_SPEC.md` | ~700 строк | **Главное ТЗ** — все разделы, от целей до приёмки |
+| `THEME_TEMPLATE.css` | ~250 строк | **Скелет CSS** — все обязательные блоки + 5 quality-уровней |
+| `THEME_TEMPLATE.ts` | ~50 строк | **TS-объект** для `THEMES` + meta |
+| `THEME_QUALITY_CHECKLIST.md` | ~80 строк | **Чек-лист** — 60+ пунктов для приёмки |
+
+## Ключевые моменты ТЗ
+
+### 1. Три жёсткие цели производительности
+
+- **q1** → Raspberry Pi 3 (2018) → 30 fps
+- **q3** → Raspberry Pi 4 (2019) → 30 fps
+- **q5** → Android TV (2023) → 25 fps
+
+Это **проверяется** при приёмке. Если q3 не даёт 30 на Pi 4 — **возврат на доработку**.
+
+### 2. Таблица бюджетов по уровням
+
+| Q | Анимаций | FPS loss | GPU | Что разрешено |
+|---|---|---|---|---|
+| q1 | 0 | 0 | 0 | только статика |
+| q2 | 2 | ≤1 | ≤5% | transform + opacity |
+| q3 | 5 | ≤3 | ≤15% | + box-shadow, brightness |
+| q4 | 10 | ≤5 | ≤30% | + drop-shadow, blur, pseudo-слои |
+| q5 | 25 | ≤10 | ≤50% | + 3D, backdrop-filter ≤300×300 |
+
+### 3. Naming convention
+
+```
+Ключевые имена:
+- ID:        mytheme (kebab-case)
+- Класс:     .tv-theme-mytheme
+- Keyframes: tx-mytheme-{purpose}
+- Файлы:     themes/mytheme/theme.{css,ts}
+```
+
+### 4. 12 обязательных event banners
+
+STRIKE, SPARE, TURKEY, DOUBLE, QUAD, FIVE_PLUS, PERFECT_GAME, GUTTER, FOUL, MISS, SPLIT, SPLIT_PICKUP.
+
+**Не стилизован** хотя бы один → **возврат**.
+
+### 5. Обязательный `prefers-reduced-motion`
+
+Без него — **не принимается** (эпилепсия).
+
+## Что отдать разработчику
+
+```
+docs/themes/
+├── THEME_DEVELOPMENT_SPEC.md      ← главный документ
+├── THEME_TEMPLATE.css             ← скелет
+├── THEME_TEMPLATE.ts              ← объект
+└── THEME_QUALITY_CHECKLIST.md     ← для самопроверки
+
++ ссылка на src/tv-extra.css (эталоны: new-year, lego-classic, cyber-neon)
++ скриншоты 3 эталонных тем
++ доступ к тестовому стенду (Raspberry Pi 4 + Android TV)
+```
+
+## Проверка (что создал)
+
+```bash
+cd /home/rog/BoWSys
+ls -la docs/themes/
+wc -l docs/themes/*.md docs/themes/*.css docs/themes/*.ts
+```
+
+**Ожидаемо:**
+```
+THEME_DEVELOPMENT_SPEC.md   ~700 строк
+THEME_QUALITY_CHECKLIST.md  ~80 строк
+THEME_TEMPLATE.css          ~250 строк
+THEME_TEMPLATE.ts           ~50 строк
+```
+
+Пришли `ls -la` — если файлы созданы, ТЗ готово к передаче. Можно коммитить:
+
+```bash
+cd /home/rog/BoWSys
+git add docs/themes/
+git commit -m "docs(themes): add TЗ + templates for third-party theme development"
+```
+

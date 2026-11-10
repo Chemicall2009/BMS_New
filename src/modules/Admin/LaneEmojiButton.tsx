@@ -132,9 +132,12 @@ export const LaneEmojiButton: React.FC<{ laneId: number }> = ({ laneId }) => {
     <>
       <button
         onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen(true); }}
-        className="absolute top-3 right-3 z-30 size-10 rounded-full bg-gradient-to-br from-violet-600 via-fuchsia-600 to-pink-600 hover:from-violet-500 hover:via-fuchsia-500 hover:to-pink-500 text-white shadow-lg shadow-fuchsia-500/40 flex items-center justify-center text-lg transition-all hover:scale-110 active:scale-95 ring-2 ring-white/20"
-        title="Эмодзи / стикер / текст на TV"
-      >😀</button>
+        className="absolute top-3 right-3 z-30 h-8 pl-2.5 pr-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-md flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider transition-all hover:scale-105 active:scale-95"
+        title="Эмодзи, стикеры и текст на ТВ этой дорожки"
+      >
+        <span className="material-symbols-outlined text-base">mood</span>
+        Реакции
+      </button>
 
       {open && createPortal(
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/80 backdrop-blur-lg animate-[fadeIn_0.2s]"

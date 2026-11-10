@@ -1,0 +1,293 @@
+"""BoWSys Lane State Manager.
+Maintains state for each bowling lane: active games, players, scores, shot status, and sensors.
+"""
+import time
+from pathlib import Path
+import json
+import logging
+from typing import Dict, Any, List, Optional
+from .game_rules import BowlingScorer, tournament_tracker
+
+logger = logging.getLogger("BoWSys.StateManager")
+
+class ShotStatus:
+    IDLE = "IDLE"
+    BD1_WAIT = "BD1_WAIT"
+    BD2_WAIT = "BD2_WAIT"
+    SHOT_READY = "SHOT_READY"
+    GUARD_DOWN = "GUARD_DOWN"
+    AWAIT_MANUAL = "AWAIT_MANUAL"
+
+class StateManager:
+    def __init__(self, lane_count: int = 4, snapshot_path: str = "data/lanes_snapshot.json"):
+        self.lanes: Dict[int, Dict[str, Any]] = {}
+        self.snapshot_path = Path(snapshot_path)
+        for i in range(1, lane_count + 1):
+            self.init_lane(i)
+
+    # ---------- персистентность активных игр (защита от потери питания) ----------
+    def _persist(self):
+        try:
+            from .persistence import atomic_write_json
+            data = {"version": 1, "saved_at": time.time(), "lanes": {}}
+            for lid, lane in self.lanes.items():
+                data["lanes"][str(lid)] = json.loads(json.dumps(lane, default=str, ensure_ascii=False))
+            atomic_write_json(self.snapshot_path, data, fsync=True)
+        except Exception as e:
+            logger.warning("state snapshot save failed: %s", e)
+
+    def save_snapshot(self):
+        self._persist()
+
+    def load_snapshot(self) -> int:
+        """Восстанавливает активные игры после перезагрузки/сбоя питания."""
+        try:
+            from .persistence import safe_read_json
+            data = safe_read_json(self.snapshot_path, default=None)
+            if not isinstance(data, dict) or not isinstance(data.get("lanes"), dict):
+                return 0
+            restore_keys = (
+                "status", "mode", "tone", "players", "current_player_idx", "current_frame",
+                "ball_in_frame", "standing_pins", "time_left_min", "duration_min",
+                "game_count_left", "game_count_played", "owed_minutes", "tariff",
+                "payment_type", "is_paid", "game_over", "game_results", "tournament_ranking",
+                "club_records", "intermission_started_at", "last_shot", "sensor_fault",
+                "pinsetter_2nd_at", "last_game", "game_completed_at", "started_at", "ended_at", "order_id",
+            )
+            restored = 0
+            for key, saved in data["lanes"].items():
+                try:
+                    lid = int(key)
+                except Exception:
+                    continue
+                if lid not in self.lanes or not isinstance(saved, dict):
+                    continue
+                lane = self.lanes[lid]
+                for k in restore_keys:
+                    if k in saved:
+                        lane[k] = saved[k]
+                # транзиентные состояния не восстанавливаем
+                lane["shot_state"] = ShotStatus.IDLE
+                lane["foul_pending"] = None
+                lane["foul"] = False
+                lane["event_banner"] = None
+                lane["last_event_time"] = time.time()
+                if lane.get("status") == "busy":
+                    restored += 1
+                    logger.info("Restored active game on lane %d (%d players, frame %s, ball %s)",
+                                lid, len(lane.get("players") or []), lane.get("current_frame"),
+                                lane.get("ball_in_frame"))
+            return restored
+        except Exception as e:
+            logger.warning("state snapshot load failed: %s", e)
+            return 0
+
+    def init_lane(self, lane_id: int):
+        self.lanes[lane_id] = {
+            "id": lane_id,
+            "status": "free",  # "free" | "busy" | "paused" | "settlement" | "finished" | "time_expired"
+            "mode": "time",    # "time" | "game"
+            "shot_state": ShotStatus.IDLE,
+            "t12_ms": 0,
+            "spd_cms": 0,
+            "to_pins_ms": 0,
+            "standing_pins": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "foul": False,
+            "players": [],
+            "current_player_idx": 0,
+            "current_frame": 1,
+            "ball_in_frame": 1,
+            "time_left_min": 0,
+            "duration_min": 60,
+            "game_count_left": 0,
+            "game_count_played": 0,
+            "owed_minutes": 0,
+            "allow_current_frame": False,
+            "tariff": {"id": "1", "name": "Стандарт", "price": 800},
+            "payment_type": "prepaid",
+            "is_paid": True,
+            "last_event_time": time.time(),
+            "last_activity_at": time.time(),
+            "last_game": None
+        }
+
+    def start_game(self, lane_id: int, player_names: List[str], duration_min: int = 60, 
+                   tariff: Optional[Dict[str, Any]] = None, payment_type: str = "prepaid",
+                   mode: str = "time", games: int = 0, tone: str = "standard"):
+        if lane_id not in self.lanes:
+            self.init_lane(lane_id)
+        lane = self.lanes[lane_id]
+        lane["status"] = "busy"
+
+        # === ORDER_RATING_V1 ===
+        # ORDER_RATING_V1: reset per-order history on new game
+        lane["order_history"] = []
+        try:
+            import time as _or_t
+            lane["order_started_at"] = _or_t.time()
+        except Exception:
+            pass
+        # === /ORDER_RATING_V1 ===
+
+        lane["mode"] = mode
+        # новый заказ = новый турнир/рейтинг
+        _prev_order = lane.get("order_id")
+        lane["order_id"] = f"lane{lane_id}-{int(time.time() * 1000)}"
+        lane["tournament_ranking"] = None
+        try:
+            if _prev_order:
+                tournament_tracker.reset_session(_prev_order)
+        except Exception:
+            pass
+        lane["started_at"] = time.time()
+        lane["last_activity_at"] = time.time()
+        lane.pop("ended_at", None)
+        lane["tone"] = tone if tone in ("standard", "kids", "adult") else "standard"
+        lane["duration_min"] = duration_min
+        lane["time_left_min"] = duration_min if mode == "time" else 0
+        lane["game_count_left"] = games if mode == "game" else 0
+        lane["game_count_played"] = 0
+        lane["owed_minutes"] = 0
+        lane["allow_current_frame"] = False
+        lane["payment_type"] = payment_type
+        lane["is_paid"] = (payment_type == "prepaid")
+        if tariff:
+            lane["tariff"] = tariff
+        lane["current_player_idx"] = 0
+        lane["current_frame"] = 1
+        lane["ball_in_frame"] = 1
+        lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        lane["pinsetter_2nd"] = False
+        lane.pop("pinsetter_2nd_at", None)
+        lane.pop("preflight", None)
+        lane["shot_state"] = ShotStatus.IDLE
+        lane["_shot_processing"] = False
+        lane["_shot_now_processing"] = False
+        # v13: start of a new game clears previous game-over overlay data
+        lane["game_over"] = False
+        lane["game_results"] = None
+        lane["tournament_ranking"] = None
+        lane["club_records"] = None
+        lane["intermission_started_at"] = None
+        lane.pop("game_completed_results", None)
+
+        players_list = []
+        for name in (player_names or ["Игрок 1"]):
+            players_list.append({
+                "name": name,
+                "rolls": [],
+                "frames": [],
+                "total_score": 0
+            })
+        lane["players"] = players_list
+        logger.info("Started game on lane %d with %d players", lane_id, len(players_list))
+        self._persist()
+
+    def stop_game(self, lane_id: int):
+        if lane_id in self.lanes:
+            lane = self.lanes[lane_id]
+            lane["ended_at"] = time.time()
+            lane["last_game"] = dict(lane)
+            lane["status"] = "free"
+            lane["_shot_processing"] = False
+            lane["_shot_now_processing"] = False
+            lane["last_activity_at"] = time.time()
+            lane["time_left_min"] = 0
+            lane["shot_state"] = ShotStatus.IDLE
+            logger.info("Stopped game on lane %d", lane_id)
+            self._persist()
+
+    def record_roll(self, lane_id: int, pins_knocked: int, is_foul: bool = False):
+        """Record roll for current player, advance ball/frame, calculate scores."""
+        lane = self.lanes.get(lane_id)
+        if not lane or lane["status"] not in ["busy", "time_expired"] or not lane["players"]:
+            return
+
+        max_frames = 10
+        if lane["mode"].startswith("mad_"):
+            try:
+                max_frames = int(lane["mode"].split("_")[1])
+            except:
+                max_frames = 10
+
+        lane["last_activity_at"] = time.time()
+        player = lane["players"][lane["current_player_idx"]]
+        roll_value = 0 if is_foul else min(10, max(0, pins_knocked))
+        player["rolls"].append(roll_value)
+        if is_foul:
+            player.setdefault("foul_rolls", []).append(len(player["rolls"]) - 1)
+        
+        # Use BowlingScorer with max_frames
+        BowlingScorer.recalculate_player(player, max_frames=max_frames)
+
+        # Determine next turn
+        is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1 and lane["current_frame"] < max_frames)
+        
+        if lane["current_frame"] < max_frames:
+            if is_strike or lane["ball_in_frame"] == 2:
+                # Next player's turn
+                lane["ball_in_frame"] = 1
+                lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                next_p = (lane["current_player_idx"] + 1) % len(lane["players"])
+                lane["current_player_idx"] = next_p
+                if next_p == 0:
+                    lane["current_frame"] += 1
+            else:
+                lane["ball_in_frame"] = 2
+        else:
+            # Last frame logic
+            frames = player["frames"]
+            if frames and len(frames) >= max_frames and frames[-1]["completed"]:
+                next_p = (lane["current_player_idx"] + 1) % len(lane["players"])
+                lane["current_player_idx"] = next_p
+                lane["ball_in_frame"] = 1
+                lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                
+                # If all players finished last frame, game is complete
+                all_done = all(len(p["frames"]) >= max_frames and p["frames"][-1]["completed"] for p in lane["players"])
+                if all_done:
+                    # v13: capture final results BEFORE rolls are reset
+                    lane["game_completed_at"] = time.time()
+                    try:
+                        lane["game_completed_results"] = BowlingScorer.get_game_results(
+        # === ORDER_RATING_V1 ===
+        # ORDER_RATING_V1: append completed game to order history
+        try:
+            _or_gcr = lane.get("game_completed_results")
+            if isinstance(_or_gcr, list):
+                lane.setdefault("order_history", [])
+                lane["order_history"].append({
+                    "game_idx": len(lane["order_history"]) + 1,
+                    "results": list(_or_gcr),
+                })
+        except Exception:
+            pass
+        # === /ORDER_RATING_V1 ===
+
+                            lane["players"], max_frames=max_frames)
+                    except Exception as _e:
+                        lane["game_completed_results"] = []
+                        logger.error("game results calc failed: %s", _e)
+                    # Increment games played
+                    lane["game_count_played"] += 1
+                    if lane["mode"] == "game" and lane["game_count_left"] > 0:
+                        lane["game_count_left"] -= 1
+                    
+                    # Check if session should end
+                    if (lane["mode"] == "game" and lane["game_count_left"] <= 0) or lane["mode"].startswith("mad_"):
+                        lane["status"] = "finished"
+                    elif lane["status"] == "time_expired":
+                        lane["status"] = "finished"
+                    else:
+                        # BoWSys: game_over=True и game_results ставит CALLER
+                        # (fastapi_app._manual_shot_impl / shot_controller._handle_shot_now)
+                        # ПОСЛЕ публикации GAME_OVER — иначе "Итоги партии" на TV пусты.
+                        logger.info(
+                            "Lane %d: Game complete (mode=%s, time_left=%s) — "
+                            "rolls preserved until next throw",
+                            lane_id, lane.get("mode"), lane.get("time_left_min"))
+            else:
+                lane["ball_in_frame"] += 1
+                if roll_value == 10 or len(lane.get("standing_pins", [])) == 0:
+                    lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        self._persist()

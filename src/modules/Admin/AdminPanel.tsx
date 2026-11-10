@@ -17,6 +17,131 @@ import { Lane, Tariff, SystemSettings, Stats } from "../../types";
 import { SystemPanel } from "./SystemPanel";
 import { TVMessages } from "./TVMessages";
 import { LaneEmojiButton } from "./LaneEmojiButton";
+import { ClubRecordsCard } from "./ClubRecordsCard";
+import { ScoreEditModal } from "./ScoreEditModal";
+
+
+// BoWSys: выбор режима (tone) на карточке дорожки
+const LANE_TONES: { value: string; label: string; color: string }[] = [
+  { value: "standard", label: "Стандарт", color: "text-slate-600" },
+  { value: "kids",     label: "Детский",  color: "text-pink-600" },
+  { value: "adult",    label: "18+",      color: "text-rose-600" },
+];
+
+function LaneToneSelector({ laneId, currentTone }: {
+  laneId: number;
+  currentTone?: string;
+}) {
+  const tone = currentTone || "standard";
+  const [busy, setBusy] = React.useState(false);
+
+  const apply = async (newTone: string, password?: string) => {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/lanes/${laneId}/tone`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tone: newTone, password }),
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j?.detail || `HTTP ${r.status}`);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChange = async (newTone: string) => {
+    if (newTone === tone) return;
+    if (newTone === "adult") {
+      const pwd = window.prompt("Пароль для режима 18+:", "");
+      if (pwd === null) return;
+      try { await apply(newTone, pwd); }
+      catch (e: any) { alert("Ошибка: " + (e?.message || "неверный пароль")); }
+    } else {
+      try { await apply(newTone); }
+      catch (e: any) { alert("Ошибка: " + (e?.message || "сеть")); }
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
+        Режим
+      </span>
+      <select
+        value={tone}
+        onChange={(e) => handleChange(e.target.value)}
+        disabled={busy}
+        className="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold outline-none focus:border-blue-500 cursor-pointer disabled:opacity-50"
+      >
+        <option value="standard">Стандарт</option>
+        <option value="kids">Детский</option>
+        <option value="adult">18+</option>
+      </select>
+    </div>
+  );
+}
+async function setLaneTone(laneId: number, tone: string) {
+  try {
+    await fetch(`/api/lanes/${laneId}/tone`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tone }),
+    });
+  } catch (e) {
+    console.error("setLaneTone failed", e);
+  }
+}
+
+
+
+// BoWSys: выбор темы на карточке дорожки
+const LANE_THEMES = [
+  "modern-dark", "classic-wood", "neon-night", "minimal-light", "lego-classic",
+  "new-year", "pro-league", "cosmic", "ocean", "cyber-neon",
+  "royal-gold", "kids-pop", "matrix-green", "cartoon-modern", "kids-cartoon",
+  "minecraft", "handoff", "russia", "labubu", "popit",
+  "leather", "paper", "circuit", "mechanism"
+] as const;
+
+function LaneThemeSelector({ laneId, currentTheme, onChange }: {
+  laneId: number;
+  currentTheme?: string;
+  onChange: (t: string) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
+        Тема
+      </span>
+      <select
+        value={currentTheme || ""}
+        onChange={(e) => onChange(e.target.value)}
+        className="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold outline-none focus:border-blue-500 cursor-pointer"
+      >
+        <option value="">Глобальная</option>
+        {LANE_THEMES.map(t => (
+          <option key={t} value={t}>{t.replace(/-/g, " ")}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+async function setLaneTheme(laneId: number, theme: string) {
+  try {
+    await fetch(`/api/display/lane/${laneId}/theme`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme }),
+    });
+  } catch (e) {
+    console.error("setLaneTheme failed", e);
+  }
+}
+
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -53,6 +178,17 @@ function getPlayerTotalScore(p: any): number {
   return isNaN(sum) ? 0 : sum;
 }
 
+
+// ── Форматирование денег (без «сырых» float) ──────────────────────────
+const CURRENCY_SYMBOL: Record<string, string> = { RUB: "₽", USD: "$", EUR: "€" };
+function fmtMoney(value: any, currency: string = "RUB"): string {
+  const n = Number(value);
+  const safe = Number.isFinite(n) ? Math.round(n) : 0;
+  return `${safe.toLocaleString("ru-RU")} ${CURRENCY_SYMBOL[currency] || currency}`;
+}
+
+export type AdminSection = "lanes" | "dashboard" | "stats" | "prices" | "settings" | "messages" | "system" | "tv-messages";
+
 export const AdminPanel = ({ 
   lanes, 
   onStartGame, 
@@ -76,10 +212,12 @@ export const AdminPanel = ({
   stats,
   onTransferGame,
   onLinkLanes,
-  onRenamePlayer
+  onRenamePlayer,
+  subTab,
+  onSubTabChange,
 }: { 
   lanes: Record<number, Lane>, 
-  onStartGame: (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid") => void,
+  onStartGame: (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid", tone?: string) => void,
   onSimulateThrow: (laneId: number) => void,
   onAddTime: (laneId: number, minutes: number) => void,
   onStopGame: (laneId: number) => void,
@@ -100,15 +238,70 @@ export const AdminPanel = ({
   stats: Stats,
   onTransferGame?: (laneId: number, targetLaneId: number) => void,
   onLinkLanes?: (laneId: number, targetLaneId: number) => void,
-  onRenamePlayer?: (laneId: number, playerIndex: number, newName: string) => void
+  onRenamePlayer?: (laneId: number, playerIndex: number, newName: string) => void,
+  subTab?: AdminSection,
+  onSubTabChange?: (s: AdminSection) => void
 }) => {
-  const [adminSubTab, setAdminSubTab] = useState<"lanes" | "dashboard" | "stats" | "prices" | "settings" | "messages" | "system" | "tv-messages">("lanes");
+  const [adminSubTab, setAdminSubTab] = useState<AdminSection>(subTab ?? "lanes");
+  React.useEffect(() => {
+    if (subTab && subTab !== adminSubTab) setAdminSubTab(subTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subTab]);
+
+  const [scoreModal, setScoreModal] = useState<{ lane: number; player: number; name: string; rolls: number[] } | null>(null);
+  const [tone, setTone] = useState<"standard" | "kids" | "adult">("standard");
+  const [adultGate, setAdultGate] = useState(false);
+  const [adultGateLane, setAdultGateLane] = useState<number | null>(null);
+  const [adultPwd, setAdultPwd] = useState("");
+  const [adultErr, setAdultErr] = useState("");
+  const [adultBusy, setAdultBusy] = useState(false);
   const [messages, setMessages] = useState<any[]>([]);
   const [msgText, setMsgText] = useState("");
   const [msgSeverity, setMsgSeverity] = useState<"info" | "warning" | "critical">("info");
   const [msgLanes, setMsgLanes] = useState<string | string[]>("all");
   const [msgTtl, setMsgTtl] = useState<number>(60);
   const [laneCheckboxes, setLaneCheckboxes] = useState<Record<string, boolean>>({ "1": true, "2": true, "3": true, "4": true });
+  const [rankEditing, setRankEditing] = useState(false);
+  const [rankDraft, setRankDraft] = useState<any[]>([]);
+  const [detailLaneId, setDetailLaneId] = useState<number | null>(() => {
+    const v = new URLSearchParams(window.location.search).get("game");
+    return v && !isNaN(Number(v)) ? Number(v) : null;
+  });
+  const [nowTick, setNowTick] = useState<number>(Date.now());
+  React.useEffect(() => {
+    const t = setInterval(() => setNowTick(Date.now()), 10000);
+    return () => clearInterval(t);
+  }, []);
+  React.useEffect(() => {
+    if (detailLaneId === null) return;
+    const l: any = (lanes as any)[detailLaneId] || Object.values(lanes || {}).find((x: any) => x.id === detailLaneId);
+    setRankDraft(JSON.parse(JSON.stringify(l?.tournamentRanking || [])));
+    setRankEditing(false);
+  }, [detailLaneId]);
+
+  const confirmAdultGate = async () => {
+    if (!adultGateLane) return;
+    setAdultBusy(true); setAdultErr("");
+    try {
+      const r = await fetch(`/api/lanes/${adultGateLane}/tone`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tone: "adult", password: adultPwd }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.detail || "Неверный пароль");
+      setTone("adult");
+      setAdultGate(false);
+      setAdultPwd("");
+    } catch (e: any) {
+      setAdultErr(e?.message || "Неверный пароль");
+    } finally {
+      setAdultBusy(false);
+    }
+  };
+
+  const resetAdultLane = () => {
+    if (adultGateLane) setLaneTone(adultGateLane, "standard").catch(() => {});
+  };
 
   const fetchMessages = async () => {
     try {
@@ -187,6 +380,56 @@ export const AdminPanel = ({
     if (filter === "available") return lane.status === "free";
     return true;
   });
+  const laneValues = Object.values(lanes || {});
+  const equipmentFaults = React.useMemo(() => {
+    const out: { key: string; title: string; detail: string; lane?: number }[] = [,
+  "leather", "paper", "circuit", "mechanism"];
+    Object.values(lanes || {}).forEach((l: any) => {
+      if (l?.sensorFault) {
+        out.push({
+          key: `sensor-${l.id}`,
+          title: `Дорожка ${l.id}: датчик ${l.sensorFault.sensor} не отвечает`,
+          detail: "Работа по защитному таймеру. Проверьте датчик и проводку.",
+          lane: l.id,
+        });
+      }
+    });
+    const bcms = (stats as any)?.equipment?.bcms || [];
+    bcms.forEach((d: any) => {
+      if (d.status === "offline") {
+        out.push({
+          key: `fbox-${d.id}`,
+          title: `FBox дорожки ${d.laneId} не в сети`,
+          detail: `Последняя связь: ${new Date(d.lastHeartbeat).toLocaleString("ru-RU")}`,
+          lane: d.laneId,
+        });
+      }
+    });
+    return out;
+  }, [lanes, stats]);
+
+  const fmtClock = (ts?: number) => ts ? new Date(ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "—";
+  const fmtDurMin = (min?: number) => {
+    const m = Math.max(0, Math.round(Number(min) || 0));
+    return `${Math.floor(m / 60)}ч ${String(m % 60).padStart(2, "0")}м`;
+  };
+  const lanePlayedMin = (lane: any): number => {
+    if (!lane) return 0;
+    if (lane.startedAt) return Math.max(0, Math.floor((nowTick / 1000 - Number(lane.startedAt)) / 60));
+    const dur = Number(lane.duration) || 0, left = Number(lane.timeLeft) || 0;
+    return dur > 0 ? Math.max(0, dur - left) : 0;
+  };
+  const laneFreeAt = (lane: any): number | null => {
+    if (!lane || !lane.startedAt) return null;
+    const dur = Number(lane.duration) || 0;
+    return dur > 0 ? Number(lane.startedAt) + dur * 60 : null;
+  };
+
+  const laneCounts = {
+    all: laneValues.length,
+    active: laneValues.filter((l: any) => l.status === "busy").length,
+    available: laneValues.filter((l: any) => l.status === "free").length,
+  };
 
   // Dashboard View
   const renderDashboardView = () => (
@@ -195,7 +438,7 @@ export const AdminPanel = ({
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">Выручка смены</p>
           <div className="flex items-center gap-2">
-            <p className="text-2xl font-bold text-slate-900">{(Number(stats.currentShift?.revenue) || 0).toLocaleString()} {settings.currency}</p>
+            <p className="text-2xl font-bold text-slate-900">{fmtMoney(stats.currentShift?.revenue, settings.currency)}</p>
             <span className={cn(
               "text-xs font-medium flex items-center gap-1",
               (Number(stats.currentShift?.revenue) || 0) >= (Number(stats.currentShift?.previousShiftRevenue) || 0) ? "text-emerald-600" : "text-rose-600"
@@ -211,9 +454,7 @@ export const AdminPanel = ({
           <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">Игр сегодня</p>
           <div className="flex items-center gap-2">
             <p className="text-2xl font-bold text-slate-900">{Number(stats.gamesToday) || 0}</p>
-            <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
-              <MaterialIcon name="trending_up" className="text-sm" /> +4
-            </span>
+
           </div>
         </div>
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
@@ -370,7 +611,7 @@ export const AdminPanel = ({
                 onClick={() => setMsgLanes(msgLanes === "all" ? ["1"] : "all")}
                 className={cn("px-3 py-1.5 rounded-lg text-xs font-bold", msgLanes === "all" ? "bg-blue-600 text-white" : "bg-white border border-slate-200 text-slate-600")}
               >
-                Все
+                Все · {laneCounts.all}
               </button>
               <span className="text-xs text-slate-500">{msgLanes === "all" ? "Все дорожки" : "Выборочно"}</span>
             </div>
@@ -437,6 +678,7 @@ export const AdminPanel = ({
           </div>
         )}
       </div>
+      <ClubRecordsCard />
     </div>
   );
 
@@ -643,44 +885,13 @@ export const AdminPanel = ({
                   gameSettings: { ...((settings as any).gameSettings || {}), maxOwedMinutes: parseInt(e.target.value) || 0 }
                 } as any)} />
 
-            <div className="flex items-center gap-3 pt-1">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Сон PWR, сек</label>
-              <input type="number" min="10" max="3600" step="5"
-                className="w-24 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
-                value={Number((settings as any).gameSettings?.pwrIdleTimeoutSec ?? 30)}
-                onChange={(e) => onUpdateSettings({
-                  ...settings,
-                  gameSettings: { ...((settings as any).gameSettings || {}), pwrIdleTimeoutSec: Math.max(10, parseInt(e.target.value) || 30) }
-                } as any)} />
-              <span className="text-[10px] text-slate-400">
-                бездействие → POWER_OFF (проснётся при броске)
-              </span>
-            </div>
-            </div>
+          </div>
           </div>
 
-          {/* Foul toggle */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <label className="flex items-center justify-between cursor-pointer">
-              <div>
-                <span className="text-xs font-bold text-slate-700">Отслеживать фолы</span>
-                <p className="text-[10px] text-slate-400 mt-0.5">Заступ за линию = 0 очков за бросок</p>
-              </div>
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  checked={Boolean((settings as any).gameSettings?.foulsEnabled)}
-                  onChange={(e) => onUpdateSettings({
-                    ...settings,
-                    gameSettings: { ...((settings as any).gameSettings || {}), foulsEnabled: e.target.checked }
-                  } as any)}
-                />
-                <div className="w-12 h-6 bg-slate-200 rounded-full peer peer-checked:bg-rose-500 transition-all"></div>
-                <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full peer-checked:translate-x-6 transition-all"></div>
-              </div>
-            </label>
+          <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2">
+            <p className="text-[11px] font-bold text-blue-700">Таймеры PWR, фолов и гарда перенесены в «Оборудование → Таймеры», чтобы не дублировать настройки.</p>
           </div>
+
           <div className="grid grid-cols-3 gap-6">
             <div className="space-y-2">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Валюта</label>
@@ -877,9 +1088,9 @@ export const AdminPanel = ({
           
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Тема оформления (8 вариантов)</label>
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Тема оформления (19 вариантов)</label>
               <div className="grid grid-cols-4 gap-2">
-                {["modern-dark", "classic-wood", "neon-night", "minimal-light", "retro-8bit", "pro-league", "cosmic", "ocean"].map((theme) => (
+                {["modern-dark", "classic-wood", "neon-night", "minimal-light", "lego-classic", "new-year", "pro-league", "cosmic", "ocean", "cyber-neon", "royal-gold", "kids-pop", "matrix-green", "cartoon-modern", "kids-cartoon", "minecraft", "handoff", "russia", "labubu", "popit", "leather", "paper", "circuit", "mechanism"].map((theme) => (
                   <button
                     key={theme}
                     onClick={() => onUpdateSettings({ 
@@ -916,6 +1127,24 @@ export const AdminPanel = ({
                   <option value="1280x720">1280x720 (HD)</option>
                 </select>
               </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Качество графики</label>
+                <div className="grid grid-cols-5 gap-1">
+                  {[1,2,3,4,5].map((q) => {
+                    const labels = ["Мин", "Низк", "Сред", "Выс", "Ультра"];
+                    const cur = Number(settings.tvSettings?.quality ?? 3);
+                    return (
+                      <button key={q}
+                        onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, quality: q } })}
+                        className={cn("py-2 rounded-lg text-[9px] font-black uppercase transition-all border",
+                          cur === q ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-500 border-slate-200")}
+                      >{labels[q-1]}</button>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-slate-400">1 — минимум эффектов (слабый ТВ), 5 — все анимации и частицы</p>
+              </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Масштаб (%)</label>
                 <input 
@@ -927,6 +1156,20 @@ export const AdminPanel = ({
                     tvSettings: { ...settings.tvSettings, scale: parseInt(e.target.value) || 100 } 
                   })}
                 />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Предупреждение, мин</label>
+                <input type="number" min={1} max={60}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
+                  value={Number(settings.tvSettings?.warnMinutes ?? 5)}
+                  onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, warnMinutes: Math.max(1, parseInt(e.target.value) || 5) } })} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Сон дорожки, мин</label>
+                <input type="number" min={5} max={1440}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
+                  value={Number(settings.tvSettings?.sleepTimeoutMin ?? 30)}
+                  onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, sleepTimeoutMin: Math.max(5, parseInt(e.target.value) || 30) } })} />
               </div>
             </div>
 
@@ -1029,7 +1272,7 @@ export const AdminPanel = ({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <header className="h-16 flex items-center justify-between px-8 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">
+      <header className="admin-header h-16 flex items-center justify-between px-8 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
             {adminSubTab === "lanes" && "Панель дорожек"}
@@ -1037,6 +1280,7 @@ export const AdminPanel = ({
             {adminSubTab === "stats" && "Детальная аналитика"}
             {adminSubTab === "prices" && "Цены и тарифы"}
             {adminSubTab === "settings" && "Настройки системы"}
+            {adminSubTab === "messages" && "Объявления"}
             {adminSubTab === "system" && "Система"}
             {adminSubTab === "tv-messages" && "Сообщения на TV"}
           </h2>
@@ -1064,7 +1308,7 @@ export const AdminPanel = ({
                   filter === "active" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500"
                 )}
               >
-                Занятые
+                Занятые · {laneCounts.active}
               </button>
               <button 
                 onClick={() => setFilter("available")}
@@ -1073,7 +1317,7 @@ export const AdminPanel = ({
                   filter === "available" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500"
                 )}
               >
-                Свободные
+                Свободные · {laneCounts.available}
               </button>
             </div>
           )}
@@ -1084,7 +1328,29 @@ export const AdminPanel = ({
         </div>
       </header>
       
-      <div className="p-8 flex-1 overflow-y-auto relative">
+      <div className="admin-content p-8 flex-1 overflow-y-auto relative">
+        {equipmentFaults.length > 0 && (
+          <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4">
+            <div className="flex items-center gap-2 mb-2">
+              <MaterialIcon name="report" className="text-rose-600" />
+              <p className="text-xs font-black uppercase tracking-widest text-rose-700">
+                Неполадки оборудования · {equipmentFaults.length}
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              {equipmentFaults.map(f => (
+                <div key={f.key} className="flex items-start gap-2 text-rose-800">
+                  <span className="text-rose-400 mt-0.5">•</span>
+                  <div>
+                    <p className="text-xs font-bold">{f.title}</p>
+                    <p className="text-[10px] text-rose-500">{f.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Shift Management Overlay */}
         {stats.currentShift && !stats.currentShift.isOpen && (
           <div className="absolute inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-8">
@@ -1147,7 +1413,7 @@ export const AdminPanel = ({
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -5 }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+              className="admin-lanes grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
             >
               {filteredLanes.map((lane) => {
                 const rawTimeLeft = typeof lane.timeLeft === "number" && !isNaN(lane.timeLeft) ? lane.timeLeft : 0;
@@ -1157,8 +1423,14 @@ export const AdminPanel = ({
                 return (
                   <div 
                     key={lane.id} 
+                    onClick={(e) => {
+                      const t = e.target as HTMLElement;
+                      if (t.closest("button,input,select,a,label,textarea")) return;
+                      setDetailLaneId(lane.id);
+                    }}
+                    title="Нажмите, чтобы открыть настройки и статусы игры"
                     className={cn(
-                      "bg-white rounded-[2rem] p-6 border-2 transition-all group flex flex-col gap-4 relative overflow-hidden",
+                      "admin-lane-card bg-white rounded-[2rem] p-6 border-2 transition-all group flex flex-col gap-4 relative overflow-hidden cursor-pointer",
                       lane.status === "busy" && !isCritical && "border-blue-100 shadow-blue-500/5",
                       lane.status === "busy" && isCritical && "border-rose-200 bg-rose-50/30 shadow-rose-500/10 animate-pulse-subtle",
                       lane.status === "paused" && "border-amber-100 bg-amber-50/20",
@@ -1199,11 +1471,26 @@ export const AdminPanel = ({
                       </div>
                       
                       <div className="flex items-center gap-1">
-                        <button className="p-2 text-slate-300 hover:text-blue-600 transition-colors">
-                          <MaterialIcon name="more_vert" className="text-xl" />
+                        <button onClick={() => setDetailLaneId(lane.id)} title="Настройки и статусы игры"
+                                className="p-2 text-slate-300 hover:text-blue-600 transition-colors">
+                          <MaterialIcon name="settings" className="text-xl" />
                         </button>
                       </div>
                     </div>
+
+                    {lane.sensorFault && (
+                      <div className="mt-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2">
+                        <MaterialIcon name="sensors_off" className="text-rose-600 text-lg mt-0.5" />
+                        <div>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-rose-700">
+                            Датчик {lane.sensorFault.sensor} не отвечает
+                          </p>
+                          <p className="text-[10px] text-rose-500 font-semibold">
+                            Дорожка работает по защитному таймеру — проверьте датчик/проводку
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Lane Info */}
                     <div className="flex items-center justify-between mt-2">
@@ -1219,11 +1506,23 @@ export const AdminPanel = ({
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em]">
                           {lane.status === "free" ? "Готова к запуску" : lane.tariff?.name}
                         </p>
+<div className="mt-2"><LaneThemeSelector laneId={lane.id} currentTheme={(lane as any).theme} onChange={async (t) => { await setLaneTheme(lane.id, t); }} /></div>
+<div className="mt-2"><LaneToneSelector laneId={lane.id} currentTone={(lane as any).tone} /></div>
+                        {lane.status === "busy" && (
+                          <p className="text-[10px] font-bold text-blue-500 mt-0.5">
+                            Отыграно {fmtDurMin(lanePlayedMin(lane))} · освободится {laneFreeAt(lane) ? `в ${fmtClock(laneFreeAt(lane) as number)}` : "—"}
+                          </p>
+                        )}
+                        {lane.lastGame && lane.status === "free" && (
+                          <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+                            Последняя игра: {fmtDurMin((lane.lastGame.duration_min || 0))} · закрыта {fmtClock(lane.lastGame.ended_at || lane.lastGame.endedAt)}
+                          </p>
+                        )}
                       </div>
                       <div className="flex -space-x-3">
                         {lane.players.slice(0, 3).map((p, i) => (
-                          <div key={i} className="size-10 rounded-full border-2 border-white overflow-hidden bg-slate-100 shadow-sm">
-                            <img src={`https://api.dicebear.com/7.x/initials/svg?seed=${p.name}&size=100`} alt={p.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                          <div key={i} className="size-10 rounded-full border-2 border-white overflow-hidden bg-slate-800 text-white shadow-sm flex items-center justify-center text-[11px] font-black uppercase" title={p.name}>
+                            {(p.name || "?").trim().slice(0, 2)}
                           </div>
                         ))}
                         {(lane.players || []).length > 3 && (
@@ -1236,11 +1535,7 @@ export const AdminPanel = ({
 
                     {/* Progress & Timer */}
                     <div className="mt-4 space-y-3">
-                      {lane.status === "free" ? (
-                        <div className="h-20 flex items-center justify-center border-2 border-dashed border-slate-100 rounded-2xl">
-                          <MaterialIcon name="add_circle" className="text-slate-100 text-4xl" />
-                        </div>
-                      ) : (
+                      {lane.status === "free" ? null : (
                         <>
                           <div className="flex justify-between items-end">
                             <div className="flex flex-col">
@@ -1286,7 +1581,7 @@ export const AdminPanel = ({
                       {lane.status === "free" ? (
                         <>
                           <button 
-                            onClick={() => setShowStartModal(lane.id)}
+                            onClick={() => { setTone("standard"); setShowStartModal(lane.id); }}
                             className="col-span-2 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2"
                           >
                             <MaterialIcon name="play_arrow" /> ПУСК
@@ -1337,6 +1632,14 @@ export const AdminPanel = ({
                           >
                             <MaterialIcon name="settings_suggest" className="text-sm" /> Настройки / Расчет
                           </button>
+                          {(lane.status === "busy" || lane.lastGame) && (
+                            <button
+                              onClick={() => setDetailLaneId(lane.id)}
+                              className="col-span-2 py-2 bg-white border border-slate-200 hover:border-blue-300 hover:text-blue-600 text-slate-600 rounded-xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-1.5"
+                            >
+                              <MaterialIcon name="analytics" className="text-sm" /> Статус и рейтинг игры
+                            </button>
+                          )}
                           {(lane.status === "time_expired" || lane.status === "finished" || (lane.status === "busy" && (lane.timeLeft ?? 0) <= 5)) && (
                             <div className="col-span-2 grid grid-cols-3 gap-1 mt-1">
                               {[10, 30, 60].map(min => (
@@ -1396,7 +1699,7 @@ export const AdminPanel = ({
                   <p className="text-xs text-slate-500 font-bold uppercase tracking-widest mt-1">Настройка новой игровой сессии</p>
                 </div>
                 <button 
-                  onClick={() => setShowStartModal(null)}
+                  onClick={() => { if (tone === "adult") { setTone("standard"); resetAdultLane(); } setShowStartModal(null); }}
                   className="size-12 rounded-full flex items-center justify-center hover:bg-slate-200 transition-colors"
                 >
                   <MaterialIcon name="close" className="text-slate-500 text-2xl" />
@@ -1496,6 +1799,30 @@ export const AdminPanel = ({
                       </button>
                     </div>
                   </div>
+
+                  {/* Режим озвучки */}
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Режим игры</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {([
+                        { id: "standard", label: "Стандарт", cls: "border-slate-200" },
+                        { id: "kids", label: "Детский", cls: "border-sky-200" },
+                        { id: "adult", label: "18+", cls: "border-rose-200" },
+                      ] as const).map((t) => (
+                        <button
+                          key={t.id}
+                          onClick={() => (t.id === "adult" ? (setAdultGateLane(showStartModal), setAdultPwd(""), setAdultErr(""), setAdultGate(true)) : setTone(t.id))}
+                          className={cn(
+                            "py-2.5 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all",
+                            tone === t.id ? "bg-slate-900 text-white border-slate-900" : cn("bg-white text-slate-500", t.cls)
+                          )}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                    {tone === "adult" && <p className="text-[10px] font-bold text-rose-500">Внимание: нецензурная озвучка на ТВ</p>}
+                  </div>
                 </div>
 
                 {/* Калькулятор */}
@@ -1514,7 +1841,8 @@ export const AdminPanel = ({
                 <button 
                   onClick={() => {
                     if (newPlayers.length > 0 && showStartModal) {
-                      onStartGame(showStartModal, newPlayers, duration, selectedTariff, paymentType);
+                      onStartGame(showStartModal, newPlayers, duration, selectedTariff, paymentType, tone);
+                      if (tone === "adult") setTone("standard");   // 18+ не должен «залипать» на следующую игру
                       setShowStartModal(null);
                       setNewPlayers(["Игрок 1"]);
                     }
@@ -1717,46 +2045,49 @@ export const AdminPanel = ({
                   </div>
                 </div>
 
-                {/* Таблица счета */}
+                {/* Редактирование счёта — через модалку */}
                 <div className="space-y-4">
-                  <h4 className="text-sm font-bold uppercase tracking-widest text-slate-400">Редактирование счета (Фреймы)</h4>
-                  <div className="overflow-x-auto pb-4">
-                    <div className="min-w-[800px] space-y-6">
-                      {selectedLane.players.map((player, pIdx) => (
-                        <div key={pIdx} className="space-y-2">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{player.name}</span>
-                          </div>
-                          <div className="grid grid-cols-10 gap-1">
-                            {player.frames.map((frame, fIdx) => (
-                              <div key={fIdx} className="border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
-                                <div className="bg-slate-50 text-[9px] font-bold text-center py-1 border-b border-slate-100 text-slate-400">
-                                  {fIdx + 1}
-                                </div>
-                                <div className="grid grid-cols-2 h-10">
-                                  <input 
-                                    type="number"
-                                    min="0"
-                                    max="10"
-                                    className="w-full h-full text-center text-xs font-bold border-r border-slate-100 outline-none focus:bg-blue-50"
-                                    value={frame[0] ?? ""}
-                                    onChange={(e) => onEditScore(selectedLane.id, pIdx, fIdx, 0, parseInt(e.target.value) || 0)}
-                                  />
-                                  <input 
-                                    type="number"
-                                    min="0"
-                                    max="10"
-                                    className="w-full h-full text-center text-xs font-bold outline-none focus:bg-blue-50"
-                                    value={frame[1] ?? ""}
-                                    onChange={(e) => onEditScore(selectedLane.id, pIdx, fIdx, 1, parseInt(e.target.value) || 0)}
-                                  />
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
+                  <div className="flex items-start justify-between gap-4 flex-wrap">
+                    <div>
+                      <h4 className="text-sm font-bold uppercase tracking-widest text-slate-400">Редактирование счёта</h4>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Откройте удобный редактор — все 10 фреймов, живые пересчёты, быстрое удаление бросков.
+                      </p>
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    {selectedLane.players.map((player, pIdx) => {
+                      const total = getPlayerTotalScore(player);
+                      const rollsCount = ((player as any).rolls || []).length;
+                      return (
+                        <button
+                          key={pIdx}
+                          onClick={() => setScoreModal({
+                            lane: selectedLane.id,
+                            player: pIdx,
+                            name: player.name,
+                            rolls: (player as any).rolls || [],
+                          })}
+                          className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-white hover:border-blue-400 hover:shadow-md active:scale-[0.99] transition-all text-left"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="size-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-black text-sm shrink-0">
+                              {pIdx + 1}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-black text-slate-900 uppercase italic truncate">{player.name}</div>
+                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                Счёт: {total} · Бросков: {rollsCount}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xl font-black text-blue-600 tabular-nums">{total}</span>
+                            <MaterialIcon name="edit" className="text-blue-500" />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -1883,9 +2214,7 @@ export const AdminPanel = ({
               <span className="text-xl font-bold text-slate-900">
                 {Object.values(lanes).reduce((acc, lane) => acc + (lane.players?.length || 0), 0)}
               </span>
-              <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5">
-                <MaterialIcon name="trending_up" className="text-xs" /> 12%
-              </span>
+
             </div>
           </div>
           <div className="w-[1px] bg-slate-100 self-stretch"></div>
@@ -1893,11 +2222,9 @@ export const AdminPanel = ({
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Выручка в час</span>
             <div className="flex items-center gap-2">
               <span className="text-xl font-bold text-slate-900">
-                {stats.hourlyRevenue[stats.hourlyRevenue.length - 1]?.revenue || 0} {settings.currency === "RUB" ? "₽" : settings.currency === "USD" ? "$" : "€"}
+                {fmtMoney(stats.hourlyRevenue[stats.hourlyRevenue.length - 1]?.revenue, settings.currency)}
               </span>
-              <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5">
-                <MaterialIcon name="trending_up" className="text-xs" /> 8%
-              </span>
+
             </div>
           </div>
           <div className="w-[1px] bg-slate-100 self-stretch"></div>
@@ -1928,79 +2255,347 @@ export const AdminPanel = ({
         </div>
       </div>
 
-      {/* Sub-Tabs Nav */}
-      <div className="fixed left-8 bottom-32 flex flex-col gap-2 z-20">
-        <button 
-          onClick={() => setAdminSubTab("lanes")}
-          className={cn(
-            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
-            adminSubTab === "lanes" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
-          )}
-          title="Дорожки"
-        >
-          <MaterialIcon name="lan" />
-        </button>
-        <button 
-          onClick={() => setAdminSubTab("dashboard")}
-          className={cn(
-            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
-            adminSubTab === "dashboard" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
-          )}
-          title="Дашборд"
-        >
-          <MaterialIcon name="dashboard" />
-        </button>
-        <button 
-          onClick={() => setAdminSubTab("prices")}
-          className={cn(
-            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
-            adminSubTab === "prices" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
-          )}
-          title="Цены"
-        >
-          <MaterialIcon name="payments" />
-        </button>
-        <button 
-          onClick={() => setAdminSubTab("settings")}
-          className={cn(
-            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
-            adminSubTab === "settings" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
-          )}
-          title="Настройки"
-        >
-          <MaterialIcon name="settings" />
-        </button>
-        <button 
-          onClick={() => setAdminSubTab("messages")}
-          className={cn(
-            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
-            adminSubTab === "messages" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
-          )}
-          title="Объявления"
-        >
-          <MaterialIcon name="campaign" />
-        </button>
-        <button 
-          onClick={() => setAdminSubTab("system")}
-          className={cn(
-            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
-            adminSubTab === "system" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
-          )}
-          title="Объявления"
-        >
-          <MaterialIcon name="monitor" />
-        </button>
-        <button 
-          onClick={() => setAdminSubTab("tv-messages")}
-          className={cn(
-            "size-11 rounded-xl flex items-center justify-center transition-all shadow-md",
-            adminSubTab === "tv-messages" ? "bg-blue-600 text-white scale-105" : "bg-white text-slate-400 hover:text-blue-600"
-          )}
-          title="Объявления"
-        >
-          <MaterialIcon name="campaign" />
-        </button>
-      </div>
+      {/* Итоги партии показывает ТВ-панель; в админке отдельное окно не нужно */}
+
+      {detailLaneId !== null && (() => {
+        const lane: any = lanes[detailLaneId] || Object.values(lanes || {}).find((l: any) => l.id === detailLaneId);
+        if (!lane) return null;
+        const lg: any = lane.lastGame || {};
+        const players: any[] = lane.players || [];
+        const isBusy = lane.status === "busy";
+        const played = isBusy
+          ? lanePlayedMin(lane)
+          : (lg.started_at && (lg.ended_at || lg.endedAt)
+              ? Math.max(0, Math.floor(((lg.ended_at || lg.endedAt) - lg.started_at) / 60))
+              : Number(lg.duration_min || 0));
+        const freeAt = laneFreeAt(lane);
+        const closedPlayers: any[] = lg.players || [];
+        const shownPlayers: any[] = isBusy ? players : closedPlayers;
+        const ranking: any[] = lane.tournamentRanking || lg.tournament_ranking || [];
+        const records: any[] = lane.clubRecords?.best || lg.club_records?.best || [];
+
+        // [BOWSYS] effectiveRanking v2 — order-level aggregation
+        const __history = ((lane as any).gameCompletedResults
+                       || (lane as any).game_completed_results
+                       || (lane as any).gameResults
+                       || (lane as any).game_results
+                       || []);
+        const __historyArr: any[] = Array.isArray(__history)
+          ? __history.filter((g: any) => Array.isArray(g) && g.length > 0) : [];
+        const __tRank: any[] = Array.isArray((lane as any).tournamentRanking)
+          ? (lane as any).tournamentRanking : [];
+        const __orderGames = (Array.isArray((lane as any).order_history) ? (lane as any).order_history.length : 0);
+
+        try {
+          console.log('[bowsys][rating]', {
+            historyGames: __historyArr.length,
+            orderGames: __orderGames,
+            tournamentRanking: __tRank.length,
+            tournamentHasMultiGames: __tRank.some((r: any) => Number(r.games) > 1),
+            isBusy,
+            playersCount: shownPlayers.length,
+          });
+        } catch {}
+
+        // Priority: if tournamentRanking already aggregates multiple games — trust it
+        // (TournamentTracker is backend's source of truth for order sessions).
+        const __tRankHasMulti = __tRank.some((r: any) => Number(r.games) > 1);
+        const effectiveRanking: any[] = (() => {
+          // Order-scoped rating: ONLY completed партии from order_history.
+          // In-progress game NOT included (see state_manager.start_game: order_history resets per order).
+          const _orHist = Array.isArray((lane as any).order_history) ? (lane as any).order_history : [];
+          const _tRank: any[] = Array.isArray((lane as any).tournamentRanking) ? (lane as any).tournamentRanking : [];
+          const _tRankHasMulti = _tRank.some((r: any) => Number(r.games) > 1);
+
+          try {
+            console.log('[bowsys][detail-modal]', {
+              order_id: (lane as any).order_id || null,
+              order_history_len: _orHist.length,
+              tournamentRanking_len: _tRank.length,
+              tournamentHasMultiGames: _tRankHasMulti,
+              isBusy,
+              players: shownPlayers.map((p: any) => p.name),
+            });
+          } catch {}
+
+          if (_orHist.length > 0) {
+            const _agg = new Map<string, any>();
+            const _add = (nm: string, score: number, win: number) => {
+              const _n = nm || "Игрок";
+              if (!_agg.has(_n)) _agg.set(_n, { name: _n, games: 0, wins: 0, total: 0 });
+              const _e = _agg.get(_n)!;
+              _e.games += 1;
+              _e.total += Number(score) || 0;
+              _e.wins += Number(win) || 0;
+            };
+            for (const _g of _orHist) {
+              const _res = (_g && typeof _g === "object" && (_g as any).results) || (Array.isArray(_g) ? _g : []);
+              if (!Array.isArray(_res)) continue;
+              const _sr = [..._res].sort((a: any, b: any) => (Number(b.score) || 0) - (Number(a.score) || 0));
+              for (let _i = 0; _i < _sr.length; _i++) {
+                _add(_sr[_i].name || "Игрок", Number(_sr[_i].score) || 0, _i === 0 ? 1 : 0);
+              }
+            }
+            return Array.from(_agg.values())
+              .map(_e => ({ ..._e, avg: _e.games > 0 ? Math.round(_e.total / _e.games) : 0 }))
+              .sort((a, b) => b.total - a.total)
+              .map((_e, _i) => ({ ..._e, rank: _i + 1, place: _i + 1 }));
+          }
+
+          if (_tRankHasMulti) {
+            return _tRank.map((r: any, i: number) => ({ ...r, rank: i + 1, place: i + 1 }));
+          }
+
+          return [];
+        })();
+                return (
+          <div className="fixed inset-0 z-[250] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setDetailLaneId(null)}>
+            <div className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white rounded-t-3xl">
+                <div>
+                  <h3 className="text-xl font-black italic tracking-tighter text-slate-900">ДОРОЖКА {String(lane.id).padStart(2, "0")}</h3>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    {lane.status === "busy" ? "Текущая игра" : lane.lastGame ? "Последняя закрытая игра" : "Статус дорожки"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                <button onClick={async () => {
+                  try {
+                    const r = await fetch(`/api/lanes/${lane.id}/show_rating`, { method: "POST" });
+                    if (!r.ok) throw new Error("http");
+                    window.dispatchEvent(new CustomEvent("bowsys:toast", { detail: { text: "Рейтинг выведен на ТВ", kind: "success" } }));
+                  } catch {
+                    window.dispatchEvent(new CustomEvent("bowsys:toast", { detail: { text: "Не удалось вывести рейтинг", kind: "error" } }));
+                  }
+                }} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                  <MaterialIcon name="emoji_events" className="text-sm" /> Рейтинг на ТВ
+                </button>
+                <button onClick={() => setDetailLaneId(null)} className="p-2 rounded-full hover:bg-slate-100">
+                  <MaterialIcon name="close" />
+                </button>
+              </div>
+              </div>
+
+              <div className="p-6 space-y-5">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {[
+                    ["Статус", lane.status === "busy" ? "В игре" : lane.status === "free" ? "Свободна" : lane.status],
+                    ["Режим", lane.tone === "adult" ? "18+" : lane.tone === "kids" ? "Детский" : "Стандартный"],
+                    ["Запущена", fmtClock(lane.startedAt || lg.started_at)],
+                    ["Отыграно", fmtDurMin(played)],
+                    ["Длительность", fmtDurMin(lane.duration || lg.duration_min)],
+                    ["Осталось", isBusy ? fmtDurMin(lane.timeLeft) : "—"],
+                    [isBusy ? "Освободится" : "Закрыта", isBusy && freeAt ? fmtClock(freeAt) : fmtClock(lg.ended_at || lg.endedAt)],
+                    ["Тариф", lane.tariff?.name || "—"],
+                  ].map(([k, v]) => (
+                    <div key={String(k)} className="rounded-xl bg-slate-50 px-3 py-2">
+                      <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{k}</p>
+                      <p className="text-sm font-black text-slate-800">{String(v)}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {shownPlayers.length > 0 && (
+                  <div>
+                    <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">
+                      {isBusy ? "Текущая игра · игроки" : "Последняя игра · игроки"}
+                    </h4>
+                    <div className="rounded-xl border border-slate-100 overflow-hidden">
+                      <table className="w-full text-xs">
+                        <thead className="bg-slate-50 text-slate-400 uppercase text-[9px]">
+                          <tr>
+                            <th className="text-left px-3 py-2">Игрок</th>
+                            <th className="text-right px-3 py-2">Фрейм</th>
+                            <th className="text-right px-3 py-2">Партий</th>
+                            <th className="text-right px-3 py-2">Счёт</th>
+                            <th className="text-right px-3 py-2">Общий счёт</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shownPlayers.map((p: any, i: number) => {
+                            const frames: any[] = Array.isArray(p.frames) ? p.frames : [];
+                            let completedFrames = 0;
+                            let curFrameIdx = 0;
+                            let curFrameSum = 0;
+                            if (isBusy) {
+                              for (let fi = 0; fi < frames.length; fi++) {
+                                const fr: any = frames[fi];
+                                const done = fr && (
+                                  fr.completed === true
+                                  || fr.is_strike === true
+                                  || fr.is_spare === true
+                                  || (Array.isArray(fr.rolls) && fr.rolls.length >= 2)
+                                );
+                                if (done) { completedFrames++; curFrameIdx = fi + 1; }
+                                else { curFrameIdx = fi; break; }
+                              }
+                              if (curFrameIdx >= 10) curFrameIdx = 9;
+                              const curFr = frames[curFrameIdx];
+                              if (curFr && Array.isArray(curFr.rolls)) {
+                                curFrameSum = curFr.rolls.reduce((a: number, b: any) => a + (Number(b) || 0), 0);
+                              }
+                            }
+                            const frameLabel = isBusy
+                              ? (completedFrames >= 10 ? "10/10" : `${Math.min(curFrameIdx + 1, 10)}/10`)
+                              : "10/10";
+                            const curScoreLabel = isBusy ? String(curFrameSum) : "—";
+                            const currentTotal = Number(p.totalScore ?? p.total_score ?? 0);
+                            const playerName = p.name || "";
+                            const _rating = (effectiveRanking || []).find((r: any) => r?.name === playerName)
+                              || { games: 1, total: currentTotal };
+                            return (
+                              <tr key={i} className="border-t border-slate-50">
+                                <td className="px-3 py-2 font-bold text-slate-700">{p.name}</td>
+                                <td className="px-3 py-2 text-right text-slate-500 tabular-nums">{frameLabel}</td>
+                                <td className="px-3 py-2 text-right text-slate-500 tabular-nums">{_rating.games || 1}</td>
+                                <td className="px-3 py-2 text-right tabular-nums">{curScoreLabel}</td>
+                                <td className="px-3 py-2 text-right font-black text-blue-600 tabular-nums">{_rating.total ?? currentTotal}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {(() => {
+                  const saveRanking = async () => {
+                    try {
+                      const r = await fetch(`/api/tournament/${lane.id}/update`, {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ranking: rankDraft }),
+                      });
+                      if (r.ok) { setRankEditing(false); } else { alert("Не удалось сохранить рейтинг"); }
+                    } catch { alert("Нет связи с сервером"); }
+                  };
+                  const resetRanking = async () => {
+                    if (!window.confirm("Сбросить рейтинг за всё время для этой дорожки?")) return;
+                    try {
+                      await fetch(`/api/tournament/${lane.id}/reset`, { method: "POST" });
+                      setRankDraft([]); setRankEditing(false);
+                    } catch {}
+                  };
+                  return (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500">Рейтинг за игру{__orderGames > 1 ? ` · ${__orderGames} партий` : ''}</h4>
+                        <div className="flex items-center gap-1">
+                          {!rankEditing ? (
+                            <>
+                              <button onClick={() => setRankEditing(true)} className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 text-[10px] font-black uppercase">Изменить</button>
+                              <button onClick={resetRanking} className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-black uppercase">Сброс</button>
+                            </>
+                          ) : (
+                            <>
+                              <button onClick={saveRanking} className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black uppercase">Сохранить</button>
+                              <button onClick={() => setRankEditing(false)} className="px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-black uppercase">Отмена</button>
+                              <button onClick={() => setRankDraft(d => [...d, { name: "Новый игрок", games: 0, wins: 0, total: 0, best: 0 }])}
+                                      className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-black uppercase">+</button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-slate-100 overflow-hidden">
+                        <table className="w-full text-xs">
+                          <thead className="bg-slate-50 text-slate-400 uppercase text-[9px]">
+                            <tr><th className="text-left px-3 py-2">#</th><th className="text-left px-3 py-2">Игрок</th><th className="text-right px-3 py-2">Партий</th><th className="text-right px-3 py-2">Побед</th><th className="text-right px-3 py-2">Сумма заказа</th><th className="text-right px-3 py-2">Средний</th></tr>
+                          </thead>
+                          <tbody>
+                            {(rankEditing ? rankDraft : effectiveRanking).slice(0, 10).map((r: any, i: number) => (
+                              <tr key={i} className="border-t border-slate-50">
+                                <td className="px-3 py-2 font-black text-slate-400">{i + 1}</td>
+                                {rankEditing ? (
+                                  <>
+                                    <td className="px-2 py-1"><input value={r.name || ""} onChange={(e) => setRankDraft(d => d.map((x, xi) => xi === i ? { ...x, name: e.target.value } : x))} className="w-full px-1 py-1 border border-slate-200 rounded text-xs" /></td>
+                                    {(["games", "wins", "total"] as const).map(k => (
+                                      <td key={k} className="px-1 py-1 text-right">
+                                        <input type="number" min={0} value={r[k] ?? 0} onChange={(e) => setRankDraft(d => d.map((x, xi) => xi === i ? { ...x, [k]: Number(e.target.value) || 0 } : x))}
+                                               className="w-14 px-1 py-1 border border-slate-200 rounded text-xs text-right" />
+                                      </td>
+                                    ))}
+                                    <td className="px-2 py-1 text-right text-slate-400">—</td>
+                                  </>
+                                ) : (
+                                  <>
+                                    <td className="px-3 py-2 font-bold text-slate-700">{r.name}</td>
+                                    <td className="px-3 py-2 text-right">{r.games}</td>
+                                    <td className="px-3 py-2 text-right">{r.wins}</td>
+                                    <td className="px-3 py-2 text-right font-black">{r.total}</td>
+                                    <td className="px-3 py-2 text-right">{r.avg}</td>
+                                  </>
+                                )}
+                              </tr>
+                            ))}
+                            {!rankEditing && effectiveRanking.length === 0 && (
+                              <tr><td colSpan={6} className="px-3 py-3 text-center text-slate-400">Сыграйте ещё одну партию — рейтинг заказа появится после первой завершённой игры</td></tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {records.length > 0 && (
+                  <div>
+                    <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Рекорды клуба</h4>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {records.slice(0, 6).map((b: any, i: number) => (
+                        <div key={i} className="flex items-center gap-2 text-xs">
+                          <span className="w-4 text-slate-400 font-black">{i + 1}</span>
+                          <span className="flex-1 font-bold text-slate-700 truncate">{b.name}</span>
+                          <span className="font-black text-rose-600">{b.score}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {adultGate && (
+        <div className="fixed inset-0 z-[300] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-rose-200">
+            <h3 className="text-lg font-black uppercase italic text-slate-900">Режим 18+</h3>
+            <p className="text-xs text-slate-500 mt-1">Включает нецензурную лексику и грубые шутки на ТВ-панели. Для включения введите пароль.</p>
+            <input
+              type="password"
+              value={adultPwd}
+              onChange={(e) => setAdultPwd(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") confirmAdultGate(); }}
+              autoFocus
+              placeholder="Пароль 18+"
+              className="mt-4 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold outline-none focus:border-rose-500"
+            />
+            {adultErr && <p className="mt-2 text-xs font-bold text-rose-600">{adultErr}</p>}
+            <button
+              onClick={confirmAdultGate}
+              disabled={adultBusy || !adultPwd}
+              className="mt-4 w-full py-3 rounded-xl bg-rose-600 disabled:opacity-50 text-white font-black uppercase tracking-widest"
+            >
+              {adultBusy ? "Проверка…" : "Включить 18+"}
+            </button>
+            <button onClick={() => { setAdultGate(false); setAdultPwd(""); setAdultErr(""); }}
+                    className="mt-3 w-full py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold uppercase">Отмена</button>
+          </div>
+        </div>
+      )}
+
+      {scoreModal && (
+        <ScoreEditModal
+          laneId={scoreModal.lane}
+          playerIdx={scoreModal.player}
+          playerName={scoreModal.name}
+          initialRolls={scoreModal.rolls}
+          onClose={() => setScoreModal(null)}
+          onSaved={() => setScoreModal(null)}
+        />
+      )}
+
     </div>
   );
 };
@@ -2008,3 +2603,6 @@ export const AdminPanel = ({
 // v4: добавь табы в switch:
 //   {activeTab === "system" && <SystemPanel />}
 //   {activeTab === "tv-messages" && <TVMessages />}
+
+
+

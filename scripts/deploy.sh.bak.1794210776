@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Сборка frontend и заливка новой версии на боевой ПК.
+# Данные (data/, registry/) на боевом ПК НЕ перезаписываются.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$(pwd)"
+
+PROD_HOST="${PROD_HOST:-192.168.2.62}"
+PROD_USER="${PROD_USER:-bowling}"
+PROD_PASS="${PROD_PASS:-2404}"
+PROD_DIR="${PROD_DIR:-/home/bowling/BoWSys}"
+BUILD="${BUILD:-1}"
+
+if [ "$BUILD" = "1" ]; then
+  echo "==> сборка frontend"
+  npx vite build
+fi
+
+SSH_OPTS=(-o StrictHostKeyChecking=no -o ConnectTimeout=8)
+if command -v sshpass >/dev/null && [ -n "$PROD_PASS" ]; then
+  RSYNC_RSH="sshpass -p $PROD_PASS ssh ${SSH_OPTS[*]}"
+  SSH=(sshpass -p "$PROD_PASS" ssh "${SSH_OPTS[@]}" "$PROD_USER@$PROD_HOST")
+else
+  RSYNC_RSH="ssh ${SSH_OPTS[*]}"
+  SSH=(ssh "${SSH_OPTS[@]}" "$PROD_USER@$PROD_HOST")
+fi
+
+echo "==> копирование на $PROD_USER@$PROD_HOST:$PROD_DIR (данные сохраняются)"
+"${SSH[@]}" "mkdir -p '$PROD_DIR'"
+rsync -az --delete-delay \
+  -e "$RSYNC_RSH" \
+  --exclude '.venv' --exclude 'node_modules' --exclude '.git' \
+  --exclude 'runtime' --exclude 'backups' --exclude 'data' --exclude 'registry/registry.json' \
+  --exclude '__pycache__' --exclude '*.pyc' --exclude 'dist/*.map' \
+  ./ "$PROD_USER@$PROD_HOST:$PROD_DIR/"
+
+echo "==> зависимости Python"
+"${SSH[@]}" "cd '$PROD_DIR' && .venv/bin/pip install -q -r requirements.txt"
+
+echo "==> перезапуск сервиса"
+"${SSH[@]}" "echo '$PROD_PASS' | sudo -S systemctl restart bowsys.service"
+
+echo "==> проверка здоровья"
+for i in $(seq 1 20); do
+  if curl -fsS -m 3 "http://$PROD_HOST:3000/api/health" >/tmp/bowsys-health.json 2>/dev/null; then
+    echo "OK: $(cat /tmp/bowsys-health.json)"
+    exit 0
+  fi
+  sleep 1
+done
+echo "Сервис не ответил, смотрите: ./scripts/prod.sh logs"; exit 1

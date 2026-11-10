@@ -1,0 +1,36 @@
+/* BoWSys — Cartoon Modern: пухлая, яркая, с отскоком */
+:root {
+  --bg: linear-gradient(135deg, #FFF5E1 0%, #FFE0F0 50%, #E0F7FF 100%);
+  --header-bg: rgba(255, 255, 255, 0.72);
+  --card-bg: rgba(255, 255, 255, 0.85);
+  --card-border: rgba(0, 0, 0, 0.06);
+
+  --accent: #FF6B9D;
+  --accent-text: #FF3D7F;
+  --accent-dim: rgba(255, 107, 157, 0.25);
+  --accent-glow: 0 8px 0 rgba(255, 61, 127, 0.18),
+                 0 0 40px rgba(255, 107, 157, 0.35);
+
+  --text-primary: #2A1B3D;
+  --text-secondary: #7A6B8D;
+  --fg-dim: #B8A8C9;
+
+  --table-header-bg: rgba(255, 61, 127, 0.08);
+  --table-row-active: rgba(255, 107, 157, 0.18);
+
+  --timer-bg: #FF6B9D;
+  --timer-border: #FFF5E1;
+  --timer-text: #ffffff;
+
+  --ticker-bg: #2A1B3D;
+  --ticker-text: #FFF5E1;
+
+  --event-strike: #FFB800;
+  --event-spare: #00C2FF;
+  --event-foul: #FF3D7F;
+  --event-split: #A855F7;
+  --event-turkey: #FF6B00;
+
+  --font-family: 'Nunito', 'Baloo 2', 'Comic Neue',
+                 system-ui, -apple-system, sans-serif;
+}

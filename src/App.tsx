@@ -3,11 +3,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-import { AdminPanel } from "./modules/Admin/AdminPanel";
+import { AdminPanel, type AdminSection } from "./modules/Admin/AdminPanel";
 import { TvPanel } from "./modules/TvPanel/TvPanel";
 import { ServerLogs } from "./modules/Server/ServerLogs";
 import { EquipmentPanel } from "./modules/Equipment/EquipmentPanel";
 import { Lane, Tariff, SystemSettings, Stats } from "./types";
+import { VersionBadge } from "./modules/Admin/VersionBadge";
+import { FBoxMonitor } from "./modules/Debug/FBoxMonitor";
+import { CameraLiveView } from "./modules/Equipment/CameraLiveView";
+import { TimeSyncBadge } from "./components/TimeSyncBadge";
+import { SystemPanel } from "./modules/Admin/SystemPanel";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -18,7 +23,7 @@ const MaterialIcon = ({ name, className }: { name: string; className?: string })
 );
 
 // ── URL routing ───────────────────────────────────────
-type Tab = "admin" | "tv" | "server" | "equipment";
+type Tab = "admin" | "tv" | "server" | "equipment" | "fbox-debug" | "camera-live" | "system";
 // v6.0.11: safety net — convert snake_case lane to camelCase if backend slips
 function normalizeLane(lane: any): any {
   if (!lane || typeof lane !== "object") return lane;
@@ -41,13 +46,30 @@ function normalizeLane(lane: any): any {
   return out;
 }
 
-function parseRoute(): { tab: Tab; lane?: number } {
+type AdminRouteSection = AdminSection;
+const ADMIN_SECTIONS: AdminRouteSection[] = ["lanes", "dashboard", "stats", "prices", "settings", "messages", "tv-messages", "system"];
+
+function parseRoute(): { tab: Tab; lane?: number; adminSection?: AdminRouteSection } {
   const p = window.location.pathname;
   const tv = p.match(/^\/tv(?:\/(\d+))?/);
   if (tv) return { tab: "tv", lane: tv[1] ? Number(tv[1]) : 1 };
+  if (p.startsWith("/admin/fbox-debug")) return { tab: "fbox-debug" };
+  if (p.startsWith("/admin/system")) return { tab: "system" };
+  if (p.startsWith("/system")) return { tab: "system" };
+  if (p.startsWith("/admin/camera-live")) return { tab: "camera-live" };
   if (p.startsWith("/server")) return { tab: "server" };
   if (p.startsWith("/equipment")) return { tab: "equipment" };
-  return { tab: "admin" };
+  if (p.startsWith("/admin")) {
+    const m = p.match(/^\/admin\/([a-z-]+)/);
+    const sec = m?.[1] as AdminRouteSection | undefined;
+    return { tab: "admin", adminSection: sec && ADMIN_SECTIONS.includes(sec) ? sec : "lanes" };
+  }
+  return { tab: "admin", adminSection: "lanes" };
+}
+
+// ── Toasts (ошибки API видны оператору) ──────────────
+function notify(text: string, kind: "error" | "success" = "error") {
+  try { window.dispatchEvent(new CustomEvent("bowsys:toast", { detail: { text, kind } })); } catch {}
 }
 
 // ── REST helpers ─────────────────────────────────────
@@ -58,8 +80,9 @@ async function postJson(url: string, body?: any) {
       headers: { "Content-Type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
+    if (!r.ok) notify(`Ошибка ${r.status}`);
     return await r.json().catch(() => null);
-  } catch { return null; }
+  } catch { notify("Нет связи с сервером"); return null; }
 }
 async function putJson(url: string, body?: any) {
   try {
@@ -67,8 +90,9 @@ async function putJson(url: string, body?: any) {
       method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}),
     });
+    if (!r.ok) notify(`Ошибка ${r.status}`);
     return await r.json().catch(() => null);
-  } catch { return null; }
+  } catch { notify("Нет связи с сервером"); return null; }
 }
 async function patchJson(url: string, body?: any) {
   try {
@@ -76,15 +100,64 @@ async function patchJson(url: string, body?: any) {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}),
     });
+    if (!r.ok) notify(`Ошибка ${r.status}`);
     return await r.json().catch(() => null);
-  } catch { return null; }
+  } catch { notify("Нет связи с сервером"); return null; }
 }
 async function delJson(url: string) {
-  try { const r = await fetch(url, { method: "DELETE" }); return await r.json().catch(() => null); }
-  catch { return null; }
+  try {
+    const r = await fetch(url, { method: "DELETE" });
+    if (!r.ok) notify(`Ошибка ${r.status}`);
+    return await r.json().catch(() => null);
+  } catch { notify("Нет связи с сервером"); return null; }
+}
+
+function TvConnectionOverlay() {
+  const [online, setOnline] = React.useState(true);
+  const [since, setSince] = React.useState<number>(Date.now());
+  React.useEffect(() => {
+    let alive = true;
+    const ping = () => {
+      fetch("/api/health", { cache: "no-store" })
+        .then(r => { if (alive) { setOnline(r.ok); if (!r.ok) setSince(Date.now()); } })
+        .catch(() => { if (alive) { setOnline(false); setSince(Date.now()); } });
+    };
+    ping();
+    const t = setInterval(ping, 4000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+  if (online) return null;
+  return (
+    <div className="fixed inset-0 z-[400] flex items-center justify-center bg-slate-950/90 backdrop-blur-sm">
+      <div className="text-center px-10 py-8 rounded-3xl border border-rose-500/40 bg-slate-900/80 shadow-2xl">
+        <div className="mx-auto mb-4 size-16 rounded-full bg-rose-500/15 flex items-center justify-center">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fb7185" strokeWidth="2" strokeLinecap="round">
+            <path d="M1 1l22 22" /><path d="M16.7 13.3A6 6 0 0 0 8.6 8.2" />
+            <path d="M5 12.5a10 10 0 0 1 4.2-2.4" /><path d="M8.5 16.3a5 5 0 0 1 5.6-1.1" />
+            <path d="M12 20h.01" />
+          </svg>
+        </div>
+        <p className="text-rose-300 text-2xl font-black uppercase italic tracking-wide">Нет связи с сервером</p>
+        <p className="text-slate-400 text-sm font-bold uppercase tracking-[0.25em] mt-2">Переподключение…</p>
+        <p className="text-slate-600 text-[11px] mt-4">Проверьте кабель/сеть. Панель восстановится автоматически.</p>
+        <p className="text-slate-600 text-[10px] mt-1">нет ответа {Math.max(1, Math.round((Date.now() - since) / 1000))} с</p>
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
+
+  // toasts listener
+  React.useEffect(() => {
+    const h = (e: any) => {
+      const t = { id: Date.now() + Math.random(), text: String(e.detail?.text || "Ошибка"), kind: e.detail?.kind || "error" };
+      setToasts(prev => [...prev.slice(-3), t]);
+      setTimeout(() => setToasts(prev => prev.filter(x => x.id !== t.id)), 4000);
+    };
+    window.addEventListener("bowsys:toast", h);
+    return () => window.removeEventListener("bowsys:toast", h);
+  }, []);
 
   // v4: TV panel requests lane refresh (WS may be delayed)
   React.useEffect(() => {
@@ -108,6 +181,7 @@ export default function App() {
 
   const initial = parseRoute();
   const [activeTab, setActiveTab] = useState<Tab>(initial.tab);
+  const [adminSection, setAdminSection] = useState<AdminRouteSection>(initial.adminSection ?? "lanes");
   const [selectedTvLane, setSelectedTvLane] = useState<number>(initial.lane ?? 1);
   const [lanes, setLanes] = useState<Record<number, Lane>>({});
   const [logs, setLogs] = useState<string[]>([]);
@@ -125,6 +199,8 @@ export default function App() {
     mqttSettings: { enabled: false, brokerUrl: "mqtt://localhost", port: 1883, clientId: "bowling_server", topicPrefix: "bowling/lanes" },
     networkSettings: { canonicalIp: "192.168.2.20", subnetMask: "255.255.255.0", gateway: "192.168.2.1", broadcastIp: "192.168.2.255", udpEventsPort: 8888, udpCommandsPort: 8890, restWsPort: 3000, autoDiscoveryEnabled: true, discoveryIntervalSec: 30, mdnsPrefix: "bowsys-lane" },
   } as any);
+  const [wsOnline, setWsOnline] = useState(false);
+  const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
   const [stats, setStats] = useState<Stats>({
     totalRevenue: 0, gamesToday: 0, activeLanes: 0, hourlyRevenue: [],
     centerLoad: 0, mqttStatus: "connected", activityLogs: [],
@@ -132,12 +208,42 @@ export default function App() {
     equipment: { cameras: [], bcms: [] },
   } as any);
 
+
+  // Sidebar collapse (persistent) + mobile drawer
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem("bowsys_sidebar_collapsed") === "1"; } catch { return false; }
+  });
+  const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth < 768
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("bowsys_sidebar_collapsed", sidebarCollapsed ? "1" : "0"); } catch {}
+  }, [sidebarCollapsed]);
+
+  // PWA service worker (register only in production build)
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (!(import.meta as any).env?.PROD) return;
+    navigator.serviceWorker.register("/sw.js").catch(e => {
+      console.warn("[PWA] SW register failed:", e);
+    });
+  }, []);
+
   // ── Navigation ───────────────────────────────────────
   const navigate = useCallback((path: string) => {
     if (window.location.pathname === path) return;
     history.pushState({}, "", path);
     const r = parseRoute();
     setActiveTab(r.tab);
+    if (r.adminSection) setAdminSection(r.adminSection);
     if (r.lane) setSelectedTvLane(r.lane);
   }, []);
 
@@ -145,6 +251,7 @@ export default function App() {
     const onPop = () => {
       const r = parseRoute();
       setActiveTab(r.tab);
+      if (r.adminSection) setAdminSection(r.adminSection);
       if (r.lane) setSelectedTvLane(r.lane);
     };
     window.addEventListener("popstate", onPop);
@@ -164,7 +271,10 @@ export default function App() {
           status: dev.status === "ok" ? "online" : dev.status === "offline" ? "offline" : "unbound",
           lastHeartbeat: dev.last_seen ? new Date(dev.last_seen * 1000).toISOString() : new Date().toISOString(),
           ipAddress: dev.ip || "",
+          uptimeSec: Number(dev.uptime_s) || 0,
           firmwareVersion: dev.version || "5.1.0",
+          inputs: dev.inputs || {},
+          rssi: typeof dev.rssi === "number" ? dev.rssi : null,
           relays: [
             { id: 1, name: "Питание", state: dev.relays?.PWR === 1 },
             { id: 2, name: "Цикл", state: dev.relays?.CYC === 1 },
@@ -200,6 +310,38 @@ export default function App() {
     fetch("/api/tariffs").then(r => r.json()).then(d => Array.isArray(d?.tariffs) && setTariffs(d.tariffs)).catch(() => {});
     fetch("/api/stats").then(r => r.json()).then(d => d?.stats && setStats((prev: any) => ({ ...prev, ...d.stats }))).catch(() => {});
     fetch("/api/logs").then(r => r.json()).then(d => Array.isArray(d?.logs) && setLogs(d.logs.map((l: any) => l.line || l.message || String(l)).slice(-200))).catch(() => {});
+    const settingsTimer = setInterval(() => {
+      fetch(`/api/settings?_=${Date.now()}`, { cache: "no-store" })
+        .then(r => r.json()).then(d => { if (d?.settings) setSettings(d.settings); })
+        .catch(() => {});
+    }, 8000);
+    const onFocus = () => {
+      fetch(`/api/settings?_=${Date.now()}`, { cache: "no-store" })
+        .then(r => r.json()).then(d => { if (d?.settings) setSettings(d.settings); })
+        .catch(() => {});
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    const lanesTimer = setInterval(() => {
+      fetch("/api/lanes", { cache: "no-store" }).then(r => r.json()).then(d => {
+        if (!Array.isArray(d?.lanes)) return;
+        setLanes(prev => {
+          const map: Record<number, any> = { ...prev };
+          d.lanes.forEach((l: any) => { map[l.id] = { ...(map[l.id] || {}), ...l, id: l.id }; });
+          return map;
+        });
+      }).catch(() => {});
+    }, 5000);
+    const logsTimer = setInterval(() => {
+      fetch("/api/logs").then(r => r.json()).then(d => {
+        if (Array.isArray(d?.logs)) setLogs(d.logs.map((l: any) => l.line || l.message || String(l)).slice(-200));
+      }).catch(() => {});
+    }, 3000);
+    return () => {
+      clearInterval(logsTimer); clearInterval(lanesTimer); clearInterval(settingsTimer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
   }, []);
 
   // ── Native WebSocket ───────────────────────────────
@@ -214,6 +356,7 @@ export default function App() {
       try { ws = new WebSocket(`${proto}//${window.location.host}/ws`); } catch { return; }
 
       ws.onopen = () => {
+        setWsOnline(true);
         setLogs(prev => [...prev, "[WS] connected"].slice(-200));
       };
       ws.onmessage = (event) => {
@@ -236,7 +379,15 @@ export default function App() {
           if (type === "STATUS" || type === "GAME_UPDATE") {
             const lane = data?.lane;
             const lid = data?.lane_id ?? lane?.id;
-            if (lane && lid) setLanes(prev => ({ ...prev, [lid]: { ...lane, id: lid } }));
+            if (lane && lid) setLanes(prev => {
+              const old = (prev[lid] as any) || {};
+              const merged: any = { ...old, ...lane, id: lid };
+              // BoWSys: preserve theme if not present in update (prevents phantom theme flashes)
+              if (!("theme" in lane)) {
+                merged.theme = (old as any).theme ?? null;
+              }
+              return { ...prev, [lid]: merged };
+            });
             return;
           }
           if (type === "SETTINGS_UPDATE" && data?.settings) { setSettings(data.settings); return; }
@@ -284,6 +435,7 @@ export default function App() {
         } catch {}
       };
       ws.onclose = () => {
+        setWsOnline(false);
         if (!closed) reconnect = setTimeout(connect, 2000);
       };
       ws.onerror = () => {};
@@ -298,9 +450,9 @@ export default function App() {
   }, [updateEquipmentFromRegistry]);
 
   // ── Actions (all REST) ──────────────────────────────
-  const handleStartGame = (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid") => {
+  const handleStartGame = (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid", tone: string = "standard") => {
     const tariff = (tariffs || []).find((t: any) => t.id === tariffId);
-    postJson(`/api/lanes/${laneId}/start`, { players, duration, tariff, payment_type: paymentType, mode: "time", games: 0 });
+    postJson(`/api/lanes/${laneId}/start`, { players, duration, tariff, payment_type: paymentType, mode: "time", games: 0, tone });
   };
   const handlePauseGame = (laneId: number) => postJson(`/api/lanes/${laneId}/pause`);
   const handleResumeGame = (laneId: number) => postJson(`/api/lanes/${laneId}/resume`);
@@ -343,18 +495,23 @@ export default function App() {
   const handleEditScore = (laneId: number, playerIndex: number, frameIndex: number, rollIndex: number, value: number) => {
     const lane: any = lanes[laneId];
     const player: any = lane?.players?.[playerIndex];
-    const frame = player?.frames?.[frameIndex];
-    let rolls: number[] = Array.isArray(frame) ? [...frame] : (Array.isArray(frame?.rolls) ? [...frame.rolls] : []);
-    while ((rolls || []).length <= rollIndex) rolls.push(0);
-    rolls[rollIndex] = Number(value) || 0;
-    postJson(`/api/lanes/${laneId}/players/${playerIndex}/frames/${frameIndex}`, { rolls });
+    if (!player) return;
+    // BoWSys: send full rolls array to /rolls endpoint (correct splice by server)
+    const flat: number[] = [...(player.rolls || [])];
+    const frames: any[] = player.frames || [];
+    const frame = frames[frameIndex];
+    const gs = typeof frame?.global_start === "number" ? frame.global_start : 0;
+    while (flat.length <= gs + rollIndex) flat.push(0);
+    flat[gs + rollIndex] = Number(value) || 0;
+    putJson(`/api/lanes/${laneId}/players/${playerIndex}/rolls`, { rolls: flat });
   };
 
   // ── Fullscreen TV ───────────────────────────────────
   if (activeTab === "tv") {
     return (
-      <div className="h-screen w-screen overflow-hidden">
+      <div className="h-screen w-screen overflow-hidden relative">
         <TvPanel lane={lanes[selectedTvLane]} settings={settings} />
+        <TvConnectionOverlay />
       </div>
     );
   }
@@ -362,51 +519,177 @@ export default function App() {
   // ── Full UI ─────────────────────────────────────────
   return (
     <div className="flex min-h-screen overflow-hidden bg-slate-50 text-slate-900">
-      <aside className="w-64 border-r border-slate-200 bg-white flex flex-col shrink-0 z-20">
-        <div className="p-6 flex items-center gap-3">
-          <div className="size-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
+      <TimeSyncBadge />
+      <VersionBadge />
+      <div className="fixed bottom-4 right-4 z-[300] space-y-2 w-80">
+        {toasts.map(t => (
+          <div key={t.id} className={cn("rounded-xl px-4 py-3 text-sm font-bold shadow-lg border",
+            t.kind === "success" ? "bg-emerald-600 text-white border-emerald-500" : "bg-rose-600 text-white border-rose-500")}>
+            {t.text}
+          </div>
+        ))}
+      </div>
+      {/* Mobile top header */}
+      {isMobile && (
+        <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-white border-b border-slate-200 flex items-center justify-between px-3 shadow-sm">
+          <button
+            onClick={() => setSidebarMobileOpen(true)}
+            className="size-10 rounded-lg flex items-center justify-center hover:bg-slate-100 active:bg-slate-200"
+            aria-label="Меню"
+          >
+            <MaterialIcon name="menu" className="text-2xl" />
+          </button>
+          <div className="text-center flex-1 min-w-0 px-2">
+            <div className="font-bold text-sm truncate">{settings.clubName}</div>
+            <div className="text-[10px] text-slate-400 uppercase tracking-wider">Admin</div>
+          </div>
+          <div className="size-10" />
+        </header>
+      )}
+
+      {/* Mobile overlay */}
+      {isMobile && sidebarMobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm"
+          onClick={() => setSidebarMobileOpen(false)}
+        />
+      )}
+
+      <aside
+        className={cn(
+          "bg-white border-r border-slate-200 flex flex-col shrink-0",
+          isMobile
+            ? "fixed top-0 bottom-0 left-0 w-72 z-50 transition-transform duration-300 ease-out"
+            : "relative z-20 transition-all duration-300",
+          isMobile && !sidebarMobileOpen && "-translate-x-full",
+          !isMobile && sidebarCollapsed && "w-16",
+          !isMobile && !sidebarCollapsed && "w-64"
+        )}
+      >
+        <div className={cn(
+          "flex items-center shrink-0",
+          (!isMobile && sidebarCollapsed) ? "p-3 justify-center" : "p-5 gap-3"
+        )}>
+          <div className="size-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
             <MaterialIcon name="sports_score" />
           </div>
-          <div>
-            <h1 className="font-bold text-base leading-tight tracking-tight">{settings.clubName}</h1>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Strike Manager v3.0</p>
-          </div>
+          {(!sidebarCollapsed || isMobile) && (
+            <div className="min-w-0 flex-1">
+              <h1 className="font-bold text-base leading-tight tracking-tight truncate">{settings.clubName}</h1>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Strike Manager v3.0</p>
+            </div>
+          )}
+          {isMobile && (
+            <button
+              onClick={() => setSidebarMobileOpen(false)}
+              className="size-9 rounded-lg flex items-center justify-center hover:bg-slate-100 ml-auto"
+              aria-label="Закрыть"
+            >
+              <MaterialIcon name="close" />
+            </button>
+          )}
         </div>
 
-        <nav className="flex-1 px-4 space-y-1 mt-4">
-          <button onClick={() => navigate("/admin")}
-            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "admin" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
-            <MaterialIcon name="dashboard" className="text-xl" />
-            <span className="font-semibold text-sm">Панель управления</span>
-          </button>
-          <button onClick={() => navigate("/tv/1")}
-            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "tv" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
-            <MaterialIcon name="tv" className="text-xl" />
-            <span className="font-semibold text-sm">ТВ Панель</span>
-          </button>
-          <button onClick={() => navigate("/server")}
-            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "server" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
-            <MaterialIcon name="terminal" className="text-xl" />
-            <span className="font-semibold text-sm">Логи сервера</span>
-          </button>
-          <button onClick={() => navigate("/equipment")}
-            className={cn("w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-              activeTab === "equipment" ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600")}>
-            <MaterialIcon name="settings_input_component" className="text-xl" />
-            <span className="font-semibold text-sm">Оборудование</span>
-          </button>
+        <nav className="flex-1 px-2 space-y-1 mt-2 overflow-y-auto">
+          <p className={cn("px-3 pt-2 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>Администрирование</p>
+          {[
+            { id: "lanes",      icon: "lan",        label: "Панель дорожек" },
+            { id: "dashboard",  icon: "dashboard",  label: "Дашборд и аналитика" },
+            { id: "prices",     icon: "payments",   label: "Цены и тарифы" },
+            { id: "settings",   icon: "settings",   label: "Настройки" },
+            { id: "messages",   icon: "campaign",   label: "Объявления" },
+            { id: "tv-messages",icon: "live_tv",    label: "ТВ-сообщения" },
+            { id: "system",     icon: "monitor",    label: "Система" },
+          ].map(item => {
+            const path = item.id === "lanes" ? "/admin" : `/admin/${item.id}`;
+            const isActive = activeTab === "admin" && adminSection === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (window.location.pathname !== path) history.pushState({}, "", path);
+                  setActiveTab("admin");
+                  setAdminSection(item.id as AdminSection);
+                  if (isMobile) setSidebarMobileOpen(false);
+                }}
+                title={!(!sidebarCollapsed || isMobile) ? item.label : undefined}
+                className={cn(
+                  "w-full flex items-center rounded-xl transition-all",
+                  (!sidebarCollapsed || isMobile) ? "gap-3 px-4 py-2" : "justify-center px-2 py-2.5",
+                  isActive ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
+                )}
+              >
+                <MaterialIcon name={item.icon} className="text-[20px] shrink-0" />
+                {(!sidebarCollapsed || isMobile) && <span className="font-semibold text-[13px] truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+
+          <p className={cn("px-3 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>Оборудование и экраны</p>
+          {[
+            { path: "/tv/1", icon: "tv", label: "ТВ Панель", tab: "tv" as Tab },
+            { path: "/server", icon: "terminal", label: "Логи сервера", tab: "server" as Tab },
+            { path: "/equipment", icon: "settings_input_component", label: "Оборудование", tab: "equipment" as Tab },
+          ].map(item => {
+            const isActive = activeTab === item.tab;
+            return (
+              <button
+                key={item.path}
+                onClick={() => { navigate(item.path); if (isMobile) setSidebarMobileOpen(false); }}
+                title={!(!sidebarCollapsed || isMobile) ? item.label : undefined}
+                className={cn(
+                  "w-full flex items-center rounded-xl transition-all",
+                  (!sidebarCollapsed || isMobile) ? "gap-3 px-4 py-2" : "justify-center px-2 py-2.5",
+                  isActive ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
+                )}
+              >
+                <MaterialIcon name={item.icon} className="text-[20px] shrink-0" />
+                {(!sidebarCollapsed || isMobile) && <span className="font-semibold text-[13px] truncate">{item.label}</span>}
+              </button>
+            );
+          })}
         </nav>
 
-        <div className="p-4 border-t border-slate-100">
-          <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wider mb-1">Single port</p>
-          <p className="text-[10px] text-slate-500 font-mono break-all">{typeof window !== "undefined" ? window.location.host : ""}</p>
+        <div className={cn("border-t border-slate-100 shrink-0", (!isMobile && sidebarCollapsed) ? "p-2" : "p-4")}>
+          {(!sidebarCollapsed || isMobile) ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span className={cn("size-2 rounded-full shrink-0", wsOnline ? "bg-emerald-500" : "bg-rose-500")} />
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">
+                  {wsOnline ? "Сервер на связи" : "Нет связи"}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-400 font-mono break-all mt-1">
+                {typeof window !== "undefined" ? window.location.host : ""}
+              </p>
+            </>
+          ) : (
+            <div className="flex justify-center py-1">
+              <span
+                className={cn("size-2.5 rounded-full", wsOnline ? "bg-emerald-500" : "bg-rose-500")}
+                title={wsOnline ? "Сервер на связи" : "Нет связи"}
+              />
+            </div>
+          )}
+
+          {!isMobile && (
+            <button
+              onClick={() => setSidebarCollapsed(v => !v)}
+              className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors"
+              title={sidebarCollapsed ? "Развернуть меню" : "Свернуть меню"}
+              aria-label={sidebarCollapsed ? "Развернуть" : "Свернуть"}
+            >
+              <MaterialIcon name={sidebarCollapsed ? "chevron_right" : "chevron_left"} className="text-lg" />
+              {!sidebarCollapsed && (
+                <span className="text-[10px] font-bold uppercase tracking-wider">Свернуть</span>
+              )}
+            </button>
+          )}
         </div>
       </aside>
 
-      <main className="flex-1 overflow-hidden relative flex flex-col">
+      <main className={cn("flex-1 overflow-hidden relative flex flex-col", isMobile && "pt-14")}>
+
         <AnimatePresence mode="wait">
           {activeTab === "admin" && (
             <motion.div key="admin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full overflow-hidden">
@@ -434,6 +717,8 @@ export default function App() {
                 onTransferGame={handleTransferGame}
                 onLinkLanes={handleLinkLanes}
                 onRenamePlayer={handleRenamePlayer}
+                subTab={adminSection}
+                onSubTabChange={setAdminSection}
               />
             </motion.div>
           )}
@@ -455,14 +740,30 @@ export default function App() {
                   Открыть на весь экран ↗
                 </button>
               </div>
-              <div className="flex-1 overflow-hidden">
+              <div className="flex-1 overflow-hidden relative">
                 <TvPanel lane={lanes[selectedTvLane]} settings={settings} />
+                <TvConnectionOverlay />
               </div>
             </motion.div>
           )}
           {activeTab === "server" && (
             <motion.div key="server" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
               <ServerLogs logs={logs} />
+            </motion.div>
+          )}
+          {activeTab === "camera-live" && (
+            <motion.div key="camera-live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
+              <CameraLiveView />
+            </motion.div>
+          )}
+          {activeTab === "system" && (
+            <motion.div key="system" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full overflow-y-auto">
+              <SystemPanel />
+            </motion.div>
+          )}
+          {activeTab === "fbox-debug" && (
+            <motion.div key="fbox-debug" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
+              <FBoxMonitor />
             </motion.div>
           )}
           {activeTab === "equipment" && (

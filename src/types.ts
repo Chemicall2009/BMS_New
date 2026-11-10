@@ -211,3 +211,39 @@ export interface Stats {
   currentShift: Shift;
   equipment: EquipmentState;
 }
+
+// BoWSys 5.5.0: FBox Monitor types
+export interface FBoxInputState {
+  BD1: 0 | 1;
+  BD2: 0 | 1;
+  FOL: 0 | 1;
+  "2ND": 0 | 1;
+  LAMP: 0 | 1;
+}
+
+export interface FBoxRelayState {
+  PWR: 0 | 1;
+  CYC: 0 | 1;
+  "1_2": 0 | 1;
+}
+
+export interface FBoxSnapshot {
+  connected: boolean;
+  inputs: FBoxInputState;
+  relays: FBoxRelayState;
+  shot: string;
+  spd_cms: number;
+  to_pins: number;
+  t12: number;
+  uptime: number;
+  ver: string;
+  did: string;
+  server: string;
+  rssi: number | null;
+  drops: number;
+  last_udp_out: string;
+  last_updated: number;
+}
+
+export type DebugScenarioName = "strike" | "spare" | "gutter" | "open" | "split"
+  | "tap7" | "tap10" | "foul_in_window" | "foul_strike" | "camera_dead" | "perfect_game";

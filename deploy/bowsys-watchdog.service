@@ -1,0 +1,7 @@
+[Unit]
+Description=BoWSys health watchdog
+After=bowsys.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bowsys-watchdog

@@ -19,10 +19,124 @@ interface CameraBindingModalProps {
     password?: string;
     auth_type?: string;
     verify_ssl?: boolean;
+    ignore_pin_calibration?: boolean;
   };
   onClose: () => void;
   onBound: (url: string) => void;
 }
+
+
+// ═══════════════════════════════════════════════════════════════════════
+// v5.8.0: Camera presets — автоподстановка URL по бренду + ONVIF
+// ═══════════════════════════════════════════════════════════════════════
+function CameraVendorPresets({
+  onChange,
+  ip,
+  user,
+  pass,
+  onAuthChange,
+}: {
+  onChange: (url: string) => void;
+  ip: string;
+  user: string;
+  pass: string;
+  onAuthChange: (auth: string) => void;
+}) {
+  const [presets, setPresets] = React.useState<any>(null);
+  const [selectedVendor, setSelectedVendor] = React.useState<string>("");
+  const [selectedUrlIdx, setSelectedUrlIdx] = React.useState<number>(0);
+  const [onvifBusy, setOnvifBusy] = React.useState(false);
+  const [onvifResults, setOnvifResults] = React.useState<any[]>([]);
+
+  React.useEffect(() => {
+    fetch("/api/camera/presets").then(r => r.json()).then(setPresets).catch(() => setPresets(null));
+  }, []);
+
+  const vendors = presets?.vendors || {};
+  const vendor = selectedVendor ? vendors[selectedVendor] : null;
+  const urls: string[] = vendor?.snapshot_urls || [];
+  const buildUrl = (tpl: string) =>
+    tpl
+      .replace(/\{ip\}/g, ip || "<IP>")
+      .replace(/\{user\}/g, user || "<USER>")
+      .replace(/\{pass\}/g, pass || "<PASS>");
+
+  const applyVendor = (vendorId: string) => {
+    setSelectedVendor(vendorId);
+    setSelectedUrlIdx(0);
+    const v = vendors[vendorId];
+    if (!v) return;
+    if (v.snapshot_urls?.length) onChange(buildUrl(v.snapshot_urls[0]));
+    if (v.auth_types?.length) onAuthChange(v.auth_types[0]);
+  };
+
+  const applyUrlIdx = (idx: number) => {
+    setSelectedUrlIdx(idx);
+    if (urls[idx]) onChange(buildUrl(urls[idx]));
+  };
+
+  const runOnvifDiscover = async () => {
+    setOnvifBusy(true); setOnvifResults([]);
+    try {
+      const r = await fetch("/api/camera/onvif-discover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timeout: 3 }),
+      });
+      const j = await r.json();
+      setOnvifResults(j.found || []);
+    } catch (e) { console.error(e); }
+    finally { setOnvifBusy(false); }
+  };
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] font-black uppercase text-slate-500 w-24 shrink-0">Производитель</span>
+        <select value={selectedVendor} onChange={e => applyVendor(e.target.value)}
+                className="flex-1 px-2 py-1 text-xs border rounded bg-white">
+          <option value="">— выберите бренд —</option>
+          {Object.entries(vendors).map(([id, v]: any) => (
+            <option key={id} value={id}>{v.name}</option>
+          ))}
+        </select>
+      </div>
+      {vendor?.hint && (
+        <div className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+          ℹ️ {vendor.hint}
+        </div>
+      )}
+      {urls.length > 1 && (
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-black uppercase text-slate-500 w-24 shrink-0">Вариант URL</span>
+          <select value={selectedUrlIdx} onChange={e => applyUrlIdx(Number(e.target.value))}
+                  className="flex-1 px-2 py-1 text-xs border rounded bg-white font-mono">
+            {urls.map((u, i) => <option key={i} value={i}>{buildUrl(u)}</option>)}
+          </select>
+        </div>
+      )}
+      <div className="flex items-center gap-2 pt-1">
+        <button type="button" onClick={runOnvifDiscover} disabled={onvifBusy}
+                className="px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold disabled:opacity-40">
+          {onvifBusy ? "Поиск..." : "🔍 Найти ONVIF"}
+        </button>
+        {onvifResults.length > 0 && <span className="text-[10px] text-slate-500">найдено: {onvifResults.length}</span>}
+      </div>
+      {onvifResults.length > 0 && (
+        <div className="text-[10px] font-mono bg-white border rounded p-1 space-y-0.5 max-h-24 overflow-y-auto">
+          {onvifResults.map((r, i) => (
+            <div key={i} className="flex justify-between gap-2 cursor-pointer hover:bg-blue-50 px-1"
+                 onClick={() => onChange(`http://${r.ip}/`)}>
+              <span>{r.ip}</span>
+              <span className="text-slate-400 truncate">{r.xaddr}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 export const CameraBindingModal: React.FC<CameraBindingModalProps> = ({
   laneId,
@@ -35,8 +149,15 @@ export const CameraBindingModal: React.FC<CameraBindingModalProps> = ({
   const [username, setUsername] = useState<string>(initialConfig?.username || "root");
   const [password, setPassword] = useState<string>("");
   const [authType, setAuthType] = useState<string>(initialConfig?.auth_type || "auto");
+
+  const _ipFromUrl = (() => {
+    try { const m = url.match(/\/\/([^\/:]+)/); return m ? m[1] : ""; }
+    catch { return ""; }
+  })();
   const [verifySsl, setVerifySsl] = useState<boolean>(Boolean(initialConfig?.verify_ssl));
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [extraLanes, setExtraLanes] = useState<number[]>([]);
+  const [ignorePinCalibration, setIgnorePinCalibration] = useState<boolean>(Boolean(initialConfig?.ignore_pin_calibration));
 
   const [isTesting, setIsTesting] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -56,7 +177,8 @@ export const CameraBindingModal: React.FC<CameraBindingModalProps> = ({
         username,
         password: password || undefined,
         auth_type: authType,
-        verify_ssl: verifySsl
+        verify_ssl: verifySsl,
+        ignore_pin_calibration: ignorePinCalibration
       }),
     })
       .then((res) => res.json())
@@ -90,6 +212,7 @@ export const CameraBindingModal: React.FC<CameraBindingModalProps> = ({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         laneId,
+        laneIds: [laneId, ...extraLanes],
         url,
         username,
         password: password || undefined,
@@ -170,10 +293,18 @@ export const CameraBindingModal: React.FC<CameraBindingModalProps> = ({
               >
                 <option value="auto">Auto (Рекомендуется)</option>
                 <option value="digest">Digest Auth</option>
-                <option value="basic">Basic Auth</option>
-              </select>
+                <option value="basic">Basic Auth</option>              </select>
             </div>
           </div>
+
+          {/* v5.8.0: Camera presets */}
+          <CameraVendorPresets
+            onChange={setUrl}
+            ip={_ipFromUrl}
+            user={username}
+            pass={password}
+            onAuthChange={setAuthType}
+          />
 
           {/* URL Input */}
           <div className="space-y-1">
@@ -283,6 +414,25 @@ export const CameraBindingModal: React.FC<CameraBindingModalProps> = ({
               </div>
             </div>
           )}
+        </div>
+
+        <div className="px-6 py-3 border-t border-slate-100 bg-white">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Также привязать к дорожкам</p>
+          <div className="flex flex-wrap gap-2">
+            {[1,2,3,4].filter(n => n !== laneId).map(n => (
+              <button key={n} type="button"
+                onClick={() => setExtraLanes(prev => prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n])}
+                className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border transition-all",
+                  extraLanes.includes(n) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-500 border-slate-200")}>
+                Дорожка {n}
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] text-slate-400 mt-2">У каждой дорожки своя карта калибровки кегль и грабель — можно привязать одну камеру к двум дорожкам.</p>
+          <label className="flex items-center gap-2 mt-2 cursor-pointer">
+            <input type="checkbox" checked={ignorePinCalibration} onChange={(e) => setIgnorePinCalibration(e.target.checked)} className="size-4 accent-blue-600" />
+            <span className="text-[10px] font-bold text-slate-600">Игнорировать калибровку кегль для этой дорожки</span>
+          </label>
         </div>
 
         <div className="p-6 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">

@@ -1,0 +1,45 @@
+/* BoWSys — Pop It: пузырчатая антистресс-тема */
+@font-face {
+  font-family: 'FredokaLocal';
+  src: url('/fonts/Fredoka-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --bg: linear-gradient(135deg,
+        #A78BFA 0%, #F472B6 25%,
+        #FBBF24 50%, #34D399 75%, #38BDF8 100%);
+  --header-bg: rgba(255, 255, 255, 0.82);
+  --card-bg: rgba(255, 255, 255, 0.92);
+  --card-border: rgba(139, 92, 246, 0.30);
+
+  --accent: #8B5CF6;
+  --accent-text: #7C3AED;
+  --accent-dim: rgba(139, 92, 246, 0.28);
+  --accent-glow: 0 6px 0 #5B21B6,
+                 0 0 40px rgba(139, 92, 246, 0.5);
+
+  --text-primary: #1E1B4B;
+  --text-secondary: #5B21B6;
+  --fg-dim: #A78BFA;
+
+  --table-header-bg: rgba(139, 92, 246, 0.14);
+  --table-row-active: rgba(236, 72, 153, 0.25);
+
+  --timer-bg: #EC4899;
+  --timer-border: #FFFFFF;
+  --timer-text: #FFFFFF;
+
+  --ticker-bg: #1E1B4B;
+  --ticker-text: #FBCFE8;
+
+  --event-strike: #FBBF24;
+  --event-spare: #38BDF8;
+  --event-foul: #DC2626;
+  --event-split: #A855F7;
+  --event-turkey: #F472B6;
+
+  --font-family: 'FredokaLocal', 'Fredoka One', 'Bubblegum Sans',
+                 'Comic Sans MS', system-ui, sans-serif;
+}

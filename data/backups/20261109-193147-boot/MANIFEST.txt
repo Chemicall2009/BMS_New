@@ -1,0 +1,3 @@
+reason=boot
+time=20261109-193147
+files=16

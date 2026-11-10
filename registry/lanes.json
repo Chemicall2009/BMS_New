@@ -5,7 +5,7 @@
       "camera_ip": "192.168.2.136",
       "display_ip": "192.168.2.101",
       "display_url": "http://bowsys.lan:3000/tv?lane=1",
-      "theme": "modern-dark"
+      "theme": "cyber-neon"
     },
     "2": {
       "fbox_ip": null,
@@ -26,7 +26,7 @@
       "camera_ip": null,
       "display_ip": "192.168.2.104",
       "display_url": "http://bowsys.lan:3000/tv?lane=4",
-      "theme": "modern-dark"
+      "theme": "matrix-green"
     }
   }
 }

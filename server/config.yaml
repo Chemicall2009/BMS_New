@@ -12,15 +12,27 @@ camera:
       username: bow
       verify_ssl: false
     '2':
-      url: http://192.168.2.199/axis-cgi/jpg/image.cgi
+      auth_type: digest
+      password: '2404'
+      url: http://192.168.2.136/axis-cgi/jpg/image.cgi
+      username: bow
+      verify_ssl: false
     '3':
-      url: http://192.168.2.153/axis-cgi/jpg/image.cgi
+      auth_type: digest
+      password: '********'
+      url: http://192.168.2.92/axis-cgi/jpg/image.cgi
+      username: bow
+      verify_ssl: false
     '4':
-      url: http://192.168.2.154/axis-cgi/jpg/image.cgi
+      auth_type: digest
+      password: '********'
+      url: http://192.168.2.92/axis-cgi/jpg/image.cgi
+      username: bow
+      verify_ssl: false
   mock_showcase: false
   mode: classic
   password: '2404'
-  timeout_ms: 5000
+  timeout_ms: 1500
   username: bow
 discovery:
   auto_send_set_server: true
@@ -28,6 +40,8 @@ discovery:
   server_ip: 192.168.2.20
 game:
   default_game_duration_min: 60
+  guard_down_command: CYCLE
+  guard_down_delay_ms: 1800
   lanes:
   - 1
   - 2

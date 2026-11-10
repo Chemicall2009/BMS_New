@@ -1,0 +1,32 @@
+{
+  "lanes": {
+    "1": {
+      "fbox_ip": null,
+      "camera_ip": "192.168.2.136",
+      "display_ip": "192.168.2.101",
+      "display_url": "http://bowsys.lan:3000/tv?lane=1",
+      "theme": "classic-wood"
+    },
+    "2": {
+      "fbox_ip": null,
+      "camera_ip": "192.168.2.199",
+      "display_ip": "192.168.2.102",
+      "display_url": "http://bowsys.lan:3000/tv?lane=2",
+      "theme": "modern-dark"
+    },
+    "3": {
+      "fbox_ip": null,
+      "camera_ip": null,
+      "display_ip": "192.168.2.103",
+      "display_url": "http://bowsys.lan:3000/tv?lane=3",
+      "theme": "modern-dark"
+    },
+    "4": {
+      "fbox_ip": null,
+      "camera_ip": null,
+      "display_ip": "192.168.2.104",
+      "display_url": "http://bowsys.lan:3000/tv?lane=4",
+      "theme": "matrix-green"
+    }
+  }
+}

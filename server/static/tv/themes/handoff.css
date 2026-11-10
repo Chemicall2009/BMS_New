@@ -1,0 +1,44 @@
+/* BoWSys — Handoff (спортивная): поле, мяч, свисток */
+@font-face {
+  font-family: 'BebasLocal';
+  src: url('/fonts/BebasNeue-Bold.woff2') format('woff2'),
+       url('/fonts/BebasNeue-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --bg: linear-gradient(135deg, #0C7C3F 0%, #15803D 45%, #064E3B 100%);
+  --header-bg: rgba(6, 78, 59, 0.88);
+  --card-bg: rgba(6, 78, 59, 0.55);
+  --card-border: rgba(251, 191, 36, 0.35);
+
+  --accent: #FBBF24;
+  --accent-text: #FCD34D;
+  --accent-dim: rgba(251, 191, 36, 0.28);
+  --accent-glow: 0 4px 0 #B45309,
+                 0 0 34px rgba(251, 191, 36, 0.45);
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #FEF3C7;
+  --fg-dim: rgba(255, 255, 255, 0.55);
+
+  --table-header-bg: rgba(251, 191, 36, 0.18);
+  --table-row-active: rgba(251, 191, 36, 0.30);
+
+  --timer-bg: #DC2626;
+  --timer-border: #FFFFFF;
+  --timer-text: #FFFFFF;
+
+  --ticker-bg: #064E3B;
+  --ticker-text: #FEF3C7;
+
+  --event-strike: #FBBF24;
+  --event-spare: #38BDF8;
+  --event-foul: #DC2626;
+  --event-split: #A855F7;
+  --event-turkey: #F97316;
+
+  --font-family: 'BebasLocal', 'Bebas Neue', 'Anton', 'Impact',
+                 'Roboto Condensed', system-ui, sans-serif;
+}

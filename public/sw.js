@@ -1,5 +1,5 @@
 // BoWSys PWA — cache shell, network for API
-const CACHE = "bowsys-v5.12.91";
+const CACHE = "bowsys-v5.12.93";
 const SHELL = ["/", "/admin", "/manifest.json", "/icon-192.svg", "/icon-512.svg"];
 
 self.addEventListener("install", (e) => {

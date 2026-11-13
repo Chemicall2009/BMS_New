@@ -55,10 +55,14 @@ echo ""
 # ═══════════════════════════════════════════════════════════
 echo "── 2. Bundle hash ──"
 BUNDLE=$(curl -s --max-time 5 "${BASE}/" 2>/dev/null | grep -oE 'index-[A-Za-z0-9_-]+\.js' | head -1)
-if [ "$BUNDLE" = "index-CmSdCnjx.js" ]; then
-    check "Bundle = CmSdCnjx (new)" PASS
+# Динамически: сравнить с локальным dist/
+LOCAL_BUNDLE=$(ls dist/assets/index-*.js 2>/dev/null | head -1 | sed 's|.*/||')
+if [ -z "$LOCAL_BUNDLE" ]; then
+    check "Bundle = $BUNDLE (локальный dist/ не найден — пропускаю)" WARN
+elif [ "$BUNDLE" = "$LOCAL_BUNDLE" ]; then
+    check "Bundle = $BUNDLE (совпадает с локальным)" PASS
 else
-    check "Bundle = $BUNDLE (ожидался CmSdCnjx)" FAIL
+    check "Bundle = $BUNDLE (ожидался $LOCAL_BUNDLE — пересобери)" FAIL
 fi
 
 # Проверка build-marker в bundle (через curl)

@@ -5,6 +5,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { EquipmentState, ESP32Cam, BCM, SystemSettings, DiscoveredDevice, NetworkSettings, Lane } from "../../types";
 import { CameraCalibrationModal } from "./CameraCalibrationModal";
+import { CalibrationWizard } from "./CalibrationWizard";
 import { CameraBindingModal } from "./CameraBindingModal";
 import { FirmwarePanel } from "./FirmwarePanel";
 import { LaneTimingCardV3 } from "./LaneTimingCardV3";
@@ -516,7 +517,7 @@ function LaneTimingCard({ settings, onUpdateSettings }: any) {
       } catch {}
     };
     poll();
-    const t = setInterval(poll, 700);
+    const t = setInterval(poll, 1500);
     return () => { alive = false; clearInterval(t); };
   }, [selectedLane]);
 
@@ -1651,6 +1652,9 @@ export const EquipmentPanel = ({
   // ──────────────────────────────────────────────────────────────────
 
   const [activeSubTab, setActiveSubTab] = useState<"overview" | "cameras" | "bcms" | "discovery" | "network" | "timers" | "wizard" | "firmware">("overview");
+  const [wizardOpen, setWizardOpen] = React.useState(false);
+  const [wizardLane, setWizardLane] = React.useState<number>(1);
+
   const [manualIp, setManualIp] = React.useState("");
   const [manualLane, setManualLane] = React.useState(1);
   const [scanCidr, setScanCidr] = React.useState("");
@@ -3191,7 +3195,7 @@ export const EquipmentPanel = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/95"
           >
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
@@ -3251,7 +3255,7 @@ export const EquipmentPanel = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/95"
           >
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
@@ -3385,6 +3389,23 @@ export const EquipmentPanel = ({
           />
         )}
       </AnimatePresence>
-    </div>
+    
+
+      {wizardOpen && (
+        <CalibrationWizard
+          onClose={() => setWizardOpen(false)}
+          initialLane={wizardLane}
+        />
+      )}
+      {!wizardOpen && (
+        <button
+          onClick={() => { setWizardLane(1); setWizardOpen(true); }}
+          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-2xl shadow-emerald-600/40 hover:scale-105 transition"
+          title="Пошаговый мастер: камера → кегли → эталоны → тест → грабли → FBox"
+        >
+          🎯 Мастер калибровки
+        </button>
+      )}
+</div>
   );
 };

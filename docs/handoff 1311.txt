@@ -1,0 +1,3391 @@
+# Обновление документации + Юзер Мануалы
+
+Создам один bash-скрипт, который:
+1. **Обновит 7 существующих** файлов в `docs/` под актуальное состояние
+2. **Добавит 14 новых** юзер-мануалов
+3. **Создаст инфраструктуру** для скриншотов (папка + индекс + placeholder'ы)
+4. **Добавит CHANGELOG** со всеми фиксами этой сессии
+
+```bash
+cat > create_docs_and_manuals.sh <<'SCRIPT_EOF'
+#!/usr/bin/env bash
+set -uo pipefail
+ROOT="${ROOT:-/home/rog/BoWSys}"; cd "$ROOT"
+
+log() { printf "[%s] %s\n" "$(date +%H:%M:%S)" "$*"; }
+
+mkdir -p docs/user-manuals docs/screenshots
+
+TS=$(date +%Y%m%d-%H%M%S)
+BACKUP="_patch_backups/docs-$TS"
+mkdir -p "$BACKUP"
+if [[ -d docs ]]; then cp -r docs "$BACKUP/docs"; fi
+log "Backup старых docs → $BACKUP/docs"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/README.md — индекс
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/README.md <<'MDEOF'
+# BoWSys — Документация
+
+**Актуально на:** 2026-11-13
+**Версия сервера:** `5.12.x` (см. `curl /api/version`)
+**Прошивка FBox:** `6.3.0`
+
+## Техническая документация (для инженеров)
+
+| Файл | Назначение |
+|---|---|
+| [architecture.md](architecture.md) | Архитектура системы, компоненты, потоки |
+| [HANDOFF.md](HANDOFF.md) | Полный технический handoff: модули, баги, сценарии |
+| [CHANGELOG.md](CHANGELOG.md) | Все изменения с v5.2.0 до v5.12.x |
+| [protocol.md](protocol.md) | Протокол FBox ↔ сервер (человеко-читаемый) |
+| [protocol.json](protocol.json) | JSON Schema протокола |
+| [structure.md](structure.md) | Структура проекта |
+| [structure det.md](structure%20det.md) | Детальная структура каталогов |
+| [wiring.md](wiring.md) | Пины и уровни FBox32 |
+
+## Юзер-мануалы (для операторов и админов)
+
+Полный список → [user-manuals/00-index.md](user-manuals/00-index.md)
+
+Коротко:
+- [01 — Быстрый старт](user-manuals/01-getting-started.md)
+- [02 — Управление дорожками](user-manuals/02-lane-control.md)
+- [03 — Редактирование счёта](user-manuals/03-score-editing.md)
+- [04 — ТВ-панель](user-manuals/04-tv-panel.md)
+- [05 — Темы ТВ (28 шт)](user-manuals/05-themes.md)
+- [06 — Объявления на ТВ](user-manuals/06-announcements.md)
+- [07 — Рейтинг за заказ](user-manuals/07-order-rating.md)
+- [08 — Калибровка камер (десктоп)](user-manuals/08-camera-calibration.md)
+- [09 — Калибровка камер (мобильная)](user-manuals/09-mobile-calibration.md)
+- [10 — Панель оборудования](user-manuals/10-equipment-panel.md)
+- [11 — Тарифы и смены](user-manuals/11-tariffs-shifts.md)
+- [12 — Мониторинг FBox](user-manuals/12-fbox-monitoring.md)
+- [13 — Troubleshooting](user-manuals/13-troubleshooting.md)
+
+## Скриншоты
+
+Индекс всех нужных скриншотов → [SCREENSHOTS_INDEX.md](SCREENSHOTS_INDEX.md)
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/architecture.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/architecture.md <<'MDEOF'
+# BoWSys System Architecture
+
+**Актуально:** 2026-11-13
+**Версия сервера:** 5.12.x
+**Прошивка FBox:** 6.3.0
+
+## Общая схема
+
+```text
+┌────────────────┐   UDP:8888 (события)   ┌──────────────────┐
+│  FBox32        │ ──────────────────────▶│  Server          │◀──HTTP/RTSP──┐
+│  (ESP32)       │   UDP:8890 (команды)   │  (FastAPI)       │              │
+│                │◀──────────────────────  │                  │         ┌────┴─────┐
+│  GPIO:         │   HB каждые 30 с       │  - ShotController│         │ Camera   │
+│    12=12 PWR   │                        │  - GameRules     │         │ (OpenCV) │
+│    13=CYC      │                        │  - RegistryMgr   │         └──────────┘
+│    14=1/2      │                        │  - CameraClient  │
+│    15=LAMP     │                        │  - TVMessageBus  │
+│    16=BD1      │                        │  - REST/WS API   │
+│    17=BD2      │                        └────────┬─────────┘
+│    27=FOL      │                                 │
+│    32=2ND      │                                 │
+└────────────────┘                                 │
+                                                   ▼
+                          ┌──────────────────────────────────┐
+                          │  FrontDesk (React SPA + PWA)     │
+                          │  /admin        — админка         │
+                          │  /tv/{lane_id} — ТВ-панель       │
+                          │  /equipment    — оборудование    │
+                          │  /server       — логи            │
+                          └──────────────────────────────────┘
+```
+
+## Компоненты
+
+### 1. FBox32 (ESP32 + Relay X4)
+
+**Роль:** физическое управление пинсеттером.
+**НЕ знает про очки.**
+
+- **Входы:** BD1, BD2, FOL, 2ND (оптроны, активный HIGH/LOW — см. `wiring.md`)
+- **Выходы:** PWR, CYC, 1/2, LAMP (реле, активный HIGH)
+- **Локальные таймеры:** антидребезг, FOL-маски, `safeGuardMs`, `postImpactMs`
+- **Power Save:** 60 с по умолчанию (переопределяется `SET_IDLE_TIMEOUT`)
+- **OTA:** ArduinoOTA :3232
+- **Debug:** WebSocket :81
+
+### 2. Server (Python + FastAPI + asyncio)
+
+**Роль:** мозг системы.
+
+**Ключевые модули:**
+- `shot_controller.py` — state machine броска (`IDLE → BD1_WAIT → BD2_WAIT → SHOT_READY`)
+- `state_manager.py` — `lanes[]`, `record_roll`, `order_history`
+- `game_rules.py` — BowlingScorer (проверено на 18/18 сценариев, включая 10-й фрейм)
+- `camera_client.py` — OpenCV-детектор кегль + **эталоны** (empty/full)
+- `registry_manager.py` — реестр устройств
+- `tv_message_bus.py` — эфемерные сообщения на ТВ
+- `udp_listener.py` / `udp_sender.py` — UDP с FBox
+- `fastapi_app.py` — REST + WebSocket + SPA (1000+ строк)
+
+### 3. FrontDesk (React SPA + PWA)
+
+**Роль:** интерфейс для оператора.
+
+- `/admin` — панель дорожек, тарифы, настройки, объявления
+- `/tv/{lane}` — ТВ-панель (28 тем)
+- `/equipment` — оборудование (камеры, FBox, таймеры, калибровка)
+- `/server` — логи
+- **PWA** — устанавливается на телефон/планшет
+
+### 4. Camera (OpenCV, offline)
+
+**Роль:** определение кегль после броска.
+
+**Два режима детекции:**
+1. **Reference-based** (эталоны): `data/lane{N}_ref_empty.jpg` + `data/lane{N}_ref_full.jpg`
+   - Вычитание фона → 4 метрики → решение с margin
+   - Работает при смене освещения
+2. **Threshold-based** (fallback): белые пиксели в ROI > `standing_threshold`
+
+**Триггер:** `SHOT_NOW` + пауза `guardDownDelayMs` (1300 мс) → snapshot
+
+## Поток данных — один бросок
+
+```
+[1] Шар → BD1 (GPIO16) → UDP "BD1_TRIP"
+              ↓
+[2] Шар → BD2 (GPIO17) → UDP "BD2_TRIP:dt=...:spd=...:to=..."
+              ↓
+    shot_controller: открывает окно BD2→пин-дек
+              ↓
+[3] FBox: ждёт to_pins + post_impact_ms (2600 мс)
+              ↓
+[4] UDP "SHOT_NOW:spd=...:to=..."
+              ↓
+    shot_controller._handle_shot_now:
+    ├─ камера: snapshot + detect_standing_pins (или AWAIT_MANUAL)
+    ├─ state_mgr.record_roll(pins_knocked)
+    │  └─ BowlingScorer.recalculate_player (updated: is_strike 10-й фрейм)
+    │  └─ если all_done: game_completed_results + order_history.append
+    ├─ _decide_action(ball, standing, foul) → STRIKE_PULSE / HALF_CYCLE / MOD_1_2
+    └─ ws_hub.broadcast("GAME_UPDATE", lane) → ТВ
+```
+
+## Схема данных — order rating
+
+```
+Заказ (start_game)
+  ↓
+order_id = "lane1-{timestamp}"
+order_history = []
+  ↓
+Партия 1 (10 фреймов) → game_completed_results
+  ↓
+order_history += [{game_idx: 1, results: [...], ts}]
+  ↓
+Партия 2 → order_history += [{game_idx: 2, ...}]
+  ↓
+Партия N → order_history = [1, 2, ..., N]
+  ↓
+Пользователь жмёт "🏆 Рейтинг на ТВ"
+  ↓
+_or_aggregate_order_rating(lane) → rows[]
+  ↓
+WS broadcast → ТВ overlay: сумма по всем партиям + место
+```
+
+## Протоколы и порты
+
+| Порт | Протокол | Назначение |
+|---|---|---|
+| 3000 | HTTP/WS | REST API + WS + SPA + PWA |
+| 8888 | UDP | FBox → Server (события, HB) |
+| 8890 | UDP | Server → FBox (команды) |
+| 80 | HTTP | Камера (JPEG snapshot) / FBox config |
+| 554 | RTSP | Камера (видео) |
+| 3232 | TCP | ArduinoOTA |
+
+## Хранение данных
+
+| Путь | Что |
+|---|---|
+| `data/settings.json` | Настройки игры, таймеры, паузы |
+| `data/lanes_snapshot.json` | Текущее состояние дорожек (restore после рестарта) |
+| `data/lane{N}_calibration.json` | Координаты ROI кегль (10 шт) |
+| `data/lane{N}_ref_empty.jpg` | **Эталон:** пустой пин-дек |
+| `data/lane{N}_ref_full.jpg` | **Эталон:** 10 кеглей стоят |
+| `registry/registry.json` | Реестр FBox |
+| `data/backups/` | Авто-бэкапы (30 последних) |
+| `runtime/logs/server.log` | Логи |
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/HANDOFF.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/HANDOFF.md <<'MDEOF'
+# BoWSys — технический handoff
+
+**Версия сервера:** 5.12.x (`curl /api/version`)
+**Прошивка FBox:** 6.3.0 (`ver=6.3.0` в HB)
+**Боевой ПК:** `bowling@192.168.2.62:/home/bowling/BoWSys`
+**Dev:** `/home/rog/BoWSys` (systemd `bowsys`)
+
+## 1. Обзор
+
+Заменитель QubicaAMF-шасси: ESP32 F-Box управляет реле пинсеттера, сервер на FastAPI ведёт игру/счёт/таймеры/камеру/ТВ.
+
+## 2. Каталоги
+
+| Путь | Что |
+|---|---|
+| `server/main.py` | Запуск asyncio + DI контейнер |
+| `server/api/fastapi_app.py` | REST/WS API (1000+ строк) |
+| `server/modules/shot_controller.py` | State machine броска |
+| `server/modules/state_manager.py` | `lanes[]`, `record_roll`, `order_history` |
+| `server/modules/game_rules.py` | BowlingScorer (10-й фрейм **исправлен**) |
+| `server/modules/camera_client.py` | OpenCV + эталоны |
+| `src/modules/TvPanel/TvPanel.tsx` | ТВ-панель (28 тем) |
+| `src/modules/Admin/AdminPanel.tsx` | Админка |
+| `src/App.tsx` | Router + WS + merge |
+
+## 3. Жизненный цикл заказа (order)
+
+```
+start_game
+  ↓
+order_id = "lane1-{ts}"
+order_history = []
+  ↓
+Играются партии (каждая 10 фреймов + бонус)
+  ↓
+game_completed_results → order_history += [game]
+  ↓
+"🏆 Рейтинг на ТВ" → /show_rating → WS broadcast → ТВ overlay
+  ↓
+stop_game (order_history остаётся до следующего start_game)
+```
+
+**Важно:**
+- **Заказ** = одна сессия `start_game → stop_game`
+- **Партия** = 10 фреймов + бонусы в 10-м
+- **Рейтинг заказа** = сумма по всем партиям этого заказа
+- `order_history` сбрасывается при новом `start_game`
+- `order_history` **сохраняется** при рестарте сервера (в `restore_keys`)
+
+## 4. Preflight (проверка перед стартом)
+
+**Настройки:** `preflightEnabled`, `preflightCycleWaitSec` (5.0), `strikeModifierWindowMs` (2600).
+
+| Состояние `pinsetter_2nd` | Камера видит | Действие |
+|---|---|---|
+| 1st | 10 кеглей | **SKIP** |
+| 1st | <10 | `CYCLE` + `STRIKE_PULSE` |
+| 2nd | 10 кеглей | `HALF_CYCLE` (без сметания) |
+| 2nd | <10 | `CYCLE` (сброс на 1st) |
+| camera offline + 1st | — | SKIP |
+| camera offline + 2nd | — | `CYCLE` |
+
+## 5. Алгоритм броска (v2 — без раннего гарда)
+
+### События от FBox
+1. `BD1_TRIP` — первый датчик
+2. `BD2_TRIP:dt:spd:to:kmh` — второй, скорость
+3. `SHOT_NOW:spd:to:kmh` — удар + пауза
+
+### Ранний гард **упразднён**
+- `CYCLE` отправляется **на SHOT_NOW**
+- Ждём `strikeModifierWindowMs` (2600 мс) — попадаем в окно модификатора 2500–3000 мс
+
+### Реле после броска
+
+| Условие | Команда |
+|---|---|
+| `ball=1, standing=0` (страйк) | `STRIKE_PULSE` |
+| `ball=1, standing=9`, сбита только 7/10 | `HALF_CYCLE` |
+| `ball=1, standing=10` (гуттер) | `MOD_1_2` |
+| `ball=1, standing=1-8` | `standard` (без команд) |
+| `ball=2, standing=0` (спэр) | `standard` |
+| `ball=2, standing=10` (гуттер) | `MOD_1_2` |
+| `ball=3, standing=0` | `STRIKE_PULSE` |
+| `foul` | как `standard` / `HALF_CYCLE` |
+
+### MOD_1_2 (новая команда FW 6.3.0)
+- Только импульс 1/2 (G14), **без CYC**
+- Модификатор для `CYCLE`, уже в полёте
+- Работает **только** в окне 2500–3000 мс после `CYC`
+
+### Анти-отскок BD2→BD1
+- `bounceWindowMs` (5000) — окно после SHOT_NOW
+- `BD2_TRIP:spd=0` в окне → `_suspected_reverse=true`
+- Следующий `BD1_TRIP` до SHOT_NOW = отскок → не засчитывается
+- На ТВ `BOUNCE_DETECTED` + «Шар вернулся от граблей»
+
+### Фол
+- `foulConfirmWindowSec` (5-8 с)
+- `FOL_DETECTED` → `foul_pending` + `FOUL_WARNING` + `FOUL_COUNTDOWN` (100 мс)
+- `BD1_TRIP` / `SHOT_NOW` до deadline → `_confirm_foul`
+- Истечение окна → `_cancel_foul`
+
+## 6. Датчики (GPIO)
+
+| GPIO | Сигнал | Уровень |
+|---|---|---|
+| 12 | PWR | HIGH |
+| 13 | CYC | HIGH |
+| 14 | 1/2 | HIGH |
+| 15 | LAMP/STR | HIGH |
+| 16 | BD1 | HIGH (RISING) |
+| 17 | BD2 | HIGH (RISING) |
+| 27 | FOL | HIGH (оптрон, RISING) |
+| 32 | 2ND | HIGH (оптрон, RISING) |
+
+## 7. Протокол (v5.12.x)
+
+### Server → FBox (8890)
+```
+POWER_ON / POWER_OFF
+CYCLE[:ms]              — полный цикл (default 700)
+HALF_CYCLE[:ms]         — legacy CYC+1/2 (default 700)
+MOD_1_2[:ms]            — только 1/2, БЕЗ CYC (default 700) *6.3.0*
+STRIKE_PULSE[:ms]       — только LAMP, БЕЗ CYC (default 700) *6.3.0*
+SHOT_ACK                — закрыть броск
+RESET                   — снять реле
+GET_PINS                — вернуть PINS:...
+SET_IDLE_TIMEOUT:<sec>  — Power Save (default 70)
+SET_TIMERS:...          — bd2/safety/post/foul/guard (FW 6.2.0+)
+SET_LANE / SET_SERVER / SET_DEVICE_ID / PING
+```
+
+### FBox → Server (8888)
+```
+BD1_TRIP
+BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>:kmh=<f.f>
+SHOT_NOW:spd=<cm/s>:to=<ms>:kmh=<f.f>
+PWR_ON / PWR_OFF / PWR_TIMEOUT:timeout_s=<s> / PWR_WAKEUP_LOCAL
+CYC_PULSE / HALF_CYCLE_PULSE / MOD_1_2_SENT / STRIKE_PULSE_SENT
+SHOT_ACKED / BD2_TIMEOUT / SHOT_TIMEOUT
+SENSOR_FAULT:sensor=<BD1|BD2|FOL> / SENSOR_OK:sensor=<...>
+FOL_DETECTED / 2ND_PULSE
+HB:lane1:up=...:r=0XXX:mac=...:did=...:ver=6.3.0:bd1=..:bd2=..:fol=..:2nd=..:lamp=..:rssi=..:drops=..
+```
+
+## 8. Таймеры (актуальные)
+
+### Серверные (`data/settings.json`)
+| Ключ | Default | Смысл |
+|---|---|---|
+| `guardDownDelayMs` | 1300 | пауза после CYC до снимка |
+| `rakeReturnTimeoutSec` | 8 | ожидание возврата грабель |
+| `foulConfirmWindowSec` | 8 | окно фола |
+| `preflightCycleWaitSec` | 5.0 | ожидание полного цикла |
+| `strikeModifierWindowMs` | 2600 | окно CYC → модификатор |
+| `pulseCycleMs` | 700 | длительность CYCLE |
+| `pulseHalfCycleMs` | 700 | HALF_CYCLE и MOD_1_2 |
+| `pulseStrikeMs` | 700 | STRIKE_PULSE |
+| `bounceWindowMs` | 5000 | анти-отскок |
+| `pwrIdleTimeoutSec` | 70 | server idle |
+| `pwrSleepWhileBusy` | true | сон во время игры |
+| `adultPassword` | `boss1` | пароль 18+ |
+
+### Прошивка FBox 6.3.0
+| Ключ | Default | Смысл |
+|---|---|---|
+| `sensorFaultWaitMs` | 4600 | ожидание BD2 |
+| `safetyToPinsMs` | 3500 | защитное время до кегль |
+| `postImpactMs` | 2600 | пауза после удара |
+| `foulLockMs` | 400 | блокировка CYC после FOL |
+| `safeGuardMs` | 2500 | авто-сброс SHOT_READY |
+| `PWR_TIMEOUT_MS` | 60000 | 60 с (локально) |
+
+## 9. Камера + эталоны
+
+- Одна камера на 2 дорожки (у каждой своя калибровка)
+- URL: HTTP JPEG или RTSP
+- **Эталоны:** `data/lane{N}_ref_empty.jpg` + `_ref_full.jpg`
+  - Сохраняются из UI: калибровка → кнопки "📷 Пустой дек" / "📷 10 кеглей"
+  - Детектор: 4 метрики (NCC, Histogram, Edge, Variance) + margin
+  - Fallback на threshold, если эталонов нет
+- Калибровка 10 ROI в **пикселях кадра**
+- Форма ROI: `circle` / `ellipse`
+- Пороги: `standing_threshold` (0.6), `fallen_threshold` (0.2)
+
+## 10. ТВ-панель и админка
+
+### ТВ (`/tv/{lane}`)
+- WebSocket `/ws`, события `STATUS`, `GAME_UPDATE`, `GAME_OVER`, `TV_MESSAGE`, `FOUL_*`, `BOUNCE_DETECTED`
+- **28 тем**, per-lane (`lane.theme` fallback → `tvSettings.themeId`)
+- **FX Pack v1:** 22 epic + 6 entry + 5 theme + 4 meme
+- **Idle show:** 6 концепций × 28 тем
+- **Order rating overlay** через `createPortal` + `themeId`
+- **Corner memes** (Mortal Kombat style) — 40% шанс на событии
+- **SIX SEVEN** (6-7) — при счёте 67 во фрейме
+- **18+ фразы** — изолированы через `tone === "adult"` (защита `safeTone`)
+- **Post-game** — 90 с, themed per-теме
+- **Speed burst** — при новом броске
+- **Pin-deck ping** — при обновлении кегль
+
+### Админка (`/admin`)
+- Панель дорожек с карточками
+- **Detail-модалка** (открывается кликом): текущая игра + рейтинг заказа + кнопка "🏆 Рейтинг на ТВ"
+- **ScoreEditModal** — редактирование счёта
+- **Equipment faults modal** — неполадки оборудования
+- Настройки: таймеры, темы, тарифы, 18+ пароль
+- **PWA** — установка на телефон
+
+## 11. Эксплуатация
+
+```bash
+# Local
+cd /home/rog/BoWSys
+./scripts/start.sh
+./scripts/stop.sh
+systemctl status bowsys
+journalctl -u bowsys -n 100 --no-pager
+tail -f runtime/logs/server.log
+
+# Health
+curl -s http://127.0.0.1:3000/api/health
+curl -s http://127.0.0.1:3000/api/version
+curl -s http://127.0.0.1:3000/api/lanes/1/order_rating
+
+# Camera
+curl -s -X POST http://127.0.0.1:3000/api/camera/1/test -H 'Content-Type: application/json' -d '{}'
+
+# Order rating
+curl -s -X POST http://127.0.0.1:3000/api/lanes/1/show_rating
+
+# Build & deploy
+npx vite build
+PROD_HOST=192.168.2.62 ./scripts/deploy.sh
+
+# FBox firmware
+arduino-cli compile --fqbn esp32:esp32:esp32 --build-path /tmp/fboxbuild fbox32/Fbox7
+```
+
+## 12. Диагностика (топ-10)
+
+| Симптом | Причина | Fix |
+|---|---|---|
+| Рейтинг пуст всегда | `order_history` не аппендит | Проверить `if all_done` в `record_roll` |
+| Рейтинг показывает 1 партию | `is_strike` не работает на 10-м | Проверить `is_strike = (roll_value == 10 and ball_in_frame == 1)` |
+| ТВ не показывает overlay | `handleOrderRatingMsg` не определён | См. TvPanel.tsx, должен быть React.useCallback |
+| Overlay не themed | `themeId` не передан | `<OrderRatingOverlay data={...} themeId={activeThemeId} />` |
+| Overlay не закрывается | snapshot не чистится | `onClose={() => {setOrderRating(null); ref.current=null;}}` |
+| Тема не применяется | App.tsx превращает в null | `if (_oldTheme != null) merged.theme = _oldTheme` |
+| TickerBar стоит | `@keyframes tv-marquee` | Добавлен в `tv-extra.css` |
+| Футер прыгает (4 темы) | `backdrop-blur` | Удалён из футера |
+| 18+ утекает в kids | `safeTone` защита | Проверить `TONE_BANNER.kids = {}` |
+| Сервер не стартует после патча | syntax error | `python3 -m py_compile server/modules/*.py` |
+
+## 13. Известные ограничения
+
+- Одна камера на 2 дорожки — при движении одной из них нужна перекалибровка
+- Без камеры → `AWAIT_MANUAL` (нужен ручной ввод кегль)
+- Preflight требует `2nd` из HB → только FW ≥ 6.3.0
+- Legacy `tv/tv.js`, `tv/index.html` не используется
+- `lane_to_camel` не рекурсирует в `players` — TV/Admin используют fallback
+- `lanes_snapshot.json` рекурсивно накапливает `lastGame`
+- Дублирование логов (2× на сообщение) — косметика
+- PWA на LAN (192.168.x.x) без HTTPS — Chrome не показывает install prompt (iOS Safari работает)
+
+## 14. Checklist при передаче
+
+- [ ] Прошивка FBox **6.3.0** залита, `ver=6.3.0` в HB
+- [ ] Версия сервера = версия фронта (`/api/version`, badge без MISMATCH)
+- [ ] SW cache сброшен (после деплоя)
+- [ ] `preflightEnabled` = вкл (новая логика)
+- [ ] `adultPassword` = `boss1` (или свой)
+- [ ] Камера: `/api/camera/1/test` → ok, калибровка + эталоны сохранены
+- [ ] ТВ: 28 тем, per-lane переключение
+- [ ] `is_strike` на 10-м фрейме работает (тест `[10,10,10]` → total=300)
+- [ ] `order_history` аппендит после завершения партии
+- [ ] `/show_rating` возвращает `rows` с данными
+- [ ] TV overlay показывается (createPortal в body)
+- [ ] 18+ требует пароль
+- [ ] Пробуждение: первый бросок учитывается
+- [ ] Бэкап `data/` + `server/config.yaml` снят
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/CHANGELOG.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/CHANGELOG.md <<'MDEOF'
+# BoWSys — CHANGELOG
+
+## [5.12.x] — 2026-11-13 — фиксы order rating + new themes
+
+### Исправлено (критично)
+- **`is_strike` на 10-м фрейме** — убрано условие `current_frame < max_frames`. Теперь `[10,10,10]` → 300. Партия корректно завершается.
+- **`order_history` append** — вставлен в конец `record_roll` (перед `self._persist()`) с защитой от дублирования по сигнатуре.
+- **`restore_keys`** — добавлен `"order_history"` (сохраняется после рестарта).
+- **`handleOrderRatingMsg`** — добавлен `React.useCallback`. Устранён `ReferenceError` при получении `order_rating`.
+- **`OrderRatingOverlay`** — вынесен через `createPortal(document.body)`, теперь покрывает весь экран независимо от `transform: scale()`. Принимает `themeId` — палитра соответствует теме дорожки.
+- **`App.tsx` theme merge** — при частичном `STATUS` не превращает `theme` в `null`. Per-lane темы сохраняются.
+- **`tv_message_bus.py`** — async callback awaited через `iscoroutine + create_task`. WS-доставка `order_rating` больше не теряется.
+
+### Добавлено
+- **Order rating (Рейтинг за заказ)** — сумма очков по всем партиям текущего заказа. Оверлей на ТВ с медалями и средним.
+- **Reference detection** — эталоны `empty` / `full` для камеры. Вычитание фона устойчиво к смене освещения.
+- **Mobile calibration** — отдельный тач-интерфейс: зум, прокрутка, D-Pad для точного позиционирования.
+- **Equipment faults modal** — неполадки оборудования в виде кнопки (не блокирует интерфейс).
+- **Corner memes (Mortal Kombat style)** — 40% шанс на событии; memes per-tone (standard/kids/adult).
+- **SIX SEVEN easter egg** — мем «6️⃣7️⃣» при счёте 67 во фрейме.
+- **28 тем** (было 20):
+  - + leather, paper, circuit, mechanism
+  - + fixies, military, kolobok, avatar
+- **Idle show 6 концепций** на тему (герой/перспектива/scoreboard/retro/poster/geometric).
+- **Speed burst** — анимация при новом броске (fast/mid/slow).
+- **Pin-deck ping** — при обновлении кегль.
+- **Post-game themed** — отдельный экран для каждой темы.
+- **Admin: темы per-lane** (`LaneThemeSelector`), `LaneToneSelector`.
+- **Split detection** — если между стоящими кеглями разрыв в 2 кегли.
+- **Preflight 2nd** — при `2nd + 10 кеглей` только `HALF_CYCLE` (не сметать).
+- **`@keyframes tv-marquee`** — бегущая строка едет.
+
+### Изменено
+- **`pulse*Ms`** — 500/1000 → 700 (унификация).
+- **`foulLockMs`** — 2600 → 400.
+- **`postImpactMs`** — 2600 (default).
+- **`strikeModifierWindowMs`** — 2600 (окно 2500-3000).
+- **`pwrIdleTimeoutSec`** — 70 (прошивка локально 60).
+
+### Удалено
+- **Ранний гард** (`guardLeadMs`, `_schedule_early_guard`) — заменён на CYCLE при SHOT_NOW + окно модификатора.
+- **`currentTime`** — мёртвый state (реже re-render TvPanel).
+- **`backdrop-blur`** с карточек футера (устраняет «прыжки» на Windows).
+
+### Известные баги
+- Футер может «прыгать» при анимациях (частично устранено, может требовать ещё CSS-твика для конкретных тем).
+- Дублирование логов (2× handler).
+
+---
+
+## [5.11.0] — 2026-10-XX — 19 тем + idle show
+
+### Добавлено
+- 19 тем (kids-pop, matrix-green, minecraft, handoff, russia, labubu, popit, ...).
+- Idle show (5 вариантов).
+- FX Pack v1 (22 эффекта + 6 entry).
+- Rake indicator (индикатор «грабли работают»).
+
+### Исправлено
+- Счёт 10-го фрейма (частично).
+- Cum score из `frame.cumulative_score`.
+
+---
+
+## [5.10.0] — 2026-10-XX
+
+### Добавлено
+- FBox monitoring (`/admin/fbox-debug`).
+- Preflight (1st+10 SKIP).
+- Bounce detection (BD2→BD1).
+- FOUL countdown на ТВ.
+
+---
+
+## [5.5.0] — 2026-10-XX
+
+### Добавлено
+- FBox firmware 6.1.7: `GUARD_SAFETY_FIRED` отключён.
+- WebSocket debug :81.
+- `SET_IDLE_TIMEOUT` (server override).
+
+---
+
+## [5.2.0] — базовая версия
+
+### Базовые возможности
+- 4 дорожки
+- 12 тем
+- Score table
+- FBox 6.x
+- UDP протокол 8888/8890
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/protocol.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/protocol.md <<'MDEOF'
+# BoWSys — протокол FBox ↔ сервер
+
+**Версия протокола:** 5.12.x · **Прошивка:** 6.3.0
+
+## Порты
+
+| Порт | Протокол | Направление | Назначение |
+|---|---|---|---|
+| 8888 | UDP | FBox → Server | события `<EVENT>[:k=v]...` + HB |
+| 8890 | UDP | Server → FBox | команды `<CMD>[:ms]` |
+| 3000 | TCP | Server | REST + WS + SPA |
+| 80 | HTTP | Camera / FBox | JPEG snapshot / config |
+| 554 | RTSP | Camera | video stream |
+| 3232 | TCP | FBox | ArduinoOTA |
+| 81 | WS | FBox | debug telemetry |
+
+## Геометрия (config.h)
+
+```
+DIST_BD1_BD2_CM  = 30.0   (BD1 → BD2)
+DIST_BD2_PINS_CM = 260.0  (BD2 → pin-deck)
+POST_IMPACT_MS   = 2600   (пауза после удара)
+
+spd (см/с)     = DIST_BD1_BD2_CM * 1000 / dt_ms
+to_pins (мс)   = DIST_BD2_PINS_CM * 1000 / spd
+скорость км/ч  = spd * 0.036
+```
+
+## Длительности импульсов (настраиваются в админке)
+
+| Ключ | Команда | Default |
+|---|---|---|
+| `pulseCycleMs` | `CYCLE[:ms]` | 700 |
+| `pulseHalfCycleMs` | `HALF_CYCLE[:ms]`, `MOD_1_2[:ms]` | 700 |
+| `pulseStrikeMs` | `STRIKE_PULSE[:ms]` | 700 |
+
+## События FBox → Server (8888)
+
+```
+BD1_TRIP
+BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>:kmh=<f.f>
+SHOT_NOW:spd=<cm/s>:to=<ms>:kmh=<f.f>
+PWR_ON
+PWR_OFF
+PWR_TIMEOUT:timeout_s=<s>
+PWR_WAKEUP_LOCAL
+CYC_PULSE
+HALF_CYCLE_PULSE
+MOD_1_2_SENT            # 6.3.0+
+STRIKE_PULSE_SENT       # 6.3.0+
+SHOT_ACKED
+BD2_TIMEOUT
+SHOT_TIMEOUT
+SENSOR_FAULT:sensor=<BD1|BD2|FOL>
+SENSOR_OK:sensor=<BD1|BD2|FOL>   # 6.3.0+
+FOL_DETECTED
+2ND_PULSE
+HB:lane1:up=<s>:r=0XXXX:mac=<hex>:did=<id>:ver=<fw>:
+   bd1=<0|1>:bd2=<0|1>:fol=<0|1>:2nd=<0|1>:lamp=<0|1>:rssi=<dBm>:drops=<n>
+```
+
+**GUARD_SAFETY_FIRED** — deprecated с FW 6.1.7.
+
+## Команды Server → FBox (8890)
+
+```
+POWER_ON / POWER_OFF
+CYCLE[:<ms>]              # default 700, max 10000
+HALF_CYCLE[:<ms>]         # legacy CYC+1/2, default 700
+MOD_1_2[:<ms>]            # только 1/2, БЕЗ CYC (6.3.0+), default 700
+STRIKE_PULSE[:<ms>]       # только LAMP, БЕЗ CYC (6.3.0+), default 700
+SHOT_ACK                  # закрыть броск
+RESET                     # снять все реле
+GET_PINS                  # → PINS:...
+SET_IDLE_TIMEOUT:<sec>    # Power Save, default 70, range 10-3600
+SET_TIMERS:bd2=<ms>:safety=<ms>:post=<ms>:foul=<ms>:guard=<ms>
+SET_LANE:lane<N>
+SET_SERVER:<ip>
+SET_DEVICE_ID:<id>
+PING → PONG
+```
+
+## Уровни сигналов
+
+- Выходы реле/LAMP: **HIGH**
+- Входы BD1/BD2/FOL/2ND: **HIGH** (оптрон, RISING)
+
+## Анти-отскок BD2→BD1
+
+- `BD1 → BD2` — валидный бросок, `CYCLE` на SHOT_NOW, `shot_locked=true`
+- `BD2 → BD1` — отскок, `CYCLE` **не отправляется**, на ТВ `BOUNCE_DETECTED`
+- `shot_locked` снимается по завершении или следующему валидному SHOT_NOW
+
+## Power Save
+
+- FBox: `PWR_TIMEOUT_MS = 60000` (60 с локально)
+- Server: `SET_IDLE_TIMEOUT:<sec>` (default 70)
+- `PWR_TIMEOUT:timeout_s=<s>` — при срабатывании любого
+
+## Preflight 2nd
+
+**Логика:**
+- `pinsetter_2nd = 1st` + 10 кеглей → SKIP (не CYCLE, иначе сломается флаг)
+- `pinsetter_2nd = 1st` + <10 → CYCLE + STRIKE_PULSE
+- `pinsetter_2nd = 2nd` + 10 кеглей → **HALF_CYCLE** (без сметания)
+- `pinsetter_2nd = 2nd` + <10 → CYCLE
+
+## MOD_1_2 vs HALF_CYCLE
+
+| Команда | Что делает | Когда |
+|---|---|---|
+| `MOD_1_2` | только G14 (1/2) | в окне 2500-3000 мс после CYC |
+| `HALF_CYCLE` | CYC (300) + пауза (400) + 1/2 (ms) | preflight 2nd+10 / legacy |
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/protocol.json
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/protocol.json <<'JSONEOF'
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BoWSys FBox32 Protocol",
+  "version": "5.12.0",
+  "firmware": "6.3.0",
+  "transport": {
+    "events":   { "protocol": "UDP", "port": 8888, "direction": "FBox32 → Server", "max_bytes": 128 },
+    "commands": { "protocol": "UDP", "port": 8890, "direction": "Server → FBox32", "max_bytes": 128 },
+    "websocket_debug": { "protocol": "WebSocket", "port": 81 },
+    "web_config":      { "protocol": "HTTP", "port": 80 }
+  },
+  "geometry": {
+    "bd1_to_bd2_cm": 30.0,
+    "bd2_to_pindeck_cm": 260.0,
+    "post_impact_ms": 2600
+  },
+  "pulse_settings": {
+    "defaults_ms": {
+      "CYCLE": 700,
+      "HALF_CYCLE": 700,
+      "STRIKE_PULSE": 700,
+      "MOD_1_2": 700
+    },
+    "setting_keys": {
+      "CYCLE": "pulseCycleMs",
+      "HALF_CYCLE": "pulseHalfCycleMs",
+      "STRIKE_PULSE": "pulseStrikeMs",
+      "MOD_1_2": "pulseHalfCycleMs"
+    }
+  },
+  "events": {
+    "BD1_TRIP":   { "format": "BD1_TRIP" },
+    "BD2_TRIP":   { "format": "BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>:kmh=<f.f>" },
+    "SHOT_NOW":   { "format": "SHOT_NOW:spd=<cm/s>:to=<ms>:kmh=<f.f>" },
+    "FOL_DETECTED": { "format": "FOL_DETECTED" },
+    "2ND_PULSE":  { "format": "2ND_PULSE" },
+    "PWR_ON":     { "format": "PWR_ON" },
+    "PWR_OFF":    { "format": "PWR_OFF" },
+    "PWR_TIMEOUT": { "format": "PWR_TIMEOUT:timeout_s=<s>" },
+    "PWR_WAKEUP_LOCAL": { "format": "PWR_WAKEUP_LOCAL" },
+    "CYC_PULSE":  { "format": "CYC_PULSE" },
+    "HALF_CYCLE_PULSE": { "format": "HALF_CYCLE_PULSE" },
+    "MOD_1_2_SENT": { "format": "MOD_1_2_SENT", "requires_fw": ">=6.3.0" },
+    "STRIKE_PULSE_SENT": { "format": "STRIKE_PULSE_SENT", "requires_fw": ">=6.3.0" },
+    "SHOT_ACKED": { "format": "SHOT_ACKED" },
+    "BD2_TIMEOUT": { "format": "BD2_TIMEOUT" },
+    "SHOT_TIMEOUT": { "format": "SHOT_TIMEOUT" },
+    "SENSOR_FAULT": { "format": "SENSOR_FAULT:sensor=<BD1|BD2|FOL>" },
+    "SENSOR_OK":  { "format": "SENSOR_OK:sensor=<BD1|BD2|FOL>", "requires_fw": ">=6.3.0" },
+    "GUARD_SAFETY_FIRED": { "deprecated_since": "6.1.7" },
+    "PONG":       { "format": "PONG" },
+    "HB": {
+      "format": "HB:<lane_id>:up=<s>:r=0XXXX:mac=<hex>:did=<id>:ver=<fw>:bd1=<0|1>:bd2=<0|1>:fol=<0|1>:2nd=<0|1>:lamp=<0|1>:rssi=<dBm>:drops=<n>",
+      "period_s": 30
+    }
+  },
+  "commands": {
+    "POWER_ON":  { "format": "POWER_ON" },
+    "POWER_OFF": { "format": "POWER_OFF" },
+    "CYCLE":     { "format": "CYCLE[:<ms>]", "default_ms": 700 },
+    "HALF_CYCLE": { "format": "HALF_CYCLE[:<ms>]", "default_ms": 700, "note": "legacy CYC+1/2" },
+    "MOD_1_2":   { "format": "MOD_1_2[:<ms>]", "default_ms": 700, "requires_fw": ">=6.3.0", "note": "только 1/2, БЕЗ CYC" },
+    "STRIKE_PULSE": { "format": "STRIKE_PULSE[:<ms>]", "default_ms": 700, "requires_fw": ">=6.3.0", "note": "только LAMP, БЕЗ CYC" },
+    "SHOT_ACK":  { "format": "SHOT_ACK" },
+    "RESET":     { "format": "RESET" },
+    "GET_PINS":  { "format": "GET_PINS" },
+    "SET_IDLE_TIMEOUT": { "format": "SET_IDLE_TIMEOUT:<sec>", "default_sec": 70, "range": [10, 3600] },
+    "SET_TIMERS": { "format": "SET_TIMERS:bd2=<ms>:safety=<ms>:post=<ms>:foul=<ms>:guard=<ms>", "requires_fw": ">=6.2.0" },
+    "SET_LANE":  { "format": "SET_LANE:lane<N>" },
+    "SET_SERVER": { "format": "SET_SERVER:<ip>" },
+    "SET_DEVICE_ID": { "format": "SET_DEVICE_ID:<id>" },
+    "PING":      { "format": "PING" }
+  }
+}
+JSONEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/structure.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/structure.md <<'MDEOF'
+# BoWSys — структура проекта
+
+## Корень
+
+```
+/home/rog/BoWSys/
+├── server/                  # Python backend
+├── src/                     # React SPA (исходники)
+├── dist/                    # React SPA (сборка, раздаётся сервером)
+├── fbox32/Fbox7/            # ESP32 прошивка
+├── data/                    # persistent: настройки, калибровки, snapshots
+├── registry/                # registry.json, lanes.json
+├── runtime/logs/            # server.log
+├── docs/                    # ДОКУМЕНТАЦИЯ (эта папка)
+├── scripts/                 # start/stop/deploy/backup
+├── _patch_backups/          # бэкапы патчей (по timestamp)
+├── apply_*.sh               # патч-скрипты
+├── package.json             # React/Vite/Tailwind
+├── vite.config.ts
+├── tailwind.config.js
+└── README.md
+```
+
+## server/
+
+```
+server/
+├── main.py                     # bootstrap + DI + asyncio
+├── config.yaml                 # cameras/network/ports
+├── api/
+│   ├── fastapi_app.py          # REST + WS + SPA (1000+ строк)
+│   ├── ws_api.py               # WebSocketHub
+│   └── system_api.py           # /api/system/*
+└── modules/
+    ├── state_manager.py        # lanes[], record_roll, order_history
+    ├── shot_controller.py      # state machine броска
+    ├── protocol.py             # UDP константы + parser
+    ├── udp_listener.py         # :8888 входящие
+    ├── udp_sender.py           # :8890 команды
+    ├── registry_manager.py     # FBox registry
+    ├── camera_client.py        # OpenCV + reference detection
+    ├── game_rules.py           # BowlingScorer + TournamentTracker
+    ├── settings_manager.py     # data/settings.json
+    ├── persistence.py          # atomic_write_json
+    ├── log_handler.py          # ring buffer
+    ├── lane_utils.py           # snake→camel
+    ├── tv_message_bus.py       # эфемерные TV-сообщения
+    ├── tariff_engine.py        # расчёт стоимости
+    ├── tariffs_manager.py      # CRUD тарифов
+    ├── session_manager.py      # transfer_lane, split_roster
+    ├── stats_manager.py        # смены, выручка
+    ├── club_records.py         # рекорды клуба
+    └── backup_manager.py       # бэкапы data/
+```
+
+## src/ — React SPA
+
+```
+src/
+├── App.tsx                     # Router + WS + merge
+├── main.tsx
+├── version.ts                  # APP_VERSION
+├── types.ts
+│
+├── modules/
+│   ├── Admin/
+│   │   ├── AdminPanel.tsx         # панель дорожек, тарифы, настройки
+│   │   ├── ScoreEditModal.tsx     # редактирование счёта
+│   │   ├── VersionBadge.tsx
+│   │   └── ...
+│   │
+│   ├── Equipment/
+│   │   ├── EquipmentPanel.tsx           # 7 вкладок
+│   │   ├── CameraCalibrationModal.tsx   # калибровка (десктоп)
+│   │   ├── MobileCalibrationModal.tsx   # калибровка (мобилка)
+│   │   └── CameraBindingModal.tsx
+│   │
+│   ├── TvPanel/
+│   │   ├── TvPanel.tsx            # 28 тем, FX, order rating overlay
+│   │   ├── tvSounds.ts            # Web Audio API
+│   │   ├── TickerBar.tsx
+│   │   └── BallIndicator.tsx
+│   │
+│   └── FrontDesk/
+│       └── LaneList.tsx, StartGameModal.tsx, ShiftPanel.tsx
+│
+└── styles/
+    ├── index.css               # Tailwind base
+    └── tv-extra.css            # все TV-темы, FX, post-game
+```
+
+## data/ — persistent
+
+| Файл | Что |
+|---|---|
+| `settings.json` | настройки игры/ТВ/таймеров |
+| `lanes_snapshot.json` | состояние дорожек (restore) |
+| `lane{N}_calibration.json` | ROI 10 кегль |
+| `lane{N}_ref_empty.jpg` | **эталон пустого дека** |
+| `lane{N}_ref_full.jpg` | **эталон 10 кеглей** |
+| `tariffs.json` | тарифы |
+| `club_records.json` | рекорды |
+| `stats.json` | смены, выручка |
+| `tournament.json` | турнирная таблица |
+| `backups/` | авто-бэкапы (30 последних) |
+
+## registry/
+
+| Файл | Что |
+|---|---|
+| `registry.json` | `{fbox_lane1: {ip, mac, ver, status}}` |
+| `lanes.json` | `{1: {fbox_ip, display_ip, theme}}` |
+
+## fbox32/Fbox7/
+
+| Файл | Что |
+|---|---|
+| `Fbox7.ino` | Прошивка (v6.3.0) |
+| `config.h` | Пины, геометрия, таймеры |
+| `secrets.h` | WiFi/OTA (не в git) |
+| `build/fbox7-v6.3.0.bin` | Собранная прошивка |
+
+## Ключевые API endpoints
+
+| Endpoint | Назначение |
+|---|---|
+| `GET /api/version` | `{server, fbox_min, admin, ...}` |
+| `GET /api/lanes/{id}` | Состояние дорожки |
+| `POST /api/lanes/{id}/start` | Старт заказа |
+| `POST /api/lanes/{id}/stop` | Стоп |
+| `GET /api/lanes/{id}/timing` | Статус камеры |
+| `POST /api/lanes/{id}/tone` | Смена tone (18+ с паролем) |
+| `PUT /api/lanes/{id}/players/{idx}/rolls` | Правка счёта |
+| `POST /api/lanes/{id}/show_rating` | **Order rating → ТВ** |
+| `GET /api/lanes/{id}/order_rating` | **Order rating JSON** |
+| `GET /api/display/lane/{id}/theme` | Тема per-lane |
+| `POST /api/display/lane/{id}/theme` | Смена темы |
+| `POST /api/camera/{id}/save_reference` | **Сохранить эталон** |
+| `GET /api/camera/{id}/reference_status` | Статус эталонов |
+| `GET /api/camera/{id}/calibration` | Калибровка + свежий снимок |
+| `POST /api/camera/{id}/test` | Тест распознавания |
+| `GET /api/system/tv/messages?lane=N&since=TS` | Polling TV-сообщений |
+| `WS /ws` | WebSocket (STATUS, GAME_UPDATE, TV_MESSAGE, ...) |
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/structure det.md — детальная
+# ═══════════════════════════════════════════════════════════════════════════
+cat > "docs/structure det.md" <<'MDEOF'
+# BoWSys — детальная структура каталогов
+
+## server/modules/ — бизнес-логика
+
+### state_manager.py
+```python
+class StateManager:
+    lanes: Dict[int, dict]
+
+    def start_game(lane_id, players, duration_min, tariff, ...):
+        lane["order_id"] = f"lane{lane_id}-{int(time.time()*1000)}"
+        lane["order_history"] = []           # FIX: сброс
+        lane["tournament_ranking"] = None
+        # ... reset players, frames, game_over ...
+
+    def record_roll(lane_id, pins_knocked, is_foul=False):
+        # ... score, advance frame/ball ...
+        if all_done:
+            lane["game_completed_at"] = time.time()
+            lane["game_completed_results"] = BowlingScorer.get_game_results(...)
+
+        # === ORDER_HISTORY_APPEND (v3) ===  # FIX: в конце, перед _persist
+        try:
+            _or_gcr = lane.get("game_completed_results")
+            if isinstance(_or_gcr, list) and len(_or_gcr) > 0:
+                _or_hist = lane.setdefault("order_history", [])
+                _or_sig = tuple((r.get("name"), r.get("score")) for r in _or_gcr)
+                if _or_sig and _or_sig != last_sig:
+                    _or_hist.append({"game_idx": len(_or_hist)+1, "results": _or_gcr, "ts": time.time()})
+        except Exception: pass
+
+        self._persist()
+```
+
+**Порядок в файле:**
+1. `init_lane()` — base state
+2. `start_game()` — new order (reset `order_history`)
+3. `stop_game()` — last_game snapshot
+4. `record_roll()` — scoring + order_history append
+5. `_persist()` — snapshot
+
+### game_rules.py
+```python
+class BowlingScorer:
+    @staticmethod
+    def calculate_frame_scores(rolls, max_frames=10) -> List[dict]:
+        # ... frame logic, включая 10-й ...
+        # Проверено на 18/18 сценариев
+
+    @classmethod
+    def is_game_complete(cls, rolls, max_frames=10):
+        frames = cls.calculate_frame_scores(rolls)
+        return len(frames) >= max_frames and frames[-1].get("completed", False)
+
+    @classmethod
+    def get_game_results(cls, players, max_frames=10):
+        # sorted by score, place 1-2-3 with ties
+```
+
+### shot_controller.py
+```python
+class ShotController:
+    async def _handle_bd1_trip(lane, lane_id, event, fbox_ip)
+    async def _handle_bd2_trip(lane, lane_id, event, fbox_ip)
+    async def _handle_shot_now(lane, lane_id, event, fbox_ip)
+    async def _handle_fol(lane, lane_id)
+    def _decide_action(ball, standing, prev_standing, is_foul) -> str
+    def _pulse_ms(kind) -> int
+```
+
+**Key: `is_strike` fix (для 10-го фрейма):**
+```python
+# Было (сломано для 10-го):
+is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1
+             and lane["current_frame"] < max_frames)
+# Стало:
+is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1)
+```
+
+### camera_client.py
+```python
+class CameraClient:
+    # Обычная детекция
+    def _detect_pins(frame, calibration) -> List[int]
+    def detect_pins_detailed(frame, calibration) -> dict
+
+    # Reference (v2)
+    async def save_reference(lane_id, ref_type: "empty"|"full")
+    def get_reference_status(lane_id)
+    def _detect_pins_via_reference(frame, calibration) -> dict
+
+    # get_snapshot_image
+    async def get_snapshot_image(lane_id)
+        # 500ms cache + lock
+```
+
+### tv_message_bus.py
+```python
+class TVMessageBus:
+    _history: List[dict]
+
+    def send(lane_id, kind, content, duration_ms=3000, style="default"):
+        msg = {...}
+        self._history.append(msg)
+        # FIX: async callback safe
+        if _ws_broadcast_callback:
+            import asyncio
+            _res = _ws_broadcast_callback("TV_MESSAGE", msg)
+            if asyncio.iscoroutine(_res):
+                _loop = asyncio.get_event_loop()
+                if _loop.is_running():
+                    _loop.create_task(_res)
+        return msg
+
+    def poll(lane_id, since_ts=0, limit=10) -> List[dict]
+```
+
+## src/modules/TvPanel/TvPanel.tsx
+
+### Поток данных
+
+```tsx
+export const TvPanel = ({ lane, settings }) => {
+  // 1. Стабильная тема (debounce 150ms)
+  const [activeThemeId, setActiveThemeId] = useState(...)
+
+  // 2. WebSocket (self-contained, reconnect)
+  useEffect(() => {
+    ws.onmessage = (d) => {
+      if (d.type === "TV_MESSAGE" && d.data.kind === "order_rating") {
+        if (handleOrderRatingMsg(d.data)) return;
+      }
+      if (d.type === "TV_MESSAGE") showTvMsg(d.data);
+    }
+  }, [lane?.id])
+
+  // 3. Polling (fallback)
+  useEffect(() => { /* /api/system/tv/messages */ }, [lane?.id])
+
+  // 4. Order rating overlay state
+  const [orderRating, setOrderRating] = useState(...)
+  const orderRatingSnapshotRef = useRef(...)
+
+  // FIX: handleOrderRatingMsg — parse + set overlay
+  const handleOrderRatingMsg = useCallback((m) => {
+    if (m.kind !== "order_rating") return false;
+    const _or = JSON.parse(m.content);
+    orderRatingSnapshotRef.current = {rollsSig, bannerKey, playerIdx};
+    setOrderRating({data: _or, ts: Date.now(), laneId: _lid});
+    return true;
+  }, [lane?.id, ...])
+
+  // 5. Render
+  return (
+    <>
+      <div className="tv-root tv-theme-{activeThemeId}" style={{transform: scale}}>
+        {/* header, main, footer, ticker */}
+      </div>
+      {orderRating && <OrderRatingOverlay data={...} themeId={activeThemeId} />}
+    </>
+  );
+};
+```
+
+### OrderRatingOverlay (createPortal)
+
+```tsx
+function OrderRatingOverlay({ data, onClose, themeId }) {
+  const card = (
+    <div className={`tv-theme-${themeId}`}>
+      <div className="tv-order-rating-overlay" onClick={onClose}>
+        <div className="tv-order-rating-card">...</div>
+      </div>
+    </div>
+  );
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(card, document.body);  // ← выпрыгивает из transform: scale
+  }
+  return card;
+}
+```
+
+## 28 тем
+
+| # | ID | Название | Особенности |
+|---|---|---|---|
+| 1 | modern-dark | Modern Dark | base |
+| 2 | classic-wood | Classic Wood | serif |
+| 3 | neon-night | Neon Night | flicker |
+| 4 | minimal-light | Minimal Light | clean |
+| 5 | lego-classic | LEGO | pixel + studs |
+| 6 | new-year | New Year | aurora + snow |
+| 7 | pro-league | Pro League | scoreboard |
+| 8 | cosmic | Cosmic | stars + nebula |
+| 9 | ocean | Ocean | waves + bubbles |
+| 10 | cyber-neon | Cyber Neon | glitch + grid |
+| 11 | royal-gold | Royal Gold | serif + gold |
+| 12 | kids-pop | Kids Pop | gradient + bounce |
+| 13 | matrix-green | Matrix | mono + typewriter |
+| 14 | cartoon-modern | Cartoon | comic + squash |
+| 15 | kids-cartoon | Kids Cartoon | clouds + wobble |
+| 16 | minecraft | Minecraft | pixel |
+| 17 | handoff | Handoff | field + amber |
+| 18 | russia | Russia | tricolor |
+| 19 | labubu | Labubu | fluffy |
+| 20 | popit | Pop It | bubbles |
+| 21 | leather | Leather | stitched |
+| 22 | paper | Paper | notebook |
+| 23 | circuit | Circuit | PCB green |
+| 24 | mechanism | Mechanism | gears |
+| 25 | fixies | Фиксики | orange |
+| 26 | military | Милитари | camo |
+| 27 | kolobok | Колобок | yellow |
+| 28 | avatar | Аватар | bioluminescent |
+
+**Каждая тема включает:**
+- `THEMES[id]` — цвета
+- `THEME_BANNER_STYLE[id]` — стиль баннеров
+- `THEME_EMOJI[id]` — эмодзи на события
+- `POSTGAME_CONFIGS[id]` — пост-игра
+- CSS в `tv-extra.css` (тема + ambient + idle)
+- `IDLE_CONFIGS[id]` — idle show (6 концепций)
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/wiring.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/wiring.md <<'MDEOF'
+# FBox32 — пины и уровни
+
+**Прошивка:** 6.3.0
+
+## Входы
+
+| GPIO | Сигнал | Тип | Уровень |
+|---|---|---|---|
+| 16 | BD1 | вход, оптрон | **HIGH** (RISING) |
+| 17 | BD2 | вход, оптрон | **HIGH** (RISING) |
+| 27 | FOL | вход, оптрон | **HIGH** (RISING) — маскируется после реле |
+| 32 | 2ND | вход, оптрон | **HIGH** (RISING) — флаг 2nd броска |
+
+## Выходы (реле)
+
+| GPIO | Сигнал | Тип | Уровень |
+|---|---|---|---|
+| 12 | PWR | реле | HIGH = ON |
+| 13 | CYC | реле | HIGH = ON |
+| 14 | 1/2 | реле | HIGH = ON |
+| 15 | LAMP / STR | выход | HIGH = ON |
+
+## Ограничения
+- **Не более 2 реле одновременно** (защита БП)
+- `STRIKE_PULSE` в FW 6.3.0 = **только G15**, без CYC
+- `MOD_1_2` в FW 6.3.0 = **только G14**, без CYC
+- `HALF_CYCLE` = CYC(300) → пауза(400) → 1/2(ms)
+
+## FOL EMI-маски
+- 150 мс после включения реле
+- 500 мс после выключения реле
+- 2000 мс после последовательности
+- 1000 мс после загрузки
+
+## Таймеры
+- `PWR_TIMEOUT_MS = 60000` (60 с локально)
+- `SET_IDLE_TIMEOUT` от сервера переопределяет (default 70 с)
+- `sensorFaultWaitMs = 4600` (ожидание BD2)
+- `safetyToPinsMs = 3500`
+- `postImpactMs = 2600`
+- `foulLockMs = 400`
+- `safeGuardMs = 2500`
+
+## Порты
+- :8888 UDP — события на сервер
+- :8890 UDP — команды от сервера
+- :80 HTTP — config page
+- :81 WS — debug telemetry
+- :3232 TCP — ArduinoOTA
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/SCREENSHOTS_INDEX.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/SCREENSHOTS_INDEX.md <<'MDEOF'
+# Индекс скриншотов
+
+Все скриншоты кладутся в `docs/screenshots/`.  
+Формат: PNG, желательно 1920×1080 или телефон 1080×1920.
+
+## Скриншоты для User Manuals
+
+### 01-getting-started
+- `01-login.png` — экран входа в админку (если есть)
+- `02-admin-overview.png` — главный экран `/admin` — панель дорожек
+- `03-sidebar.png` — сайдбар с пунктами меню
+
+### 02-lane-control
+- `10-lane-card-free.png` — карточка свободной дорожки
+- `11-lane-card-busy.png` — карточка занятой дорожки (таймер, игроки)
+- `12-start-modal.png` — модалка «Запуск игры»
+- `13-stop-confirm.png` — подтверждение стопа
+- `14-lane-detail.png` — detail-модалка (клик по карточке)
+
+### 03-score-editing
+- `20-score-modal-empty.png` — ScoreEditModal (пустой)
+- `21-score-modal-filled.png` — ScoreEditModal с заполненными фреймами
+- `22-score-modal-10th.png` — 10-й фрейм (X/спэр/гуттер)
+
+### 04-tv-panel
+- `30-tv-modern-dark.png` — TV в теме modern-dark
+- `31-tv-header.png` — детали шапки TV (таймер, счёт, ball indicator)
+- `32-tv-footer.png` — футер (pin-deck, speed, next player)
+- `33-tv-score-table.png` — таблица счёта крупным планом
+- `34-tv-ticker.png` — бегущая строка
+- `35-tv-post-game.png` — экран «Партия завершена»
+- `36-tv-idle-show.png` — idle show на свободной дорожке
+- `37-tv-event-strike.png` — баннер STRIKE с FX
+- `38-tv-foul-countdown.png` — FOUL countdown
+
+### 05-themes
+- Скриншоты 28 тем (по одному на каждую):
+  - `50-theme-modern-dark.png`
+  - `51-theme-classic-wood.png`
+  - `52-theme-neon-night.png`
+  - ... (всего 28)
+- `90-theme-picker.png` — селектор темы в админке
+- `91-theme-per-lane.png` — карточка с LaneThemeSelector
+
+### 06-announcements
+- `60-messages-panel.png` — панель объявлений
+- `61-tv-message-emoji.png` — эмодзи на ТВ
+- `62-tv-message-text.png` — текстовое сообщение на ТВ
+- `63-tv-message-warning.png` — warning-сообщение
+
+### 07-order-rating
+- `70-rating-button.png` — кнопка «🏆 Рейтинг на ТВ» в admin
+- `71-rating-overlay-tv.png` — overlay на ТВ (красивый, с медалями)
+- `72-rating-overlay-empty.png` — overlay «Пока нет завершённых партий»
+- `73-rating-table-data.png` — overlay с данными (Игрок 1/2/3)
+
+### 08-camera-calibration (десктоп)
+- `80-calibration-modal.png` — модалка калибровки
+- `81-calibration-pins.png` — точки на кеглях
+- `82-calibration-test.png` — тестовое распознавание (с аннотацией)
+- `83-calibration-reference-buttons.png` — кнопки «📷 Пустой дек» / «📷 10 кеглей»
+- `84-calibration-status.png` — «✓» на сохранённых эталонах
+
+### 09-mobile-calibration
+- `90-mobile-calib-top.png` — верх: выбор кегли (1-10)
+- `91-mobile-calib-zoom.png` — зум и прокрутка
+- `92-mobile-calib-dpad.png` — D-Pad внизу
+- `93-mobile-calib-saved.png` — после сохранения
+
+### 10-equipment-panel
+- `100-equipment-overview.png` — вкладка «Обзор»
+- `101-equipment-cameras.png` — камеры
+- `102-equipment-fbox.png` — FBox карточка
+- `103-equipment-timers.png` — таймеры
+- `104-equipment-faults-button.png` — кнопка неполадок
+- `105-equipment-faults-modal.png` — модалка неполадок
+
+### 11-tariffs-shifts
+- `110-tariffs-list.png` — список тарифов
+- `111-tariff-edit.png` — редактирование тарифа
+- `112-shift-open.png` — открытие смены
+- `113-shift-close.png` — закрытие смены
+
+### 12-fbox-monitoring
+- `120-fbox-monitor.png` — FBox Monitor (inputs/relays)
+- `121-fbox-live.png` — Live telemetry
+- `122-fbox-timers.png` — таймеры прошивки
+
+### 13-troubleshooting
+- `130-log-viewer.png` — ServerLogs
+- `131-error-toast.png` — Toast с ошибкой
+- `132-no-connection.png` — Overlay «Нет связи»
+
+## Скриншоты для README/ARCHITECTURE (опционально)
+- `200-architecture.png` — Диаграмма (можно скрин из mermaid)
+- `201-flow-shot.png` — Поток данных броска
+- `202-flow-order-rating.png` — Поток данных order rating
+
+## Итого — нужен **51+ скриншот**
+
+Можно начать с ключевых:
+- **Must have** (~15):
+  - 02-admin-overview
+  - 10-lane-card-free
+  - 11-lane-card-busy
+  - 20-score-modal-filled
+  - 30-tv-modern-dark
+  - 35-tv-post-game
+  - 36-tv-idle-show
+  - 60-messages-panel
+  - 70-rating-button
+  - 71-rating-overlay-tv
+  - 80-calibration-modal
+  - 90-mobile-calib-top
+  - 100-equipment-overview
+  - 110-tariffs-list
+  - 120-fbox-monitor
+- **Nice to have** — остальные
+
+## Как сделать скриншоты
+
+**Десктоп (Chrome):**
+1. F11 на весь экран (или DevTools → Device Toolbar → 1920×1080)
+2. Win: `Win+Shift+S`, Mac: `Cmd+Shift+4`
+3. Сохранить в `docs/screenshots/<name>.png`
+
+**Телефон:**
+1. Открыть PWA / браузер
+2. Стандартный скриншот (iOS: `Side+Vol+`, Android: `Power+Vol-`)
+3. Сбросить через `scp` / облако
+
+**Или автоматически (если есть puppeteer):**
+```bash
+npm run screenshot -- --url /admin --output docs/screenshots/02-admin-overview.png
+```
+MDEOF
+
+# ═══════════════════════════════════════════════════════════════════════════
+# docs/screenshots/README.md
+# ═══════════════════════════════════════════════════════════════════════════
+cat > docs/screenshots/README.md <<'MDEOF'
+# Скриншоты
+
+Папка для скриншотов, использующихся в `docs/user-manuals/`.
+
+## Как добавить
+
+1. Сделать скриншот (см. `../SCREENSHOTS_INDEX.md`)
+2. Сохранить в **эту папку** (PNG, желательно 1920×1080)
+3. Название — точно как в `SCREENSHOTS_INDEX.md` (например `30-tv-modern-dark.png`)
+4. Проверить: `ls docs/screenshots/` — все файлы должны быть
+
+## Пока скриншотов нет
+
+В документации используются ASCII-макеты — они дают представление о UI,
+но по мере готовности скриншотов будут заменены на реальные изображения.
+
+## Быстрый старт — сделай 5 ключевых скриншотов
+
+1. `02-admin-overview.png` — открыть `/admin`
+2. `11-lane-card-busy.png` — карточка занятой дорожки
+3. `30-tv-modern-dark.png` — открыть `/tv/1`
+4. `71-rating-overlay-tv.png` — нажать «🏆 Рейтинг на ТВ»
+5. `80-calibration-modal.png` — открыть калибровку камеры
+MDEOF
+
+log "Технические docs обновлены"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# User Manuals — 14 файлов
+# ═══════════════════════════════════════════════════════════════════════════
+
+cat > docs/user-manuals/00-index.md <<'MDEOF'
+# Юзер-мануалы BoWSys
+
+**Актуально:** 2026-11-13 · **Версия:** 5.12.x
+
+## Для кого
+
+- **Оператор кассы** — разделы 1, 2, 3, 4, 6, 11
+- **Администратор смены** — все разделы
+- **Техник** — разделы 8, 9, 10, 12, 13
+
+## Список
+
+| # | Раздел | Кому |
+|---|---|---|
+| 1 | [Быстрый старт](01-getting-started.md) | все |
+| 2 | [Управление дорожками](02-lane-control.md) | оператор |
+| 3 | [Редактирование счёта](03-score-editing.md) | оператор |
+| 4 | [ТВ-панель — обзор](04-tv-panel.md) | оператор |
+| 5 | [Темы ТВ (28)](05-themes.md) | админ |
+| 6 | [Объявления на ТВ](06-announcements.md) | оператор |
+| 7 | [Рейтинг за заказ](07-order-rating.md) | админ |
+| 8 | [Калибровка камер (десктоп)](08-camera-calibration.md) | техник |
+| 9 | [Калибровка камер (мобилка)](09-mobile-calibration.md) | техник |
+| 10 | [Панель оборудования](10-equipment-panel.md) | техник |
+| 11 | [Тарифы и смены](11-tariffs-shifts.md) | админ |
+| 12 | [Мониторинг FBox](12-fbox-monitoring.md) | техник |
+| 13 | [Troubleshooting](13-troubleshooting.md) | все |
+
+## Соглашения
+
+- 📷 — ссылка на скриншот (в `screenshots/`)
+- ⚠️ — важное предупреждение
+- 💡 — подсказка
+- 🔧 — техническая деталь
+MDEOF
+
+cat > docs/user-manuals/01-getting-started.md <<'MDEOF'
+# 1. Быстрый старт
+
+## Открыть админку
+
+**На компьютере:** `http://192.168.2.62:3000/admin`
+
+**На телефоне:** открыть тот же URL. Можно установить как PWA:
+- iOS Safari: «Поделиться → На экран Домой»
+- Android Chrome: «⋮ → Установить приложение»
+
+![Скриншот: главный экран админки](../screenshots/02-admin-overview.png)
+
+## Что вы видите
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ Боулинг Центр                    [🔔]                │
+│ Панель дорожек                                        │
+│ Всего 4 дорожек · 2 занято · 2 свободно              │
+├──────────────────────────────────────────────────────────┤
+│ [Все] [Занятые·2] [Свободные·2]                       │
+│                                                       │
+│ ┌────────────┐ ┌────────────┐ ┌────────────┐ ...   │
+│ │ Дорожка 01 │ │ Дорожка 02 │ │ Дорожка 03 │       │
+│ └────────────┘ └────────────┘ └────────────┘       │
+└──────────────────────────────────────────────────────────┘
+```
+
+## Меню (слева)
+
+- **Панель дорожек** — главный экран
+- **Дашборд** — статистика смены
+- **Цены и тарифы** — управление
+- **Настройки** — глобальные настройки
+- **Объявления** — бегущая строка / TВ-сообщения
+- **Система** — мониторинг сервера
+
+**Внизу:**
+- **ТВ-панель** — открыть табло
+- **Логи сервера** — просмотр `server.log`
+- **Оборудование** — FBox, камеры, таймеры
+
+## Типичный рабочий день
+
+### Утро — открыть смену
+
+1. `/admin` → если «Смена закрыта», нажать **«Открыть смену»**
+2. Проверить статус: все 4 дорожки «Свободна»
+3. Проверить оборудование: `/equipment` → вкладка «Обзор»
+   - Камеры online
+   - FBox online
+4. Открыть 4 окна TV на планшетах/ТВ: `/tv/1`, `/tv/2`, `/tv/3`, `/tv/4`
+
+### Клиент пришёл
+
+1. `Панель дорожек` → найти свободную карточку
+2. Нажать **«ПУСК»** (большая синяя кнопка)
+3. В модалке:
+   - Имена игроков
+   - Длительность (30/60/120 мин)
+   - Тариф
+   - Оплата (пред/пост)
+4. Нажать **«ЗАПУСТИТЬ ИГРУ»**
+
+### Клиент играет
+
+- На карточке: таймер обратного отсчёта, счёт, аватары игроков
+- На TV: анимации страйков/спэров, скорость броска
+- Автоматически идёт детекция кегль через камеру
+
+### Клиент уходит
+
+1. На карточке → **«Стоп»** → подтвердить
+2. Если оплата по часам — система покажет сумму
+3. Нажать **«Оплачено»** когда клиент заплатит
+
+### Вечер — закрыть смену
+
+1. Все дорожки «Свободна»
+2. Дашборд → **«Закрыть смену»**
+3. Система сохранит: выручку, количество игр, ср. чек
+MDEOF
+
+cat > docs/user-manuals/02-lane-control.md <<'MDEOF'
+# 2. Управление дорожками
+
+## Карточка дорожки
+
+![Скриншот: карточка свободной дорожки](../screenshots/10-lane-card-free.png)
+
+```
+┌───────────────────────────────────────────────┐
+│ ДОРОЖКА 01        [Свободна]            ⚙️   │
+│ Готова к запуску                              │
+│                                               │
+│ Тема: [modern-dark ▼]                         │
+│ Режим: [Стандарт ▼]                           │
+│                                               │
+│ ┌─────────────────────────────────────────┐   │
+│ │         [▶ ПУСК]                        │   │
+│ └─────────────────────────────────────────┘   │
+│ [История]                                     │
+└───────────────────────────────────────────────┘
+```
+
+**Элементы:**
+- **Статус** — Свободна / В игре / Пауза / Расчёт
+- **Оплата** — Оплачено / Долг (только если не свободна)
+- **Тема** — индивидуально на дорожку
+- **Режим (tone)** — Стандарт / Детский / 18+ (с паролем)
+
+## Карточка занятой дорожки
+
+![Скриншот: карточка занятой дорожки](../screenshots/11-lane-card-busy.png)
+
+```
+┌───────────────────────────────────────────────┐
+│ ДОРОЖКА 01   [В игре] [Оплачено]        ⚙️   │
+│ Стандарт                                      │
+│ ┌───┐ ┌───┐ ┌───┐ ← 3 аватара               │
+│ │И1 │ │И2 │ │И3 │                            │
+│ └───┘ └───┘ └───┘                            │
+│                                               │
+│ Осталось          Счет                        │
+│  48:00            240                         │
+│ ▓▓▓▓▓▓▓▓░░░░░░░░                             │
+│                                               │
+│ [Пауза] [Стоп]                                │
+│ [Симуляция броска]                            │
+│ [Настройки / Расчет]                          │
+│ [Статус и рейтинг игры]                       │
+└───────────────────────────────────────────────┘
+```
+
+## Запуск игры
+
+![Скриншот: модалка запуска](../screenshots/12-start-modal.png)
+
+1. Нажать **«ПУСК»** на свободной карточке
+2. В модалке:
+   - **Игроки:** добавить/удалить, переименовать
+   - **Длительность:** 30 / 60 / 120 мин (или ввести свою)
+   - **Тариф:** dropdown из `prices`
+   - **Оплата:** Предоплата / Постоплата
+   - **Режим озвучки:** Стандарт / Детский / 18+ (пароль)
+3. Предварительная стоимость — внизу
+4. **«ЗАПУСТИТЬ ИГРУ»**
+
+## Пауза / Продолжить
+
+- **«Пауза»** — таймер останавливается, на TV «ИГРА ПРИОСТАНОВЛЕНА»
+- **«Прод»** — возобновить
+
+## Продление
+
+Если время < 5 минут (или истекло) — появляются кнопки:
+- **+10м** — продлить на 10 минут
+- **+30м** — на 30
+- **+60м** — на час
+
+Стоимость — пропорционально тарифу.
+
+## Stop
+
+- **«Стоп»** → подтверждение → смена завершается
+- Все данные (партия) сохраняются в `last_game`
+- Рейтинг заказа — в `order_history`
+
+## Симуляция броска
+
+🔧 Для тестирования без шара:
+1. **«Симуляция броска»** → случайный `pins_hit` + скорость
+2. На TV отобразятся анимации
+3. Полезно для проверки FX / звуков
+
+## Detail-модалка (клик по карточке)
+
+![Скриншот: detail модалка](../screenshots/14-lane-detail.png)
+
+**Открывается кликом по любому месту карточки** (кроме кнопок).
+
+Что внутри:
+- **Статус:** статус, режим, запуск, длительность
+- **Текущая игра · игроки:** таблица Игрок/Фрейм/Счёт/Общий счёт
+- **Рейтинг за заказ:** сумма по всем партиям заказа
+- **Кнопка «🏆 Рейтинг на ТВ»** — вывести рейтинг на табло
+- **Рекорды клуба** — top-5
+
+## Редактировать настройки (⚙️)
+
+- Тариф
+- Длительность
+- Оплата (Оплачено/Долг)
+- Стоп
+
+## Ссылка на дорожку
+
+Если несколько дорожек играют вместе (общий счёт) — можно связать:
+1. **«Дорожка на дорожку»** → выбрать другую активную
+2. Связанные отображаются с иконкой `🔗 2`
+
+## Перенос игры
+
+- **«Перенос»** → выбрать свободную
+- Игра и игроки переносятся целиком
+MDEOF
+
+cat > docs/user-manuals/03-score-editing.md <<'MDEOF'
+# 3. Редактирование счёта
+
+## Когда нужно
+
+- Камера ошиблась (не тот `standing_pins`)
+- Оператор ошибся при вводе
+- Клиент оспаривает счёт
+- Тестирование
+
+## Как открыть
+
+1. `/admin` → карточка дорожки → **⚙️ Настройки**
+2. Или **«Статус и рейтинг игры»** в detail-модалке
+3. В секции «Редактирование счёта» — кнопка с именем игрока
+
+![Скриншот: кнопка открытия ScoreEditModal](../screenshots/20-score-modal-empty.png)
+
+## ScoreEditModal
+
+![Скриншот: заполненная модалка](../screenshots/21-score-modal-filled.png)
+
+**Структура:**
+```
+┌────────────────────────────────────────────────────────┐
+│ Редактирование счёта                              [✕] │
+│ Игрок 1 · Дорожка 1 · 12 бросков                     │
+├────────────────────────────────────────────────────────┤
+│ Фрейм   Броски                 Счёт  Итого           │
+│ F1      [X]                    X     30              │
+│ F2      [8][2]                 /     48              │
+│ F3      [9][1]                 /     65              │
+│ F4      [X]                    X     ...             │
+│ ...                                                    │
+├────────────────────────────────────────────────────────┤
+│ Итог партии: 240                                      │
+├────────────────────────────────────────────────────────┤
+│ [Очистить всё]                    [Отмена] [Сохранить]│
+└────────────────────────────────────────────────────────┘
+```
+
+**Поля:**
+- **Броски** — числа (0-10) или `X` (страйк), `/` (спэр), `-` (gutter), `F` (фол)
+- **Счёт** — очки в этом фрейме
+- **Итого** — накопительный счёт (cumulative_score)
+
+## Как редактировать
+
+**Один бросок:**
+1. Кликнуть на число в поле «Броски»
+2. Ввести новое значение (0-10)
+3. Автоматический пересчёт справа
+
+**Добавить бросок:**
+- Кнопка **`+`** рядом с бросками
+- Доступна если фрейм не завершён
+
+**Удалить последний бросок:**
+- Кнопка **`−`**
+
+**Очистить фрейм:**
+- Кнопка **`×`** рядом с фреймом
+
+**Очистить всё:**
+- **«Очистить всё»** внизу + подтверждение
+
+## 10-й фрейм
+
+![Скриншот: 10-й фрейм](../screenshots/22-score-modal-10th.png)
+
+Особенности:
+- До 3 бросков (если страйк или спэр)
+- При `X` → автоматически добавляются 2 бонусных поля
+- При `9/` → добавляется 1 бонусное поле
+- При `9-` (open) → 2 броска, фрейм завершён
+
+## Сохранение
+
+**«Сохранить»** → PUT `/api/lanes/{id}/players/{idx}/rolls` с полным массивом
+
+**Результат:**
+- `state_manager.record_roll` пересчитает всё через `BowlingScorer`
+- Партия может **завершиться** если были правки последнего фрейма
+- `game_completed_results` обновится
+- `order_history` пополнится (если партия завершилась)
+- ТВ получит `GAME_UPDATE` → обновит счёт
+
+**После сохранения** — модалка закроется, карточка покажет новый счёт.
+
+## ⚠️ Осторожно
+
+- **Редактирование не отменяет фол** — fouls остаются
+- **Редактирование `standings`** — не влияет (только счёт)
+- **Редактирование после game_over** — обновит `game_results`
+- **Multiple edits** — каждый раз полная перезапись `rolls`
+
+## Редактирование имени игрока
+
+В detail-модалке:
+1. Клик на имя игрока → редактирование inline
+2. Enter — сохранить, Escape — отмена
+
+Обновляется и на TV, и в текущей игре.
+MDEOF
+
+cat > docs/user-manuals/04-tv-panel.md <<'MDEOF'
+# 4. ТВ-панель — обзор
+
+## Открыть
+
+`http://192.168.2.62:3000/tv/1` (для дорожки 1)  
+Или клик **«ТВ Панель»** в сайдбаре админки.
+
+![Скриншот: ТВ в modern-dark](../screenshots/30-tv-modern-dark.png)
+
+## Структура экрана
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ 🎳 Боулинг Центр          [⏱ 48:00]  Счёт:240  [2ND]  │ ← header
+│    Дорожка 1 • Стандарт                                   │
+├──────────────────────────────────────────────────────────┤
+│ ┌──────────────────────────────────────────────────────┐ │
+│ │ Игрок │ 1 │ 2 │ 3 │ 4 │ 5 │ 6 │ 7 │ 8 │ 9 │10│ Итог │ │
+│ │Игрок1 │X  │7/ │9- │X  │X  │9/ │8- │6/ │X  │X99│ 201  │ │
+│ │Игрок2 │8/ │X  │9/ │7- │X  │X  │8- │5/ │9- │8/8│ 185  │ │
+│ └──────────────────────────────────────────────────────┘ │ ← main
+│ ┌──────────┬──────────┬────────────────────────────────┐ │
+│ │Кегли  8  │Скорость  │ Сейчас: Игрок 1                │ │
+│ │СТОИТ     │ 31.6 км/ч│ Следующий: Игрок 2             │ │
+│ └──────────┴──────────┴────────────────────────────────┘ │ ← footer
+├──────────────────────────────────────────────────────────┤
+│ Добро пожаловать! Ждём игроков...                        │ ← ticker
+└──────────────────────────────────────────────────────────┘
+```
+
+## Header
+
+![Скриншот: header](../screenshots/31-tv-header.png)
+
+- **Логотип клуба** + название
+- **Номер дорожки** + тариф
+- **Таймер** (`MM:00` / `HH:MM:00`) — на порогах 45/30/15/5 мин, а также при < 3 мин
+- **Текущий счёт** команды (все игроки)
+- **Ball indicator:**
+  - `🎳 1-Й БРОСОК` (синий)
+  - `🎯 2-Й БРОСОК` (янтарный)
+  - `🌟 БОНУС!` (градиент, пульсация) — в 10-м фрейме при страйке/спэре
+
+## Main — таблица счёта
+
+![Скриншот: таблица](../screenshots/33-tv-score-table.png)
+
+- **Игрок** — имя (может быть в 2 строки, если длинное)
+- **1-10** — броски в каждом фрейме (`X`/`/`/`-`/`F`/число)
+- **Итог** — общий счёт (крупный, справа)
+
+Текущий игрок — подсвечен (gold left border + bg).
+
+## Footer — виджеты
+
+![Скриншот: футер](../screenshots/32-tv-footer.png)
+
+### Pin diagram
+- 10 точек (7-8-9-10 / 4-5-6 / 2-3 / 1)
+- Стоящие — accent цвет + drop-shadow
+- Сбитые — rose, приглушённые
+- Текст: «N СТОИТ» + «Сбито: M»
+- **Anim:** pop при обновлении
+
+### Speed widget
+- «Скорость броска»
+- `31.6 км/ч`
+- Прогресс-бар (fill %)
+- **Anim:** burst при новом броске (fast/mid/slow)
+
+### Next player
+- Аватар + «Сейчас играет»
+- «Следующий»
+
+## Ticker (бегущая строка)
+
+![Скриншот: бегущая строка](../screenshots/34-tv-ticker.png)
+
+- Показывает активные объявления из `/messages`
+- Скрыт если нет объявлений
+- Стилизован под тему
+
+## Idle show (свободная дорожка)
+
+![Скриншот: idle show](../screenshots/36-tv-idle-show.png)
+
+Когда `lane.status === "free"`, TV показывает заставку:
+- **6 концепций** (смена каждые 8 сек):
+  1. Гигантский герой (название клуба)
+  2. Перспектива дорожки (кегли + шар)
+  3. Голографическое табло
+  4. Ретро-аркада (INSERT COIN)
+  5. Неоновый постер (TONIGHT)
+  6. Абстрактная геометрия
+- **CTA per-tone:** «ЗАБРОНИРУЙ!» / «ПОГНАЛИ КАТАТЬ!» (kids) / «ХУЯРЬ ШАР!» (18+)
+
+## Post-game (после партии)
+
+![Скриншот: post-game](../screenshots/35-tv-post-game.png)
+
+90 секунд показывается после завершения партии:
+- **Победитель** с большим счётом
+- **Итоги партии** — все игроки с местами
+- **Турнир** — текущий заказ
+- **Рекорды клуба**
+- **CTA:** «[Игрок 1] — ваш бросок!»
+
+Автоматически убирается через 90 сек или при **новом броске** (старт следующей партии).
+
+## Event banner (STRIKE / TURKEY / FOUL / etc.)
+
+![Скриншот: баннер STRIKE](../screenshots/37-tv-event-strike.png)
+
+- Появляется на 3 сек при `eventBanner` от сервера
+- **FX layer:** shockwave, rays, confetti, lightning, supernova, ...
+- **Emoji shower:** per-theme (⛏️💎 для minecraft, 🪆❄️ для russia)
+- **Entry animation:** pop/slide/zoom/drop/spin-in/flip-in/...
+- **Quality gating:** FX отключаются при `quality < 2`
+- **18+ фразы** — только при `tone === "adult"`
+
+## FOUL countdown
+
+![Скриншот: FOUL](../screenshots/38-tv-foul-countdown.png)
+
+Когда обнаружен фол:
+- «ЗАСТУП?» + обратный отсчёт (100 мс тики)
+- Если `BD1_TRIP` / `SHOT_NOW` до deadline → фол **засчитан**
+- Истечение окна → «фол не засчитан»
+
+## Rake indicator
+
+Если грабли работают (пинспоттер закрыт):
+- Крупный оранжевый бейдж справа снизу
+- 🧹 «ГРАБЛИ РАБОТАЮТ»
+- Пульсация + shake
+
+## Управление звуком
+
+- **🔊/🔇** в правом верхнем углу
+- Persist в `localStorage` (`tv_sound_muted`)
+- Autoplay unlock при первом клике/тапе
+
+## Режимы
+
+| Режим | Поведение |
+|---|---|
+| `play` | Активная игра |
+| `warning` | < 5 мин до конца — pill «ОСТАЛОСЬ N МИН» |
+| `expired` | Время истекло → итоги + «ВРЕМЯ ИСТЕКЛО» |
+| `paused` | «ИГРА ПРИОСТАНОВЛЕНА» |
+| `idle` | Idle show (см. выше) |
+| `sleep` | «РЕЖИМ ОЖИДАНИЯ» — после долгого простоя |
+MDEOF
+
+cat > docs/user-manuals/05-themes.md <<'MDEOF'
+# 5. Темы ТВ (28 шт)
+
+## Как сменить
+
+**Per-lane:**
+1. `/admin` → карточка дорожки → **«Тема»** dropdown
+2. Или detail-модалка → селектор темы
+3. Сохраняется как `lane.theme` в state
+
+**Глобально (fallback):**
+1. `/admin` → **Настройки** → **Настройки ТВ-панелей** → тема
+2. Применяется ко всем дорожкам без per-lane темы
+
+![Скриншот: селектор темы](../screenshots/90-theme-picker.png)
+
+## Список всех 28 тем
+
+| # | ID | Название | Особенности |
+|---|---|---|---|
+| 1 | `modern-dark` | Modern Dark | базовый, синий accent |
+| 2 | `classic-wood` | Classic Wood | serif, дерево |
+| 3 | `neon-night` | Neon Night | flicker, magenta |
+| 4 | `minimal-light` | Minimal Light | светлый, чистый |
+| 5 | `lego-classic` | LEGO Classic | pixel, studs, brick-shadow |
+| 6 | `new-year` | New Year | aurora + snow + santa |
+| 7 | `pro-league` | Pro League | scoreboard flip |
+| 8 | `cosmic` | Cosmic | stars + nebula + shooting-star |
+| 9 | `ocean` | Ocean | waves + bubbles |
+| 10 | `cyber-neon` | Cyber Neon | glitch + data-stream |
+| 11 | `royal-gold` | Royal Gold | serif + gold shine |
+| 12 | `kids-pop` | Kids Pop | gradient + bounce |
+| 13 | `matrix-green` | Matrix Green | mono + typewriter |
+| 14 | `cartoon-modern` | Cartoon Modern | comic + squash |
+| 15 | `kids-cartoon` | Kids Cartoon | clouds + wobble + emoji |
+| 16 | `minecraft` | Minecraft | pixel, blocks |
+| 17 | `handoff` | Handoff | field + amber |
+| 18 | `russia` | Russia | триколор + снег |
+| 19 | `labubu` | Labubu | fluffy + hearts |
+| 20 | `popit` | Pop It | bubbles + pop |
+| 21 | `leather` | Leather | stitched, золото |
+| 22 | `paper` | Paper | notebook, dashed |
+| 23 | `circuit` | Circuit | PCB green |
+| 24 | `mechanism` | Mechanism | gears, brass |
+| 25 | `fixies` | Фиксики | оранжевый + инструменты |
+| 26 | `military` | Милитари | camo + хаки |
+| 27 | `kolobok` | Колобок | жёлтый + народный |
+| 28 | `avatar` | Аватар | биолюминесцентный синий |
+
+## Скриншоты тем
+
+Все скриншоты — в `docs/screenshots/50-theme-*.png`
+
+## Что включает каждая тема
+
+1. **`THEMES[id]`** — цвета: `bg`, `headerBg`, `accent`, `accentText`, `cardBg`, `cardBorder`, `textPrimary`, `textSecondary`, `timerBg`, `tickerBg`, `glowColor`, `fontFamily`
+2. **`THEME_BANNER_STYLE[id]`** — стиль баннеров: `fontFamily`, `textShadow`, `letterSpacing`
+3. **`THEME_EMOJI[id]`** — набор эмодзи для событий: STRIKE, TURKEY, PERFECT, `_any`
+4. **`POSTGAME_CONFIGS[id]`** — фон пост-игры + эмодзи-трофей + заголовок
+5. **`IDLE_CONFIGS[id]`** — idle show: `bgClass`, `textClass`, `ballClass`, `emoji`, `deco`, `phase2`
+6. **CSS в `tv-extra.css`** — `.tv-theme-X` с детальными эффектами
+
+## Quality гейтинг
+
+В админке → Настройки ТВ → **Качество графики** (1-5):
+
+| Quality | Что включено |
+|---|---|
+| 1 | Минимум (только текст) |
+| 2 | Лёгкие FX + emoji shower |
+| 3 | Средние FX + confetti |
+| 4 | Тяжёлые FX (earthquake, volcano, meteor) |
+| 5 | Всё + дорогие анимации |
+
+## 18+ контент в темах
+
+Только при `tone === "adult"`:
+- Взрослые фразы (`TONE_BANNER.adult`)
+- FATALITY (при TURKEY/QUAD/PERFECT)
+- Мемы (`CORNER_MEMES.adult`)
+
+**Защита:** `safeTone = tone === "adult" ? "adult" : ...` в `EventBanner` и `IDLE_CTAS`.
+
+## Детский режим
+
+- **Только эмодзи** — без текста (`KIDS_ICONS`)
+- **Мягкие цвета** — kids-cartoon, kids-pop, labubu, popit
+- **CTA:** «ПОГНАЛИ КАТАТЬ!», «ТВОЙ ШАР ЖДЁТ ТЕБЯ!»
+
+## Скриншоты по каждой теме
+
+Каждая тема имеет свой скриншот `50-theme-X.png`. Пока не готовы — используй
+**админку → карточка → Тема → preview** для проверки.
+
+## Диагностика проблем
+
+| Симптом | Причина | Fix |
+|---|---|---|
+| Тема в админке есть, но не применяется | SW cache | Unregister + Clear site data |
+| Тема применяется, но футер «прыгает» | backdrop-blur | Проверить `tv-extra.css` (footer-stabilize) |
+| Per-lane не работает | `lane.theme = null` в App.tsx merge | Проверить `theme merge fixed` |
+| 18+ в kids | `TONE_BANNER.kids = {}` | Проверить в TvPanel.tsx |
+| Custom тема не видна в списке | Не добавлена в `LANE_THEMES` в AdminPanel | См. `apply_new_themes.sh` |
+MDEOF
+
+cat > docs/user-manuals/06-announcements.md <<'MDEOF'
+# 6. Объявления на ТВ
+
+## Открыть
+
+`/admin` → **Объявления** (в левом меню)  
+Или `/admin/messages`
+
+![Скриншот: панель объявлений](../screenshots/60-messages-panel.png)
+
+## Форма отправки
+
+```
+┌────────────────────────────────────────────────────┐
+│ Управление объявлениями (Бегущая строка / TV)      │
+├────────────────────────────────────────────────────┤
+│ Текст сообщения *                                  │
+│ ┌────────────────────────────────────────────────┐ │
+│ │ Добро пожаловать! Ждём игроков...             │ │
+│ └────────────────────────────────────────────────┘ │
+│                                                45/200 │
+│                                                    │
+│ Важность:         TTL:              Дорожки:      │
+│ [Инфо ▼]         [60 мин ▼]       [Все · 4]      │
+│                                                    │
+│                            [📨 Отправить]         │
+├────────────────────────────────────────────────────┤
+│ Активные объявления (2)                            │
+│ ┌───────────────────────────────────────────────┐  │
+│ │ [INFO] Тестовое сообщение                    │  │
+│ │ Дорожки: Все • Создано: 12:45               │  │
+│ │                                        [🗑] │  │
+│ └───────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────┘
+```
+
+## Поля
+
+| Поле | Что |
+|---|---|
+| **Текст** | до 200 символов, будет в бегущей строке |
+| **Важность** | info / warning / critical (цвет фона) |
+| **TTL** | 15 / 60 / 240 мин / до удаления |
+| **Дорожки** | все или выборочно (1, 2, 3, 4) |
+
+## Типы сообщений
+
+### Инфо (info)
+- Обычные объявления
+- Синий цвет на TV
+- Например: «Через 15 минут начнётся турнир»
+
+### Предупреждение (warning)
+- Важные объявления
+- Жёлтый + анимация shake
+- Например: «Дорожка 2 на техническом обслуживании»
+
+### Критическое (critical)
+- Экстренные
+- Красный + усиленная анимация
+- Например: «Эвакуация!»
+
+## Бегущая строка
+
+Все активные объявления объединяются через ` • ` и прокручиваются снизу экрана.
+
+![Скриншот: бегущая строка на TV](../screenshots/34-tv-ticker.png)
+
+Если объявлений нет — бегущая строка **скрыта** (не занимает место).
+
+## TV-сообщения (эмодзи/стикеры/текст)
+
+Через **TVMessages** (`/admin/tv-messages`):
+
+![Скриншот: эмодзи на ТВ](../screenshots/61-tv-message-emoji.png)
+
+**Типы:**
+- **emoji** — большое эмодзи по центру
+- **sticker** — emoji с рамкой
+- **text** — текст с анимацией
+- **animation** — спецэффект
+
+**Стили:**
+- `celebration` — confetti + праздник
+- `fun` — sparkles
+- `warning` — shake
+- `default` — обычный
+
+**Duration:** 500-30000 мс (default 3000)
+
+## TV-объявления vs Order Rating
+
+`TVMessageBus` используется:
+- Для обычных TV-сообщений → `showTvMsg` → эмодзи/текст
+- Для order_rating → `handleOrderRatingMsg` → специальный overlay
+
+⚠️ **Важно:** `order_rating` не должен попадать в `showTvMsg` (защита в `handleOrderRatingMsg` + `showTvMsg`).
+
+## Удаление
+
+- **🗑** рядом с объявлением → удалить
+- Или ждать TTL
+
+## Примеры использования
+
+**Приветствие:**
+```
+Текст: "Добро пожаловать в Боулинг Центр!"
+Важность: info
+TTL: до удаления
+```
+
+**Акция:**
+```
+Текст: "🎳 Скидка 20% на игру до 18:00!"
+Важность: info
+TTL: 4 часа
+```
+
+**Технические работы:**
+```
+Текст: "Дорожка 3 закрыта до 15:00"
+Важность: warning
+Дорожки: только 3
+TTL: 2 часа
+```
+
+**Экстренное:**
+```
+Текст: "Пожарная тревога! Покиньте помещение!"
+Важность: critical
+TTL: до удаления
+```
+
+## API
+
+- `GET /api/messages` — все активные
+- `POST /api/messages` — создать
+- `DELETE /api/messages/{id}` — удалить
+MDEOF
+
+cat > docs/user-manuals/07-order-rating.md <<'MDEOF'
+# 7. Рейтинг за заказ
+
+## Что такое «заказ»?
+
+- **Заказ** = одна сессия игры на дорожке (`start_game → stop_game`)
+- В заказе может быть **несколько партий** (игр по 10 фреймов)
+- **Рейтинг заказа** = сумма очков по **всем партиям** этого заказа
+
+## Что такое «партия»?
+
+- **Партия** = одна игра (10 фреймов + бонусные)
+- После партии — можно начать новую (счёт перезапустится)
+- `game_completed_results` содержит результаты завершённой партии
+
+## Как открыть рейтинг
+
+### В админке
+
+1. `/admin` → карточка дорожки → **«Статус и рейтинг игры»**
+2. В detail-модалке:
+   - Секция **«Рейтинг за заказ · N партий»**
+   - Таблица: Игрок / Партий / Побед / Сумма / Средний
+
+![Скриншот: кнопка "Рейтинг на ТВ"](../screenshots/70-rating-button.png)
+
+### Кнопка «🏆 Рейтинг на ТВ»
+
+1. Клик → `POST /api/lanes/{id}/show_rating`
+2. Сервер:
+   - `_or_aggregate_order_rating` — агрегирует `order_history`
+   - `tv_bus.send("order_rating", ...)`
+   - `ws_hub.broadcast_to_lane("TV_MESSAGE", ...)`
+3. TV получит `TV_MESSAGE` с `kind=order_rating`
+4. `handleOrderRatingMsg` → `setOrderRating` → overlay
+
+## Overlay на TV
+
+![Скриншот: overlay](../screenshots/71-rating-overlay-tv.png)
+
+```
+┌────────────────────────────────────────────────────┐
+│         🏆 РЕЙТИНГ ЗА ЗАКАЗ · 3 ПАРТИИ             │
+├────────────────────────────────────────────────────┤
+│ #  │ Игрок    │ Партий │ Побед │ Сумма │ Средний  │
+├────┼──────────┼────────┼───────┼───────┼──────────┤
+│ 🥇 │ Игрок 2  │   3    │   2   │  753  │   251    │
+│ 🥈 │ Игрок 1  │   3    │   1   │  698  │   233    │
+│ 🥉 │ Игрок 3  │   3    │   0   │  651  │   217    │
+└────┴──────────┴────────┴───────┴───────┴──────────┘
+```
+
+**Особенности:**
+- **Portal → body** (не внутри `.tv-root`) → покрывает весь экран
+- **Тема** — соответствует `lane.theme` (зелёный для matrix-green, янтарный для royal-gold, ...)
+- **Медали** 🥇🥈🥉 для топ-3
+- **Авто-закрытие** 8 секунд
+- **Клик по фону** — закрыть
+- **Закрытие при броске** — если идёт игра и любой игрок бросил
+
+## Пустой заказ
+
+Если в заказе ещё нет завершённых партий:
+
+![Скриншот: overlay пустой](../screenshots/72-rating-overlay-empty.png)
+
+```
+🏆 РЕЙТИНГ ЗА ЗАКАЗ
+┌──────────────────────────────────┐
+│ Пока нет завершённых партий     │
+└──────────────────────────────────┘
+```
+
+Это нормально — доиграйте партию до 10-го фрейма.
+
+## Пример: заказ на 1 час
+
+**Сценарий:**
+- Клиенты: Игрок 1, Игрок 2
+- Длительность: 60 мин
+- Сыграли: 3 партии (220+240+253 = 713 у Игрока 1; 230+233+290 = 753 у Игрока 2)
+
+**Рейтинг заказа:**
+```
+#  Игрок    Партий  Побед  Сумма  Средний
+🥇 Игрок 2    3       2     753    251
+🥈 Игрок 1    3       1     713    237
+```
+
+**После стопа → новый заказ → новый игрок** — `order_history = []`, рейтинг с нуля.
+
+## ⚠️ Важно
+
+- **`order_history` сбрасывается** при `start_game` нового заказа
+- **`order_history` сохраняется** при рестарте сервера (в `restore_keys`)
+- **Рекорды клуба** (Club Records) — отдельно, ведутся **между** заказами
+- **Редактирование счёта** может изменить рейтинг (если партия завершалась)
+
+## API
+
+- `POST /api/lanes/{id}/show_rating` — broadcast + return JSON
+- `GET /api/lanes/{id}/order_rating` — только JSON
+- `GET /api/lanes/{id}` → поле `order_history`
+
+## Troubleshooting
+
+| Симптом | Причина | Fix |
+|---|---|---|
+| Всегда «Пока нет завершённых партий» | `order_history` не аппендит | Проверить `record_roll` → `if all_done` |
+| Показывает 1 партию вместо 3 | `is_strike` не работает на 10-м | Проверить `is_strike` |
+| TV пусто, но curl возвращает данные | SW cache / WS не подключён | Unregister SW, проверить `[TV] WS message` |
+| Overlay без темы (синий) | `themeId` не передан | Проверить `<OrderRatingOverlay themeId={activeThemeId} />` |
+| Не закрывается | snapshot не чистится | `onClose={() => {setOrderRating(null); ref.current=null;}}` |
+MDEOF
+
+cat > docs/user-manuals/08-camera-calibration.md <<'MDEOF'
+# 8. Калибровка камер (десктоп)
+
+## Открыть
+
+`/equipment` → вкладка **Камеры** → камера → **«Калибровка»**
+
+![Скриншот: модалка калибровки](../screenshots/80-calibration-modal.png)
+
+## Структура
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ Калибровка камеры · Дорожка 1               [✕]          │
+├──────────────────────────────────────────────────────────┤
+│ Кегли: [1][2][3][4][5][6][7][8][9][10]                   │
+├──────────────────────────────────────────────────────────┤
+│                                                          │
+│  ┌─────────────────────────────────────────────────┐    │
+│  │                                                  │    │
+│  │   ○  ○  ○  ○          ← ROI-мишени              │    │
+│  │    ○  ○  ○                                       │    │
+│  │     ○  ○                                         │    │
+│  │      ○                                           │    │
+│  │                                                  │    │
+│  └─────────────────────────────────────────────────┘    │
+│                                                          │
+│ [Зум+] [Зум-] [Круг] [Овал]     [Тест] [Эталоны]      │
+│                                                          │
+│ Пороги: standing [0.6] fallen [0.2]                     │
+│ Day: v_min[140] s_max[100] gray_min[160]                │
+│ UV:  v_min[200] s_max[50]  gray_min[180]                │
+│                                                          │
+│ [Сохранить] [Сбросить]                                  │
+└──────────────────────────────────────────────────────────┘
+```
+
+## Шаги калибровки
+
+### 1. Открыть камеру
+
+- В `server/config.yaml` → `camera.lanes.N.url`
+- Калибровка автоматически загрузит свежий кадр
+
+### 2. Поставить 10 точек на кегли
+
+- **Клик по кадру** → поставить точку выбранной кегли (1-10)
+- Текущая кегля — выделена в списке сверху
+- **Точки:** `data/laneN_calibration.json` → `pin_positions: {1: [x, y], ...}`
+
+### 3. Настроить радиус
+
+- **`pin_radius_px`** (5-100) — радиус точки (для круга) или X-radius (для эллипса)
+- **`pin_radius_ry_px`** (5-150) — Y-radius (только для эллипса)
+- **Форма:** `circle` / `ellipse`
+
+💡 **Подсказка:** для дальних кегль (пин-дек вдали) часто нужен `ellipse`, т.к. камера смотрит под углом.
+
+### 4. Настроить пороги
+
+| Параметр | Default | Смысл |
+|---|---|---|
+| `standing_threshold` | 0.6 | % белых пикселей → "стоит" |
+| `fallen_threshold` | 0.2 | % → "сбита" |
+| Day `v_min` | 140 | min яркость |
+| Day `s_max` | 100 | max насыщенность |
+| Day `gray_min` | 160 | min серая яркость |
+| UV `v_min` | 200 | UV профиль |
+| UV `s_max` | 50 | UV профиль |
+
+### 5. Тест
+
+Кнопка **«Тест»** → отправит `POST /api/camera/{id}/test`
+
+![Скриншот: тест распознавания](../screenshots/82-calibration-test.png)
+
+Результат:
+- Аннотированный кадр
+- Список стоящих кегль `[1, 2, 3, ...]`
+- Уверенность (0-1)
+
+### 6. Сохранить
+
+**«Сохранить»** → `POST /api/camera/{id}/calibration`
+
+Файл `data/lane{N}_calibration.json` обновится.
+
+## 🆕 Эталоны (reference detection)
+
+**Что это:** вместо подсчёта белых пикселей камера сравнивает кадр с эталонами.
+
+### Сохранить эталоны
+
+Кнопка **«📷 Эталоны»** → модалка:
+
+![Скриншот: кнопки эталонов](../screenshots/83-calibration-reference-buttons.png)
+
+1. **📷 Пустой дек** — нажать, когда все кегли **сметены** (пусто)
+   - Сохраняется `data/lane{N}_ref_empty.jpg`
+   - Кнопка показывает `✓` при наличии
+2. **📷 10 кеглей** — нажать, когда стоят **все 10 кеглей**
+   - Сохраняется `data/lane{N}_ref_full.jpg`
+   - Кнопка показывает `✓` при наличии
+
+### Как работает
+
+После сохранения обоих эталонов:
+- **Каждый бросок**: сравнивает текущий кадр с двумя эталонами
+- 4 метрики на ROI:
+  - **NCC** (Normalized Cross-Correlation) — форма, вес 40%
+  - **Histogram** (Bhattacharyya) — распределение яркостей, вес 25%
+  - **Edge density** — контуры, вес 20%
+  - **Variance ratio** — «разнородность», вес 15%
+- Сравнение: `standing_score` vs `fallen_score` (margin 0.10)
+- Если разница мала → `uncertain` (fallback на threshold)
+
+### Тонкая настройка
+
+В `data/lane{N}_calibration.json`:
+```json
+{
+  "ms_w_ncc": 0.40,
+  "ms_w_hist": 0.25,
+  "ms_w_edge": 0.20,
+  "ms_w_var": 0.15,
+  "ms_min_score": 0.55,
+  "ms_margin": 0.10
+}
+```
+
+**Настройка:**
+- Много `uncertain` → уменьши `ms_min_score` (0.50), `ms_margin` (0.05)
+- Ложные «стоит» при тенях → увеличь `ms_min_score` (0.60), `ms_margin` (0.15)
+- Свет мигает → увеличь `ms_w_hist` (0.30), уменьши `ms_w_ncc` (0.30)
+
+### Когда нужны эталоны
+
+- Камера иногда даёт **uncertain** (плохое освещение)
+- Тени от соседних кегль
+- Кегли **падают перед** другой кеглей
+- Смена **cosmic → обычный** свет
+
+### ⚠️ Ограничения эталонов
+
+- Устаревают при **смене освещения** → перекалибровка
+- Устаревают при **движении камеры** → перекалибровка координат
+- Не работают, если эталоны не сохранены (fallback на threshold)
+
+## API
+
+| Endpoint | Что |
+|---|---|
+| `GET /api/camera/{id}/calibration` | Получить калибровку + свежий кадр |
+| `POST /api/camera/{id}/calibration` | Сохранить координаты |
+| `POST /api/camera/{id}/test` | Тест распознавания |
+| `POST /api/camera/{id}/save_reference` | `{"ref_type": "empty"\|"full"}` |
+| `GET /api/camera/{id}/reference_status` | Статус эталонов |
+| `DELETE /api/camera/{id}/reference?ref_type=empty` | Удалить эталон |
+
+## Известный баг
+
+**`lane1_calibration.json`:** pin 1 Y=504, pin 3 Y=602 (на 98 px ниже — для пирамиды невозможно).  
+**Fix:** перекалибровать вручную (см. инструкцию).
+MDEOF
+
+cat > docs/user-manuals/09-mobile-calibration.md <<'MDEOF'
+# 9. Калибровка камер (мобильная)
+
+## Когда использовать
+
+- **С телефона или планшета**
+- Если нужна точная подстройка пальцем
+- Когда нет доступа к компьютеру
+
+Открывается автоматически при `window.innerWidth < 768`.
+
+## Открыть
+
+`/equipment` (с телефона) → **Камеры** → **«Калибровка»**
+
+![Скриншот: мобильная калибровка](../screenshots/90-mobile-calib-top.png)
+
+## Интерфейс
+
+```
+┌────────────────────────────────┐
+│ ← Калибровка кеглей            │
+│   Дорожка 1                    │
+├────────────────────────────────┤
+│ [1][2][3][4][5][6][7][8][9][10]│ ← выбор кегли
+├────────────────────────────────┤
+│                                │
+│     ○ ○ ○ ○                    │
+│      ○ ○ ○                     │
+│       ○ ○  ← тап = поставить   │
+│        ○                       │
+│                                │
+│   ─── свайп = зум/панорама ───│
+│                                │
+├────────────────────────────────┤
+│ [+]  [↑]      ──────  [СОХР.] │
+│ [-]  [←][RST][→]              │
+│      [↓]                       │
+└────────────────────────────────┘
+```
+
+## Шаги
+
+### 1. Выбрать кеглю
+
+Верхняя панель: `[1][2][3][...][10]`
+- Нажать на номер → выбранная кегля подсвечена синим
+- Большие кнопки 40×40 px — удобно пальцем
+
+### 2. Поставить кеглю
+
+- **Тап по кадру** → поставить текущую кеглю в точку касания
+- **Точка = центр ROI**
+
+### 3. Зум
+
+- **Pinch-to-zoom:** два пальца на кадре → сжать/разжать
+- **Кнопки `[+]` / `[-]`:** шаг 0.5x, от 1x до 5x
+
+### 4. Панорама
+
+- **Свайп одним пальцем** — сдвинуть кадр
+- Полезно для дальних кегль (пин-дек вдали)
+
+### 5. Точная подстройка (D-Pad)
+
+Стрелки `[↑] [↓] [←] [→]` — сдвиг на **0.5%** за клик.
+
+- **`[RST]`** — сбросить зум и панораму (не трогает координаты)
+
+### 6. Сохранить
+
+**`[СОХР.]`** → `POST /api/camera/{id}/calibration`  
+Возвращает в `/equipment`.
+
+![Скриншот: после сохранения](../screenshots/93-mobile-calib-saved.png)
+
+## Особенности
+
+- **Touch-friendly:** все кнопки ≥ 36×36 px
+- **`touch-action: none`** — нет скролла страницы, только кадр
+- **Кадр fit-contain** — вся картинка видна
+- **Не режет углы** при зуме
+- **Работает без Google Fonts** (Material Symbols → системные)
+
+## Когда использовать D-Pad
+
+- Кегли **очень близко** (пин-дек маленький) — тап слишком грубый
+- Нужно **сдвинуть на 1-2 пикселя**
+- **Камера дрогнула** — сдвинуть все ROI на одну позицию
+
+## Эталоны (reference)
+
+Тоже работают с мобилки:
+- Всё та же модалка (верх)
+- Кнопки «📷 Пустой дек» / «📷 10 кеглей»
+
+## ⚠️ Внимание
+
+- **Не масштабируйте** кадр слишком сильно — качество теряется
+- **Не сохраняйте** без теста (используйте десктоп для проверки)
+- На iOS Safari может быть **отставание** — это `touch-action: none`
+
+## Отличия от десктопа
+
+| Фича | Desktop | Mobile |
+|---|---|---|
+| Открытие | Модалка | Полноэкранный |
+| Зум | Ползунок | Pinch + кнопки |
+| Перемещение | Drag мышью | Свайп |
+| Точное позиционирование | Drag | D-Pad 0.5% |
+| Пороги | Все поля | Отдельная вкладка |
+| Тест | Есть | Через десктоп |
+
+## API
+
+Те же endpoints, что у десктопа:
+- `POST /api/camera/{id}/calibration`
+- `POST /api/camera/{id}/save_reference`
+- `GET /api/camera/{id}/reference_status`
+MDEOF
+
+cat > docs/user-manuals/10-equipment-panel.md <<'MDEOF'
+# 10. Панель оборудования
+
+## Открыть
+
+`/equipment` (в сайдбаре «Оборудование»)
+
+![Скриншот: Equipment Overview](../screenshots/100-equipment-overview.png)
+
+## 7 вкладок
+
+### 1. Обзор
+
+- Все камеры (ESP32-CAM) — статус, confidence
+- Все FBox (BCM) — статус, RSSI, реле
+- Lane Timing Card (v3) — скорость, последний снимок
+- **Кнопка «Неполадки»** — если есть проблемы
+
+![Скриншот: неполадки](../screenshots/104-equipment-faults-button.png)
+
+### 2. Камеры
+
+- Список камер
+- Кнопка **«Калибровка»** → модалка
+- Кнопка **«Тест»** → распознавание
+- Live preview (если камера отдаёт HTTP/RTSP)
+- **Модалка неполадок** — не блокирует экран
+
+![Скриншот: камеры](../screenshots/101-equipment-cameras.png)
+
+### 3. BCM / FBox32
+
+- Карточки FBox (для каждой дорожки)
+- Состояние реле (PWR, CYC, 1/2, LAMP)
+- Состояние входов (BD1, BD2, FOL, 2ND)
+- RSSI, uptime, версия прошивки
+- Кнопки тестов (Relay, Sensor)
+
+![Скриншот: FBox карточка](../screenshots/102-equipment-fbox.png)
+
+### 4. Автопоиск
+
+- Кнопка **«Сканировать»** → `POST /api/discovery/scan`
+- Найденные устройства: MAC, IP, версия
+- Кнопка **«Привязать»** → `SET_LANE:laneN`
+- Pending устройства — справа
+
+### 5. Сеть и сервер
+
+- IP сервера (`192.168.2.20`)
+- Broadcast IP
+- UDP порты (8888, 8890)
+- WiFi настройки
+- mDNS prefix
+
+### 6. Таймеры
+
+Все таймеры в одном месте:
+
+![Скриншот: таймеры](../screenshots/103-equipment-timers.png)
+
+**Группы:**
+
+- **Бросок / грабли:**
+  - `preflightEnabled`, `rakeControlEnabled`
+  - `guardDownDelayMs` (1300)
+  - `guardLeadMs` (для legacy — disabled)
+  - `rakeReturnTimeoutSec` (8)
+  - `rakeThreshold` (52)
+
+- **Защитные FBox:**
+  - `sensorFaultWaitMs` (4000)
+  - `safetyToPinsMs` (3500)
+  - `postImpactMs` (2600)
+  - `foulLockMs` (400)
+  - `safeGuardMs` (2500)
+
+- **Фол:**
+  - `foulConfirmWindowSec` (8)
+  - `foulsEnabled` (true)
+  - `foulCountdownEnabled` (true)
+  - `foulCountdownTickMs` (100)
+
+- **Pulse:**
+  - `pulseCycleMs` (700)
+  - `pulseHalfCycleMs` (700)
+  - `pulseStrikeMs` (700)
+  - `strikeModifierWindowMs` (2600)
+
+- **Anti-bounce:**
+  - `bounceWindowMs` (5000)
+
+- **PWR:**
+  - `pwrIdleTimeoutSec` (70)
+  - `pwrSleepWhileBusy` (true)
+
+- **TV:**
+  - `warnMinutes` (5)
+  - `sleepTimeoutMin` (30)
+
+### 7. Мастер (Wizard)
+
+Пошаговая диагностика:
+1. Камера → проверка связи
+2. Кегли → калибровка
+3. Грабли → калибровка
+4. Таймеры → проверка
+5. FBox → тест реле
+
+## Модалка неполадок
+
+Если есть проблемы, в Обзоре появляется кнопка:
+
+![Скриншот: модалка неполадок](../screenshots/105-equipment-faults-modal.png)
+
+**Типы неполадок:**
+- **Sensor fault** — датчик не отвечает
+- **FBox offline** — нет HB
+- **Camera offline** — нет снимка
+
+**Действия:**
+- Показать детали
+- Принять (понятно)
+
+## Live Monitoring
+
+В Обзоре — Lane Timing Card v3:
+
+```
+┌────────────────────────────────────┐
+│ Дорожка 1                          │
+│ Камера:      ● online              │
+│ Последний:   2.3 сек назад         │
+│ Скорость:    31.6 км/ч             │
+│ Кегли:       8                     │
+│ Cylce:       15:23:45              │
+└────────────────────────────────────┘
+```
+
+## Диагностика камеры
+
+Кнопка **«Тест»** → `POST /api/camera/{id}/test`
+
+Ответ:
+- Аннотированный кадр (ROI + статусы)
+- `[standing_pins]`
+- `confidence` (0-1)
+- `diffs` (для reference mode)
+
+## Диагностика FBox
+
+Карточка FBox:
+- **Реле:** PWR / CYC / 1/2 / LAMP — индикатор
+- **Входы:** BD1 / BD2 / FOL / 2ND — индикатор
+- **Кнопка «GET_PINS»** → `PINS:...` с текущими состояниями
+- **Кнопка «RESET»** → снять все реле
+- **RSSI**, **uptime**, **версия**
+
+## API
+
+- `GET /api/camera/config` / `POST /api/camera/config`
+- `GET /api/camera/{id}/calibration`
+- `POST /api/camera/{id}/test`
+- `GET /api/registry`
+- `POST /api/discovery/scan`
+- `GET /api/settings` / `PUT /api/settings`
+
+## PWA на телефоне
+
+`/equipment` работает как PWA:
+- Установить через «Добавить на главный экран»
+- Все модалки (включая калибровку) адаптированы под мобилку
+MDEOF
+
+cat > docs/user-manuals/11-tariffs-shifts.md <<'MDEOF'
+# 11. Тарифы и смены
+
+## Тарифы
+
+`/admin` → **Цены и тарифы**
+
+![Скриншот: список тарифов](../screenshots/110-tariffs-list.png)
+
+### Формат
+
+```
+┌────────────────────────────────────────────────────┐
+│ Управление тарифами           [+ Добавить тариф]   │
+├────────────────────────────────────────────────────┤
+│ ID │ Наименование │ Цена/час │ Действия           │
+│ #1 │ Стандарт     │ 1500 ₽   │ [✏️] [🗑]          │
+│ #2 │ Студенческий │  800 ₽   │ [✏️] [🗑]          │
+│ #3 │ Детский      │  600 ₽   │ [✏️] [🗑]          │
+└────────────────────────────────────────────────────┘
+```
+
+### Добавить
+
+1. **«+ Добавить тариф»**
+2. Ввести:
+   - Название (например «Вечерний VIP»)
+   - Цена за час
+3. **«Сохранить»**
+
+![Скриншот: редактирование тарифа](../screenshots/111-tariff-edit.png)
+
+### Редактировать
+
+- **✏️** рядом с тарифом
+- Изменить название / цену
+- Сохранить
+
+### Удалить
+
+- **🗑** → подтверждение → удалить
+- Нельзя удалить, если тариф используется
+
+### API
+- `GET /api/tariffs`
+- `PUT /api/tariffs` — заменить все
+- При создании заказа `POST /api/lanes/{id}/start` с `tariff: {id, name, price}`
+
+---
+
+## Смены
+
+### Открыть смену
+
+`/admin` → если «Смена закрыта» → **«Открыть смену»**
+
+![Скриншот: открытие смены](../screenshots/112-shift-open.png)
+
+Что происходит:
+- `POST /api/shift/open`
+- Создаётся `shift: {id, startTime, isOpen: true, revenue: 0}`
+- Все операции (игры, оплаты) записываются в эту смену
+
+### Закрыть смену
+
+`/admin` → **«Закрыть смену»** (в dropdown или в footer)
+
+![Скриншот: закрытие смены](../screenshots/113-shift-close.png)
+
+Что происходит:
+- `POST /api/shift/close`
+- Сохраняется:
+  - `closed_at`
+  - `revenue` (выручка)
+  - `gamesCount` (игр за смену)
+  - `avgCheck` (средний чек)
+- Смена становится `isOpen: false`
+- Все дальнейшие операции требуют новой смены
+
+### Автозакрытие
+
+Через **12+ часов** смена помечается «слишком долгой» — жёлтая плашка «Смена длится N ч. Закрыть?».  
+Автоматически **не закрывается** — только вручную.
+
+### Дашборд смены
+
+`/admin` → **Дашборд**
+
+Показывает:
+- **Выручка смены** (`fmtMoney`)
+- **Игр сегодня**
+- **Активные дорожки** (`N/M`)
+- **Загрузка зала** (`%`)
+- **Выручка по часам** (график)
+- **Последние события**
+- **MQTT status**
+
+### Выручка
+
+- Считается по `tariff.price * duration / 60`
+- Или по факту оплаты (если `isPaid` = true)
+- `Stats.currentShift.revenue` — актуальная выручка
+
+### API
+
+- `POST /api/shift/open` — открыть
+- `POST /api/shift/close` — закрыть
+- `GET /api/stats` — статистика
+- `GET /api/health` — health check
+
+### ⚠️ Осторожно
+
+- **Не закрывайте** смену, если клиенты играют — сначала `stop` все дорожки
+- **Не редактируйте** статистику вручную — используйте правку счёта
+- При **сбое сервера** — смена восстанавливается из `data/stats.json` при рестарте
+
+### Пример отчёта смены
+
+```
+Смена от 13.11.2026 10:00 — 22:15
+───────────────────────────────────────
+Выручка:       45 800 ₽
+Игр:           47
+Средний чек:   974 ₽
+Ср. длительность: 68 мин
+Загрузка зала: 42%
+Тарифы:
+  Стандарт:     32 игры × 1500 ₽
+  Студенческий: 10 игр × 800 ₽
+  Детский:      5 игр × 600 ₽
+Топ дорожек:   Дорожка 1 (18 игр)
+Пиковый час:   18:00-19:00 (7 игр)
+```
+MDEOF
+
+cat > docs/user-manuals/12-fbox-monitoring.md <<'MDEOF'
+# 12. Мониторинг FBox
+
+## Открыть
+
+`/admin/fbox-debug`  
+Или из админки — иконка отладки.
+
+![Скриншот: FBox Monitor](../screenshots/120-fbox-monitor.png)
+
+## Что показывает
+
+### Live Monitoring
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ FBox · lane1 · 192.168.2.95              [● Online]     │
+├──────────────────────────────────────────────────────────┤
+│ Реле:                                                    │
+│  PWR  [●]  CYC   [○]  1/2  [○]  LAMP  [●]              │
+│                                                          │
+│ Входы:                                                   │
+│  BD1  [○]  BD2   [○]  FOL  [○]  2ND   [○]              │
+│                                                          │
+│ Состояние:                                               │
+│  Shot:        IDLE                                       │
+│  Speed:       —                                          │
+│  to_pins:     —                                          │
+│  Uptime:      2h 15m                                     │
+│  Version:     6.3.0                                      │
+│  RSSI:        -38 dBm                                    │
+│  Drops:       0                                          │
+├──────────────────────────────────────────────────────────┤
+│ [PING] [GET_PINS] [RESET] [POWER_ON] [POWER_OFF]        │
+└──────────────────────────────────────────────────────────┘
+```
+
+![Скриншот: Live telemetry](../screenshots/121-fbox-live.png)
+
+### Реле и входы
+
+- **PWR** — питание (должно быть ON пока игра)
+- **CYC** — активный цикл (импульс 700мс)
+- **1/2** — импульс модификатора
+- **LAMP** — сигнал страйка (импульс)
+- **BD1** — первый датчик шара
+- **BD2** — второй
+- **FOL** — заступ
+- **2ND** — флаг 2-го броска от шасси
+
+### Shot state
+
+- `IDLE` — ждём броска
+- `BD2_WIN` — BD1 сработал, ждём BD2 (4600 мс)
+- `TIMING` — BD2 сработал, ждём to_pins
+- `SHOT_READY` — удар, ждём SHOT_ACK
+
+### Uptime / Version / RSSI
+
+- **Uptime** — с момента загрузки
+- **Version** — `6.3.0` (для MOD_1_2/STRIKE_PULSE)
+- **RSSI** — уровень WiFi (< -70 плохо)
+- **Drops** — потери UDP (в HB)
+
+### Таймеры прошивки
+
+![Скриншот: таймеры FBox](../screenshots/122-fbox-timers.png)
+
+- `sensorFaultWaitMs` (4600)
+- `safetyToPinsMs` (3500)
+- `postImpactMs` (2600)
+- `foulLockMs` (400)
+- `safeGuardMs` (2500)
+
+Можно менять через `SET_TIMERS`.
+
+### Кнопки
+
+- **PING** → PONG
+- **GET_PINS** → `PINS:bd1=...:bd2=...:...`
+- **RESET** → снять все реле
+- **POWER_ON / POWER_OFF**
+- **SET_IDLE_TIMEOUT** — power save (default 70)
+- **SET_TIMERS** — таймеры
+
+## Алерты
+
+| Alert | Условие |
+|---|---|
+| `Sensor fault` | `SENSOR_FAULT:sensor=BD1/BD2/FOL` |
+| `Offline` | HB отсутствует > 90 сек |
+| `FOL stuck` | FOL HIGH > 2 сек |
+| `LAMP on stuck` | LAMP ON > 5 сек |
+
+## Порты
+
+- **UDP :8888** — события
+- **UDP :8890** — команды
+- **HTTP :80** — config
+- **WS :81** — debug
+- **OTA :3232**
+
+## Диагностика
+
+| Симптом | Причина | Fix |
+|---|---|---|
+| Offline | WiFi/питание | Проверить IP, кабель |
+| RSSI < -70 | Далеко от роутера | Переместить / антенна |
+| Drops > 0 | Сеть перегружена | Проверить broadcast / WiFi |
+| Sensor fault BD1/BD2 | Датчик не отвечает | Проверить оптику, EMI |
+| Sensor fault FOL | Залипание | Проверить оптопару |
+| PWR=0 в игре | Power save сработал | Проверить `pwrSleepWhileBusy` |
+| Shot=SHOT_READY долго | Нет SHOT_ACK | Проверить WS |
+
+## API
+
+- `GET /api/registry` — все FBox
+- `POST /api/debug/lanes/{id}/status` — статус
+- `POST /api/debug/lanes/{id}/relay` — управление реле
+- `POST /api/debug/lanes/{id}/get_pins` — GET_PINS
+- `POST /api/debug/lanes/{id}/reset_game` — сброс
+- `POST /api/debug/lanes/{id}/polarity-calibrate` — калибровка полярности
+- `POST /api/debug/lanes/{id}/polarity-apply` — применить
+- `POST /api/debug/lanes/{id}/rake-indicator-toggle` — индикатор грабель
+MDEOF
+
+cat > docs/user-manuals/13-troubleshooting.md <<'MDEOF'
+# 13. Troubleshooting
+
+## Рейтинг за заказ
+
+### «Пока нет завершённых партий» — это норма
+
+Если в заказе ещё не было **завершённых партий** (партия = 10 фреймов + бонус), рейтинг пуст.  
+**Fix:** доиграйте партию до конца — тогда таблица заполнится.
+
+### Показывает 1 партию вместо 3
+
+**Причина:** `is_strike` не работал на 10-м фрейме (партия не завершалась).  
+**Fix:**
+```bash
+grep -n 'is_strike = ' server/modules/state_manager.py
+# Должно быть: is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1)
+# НЕ должно быть: ... and lane["current_frame"] < max_frames
+```
+
+### Рейтинг пуст всегда, хотя партии завершаются
+
+**Причина:** `order_history` не аппендит.  
+**Fix:**
+```bash
+grep -A 20 'def record_roll' server/modules/state_manager.py | grep -A 5 'ORDER_HISTORY_APPEND'
+# Append должен быть В КОНЦЕ функции, перед self._persist()
+```
+
+### TV overlay не появляется, но `curl /show_rating` возвращает данные
+
+**Причина:** SW cache / WS не подключён.  
+**Fix:**
+1. На TV: Unregister SW → Clear site data → Ctrl+Shift+R
+2. В Console TV проверить:
+   - `window.__bowsys_ws` (не null)
+   - `[TV] WS message: TV_MESSAGE order_rating` при нажатии кнопки
+3. Если WS не работает — F5 на TV
+
+### Overlay без темы (синий вместо цвета дорожки)
+
+**Причина:** `themeId` не передан в `<OrderRatingOverlay>`.  
+**Fix:**
+```bash
+grep -n 'OrderRatingOverlay data=' src/modules/TvPanel/TvPanel.tsx
+# Должно быть: <OrderRatingOverlay data={...} themeId={activeThemeId} onClose={...} />
+```
+
+### Overlay не закрывается
+
+**Причина:** snapshot не чистится.  
+**Fix:** В `onClose` должен быть `orderRatingSnapshotRef.current = null`.
+
+---
+
+## Темы ТВ
+
+### Тема в админке есть, но не применяется на TV
+
+**Fix:**
+1. Unregister SW на TV
+2. Clear site data
+3. Ctrl+Shift+R
+
+Если не помогает — проверить `App.tsx`:
+```bash
+grep -n 'if (!("theme" in lane))' src/App.tsx
+# Должно быть: if (_oldTheme != null) merged.theme = _oldTheme
+# (НЕ должно быть: merged.theme = _oldTheme ?? null)
+```
+
+### Per-lane тема не работает
+
+**Причина:** `lane.theme = null` в App.tsx merge.  
+**Fix:** см. выше (fix theme merge).
+
+### 18+ фразы утекают в kids
+
+**Fix:**
+```bash
+grep -n 'safeTone = ' src/modules/TvPanel/TvPanel.tsx
+# Должно быть: safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard"
+```
+
+### Футер «прыгает» в leather/circuit/mechanism/paper
+
+**Fix:** `apply_footer_themes.sh` — удаляет `backdrop-blur` с футера.
+
+---
+
+## Камера
+
+### Камера «uncertain»
+
+**Fix:**
+1. Уменьшить `pin_radius_px` на 10-15%
+2. Проверить координаты ROI
+3. Настроить `standing_threshold` / `fallen_threshold`
+4. Сохранить **эталоны** (empty/full) — они точнее
+
+### Камера «offline»
+
+1. Проверить URL в `server/config.yaml`
+2. `curl http://192.168.2.136/axis-cgi/jpg/image.cgi` — отвечает?
+3. `POST /api/camera/{id}/test`
+
+### Эталоны не работают
+
+**Причина:** не сохранены или устарели.  
+**Fix:**
+```bash
+curl -s http://127.0.0.1:3000/api/camera/1/reference_status
+# {"empty": {"exists": true}, "full": {"exists": true}}
+```
+
+Если `exists: false` — заново сохранить через UI.
+
+---
+
+## FBox / Прошивка
+
+### FBox offline
+
+1. Питание — проверить LED
+2. WiFi — ping IP
+3. `curl http://192.168.2.95` — открывается config?
+4. `journalctl -u bowsys | grep "lane1"` — есть HB?
+
+### MOD_1_2 rejected
+
+**Причина:** прошивка < 6.3.0.  
+**Fix:** обновить прошивку через OTA или USB.
+
+### Лишний CYC после страйка
+
+**Причина:** прошивка < 6.3.0 (STRIKE_PULSE = только LAMP).  
+**Fix:** обновить.
+
+### `unknown: SET_TIMERS`
+
+**Причина:** прошивка < 6.2.0.  
+**Fix:** обновить.
+
+---
+
+## Сервер
+
+### Сервер не стартует
+
+```bash
+journalctl -u bowsys -n 30 --no-pager
+# Или
+cd /home/rog/BoWSys
+.venv/bin/python3 -c 'import server.main' 2>&1 | tail -30
+```
+
+**Частые причины:**
+- Syntax error в `server/modules/*.py`
+- Import error (например `from fastapi import Body` — забыт)
+
+**Fix:**
+```bash
+python3 -m py_compile server/main.py server/api/fastapi_app.py server/modules/*.py
+```
+
+### Дублирование логов
+
+**Причина:** два handler'а на `server.log`.  
+**Fix:** `apply_log_dedup.py` (в `_patch_backups/`).
+
+### `order_history` сбрасывается при рестарте
+
+**Fix:**
+```bash
+grep -n '"order_history"' server/modules/state_manager.py | head -5
+# Должно быть в restore_keys
+```
+
+---
+
+## Админка
+
+### Toast «Ошибка N»
+
+- **4xx** — неверный запрос, проверить Console
+- **500** — сервер упал, `journalctl -u bowsys -n 30`
+- **Network error** — сервер не доступен
+
+### PWA не устанавливается на Chrome (LAN)
+
+**Причина:** Chrome требует HTTPS для install prompt на LAN-IP.  
+**Fix:** iOS Safari работает. Или настроить HTTPS reverse proxy.
+
+### Кнопка «Рейтинг на ТВ» даёт 404
+
+**Fix:**
+```bash
+grep -n 'show_rating' server/api/fastapi_app.py
+# Должен быть @app.post("/api/lanes/{lane_id}/show_rating")
+# Если нет — запустить apply_order_rating_full.sh
+```
+
+---
+
+## Логи
+
+### Где смотреть
+
+- **Server:** `journalctl -u bowsys -n 100 --no-pager` или `/server` в UI
+- **File:** `tail -f runtime/logs/server.log`
+- **TV Console:** F12 на `/tv/N`
+
+### Полезные grep
+
+```bash
+# FBox события
+journalctl -u bowsys | grep "lane1"
+
+# Ошибки
+journalctl -u bowsys | grep -iE "error|traceback|exception"
+
+# Order rating
+journalctl -u bowsys | grep -iE "order_rating|order_history|RATING"
+
+# Camera
+journalctl -u bowsys | grep -iE "camera|snapshot|detect"
+
+# Shot events
+journalctl -u bowsys | grep -iE "BD1|BD2|SHOT_NOW|STRIKE"
+```
+
+---
+
+## Где искать в коде
+
+| Симптом | Файл |
+|---|---|
+| Бросок не засчитывается | `shot_controller.py`, `state_manager.py` |
+| Счёт неверный | `game_rules.py` |
+| Камера ошибается | `camera_client.py` |
+| Тема не применяется | `TvPanel.tsx`, `App.tsx` |
+| Order rating | `state_manager.py`, `fastapi_app.py`, `TvPanel.tsx` |
+| FBox не отвечает | `Fbox7.ino`, `udp_listener.py` |
+| Preflight | `fastapi_app.py::_run_preflight` |
+| Split | `shot_controller.py::_is_split` |
+
+---
+
+## Экстренный откат
+
+```bash
+# Последний патч
+LATEST=$(ls -dt _patch_backups/*/ | head -1)
+cp -r "$LATEST"/. /home/rog/BoWSys/
+sudo systemctl restart bowsys
+
+# Или откат всего git
+git checkout -- .
+```
+
+## Сборка
+
+```bash
+cd /home/rog/BoWSys
+npx vite build
+sudo systemctl restart bowsys
+# На TV/ПК: Unregister SW → Clear site data → Ctrl+Shift+R
+```
+
+## Если ничего не помогает
+
+1. **Логи:** `journalctl -u bowsys -n 100` + Console TV
+2. **Диагностика:**
+   ```bash
+   curl -s http://127.0.0.1:3000/api/health
+   curl -s http://127.0.0.1:3000/api/version
+   curl -s http://127.0.0.1:3000/api/lanes/1 | python3 -m json.tool | head -50
+   ```
+3. **Скриншот** + **лог** → показать разработчику
+MDEOF
+
+log "✅ 14 user manuals созданы"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Финальный отчёт
+# ═══════════════════════════════════════════════════════════════════════════
+echo ""
+echo "══════════════════════════════════════════════════════════════════════════"
+echo " ГОТОВО"
+echo "══════════════════════════════════════════════════════════════════════════"
+echo ""
+echo " Создано в $ROOT/docs/:"
+echo ""
+find docs -type f | sort | sed 's/^/   /'
+echo ""
+echo " Всего файлов:"
+find docs -type f | wc -l | sed 's/^/   /'
+echo ""
+echo " Строк документации:"
+find docs -name "*.md" -exec wc -l {} + | tail -1
+echo ""
+echo "══════════════════════════════════════════════════════════════════════════"
+echo " ЧТО ДАЛЬШЕ"
+echo "══════════════════════════════════════════════════════════════════════════"
+echo ""
+echo " 1. Просмотреть docs/README.md — индекс"
+echo " 2. Открыть docs/user-manuals/00-index.md — список мануалов"
+echo " 3. Прочитать docs/SCREENSHOTS_INDEX.md — что нужно сфотографировать"
+echo " 4. Добавить скриншоты в docs/screenshots/ (начни с 5 ключевых):"
+echo "    - 02-admin-overview.png"
+echo "    - 11-lane-card-busy.png"
+echo "    - 30-tv-modern-dark.png"
+echo "    - 71-rating-overlay-tv.png"
+echo "    - 80-calibration-modal.png"
+echo ""
+echo " 5. Git commit:"
+echo "    git add docs/"
+echo "    git commit -m 'docs: полное обновление + 14 user manuals (v5.12.x)'"
+echo ""
+echo " 6. Backup старых docs лежит в: $BACKUP/docs"
+echo ""
+SCRIPT_EOF
+chmod +x create_docs_and_manuals.sh
+./create_docs_and_manuals.sh
+```
+
+## Что создаётся
+
+| Категория | Файлы | Описание |
+|---|---|---|
+| **Технические** | 8 | architecture, HANDOFF, CHANGELOG, protocol.md/json, structure.md, structure det, wiring |
+| **User Manuals** | 14 | 01-13 + 00-index |
+| **Индексы** | 3 | README, SCREENSHOTS_INDEX, screenshots/README |
+| **Вспомогательное** | — | mkdir для screenshots |
+
+## Ключевые улучшения
+
+| Раздел | Что нового |
+|---|---|
+| **architecture.md** | Order rating pipeline, reference detection, 28 themes |
+| **HANDOFF.md** | Все фиксы (is_strike 10-й, order_history, handleOrderRatingMsg, async callback), troubleshooting 10+ |
+| **CHANGELOG.md** | Полная история 5.2.0 → 5.12.x (28 фиксов + 24 добавления) |
+| **protocol.md** | MOD_1_2, STRIKE_PULSE, SENSOR_OK:sensor=, drops= |
+| **structure.md** | Order rating endpoints, reference detection endpoints |
+| **structure det.md** | Реальные куски кода (record_roll с ORDER_HISTORY_APPEND v3, is_strike fix, async callback) |
+| **User Manuals** | Все 13 разделов с ASCII-макетами + ссылки на скриншоты |
+
+## После запуска
+
+```bash
+# 1. Проверить структуру
+ls -la docs/
+ls -la docs/user-manuals/
+ls -la docs/screenshots/
+
+# 2. Открыть индекс
+cat docs/README.md
+
+# 3. Сделать 5 первых скриншотов (см. SCREENSHOTS_INDEX.md)
+
+# 4. Git commit
+git add docs/
+git commit -m "docs: полное обновление + 14 user manuals (v5.12.x)"
+```
+
+## Как добавить скриншоты
+
+В каждом мануале есть ссылки:
+```markdown
+![Скриншот: карточка дорожки](../screenshots/11-lane-card-busy.png)
+```
+
+Пока файлов нет — markdown покажет alt-text (не сломается).  
+Как только положишь файл в `docs/screenshots/11-lane-card-busy.png` — появится.
+
+**Полный список (51+)** — в `docs/SCREENSHOTS_INDEX.md` с инструкцией, что и где снимать.
+
+## Что осталось сделать вручную
+
+1. **5-15 ключевых скриншотов** (по списку в `SCREENSHOTS_INDEX.md`)
+2. **`git add docs/` + commit**
+3. **Опционально:** Mermaid диаграммы в `architecture.md` (уже вставлены, GitHub рендерит автоматически)
+
+Всё остальное — автоматически.

@@ -1,3 +1,4 @@
+import { MobileCalibrationModal } from "./MobileCalibrationModal";
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { clsx, type ClassValue } from "clsx";
@@ -49,6 +50,40 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
   onClose,
   onSaved,
 }) => {
+
+  // === REFERENCE STATE ===
+  const [refStatus, setRefStatus] = React.useState<{empty?: any; full?: any}>({});
+  const [savingRef, setSavingRef] = React.useState<string>("");
+  const fetchRefStatus = React.useCallback(async () => {
+    try {
+      const r = await fetch(`/api/camera/${laneId}/reference_status`);
+      if (r.ok) setRefStatus(await r.json());
+    } catch {}
+  }, [laneId]);
+  React.useEffect(() => { fetchRefStatus(); }, [fetchRefStatus]);
+  const saveRef = async (refType: "empty" | "full") => {
+    setSavingRef(refType);
+    try {
+      const r = await fetch(`/api/camera/${laneId}/save_reference`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ref_type: refType })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) alert(`Ошибка: ${j.detail || r.status}`);
+      else alert(`Эталон "${refType}" сохранён\n${j.resolution}, ${Math.round((j.size || 0) / 1024)} КБ`);
+      await fetchRefStatus();
+    } finally { setSavingRef(""); }
+  };
+  // === /REFERENCE STATE ===
+
+
+  // === MOBILE ROUTING ===
+  if (typeof window !== "undefined" && window.innerWidth < 768) {
+    return <MobileCalibrationModal laneId={laneId} onClose={onClose} onSaved={onSaved} />;
+  }
+  // === /MOBILE ROUTING ===
+
   const [pinPositions, setPinPositions] = useState<Record<string, [number, number]>>(DEFAULT_PIN_POSITIONS);
   const [pinRadius, setPinRadius] = useState<number>(25);
   const [pinShape, setPinShape] = useState<"circle" | "ellipse">("circle");
@@ -333,7 +368,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-hidden"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 bg-slate-950/95 overflow-hidden"
     >
       <motion.div
         initial={{ scale: 0.95, opacity: 0, y: 15 }}
@@ -383,6 +418,16 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
             )}
 
 {/* v5.5.2: Live view button */}
+            <div className="flex gap-2 mb-3">
+              <button type="button" onClick={() => saveRef("empty")} disabled={!!savingRef}
+                className="px-3 py-2 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white disabled:opacity-50">
+                {savingRef === "empty" ? "..." : "📷 Пустой дек"}{refStatus.empty?.exists ? " ✓" : ""}
+              </button>
+              <button type="button" onClick={() => saveRef("full")} disabled={!!savingRef}
+                className="px-3 py-2 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white disabled:opacity-50">
+                {savingRef === "full" ? "..." : "📷 10 кеглей"}{refStatus.full?.exists ? " ✓" : ""}
+              </button>
+            </div>
             <button onClick={() => window.open(`/admin/camera-live?lane=${laneId}`, "_blank")}
                     title="Live view — настройка оптики/зума"
                     className="px-3 py-1.5 mr-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1.5 border border-rose-500/30">
@@ -468,7 +513,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
             >
               {/* Background Reference / Snapshot Frame */}
               {snapshotImage ? (
-                <img
+                <img decoding="async"
                   src={snapshotImage}
                   alt="Lane snapshot"
                   className="w-full h-full object-fill pointer-events-none"
@@ -493,7 +538,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
 
               {/* Warning / Fallback Notice Banner if camera is offline */}
               {warningMsg && (
-                <div className="absolute top-3 left-3 right-3 bg-amber-500/90 backdrop-blur-md text-slate-950 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between shadow-lg z-20">
+                <div className="absolute top-3 left-3 right-3 bg-amber-500/90  text-slate-950 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between shadow-lg z-20">
                   <div className="flex items-center gap-2">
                     <MaterialIcon name="warning" className="text-base" />
                     <span>{warningMsg}</span>
@@ -577,7 +622,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                     {/* Pin Number Badge */}
                     <div
                       className={cn(
-                        "absolute -top-6 px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider pointer-events-none backdrop-blur-md shadow-md whitespace-nowrap",
+                        "absolute -top-6 px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider pointer-events-none  shadow-md whitespace-nowrap",
                         isSelected
                           ? "bg-yellow-400 text-slate-900 font-extrabold"
                           : "bg-slate-900/90 text-white border border-slate-700",
@@ -597,14 +642,14 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
 
               {/* Viewport bottom info overlay */}
               <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-slate-400 pointer-events-none">
-                <div className="px-2.5 py-1 bg-black/60 backdrop-blur-md rounded-lg border border-white/10 flex items-center gap-2">
+                <div className="px-2.5 py-1 bg-black/60  rounded-lg border border-white/10 flex items-center gap-2">
                   <div className="size-2 rounded-full bg-blue-500 animate-pulse" />
                   <span>Кадр: 1280×800 px</span>
                   <span>•</span>
                   <span>Радиус метки: {pinShape === "ellipse" ? `${pinRadius}×${pinRadiusY}` : pinRadius} px</span>
                 </div>
 
-                <div className="px-2.5 py-1 bg-black/60 backdrop-blur-md rounded-lg border border-white/10 flex items-center gap-2">
+                <div className="px-2.5 py-1 bg-black/60  rounded-lg border border-white/10 flex items-center gap-2">
                   <span>Перетаскивайте метки мышью или настраивайте стрелками</span>
                 </div>
               </div>

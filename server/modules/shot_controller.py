@@ -76,6 +76,17 @@ _DEF_BOUNCE_WINDOW_MS = 5000
 
 logger = logging.getLogger("BoWSys.ShotController")
 
+def _is_split(standing):
+    s = set(standing)
+    if 1 in s: return False  # Головная кегля должна быть сбита
+    if len(s) < 2: return False # Нужно минимум 2 кегли
+    # Стандартные комбинации сплитов (разрыв между кеглями)
+    splits = [{7,10}, {4,6}, {5,7}, {5,10}, {4,7}, {6,10}, {8,10}, {7,9}, {4,10}, {6,7}]
+    for sp in splits:
+        if sp.issubset(s): return True
+    return False
+
+
 
 class ShotController:
     def __init__(
@@ -295,6 +306,10 @@ class ShotController:
         lane["foul"] = True
         lane["foul_pending"] = None
         lane["foul_confirmed_at"] = time.time()
+        # Проверка на сплит
+        if _is_split(standing_pins):
+            event_type = "SPLIT"
+        
         lane["event_banner"] = {
             "type": "FOUL",
             "triggered_at": time.time(),
@@ -465,6 +480,42 @@ class ShotController:
 
     # ---------- Handlers ----------
     async def _handle_bd1_trip(self, lane, lane_id: int, event: FBoxEvent, fbox_ip):
+        # === 2ND_SYNC_V1 ===
+        # Reconcile ball_in_frame with chassis pinsetter_2nd before processing shot.
+        try:
+            _sync_chassis_2nd = bool(lane.get("pinsetter_2nd", False))
+            _sync_ball = lane.get("ball_in_frame", 1)
+            _sync_standing = lane.get("standing_pins") or list(range(1, 11))
+            _sync_srv_2nd = _sync_ball > 1
+            if _sync_chassis_2nd == _sync_srv_2nd:
+                pass  # in sync
+            elif _sync_chassis_2nd and not _sync_srv_2nd:
+                if len(_sync_standing) < 10:
+                    lane["ball_in_frame"] = 2
+                    lane["_sync_corrected"] = "missed_2nd_pulse"
+                    logger.info("[SYNC] lane=%s: chassis=2nd + standing=%d → server_ball=2 (missed 2ND_PULSE)",
+                                lane_id, len(_sync_standing))
+                    try:
+                        await self._notify("SYNC_CORRECTED", {"lane_id": lane_id, "action": "missed_2nd_pulse"})
+                    except Exception:
+                        pass
+                else:
+                    logger.warning("[SYNC] lane=%s: chassis=2nd but 10 pins — trusting server ball=1",
+                                   lane_id)
+            elif not _sync_chassis_2nd and _sync_srv_2nd:
+                lane["ball_in_frame"] = 1
+                lane["standing_pins"] = list(range(1, 11))
+                lane["_sync_corrected"] = "chassis_1st_beats_server_2nd"
+                logger.warning("[SYNC] lane=%s: chassis=1st but server_ball=%d → reset to 1st",
+                               lane_id, _sync_ball)
+                try:
+                    await self._notify("SYNC_CORRECTED", {"lane_id": lane_id, "action": "chassis_1st_beats_server_2nd"})
+                except Exception:
+                    pass
+        except Exception as _sync_e:
+            logger.warning("[SYNC] 2nd reconcile failed: %s", _sync_e)
+        # === /2ND_SYNC_V1 ===
+
         # Anti-bounce: BD1 во время ожидания после подозрительного BD2 (spd=0)
         if lane.get("_suspected_reverse"):
             logger.warning("Lane %d: BD1 confirms reverse bounce (BD2→BD1) — бросок не засчитан", lane_id)

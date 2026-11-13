@@ -231,7 +231,7 @@ export function LaneTimingCardV3({ settings, onUpdateSettings }: any) {
 
   // Тикер для real-time
   useEffect(() => {
-    const t = setInterval(() => setNowTick(Date.now()), 100);
+    const t = setInterval(() => setNowTick(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
 

@@ -103,7 +103,9 @@ const LANE_THEMES = [
   "new-year", "pro-league", "cosmic", "ocean", "cyber-neon",
   "royal-gold", "kids-pop", "matrix-green", "cartoon-modern", "kids-cartoon",
   "minecraft", "handoff", "russia", "labubu", "popit",
-  "leather", "paper", "circuit", "mechanism"
+  "leather", "paper", "circuit", "mechanism",
+  "fixies", "military", "kolobok", "avatar",
+  "football", "kuban"
 ] as const;
 
 function LaneThemeSelector({ laneId, currentTheme, onChange }: {
@@ -153,29 +155,17 @@ const MaterialIcon = ({ name, className, onClick }: { name: string; className?: 
 
 function getPlayerTotalScore(p: any): number {
   if (!p) return 0;
-  if (typeof p.totalScore === "number" && !isNaN(p.totalScore)) {
-    return p.totalScore;
+  if (typeof p.totalScore === "number" && !isNaN(p.totalScore)) return p.totalScore;
+  if (typeof p.total_score === "number" && !isNaN(p.total_score)) return p.total_score;
+  if (!Array.isArray(p.frames) || p.frames.length === 0) return 0;
+  for (let i = p.frames.length - 1; i >= 0; i--) {
+    const f = p.frames[i];
+    if (!f || typeof f !== "object") continue;
+    if (f.completed !== true) continue;
+    if (typeof f.cumulative_score === "number") return f.cumulative_score;
+    if (typeof f.cumulativeScore === "number") return f.cumulativeScore;
   }
-  if (!p.frames || !Array.isArray(p.frames)) return 0;
-  let sum = 0;
-  for (const f of p.frames) {
-    if (Array.isArray(f)) {
-      for (const v of f) {
-        if (typeof v === "number" && !isNaN(v)) sum += v;
-      }
-    } else if (typeof f === "number" && !isNaN(f)) {
-      sum += f;
-    } else if (f && typeof f === "object") {
-      if (typeof f.score === "number" && !isNaN(f.score)) {
-        sum += f.score;
-      } else if (Array.isArray(f.rolls)) {
-        for (const v of f.rolls) {
-          if (typeof v === "number" && !isNaN(v)) sum += v;
-        }
-      }
-    }
-  }
-  return isNaN(sum) ? 0 : sum;
+  return 0;
 }
 
 
@@ -249,6 +239,7 @@ export const AdminPanel = ({
   }, [subTab]);
 
   const [scoreModal, setScoreModal] = useState<{ lane: number; player: number; name: string; rolls: number[] } | null>(null);
+  const [showEquipmentFaults, setShowEquipmentFaults] = useState(false);
   const [tone, setTone] = useState<"standard" | "kids" | "adult">("standard");
   const [adultGate, setAdultGate] = useState(false);
   const [adultGateLane, setAdultGateLane] = useState<number | null>(null);
@@ -1330,24 +1321,16 @@ export const AdminPanel = ({
       
       <div className="admin-content p-8 flex-1 overflow-y-auto relative">
         {equipmentFaults.length > 0 && (
-          <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4">
-            <div className="flex items-center gap-2 mb-2">
-              <MaterialIcon name="report" className="text-rose-600" />
-              <p className="text-xs font-black uppercase tracking-widest text-rose-700">
+          <div className="mb-6 flex">
+            <button
+              onClick={() => setShowEquipmentFaults(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 transition-colors shadow-sm"
+            >
+              <MaterialIcon name="report" className="text-rose-600 animate-pulse" />
+              <span className="text-xs font-black uppercase tracking-widest text-rose-700">
                 Неполадки оборудования · {equipmentFaults.length}
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              {equipmentFaults.map(f => (
-                <div key={f.key} className="flex items-start gap-2 text-rose-800">
-                  <span className="text-rose-400 mt-0.5">•</span>
-                  <div>
-                    <p className="text-xs font-bold">{f.title}</p>
-                    <p className="text-[10px] text-rose-500">{f.detail}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+              </span>
+            </button>
           </div>
         )}
 
@@ -1624,6 +1607,27 @@ export const AdminPanel = ({
                             title="Смоделировать прокат шара через датчики BD1/BD2 и фиксацию SHOT_NOW"
                           >
                             <MaterialIcon name="sports_baseball" className="text-sm" /> Симуляция броска (FBox32)
+                          </button>
+
+                          <button
+                            onClick={async () => {
+                              try {
+                                const r = await fetch(`/api/lanes/${lane.id}/sync_2nd`, { method: "POST" });
+                                const j = await r.json();
+                                const ok = j.in_sync !== false;
+                                window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                                  detail: { text: ok ? "2ND синхронизирован" : `Sync: ${j.action}`, kind: ok ? "success" : "error" }
+                                }));
+                              } catch (e) {
+                                window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                                  detail: { text: "Не удалось синхронизировать 2ND", kind: "error" }
+                                }));
+                              }
+                            }}
+                            className="col-span-2 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl font-bold uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-1.5 border border-amber-200"
+                            title="Сверить ball_in_frame с физическим флагом 2ND шасси"
+                          >
+                            <MaterialIcon name="sync" className="text-sm" /> Синхронизировать 2ND
                           </button>
                           <button 
                             onClick={() => setEditingLaneId(lane.id)}
@@ -2584,6 +2588,63 @@ export const AdminPanel = ({
           </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {showEquipmentFaults && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => setShowEquipmentFaults(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+            >
+              <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-rose-50">
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                    <MaterialIcon name="report" className="text-xl" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 uppercase">Неполадки оборудования</h3>
+                    <p className="text-xs text-slate-500 font-medium">Найдено проблем: {equipmentFaults.length}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowEquipmentFaults(false)}
+                  className="size-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 flex items-center justify-center transition-colors"
+                >
+                  <MaterialIcon name="close" className="text-lg" />
+                </button>
+              </div>
+              <div className="p-6 overflow-y-auto max-h-[60vh] space-y-3">
+                {equipmentFaults.map(f => (
+                  <div key={f.key} className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                    <p className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <span className="size-1.5 rounded-full bg-rose-500"></span>
+                      {f.title}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1 ml-3.5">{f.detail}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+                <button
+                  onClick={() => setShowEquipmentFaults(false)}
+                  className="px-6 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black uppercase tracking-wider hover:bg-black transition-colors"
+                >
+                  Понятно
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {scoreModal && (
         <ScoreEditModal

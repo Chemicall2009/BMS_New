@@ -6,6 +6,7 @@ import { twMerge } from "tailwind-merge";
 import { tvSounds } from "./tvSounds";
 import { TickerBar } from "./TickerBar";
 import { BallIndicator } from "./BallIndicator";
+import { createPortal } from "react-dom";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -533,6 +534,47 @@ const THEMES: Record<string, ThemeConfig> = {
     tickerText: "text-white",
     glowColor: "rgba(37,99,235,0.1)",
   },
+
+  "football": {
+    bg: "linear-gradient(135deg, #0a2810 0%, #1a4d26 60%, #041408 100%)",
+    headerBg: "rgba(10, 40, 16, 0.92)",
+    accent: "#00e676",
+    accentText: "#0a2810",
+    accentGlow: "0 0 28px rgba(0, 230, 118, 0.55), 0 0 48px rgba(255, 215, 0, 0.15)",
+    cardBg: "rgba(8, 32, 14, 0.8)",
+    cardBorder: "rgba(0, 230, 118, 0.25)",
+    textPrimary: "#ffffff",
+    textSecondary: "#86efac",
+    tableHeaderBg: "rgba(0, 230, 118, 0.08)",
+    tableRowHover: "rgba(0, 230, 118, 0.06)",
+    tableRowActive: "rgba(255, 215, 0, 0.14)",
+    timerBg: "rgba(0, 60, 20, 0.7)",
+    timerBorder: "border-slate-950",
+    timerText: "text-white",
+    tickerBg: "#0a2810",
+    tickerText: "text-white",
+    glowColor: "rgba(0, 230, 118, 0.15)",
+  },
+  "kuban": {
+    bg: "linear-gradient(135deg, #0d3d1f 0%, #1a5a2e 50%, #0d3d1f 100%)",
+    headerBg: "linear-gradient(90deg, #0d3d1f 0%, #154d27 50%, #0d3d1f 100%)",
+    accent: "#ffd700",
+    accentText: "#0d3d1f",
+    accentGlow: "0 0 28px rgba(255, 215, 0, 0.5), 0 0 48px rgba(34, 197, 94, 0.2)",
+    cardBg: "rgba(10, 40, 20, 0.85)",
+    cardBorder: "rgba(255, 215, 0, 0.3)",
+    textPrimary: "#ffffff",
+    textSecondary: "#a3e635",
+    tableHeaderBg: "rgba(255, 215, 0, 0.10)",
+    tableRowHover: "rgba(255, 215, 0, 0.06)",
+    tableRowActive: "rgba(255, 215, 0, 0.18)",
+    timerBg: "rgba(20, 80, 40, 0.8)",
+    timerBorder: "border-yellow-900",
+    timerText: "text-yellow-300",
+    tickerBg: "#0d3d1f",
+    tickerText: "#ffd700",
+    glowColor: "rgba(255, 215, 0, 0.15)",
+  },
 };
 
 Object.assign(THEMES, {
@@ -867,6 +909,17 @@ const THEME_BANNER_STYLE: Record<string, {
   ocean: {
     textShadow: '0 0 24px rgba(34,211,238,0.55), 0 4px 8px rgba(0,0,0,0.45)',
   },
+
+  football: {
+    fontFamily: "'Arial Black', 'Helvetica Neue', system-ui, sans-serif",
+    textShadow: '0 4px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,230,118,0.6)',
+    letterSpacing: '0.08em',
+  },
+  kuban: {
+    fontFamily: "'Rubik', 'Arial Black', system-ui, sans-serif",
+    textShadow: '0 4px 12px rgba(0,0,0,0.8), 0 0 40px rgba(255,215,0,0.6)',
+    letterSpacing: '0.10em',
+  },
 };
 
 // ═══ Per-theme emoji for banner shower ═══
@@ -990,6 +1043,23 @@ const THEME_EMOJI: Record<string, Record<string, string[]>> = {
     STRIKE:     ["🏆", "⭐", "👏", "✨"],
     TURKEY:     ["🏆", "🔥", "⭐", "👑"],
     _any:       ["🏆", "⭐"],
+  },
+
+  football: {
+    STRIKE: ["⚽", "🥅", "🏆"], SPARE: ["🥅", "👟", "✨"],
+    DOUBLE: ["⚽", "⚽", "🔥"], TRIPLE: ["⚽", "⚽", "⚽", "🔥"],
+    TURKEY: ["⚽", "⚽", "⚽", "🔥", "🏆"], QUAD: ["⚽", "⚽", "⚽", "⚽", "🏆"],
+    FIVE_PLUS: ["⚽", "🏆", "🔥", "👑"], PERFECT: ["⚽", "🏆", "👑", "🥇"],
+    FOUL: ["🟨", "🟥", "⚠️"], GUTTER: ["❌", "🚫"], MISS: ["😤", "❌"], SPLIT: ["😰", "💥"],
+    _any: ["⚽", "🥅", "🏆"],
+  },
+  kuban: {
+    STRIKE: ["🌾", "🏆", "💛", "💚"], SPARE: ["🌾", "✨", "💚"],
+    DOUBLE: ["🌾", "🌾", "💛"], TRIPLE: ["🌾", "🌾", "🌾", "🔥"],
+    TURKEY: ["🌾", "🌾", "🌾", "🔥", "🏆"], QUAD: ["🌾", "🌾", "🌾", "🌾", "🏆"],
+    FIVE_PLUS: ["🌾", "🏆", "👑", "🔥"], PERFECT: ["🌾", "🏆", "👑", "🥇"],
+    FOUL: ["🟨", "🟥", "💔"], GUTTER: ["❌", "💔"], MISS: ["😤", "💔"], SPLIT: ["😰", "💔"],
+    _any: ["🌾", "🏆", "💛"],
   },
 };
 
@@ -1690,25 +1760,18 @@ function calcPlayerScore(player: any): number {
   if (typeof player.totalScore === 'number' && !isNaN(player.totalScore)) {
     return player.totalScore;
   }
-  if (!player.frames || !Array.isArray(player.frames)) return 0;
-  let total = 0;
-  for (const f of player.frames) {
-    if (Array.isArray(f)) {
-      for (const v of f) {
-        if (typeof v === 'number' && !isNaN(v)) total += v;
-      }
-    } else if (typeof f === 'number' && !isNaN(f)) {
-      total += f;
-    } else if (f && typeof f === 'object') {
-      const rolls = (f as any).rolls;
-      if (Array.isArray(rolls)) {
-        for (const v of rolls) {
-          if (typeof v === 'number' && !isNaN(v)) total += v;
-        }
-      }
-    }
+  if (typeof player.total_score === 'number' && !isNaN(player.total_score)) {
+    return player.total_score;
   }
-  return isNaN(total) ? 0 : total;
+  if (!Array.isArray(player.frames) || player.frames.length === 0) return 0;
+  for (let i = player.frames.length - 1; i >= 0; i--) {
+    const f = player.frames[i];
+    if (!f || typeof f !== 'object') continue;
+    if (f.completed !== true) continue;
+    if (typeof f.cumulative_score === 'number') return f.cumulative_score;
+    if (typeof f.cumulativeScore === 'number') return f.cumulativeScore;
+  }
+  return 0;
 }
 
 
@@ -2088,6 +2151,21 @@ const IDLE_CONFIGS: Record<string, { bgClass: string; textClass: string; ballCla
     deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(245,158,11,0.1)_0%,transparent_70%)]" />,
     phase2: "ЗАПУСКАЕМ МЕХАНИЗМ!"
   }
+,
+  football: {
+    bgClass: "bg-gradient-to-br from-green-900 to-green-950",
+    textClass: "text-white",
+    ballClass: "bg-white/20 border-2 border-white",
+    emoji: "⚽",
+    deco: <div className="absolute inset-0 bg-emerald-950/40 pointer-events-none" />
+  },
+  kuban: {
+    bgClass: "bg-gradient-to-br from-green-900 to-yellow-950",
+    textClass: "text-yellow-400",
+    ballClass: "bg-yellow-400/20 border-2 border-yellow-400",
+    emoji: "🌾",
+    deco: <div className="absolute inset-0 bg-yellow-950/40 pointer-events-none" />
+  },
 };
 
 const IDLE_CTAS = {
@@ -2313,44 +2391,49 @@ function RakeIndicator({ active }: { active: boolean }) {
 }
 
 
-function OrderRatingOverlay({ data, onClose }: { data: any; onClose: () => void }) {
+function OrderRatingOverlay({ data, onClose, themeId }: { data: any; onClose: () => void; themeId: string }) {
   const rows = Array.isArray(data?.rows) ? data.rows : [];
   const gamesCount = Number(data?.gamesCount) || 0;
   const gamesWord = gamesCount === 1 ? "партия" : (gamesCount >= 2 && gamesCount <= 4 ? "партии" : "партий");
   const orderIdShort = String(data?.orderId || "").slice(-6) || "";
-
-  return (
-    <div className="tv-order-rating-overlay" onClick={onClose}>
-      <div className="tv-order-rating-card" onClick={(e) => e.stopPropagation()}>
-        <h2 className="tv-order-rating-title">
-          🏆 Рейтинг за игру{gamesCount > 0 ? <span className="tv-order-rating-sub"> · {gamesCount} {gamesWord}{orderIdShort ? ` · #${orderIdShort}` : ''}</span> : null}
-        </h2>
-        <table className="tv-order-rating-table">
-          <thead>
-            <tr>
-              <th style={{ width: "14%" }}>#</th>
-              <th>Игрок</th>
-              <th style={{ width: "18%" }}>Партий</th>
-              <th style={{ width: "24%" }}>Сумма</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr><td colSpan={4} style={{ textAlign: "center", padding: "2.5rem", opacity: 0.6 }}>Пока нет завершённых партий</td></tr>
-            ) : rows.map((r: any, i: number) => (
-              <tr key={r.name || i} className={i === 0 ? "is-first" : ""}>
-                <td>{i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}</td>
-                <td>{r.name || "Игрок"}</td>
-                <td>{r.games || 0}</td>
-                <td className="tv-order-rating-score">{r.total || 0}</td>
+  const card = (
+    <div className={`tv-theme-${themeId}`}>
+      <div className="tv-order-rating-overlay" onClick={onClose}>
+        <div className="tv-order-rating-card" onClick={(e) => e.stopPropagation()}>
+          <h2 className="tv-order-rating-title">
+            🏆 Рейтинг за игру{gamesCount > 0 ? <span className="tv-order-rating-sub"> · {gamesCount} {gamesWord}{orderIdShort ? ` · #${orderIdShort}` : ''}</span> : null}
+          </h2>
+          <table className="tv-order-rating-table">
+            <thead>
+              <tr>
+                <th style={{ width: "14%" }}>#</th>
+                <th>Игрок</th>
+                <th style={{ width: "18%" }}>Партий</th>
+                <th style={{ width: "24%" }}>Сумма</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="tv-order-rating-hint">Закроется автоматически · или нажмите</p>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr><td colSpan={4} style={{ textAlign: "center", padding: "2.5rem", opacity: 0.6 }}>Пока нет завершённых партий</td></tr>
+              ) : rows.map((r: any, i: number) => (
+                <tr key={r.name || i} className={i === 0 ? "is-first" : ""}>
+                  <td>{i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}</td>
+                  <td>{r.name || "Игрок"}</td>
+                  <td>{r.games || 0}</td>
+                  <td className="tv-order-rating-score">{r.total || 0}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="tv-order-rating-hint">Закроется автоматически · или нажмите</p>
+        </div>
       </div>
     </div>
   );
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(card, document.body);
+  }
+  return card;
 }
 
 const POSTGAME_CONFIGS: Record<string, { bg?: string; trophy?: string; title: string; titleClass: string }> = {
@@ -2410,7 +2493,199 @@ const CORNER_MEMES: Record<string, Record<string, { text: string; emoji: string 
   }
 };
 
+
+// ═══════════ NEW THEMES (fixies, military, kolobok, avatar) ═══════════
+
+Object.assign(THEMES, {
+  fixies: {
+    id: "fixies", name: "Фиксики",
+    bg: "#fffbeb", headerBg: "rgba(254, 215, 170, 0.9)",
+    accent: "#ea580c", accentText: "#c2410c",
+    accentGlow: "shadow-[0_0_30px_rgba(234,88,12,0.3)]",
+    cardBg: "rgba(255, 255, 255, 0.85)", cardBorder: "border-[#fdba74]",
+    textPrimary: "text-[#431407]", textSecondary: "text-[#9a3412]",
+    tableHeaderBg: "bg-[#ffedd5]", tableRowHover: "hover:bg-[#fff7ed]",
+    tableRowActive: "bg-[#fed7aa]/60",
+    timerBg: "bg-[#ea580c]", timerBorder: "border-white", timerText: "text-white",
+    tickerBg: "bg-[#c2410c]", tickerText: "text-[#ffedd5]",
+    glowColor: "rgba(234,88,12,0.1)", fontFamily: "font-sans",
+  },
+  military: {
+    id: "military", name: "Милитари",
+    bg: "#1c1917", headerBg: "rgba(63, 98, 18, 0.85)",
+    accent: "#65a30d", accentText: "#a3e635",
+    accentGlow: "shadow-[0_0_30px_rgba(101,163,13,0.4)]",
+    cardBg: "rgba(41, 37, 36, 0.9)", cardBorder: "border-[#4d7c0f]",
+    textPrimary: "text-[#f5f5f4]", textSecondary: "text-[#a8a29e]",
+    tableHeaderBg: "bg-[#3f6212]/50", tableRowHover: "hover:bg-[#65a30d]/10",
+    tableRowActive: "bg-[#65a30d]/30",
+    timerBg: "bg-[#4d7c0f]", timerBorder: "border-[#1c1917]", timerText: "text-[#ecfccb]",
+    tickerBg: "bg-[#1c1917]", tickerText: "text-[#a3e635]",
+    glowColor: "rgba(101,163,13,0.1)", fontFamily: "font-mono uppercase tracking-widest",
+  },
+  kolobok: {
+    id: "kolobok", name: "Колобок",
+    bg: "#fef08a", headerBg: "rgba(250, 204, 21, 0.9)",
+    accent: "#d97706", accentText: "#b45309",
+    accentGlow: "shadow-[0_0_30px_rgba(217,119,6,0.4)]",
+    cardBg: "rgba(255, 255, 255, 0.9)", cardBorder: "border-[#fcd34d]",
+    textPrimary: "text-[#451a03]", textSecondary: "text-[#78350f]",
+    tableHeaderBg: "bg-[#fef08a]", tableRowHover: "hover:bg-[#fef9c3]",
+    tableRowActive: "bg-[#fde047]/60",
+    timerBg: "bg-[#d97706]", timerBorder: "border-white", timerText: "text-white",
+    tickerBg: "bg-[#b45309]", tickerText: "text-[#fef3c7]",
+    glowColor: "rgba(217,119,6,0.15)", fontFamily: "font-serif font-bold",
+  },
+  avatar: {
+    id: "avatar", name: "Аватар",
+    bg: "#020617", headerBg: "rgba(8, 47, 73, 0.85)",
+    accent: "#06b6d4", accentText: "#67e8f9",
+    accentGlow: "shadow-[0_0_40px_rgba(6,182,212,0.5)]",
+    cardBg: "rgba(15, 23, 42, 0.7)", cardBorder: "border-[#0891b2]/50",
+    textPrimary: "text-[#ecfeff]", textSecondary: "text-[#22d3ee]/70",
+    tableHeaderBg: "bg-[#0891b2]/20", tableRowHover: "hover:bg-[#06b6d4]/10",
+    tableRowActive: "bg-[#06b6d4]/30",
+    timerBg: "bg-[#0891b2]", timerBorder: "border-[#020617]", timerText: "text-white",
+    tickerBg: "bg-[#155e75]", tickerText: "text-[#cffafe]",
+    glowColor: "rgba(6,182,212,0.15)", fontFamily: "font-sans tracking-wide",
+  },
+});
+
+Object.assign(IDLE_CONFIGS, {
+  fixies: { bgClass: "bg-[#fffbeb]", textClass: "text-[#ea580c] font-sans", ballClass: "bg-[#fed7aa] border-2 border-[#ea580c]", emoji: "🔧", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white/50 to-transparent" />, phase2: "ВЖИК-ВЖИК-ВЖИК!" },
+  military: { bgClass: "bg-[#1c1917]", textClass: "text-[#a3e635] font-mono uppercase", ballClass: "bg-[#3f6212] border-2 border-[#65a30d]", emoji: "🎖️", deco: <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,rgba(0,0,0,0.4)_10px,rgba(0,0,0,0.4)_20px)]" />, phase2: "ОГОНЬ НА ПОРАЖЕНИЕ!" },
+  kolobok: { bgClass: "bg-[#fef08a]", textClass: "text-[#b45309] font-serif font-bold", ballClass: "bg-[#fde047] border-2 border-[#d97706]", emoji: "🥯", deco: <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/30 to-transparent" />, phase2: "Я ОТ БАБУШКИ УШЁЛ!" },
+  avatar: { bgClass: "bg-[#020617]", textClass: "text-[#67e8f9] font-sans", ballClass: "bg-[#0891b2] border-2 border-[#06b6d4]", emoji: "🌿", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-[#06b6d4]/20 to-transparent" />, phase2: "Я ТЕБЯ ВИЖУ!" },
+});
+
+Object.assign(THEME_BANNER_STYLE, {
+  fixies: { fontFamily: '"Comic Sans MS", sans-serif', textShadow: "0 4px 0 #c2410c, 0 8px 12px rgba(0,0,0,0.2)" },
+  military: { fontFamily: "ui-monospace, 'Courier New', monospace", textShadow: "2px 2px 0 #000, 4px 4px 0 rgba(0,0,0,0.5)", letterSpacing: "0.1em" },
+  kolobok: { fontFamily: "Georgia, serif", textShadow: "0 4px 8px rgba(0,0,0,0.3), 0 0 20px rgba(253,224,71,0.6)" },
+  avatar: { fontFamily: "ui-sans-serif, system-ui", textShadow: "0 0 20px rgba(6,182,212,0.8), 0 0 40px rgba(6,182,212,0.4)", letterSpacing: "0.05em" },
+});
+
+Object.assign(THEME_EMOJI, {
+  fixies: { STRIKE: ["🔧", "⚙️", "🔩", "💡"], TURKEY: ["🔧", "⚙️", "🔥", "💡"], PERFECT: ["⚙️", "👑", "🏆", "🔧"], _any: ["⚙️", "🔩"] },
+  military: { STRIKE: ["🔫", "💥", "🎖️", "🪖"], TURKEY: ["🔫", "🔥", "💥", "🎖️"], PERFECT: ["🎖️", "👑", "🏆", "🪖"], _any: ["🪖", "💥"] },
+  kolobok: { STRIKE: ["🥯", "🦊", "🐻", "🌟"], TURKEY: ["🥯", "🐺", "🔥", "🌟"], PERFECT: ["🥯", "👑", "🏆", "🦊"], _any: ["🥯", "🌟"] },
+  avatar: { STRIKE: ["🌿", "🐉", "💙", "✨"], TURKEY: ["🌿", "🐉", "🔥", "💙"], PERFECT: ["🐉", "👑", "🏆", "✨"], _any: ["🌿", "💙"] },
+});
+
+Object.assign(POSTGAME_CONFIGS, {
+  fixies: { bg: "bg-[#fffbeb]", trophy: "🛠️", title: "РЕМОНТ ЗАВЕРШЁН!", titleClass: "text-[#c2410c] font-sans" },
+  military: { bg: "bg-[#1c1917]", trophy: "🎖️", title: "ЗАДАЧА ВЫПОЛНЕНА", titleClass: "text-[#a3e635] font-mono" },
+  kolobok: { bg: "bg-[#fef08a]", trophy: "🥯", title: "СКАЗКЕ КОНЕЦ!", titleClass: "text-[#b45309] font-serif" },
+  avatar: { bg: "bg-[#020617]", trophy: "🐉", title: "ОХОТА ОКОНЧЕНА", titleClass: "text-[#67e8f9] font-sans" },
+
+  football: { bg: "bg-[#0a2810]", trophy: "⚽", title: "МАТЧ ЗАВЕРШЁН", titleClass: "text-[#00e676] font-black uppercase" },
+  kuban: { bg: "bg-[#0d3d1f]", trophy: "🌾", title: "КУБАНЬ — ВПЕРЁД!", titleClass: "text-[#ffd700] font-black uppercase" },
+});
+
+
+// ═══════════ COMPLETE THEMES (fix для footer jumping) ═══════════
+// Полные конфиги с валидными Tailwind классами. Заменяют неполные версии
+// (у которых были bg: "#hex" вместо bg: "bg-[#hex]" и отсутствовали
+// cardBg/cardBorder/textPrimary/glowColor → backdrop-blur дёргался).
+
+Object.assign(THEMES, {
+  leather: {
+    id: "leather", name: "Leather",
+    bg: "bg-[#1a120b]", headerBg: "bg-[#291c12]/80",
+    accent: "bg-[#c8944a]", accentText: "text-[#e6c27a]",
+    accentGlow: "shadow-[0_0_30px_rgba(200,148,74,0.3)]",
+    cardBg: "bg-[#291c12]/50", cardBorder: "border-[#c8944a]/20",
+    textPrimary: "text-[#f5e6cf]", textSecondary: "text-[#b99b75]",
+    tableHeaderBg: "bg-[#291c12]/70", tableRowHover: "hover:bg-[#c8944a]/5",
+    tableRowActive: "bg-[#c8944a]/15",
+    timerBg: "bg-[#6b4a2b]", timerBorder: "border-[#1a120b]", timerText: "text-[#f5e6cf]",
+    tickerBg: "bg-[#2a1c12]", tickerText: "text-[#e6c27a]",
+    glowColor: "rgba(200,148,74,0.1)", fontFamily: "font-serif",
+  },
+  circuit: {
+    id: "circuit", name: "Circuit",
+    bg: "bg-[#020617]", headerBg: "bg-[#0a1230]/85",
+    accent: "bg-cyan-500", accentText: "text-cyan-300",
+    accentGlow: "shadow-[0_0_40px_rgba(34,211,238,0.45)]",
+    cardBg: "bg-[#0b122b]/60", cardBorder: "border-cyan-400/20",
+    textPrimary: "text-cyan-50", textSecondary: "text-cyan-200/60",
+    tableHeaderBg: "bg-cyan-500/10", tableRowHover: "hover:bg-cyan-400/5",
+    tableRowActive: "bg-cyan-500/20",
+    timerBg: "bg-fuchsia-600", timerBorder: "border-cyan-400/40", timerText: "text-white",
+    tickerBg: "bg-cyan-600", tickerText: "text-white",
+    glowColor: "rgba(34,211,238,0.18)", fontFamily: "font-mono",
+  },
+  mechanism: {
+    id: "mechanism", name: "Mechanism",
+    bg: "bg-[#0b0f14]", headerBg: "bg-[#1f2937]/85",
+    accent: "bg-amber-500", accentText: "text-amber-300",
+    accentGlow: "shadow-[0_0_30px_rgba(245,158,11,0.4)]",
+    cardBg: "bg-[#1f2937]/60", cardBorder: "border-amber-400/20",
+    textPrimary: "text-[#f8fafc]", textSecondary: "text-[#94a3b8]",
+    tableHeaderBg: "bg-amber-500/10", tableRowHover: "hover:bg-amber-400/5",
+    tableRowActive: "bg-amber-500/15",
+    timerBg: "bg-amber-600", timerBorder: "border-[#0b0f14]", timerText: "text-white",
+    tickerBg: "bg-amber-700", tickerText: "text-amber-50",
+    glowColor: "rgba(245,158,11,0.1)", fontFamily: "font-mono",
+  },
+  paper: {
+    id: "paper", name: "Paper",
+    bg: "bg-[#fafaf9]", headerBg: "bg-white/85",
+    accent: "bg-[#a8a29e]", accentText: "text-[#78716c]",
+    accentGlow: "shadow-[0_0_30px_rgba(168,162,158,0.2)]",
+    cardBg: "bg-white/90", cardBorder: "border-[#e7e5e4]",
+    textPrimary: "text-[#292524]", textSecondary: "text-[#78716c]",
+    tableHeaderBg: "bg-[#f5f5f4]", tableRowHover: "hover:bg-[#fafaf9]",
+    tableRowActive: "bg-[#e7e5e4]/50",
+    timerBg: "bg-[#57534e]", timerBorder: "border-white", timerText: "text-white",
+    tickerBg: "bg-[#44403c]", tickerText: "text-[#fafaf9]",
+    glowColor: "rgba(168,162,158,0.1)", fontFamily: "font-serif",
+  },
+});
+
 export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: SystemSettings }) => {
+
+  // ═══ TV: задержка переключения игрока до выставления кегль ═══
+  const _rawPlayerIdx = typeof (lane as any)?.currentPlayerIndex === 'number' && !isNaN((lane as any).currentPlayerIndex) ? (lane as any).currentPlayerIndex : 0;
+  const [displayedPlayerIdx, setDisplayedPlayerIdx] = React.useState<number>(_rawPlayerIdx);
+  const _prevPlayerIdxRef = React.useRef<number>(_rawPlayerIdx);
+  const _switchTimerRef = React.useRef<any>(null);
+
+  React.useEffect(() => {
+    const cur = _rawPlayerIdx;
+    const prev = _prevPlayerIdxRef.current;
+    if (cur === prev) return;
+    const _lane: any = lane as any;
+    const _ps2nd = _lane?.pinsetter2nd ?? _lane?.pinsetter_2nd ?? _lane?.pinsetter2ND;
+    const doSwitch = () => {
+      setDisplayedPlayerIdx(cur);
+      _prevPlayerIdxRef.current = cur;
+      _switchTimerRef.current = null;
+    };
+    if (_switchTimerRef.current) clearTimeout(_switchTimerRef.current);
+    if (_ps2nd === false) doSwitch();
+    else if (_ps2nd === true) _switchTimerRef.current = setTimeout(doSwitch, 6000);
+    else _switchTimerRef.current = setTimeout(doSwitch, 3500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [_rawPlayerIdx]);
+
+  React.useEffect(() => {
+    const cur = _rawPlayerIdx;
+    const prev = _prevPlayerIdxRef.current;
+    if (cur === prev) return;
+    const _ps2nd = (lane as any)?.pinsetter2nd ?? (lane as any)?.pinsetter_2nd ?? (lane as any)?.pinsetter2ND;
+    if (_ps2nd === false) {
+      if (_switchTimerRef.current) { clearTimeout(_switchTimerRef.current); _switchTimerRef.current = null; }
+      setDisplayedPlayerIdx(cur);
+      _prevPlayerIdxRef.current = cur;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [(lane as any)?.pinsetter2nd]);
+
+  React.useEffect(() => () => {
+    if (_switchTimerRef.current) clearTimeout(_switchTimerRef.current);
+  }, []);
+
 
   // === TVTHEMES_V1 ===
   // Self-contained theme DOM enhancer. Reads .tv-theme-* class from rendered DOM.
@@ -2590,8 +2865,30 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
 
 // ==== v4: TV_MESSAGE polling (emoji/sticker/text/animation from admin) ====
 const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style: string } | null>(null);
+  const [tickerMsgs, setTickerMsgs] = React.useState<any[]>([]);
   const [orderRating, setOrderRating] = React.useState<{ data: any; ts: number; laneId: number } | null>(null);
   const orderRatingSnapshotRef = React.useRef<{ rollsSig: string; bannerKey: string; playerIdx: number } | null>(null);
+  // handleOrderRatingMsg — parse + set overlay, return true if handled
+  const handleOrderRatingMsg = React.useCallback((m: any): boolean => {
+    if (!m || m.kind !== "order_rating") return false;
+    try {
+      const _or = typeof m.content === "string" ? JSON.parse(m.content) : (m.content || {});
+      const _lid = Number(_or.laneId ?? m.lane_id ?? lane?.id ?? 0);
+      const _rollsSig = (lane?.players || []).map((p: any) =>
+        `${p.name}:${Array.isArray(p.rolls) ? p.rolls.length : 0}`).join("|");
+      orderRatingSnapshotRef.current = {
+        rollsSig: _rollsSig,
+        bannerKey: String(((lane as any)?.eventBanner?.triggered_at)
+                       || ((lane as any)?.event_banner?.triggered_at) || ""),
+        playerIdx: Number(lane?.currentPlayerIndex ?? 0),
+      };
+      setOrderRating({ data: _or, ts: Date.now(), laneId: _lid });
+    } catch (e) {
+      console.warn("[TV] order_rating parse failed:", e);
+    }
+    return true;
+  }, [lane?.id, lane?.players, lane?.currentPlayerIndex]);
+
 
   // === ORDER_RATING_EFFECTS_V2 ===
   // Auto-close 8s always (regardless of game state)
@@ -2653,6 +2950,27 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
   // TV_MESSAGE: обрабатывается в self-contained WS в FOUL-блоке выше
 const tvLastTs = React.useRef<number>(Date.now() / 1000);
 const tvTimerRef = React.useRef<any>(null);
+
+  // Poll for ticker messages to hide the bar when empty
+  React.useEffect(() => {
+    const fetchTicker = async () => {
+      try {
+        const r = await fetch("/api/messages");
+        if (r.ok) {
+          const j = await r.json();
+          const valid = (j.messages || []).filter((m: any) => {
+            if (m.lanes === "all" || m.lanes === undefined) return true;
+            if (Array.isArray(m.lanes)) return m.lanes.includes(String(lane?.id)) || m.lanes.includes(Number(lane?.id));
+            return false;
+          });
+          setTickerMsgs(valid);
+        }
+      } catch {}
+    };
+    fetchTicker();
+    const t = setInterval(fetchTicker, 3000);
+    return () => clearInterval(t);
+  }, [lane?.id]);
 React.useEffect(() => {
   if (!lane?.id) return;
   const poll = async () => {
@@ -2746,6 +3064,7 @@ React.useEffect(() => {
             }
           }
           // TV_MESSAGE (any lane or this lane)
+          console.log("[TV] WS message:", d.type, d?.data?.kind);
           if (d?.type === "TV_MESSAGE" && d?.data) {
             const m = d.data;
             if (m.lane_id == null || Number(m.lane_id) === Number(lane.id)) {
@@ -2776,7 +3095,6 @@ React.useEffect(() => {
   const densityClass = tvResolution.startsWith("1280") ? "tv-res-hd"
     : tvResolution.startsWith("2560") ? "tv-res-2k"
     : tvResolution.startsWith("3840") ? "tv-res-4k" : "";
-  const [currentTime, setCurrentTime] = useState(new Date());
   const [activeBanner, setActiveBanner] = useState<{ type: string; key: string; tone?: string } | null>(null);
   const [cornerPopup, setCornerPopup] = useState<{ id: number; text: string; emoji: string } | null>(null);
   const cornerTimerRef = useRef<any>(null);
@@ -2845,10 +3163,7 @@ React.useEffect(() => {
   const prevScoreRef = React.useRef<number>(0);
   const [scoreBump, setScoreBump] = useState(false);
 
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  // [AUDIT] Removed unused currentTime timer (perf)
 
   // v6.0.14: post-game overlay — показать при переходе в "finished",
   // скрыть при продлении/новой игре или через 40 сек.
@@ -2966,8 +3281,12 @@ React.useEffect(() => {
   }, [tvMode]);
 
   if (!lane || lane.status === "free") {
-    if (tvMode === "sleep") return <SleepShow clubName={settings.clubName} laneId={lane?.id} />;
-    return <IdleShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} />;
+    return (
+      <>
+        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id} /> : <IdleShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} />}
+        {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
+      </>
+    );
   }
 
   const rawTimeLeft = typeof lane.timeLeft === 'number' && !isNaN(lane.timeLeft) ? lane.timeLeft : 0;
@@ -2988,7 +3307,7 @@ React.useEffect(() => {
     return scoreB - scoreA;
   });
   const leaderName = sortedPlayers[0]?.name;
-  const currentPlayerIdx = typeof lane.currentPlayerIndex === 'number' && !isNaN(lane.currentPlayerIndex) ? lane.currentPlayerIndex : 0;
+  const currentPlayerIdx = displayedPlayerIdx;
   const currentPlayer = players[currentPlayerIdx];
   const nextPlayer = (players || []).length > 0 ? players[(currentPlayerIdx + 1) % (players || []).length] : undefined;
 
@@ -3024,7 +3343,8 @@ React.useEffect(() => {
         transform: `scale(${tvScale / 100})`,
         transformOrigin: 'top center',
       }}
-     data-quality={settings?.tvSettings?.quality ?? 3}>
+     data-quality={settings?.tvSettings?.quality ?? 3}
+     data-players={players.length}>
       {tvQuality >= 3 && <div className={cn("tv-theme-fx", `tv-theme-fx--${activeThemeId}`)} />}
       {/* Status Overlays */}
       <AnimatePresence>
@@ -3285,9 +3605,9 @@ React.useEffect(() => {
         <div className={cn("flex-1 border rounded-[2rem] overflow-hidden backdrop-blur-sm flex flex-col shadow-2xl", theme.cardBg, theme.cardBorder)}>
           <table className="w-full h-full border-collapse tv-score-table">
             <colgroup>
-              <col style={{ width: "24%" }} />
+              <col style={{ width: "32%" }} />
               {Array.from({ length: 10 }).map((_, i) => <col key={i} style={{ width: "6%" }} />)}
-              <col style={{ width: "16%" }} />
+              <col style={{ width: "8%" }} />
             </colgroup>
             <thead>
               <tr className={cn("text-xs font-black tracking-[0.2em] uppercase", theme.tableHeaderBg, theme.textSecondary)}>
@@ -3316,7 +3636,7 @@ React.useEffect(() => {
                         isCurrent ? cn(theme.tableRowActive, "tv-row-current") : theme.tableRowHover
                       )}
                     >
-                      <td className="py-8 px-10 tv-player-cell">
+                      <td className="py-4 px-6 tv-player-cell">
                         <div className="flex items-center gap-4">
                           <div className={cn(
                             "size-12 rounded-xl flex items-center justify-center text-xl font-black tv-avatar",
@@ -3325,7 +3645,7 @@ React.useEffect(() => {
                           )}>
                             {idx + 1}
                           </div>
-                          <div className="flex flex-col">
+                          <div className="flex flex-col min-w-0 flex-1">
                             <span className={cn(
                               "uppercase italic tracking-tight tv-player-name",
                               isCurrent ? theme.textPrimary : theme.textSecondary
@@ -3379,7 +3699,7 @@ React.useEffect(() => {
                         return (
                           <td key={fIdx} className="border-l border-white/5 text-center">
                             <div className="flex flex-col items-center justify-center gap-1">
-                              <div className={cn("flex gap-1 text-sm font-bold", theme.textSecondary)}>
+                              <div className={cn("flex gap-1 text-sm font-bold tv-rolls", theme.textSecondary)}>
                                 {(frameRolls || []).length > 0 ? (
                                   <>
                                     {frameRolls.map((_: number, rIdx: number) => {
@@ -3432,7 +3752,7 @@ React.useEffect(() => {
           }}
         >
           {/* Pin Diagram */}
-          <div className={cn("border rounded-2xl p-3 flex items-center gap-3 backdrop-blur-sm", theme.cardBg, theme.cardBorder)}>
+          <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>
             {(() => {
               const standing = Array.isArray(lane.standingPins) ? lane.standingPins : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
               const isStanding = (p: number) => standing.includes(p);
@@ -3492,10 +3812,12 @@ React.useEffect(() => {
                   </div>
                   <div>
                     {/* "Кегли (FBox32)" убран v5.6.2 */}
-                    <p className="text-2xl font-black">{remainingCount} СТОИТ</p>
-                    <p className={cn("text-xs font-bold uppercase tracking-widest", theme.accentText)}>
-                      {remainingCount === 0 ? "Страйк / Спэр!" : `Сбито: ${10 - remainingCount}`}
-                    </p>
+                    <div key={remainingCount} className="animate-[tvPinPop_0.3s_ease-out]">
+                      <p className="text-3xl font-black">{remainingCount} СТОИТ</p>
+                      <p className={cn("text-sm font-bold uppercase tracking-widest", theme.accentText)}>
+                        {remainingCount === 0 ? "Страйк / Спэр!" : `Сбито: ${10 - remainingCount}`}
+                      </p>
+                    </div>
                   </div>
                 </>
               );
@@ -3503,7 +3825,7 @@ React.useEffect(() => {
           </div>
 
           {/* Speed Widget */}
-          <div className={cn("border rounded-2xl p-3 flex items-center gap-3 backdrop-blur-sm", theme.cardBg, theme.cardBorder)}>
+          <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>
             <div className={cn("size-11 rounded-xl flex items-center justify-center", theme.accent, "bg-opacity-10", theme.accentText)}>
               <IconSpeed className="w-6 h-6" />
             </div>
@@ -3522,7 +3844,7 @@ React.useEffect(() => {
           </div>
 
           {/* Next Player Widget */}
-          <div className={cn("col-span-2 border rounded-2xl p-3 flex items-center justify-between backdrop-blur-sm", theme.cardBg, theme.cardBorder)}>
+          <div className={cn("col-span-2 border rounded-2xl p-3 flex items-center justify-between", theme.cardBg, theme.cardBorder)}>
             <div className="flex items-center gap-6">
               <div className={cn("size-11 rounded-full border-2 overflow-hidden", theme.accent.replace("bg-", "border-") + "/30")}>
                 <span className={cn("text-2xl font-black uppercase", theme.textPrimary)}>
@@ -3548,9 +3870,9 @@ React.useEffect(() => {
 
       
 
-      <TickerBar laneId={lane?.id} theme={theme} />
+      {tickerMsgs.length > 0 && <TickerBar laneId={lane?.id} theme={theme} />}
 
-{orderRating && <OrderRatingOverlay data={orderRating.data} onClose={() => setOrderRating(null)} />}
+{orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
       {cornerPopup && (
         <motion.div
           key={cornerPopup.id}

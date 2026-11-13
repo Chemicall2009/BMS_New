@@ -1,3 +1,0 @@
-reason=boot
-time=20261109-223059
-files=16

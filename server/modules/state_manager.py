@@ -53,7 +53,7 @@ class StateManager:
                 "payment_type", "is_paid", "game_over", "game_results", "tournament_ranking",
                 "club_records", "intermission_started_at", "last_shot", "sensor_fault",
                 "pinsetter_2nd_at", "last_game", "game_completed_at", "started_at", "ended_at", "order_id",
-            )
+             "order_history")
             restored = 0
             for key, saved in data["lanes"].items():
                 try:
@@ -122,6 +122,7 @@ class StateManager:
         # новый заказ = новый турнир/рейтинг
         _prev_order = lane.get("order_id")
         lane["order_id"] = f"lane{lane_id}-{int(time.time() * 1000)}"
+        lane["order_history"] = []  # reset per-order history
         lane["tournament_ranking"] = None
         try:
             if _prev_order:
@@ -210,7 +211,11 @@ class StateManager:
         BowlingScorer.recalculate_player(player, max_frames=max_frames)
 
         # Determine next turn
-        is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1 and lane["current_frame"] < max_frames)
+        # FIXED: страйк должен засчитываться и на 10-м фрейме.
+        # Раньше было `and lane["current_frame"] < max_frames` — это ломало
+        # 10-й фрейм: страйк никогда не фиксировался, ball_in_frame рос до 3-4,
+        # а BowlingScorer не мог завершить партию.
+        is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1)
         
         if lane["current_frame"] < max_frames:
             if is_strike or lane["ball_in_frame"] == 2:
@@ -265,4 +270,20 @@ class StateManager:
                 lane["ball_in_frame"] += 1
                 if roll_value == 10 or len(lane.get("standing_pins", [])) == 0:
                     lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+        # === ORDER_HISTORY_APPEND (v3, robust) ===
+        # Добавляет завершённую партию в order_history текущего заказа.
+        # Проверка по сигнатуре защищает от дублирования при повторных вызовах.
+        try:
+            _or_gcr = lane.get("game_completed_results")
+            if isinstance(_or_gcr, list) and len(_or_gcr) > 0:
+                _or_hist = lane.setdefault("order_history", [])
+                _or_sig = tuple((r.get("name"), r.get("score")) for r in _or_gcr if isinstance(r, dict))
+                _or_last = _or_hist[-1] if _or_hist else None
+                _or_last_sig = tuple((r.get("name"), r.get("score")) for r in ((_or_last.get("results", []) if isinstance(_or_last, dict) else [])) if isinstance(r, dict))
+                if _or_sig and _or_sig != _or_last_sig:
+                    _or_hist.append({"game_idx": len(_or_hist) + 1, "results": list(_or_gcr), "ts": time.time()})
+        except Exception:
+            pass
+        # === /ORDER_HISTORY_APPEND (v3) ===
         self._persist()

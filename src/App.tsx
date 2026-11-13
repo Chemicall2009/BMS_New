@@ -384,7 +384,12 @@ export default function App() {
               const merged: any = { ...old, ...lane, id: lid };
               // BoWSys: preserve theme if not present in update (prevents phantom theme flashes)
               if (!("theme" in lane)) {
-                merged.theme = (old as any).theme ?? null;
+                const _oldTheme = (old as any).theme;
+                if (_oldTheme !== undefined && _oldTheme !== null) {
+                  merged.theme = _oldTheme;
+                } else {
+                  delete merged.theme;
+                }
               }
               return { ...prev, [lid]: merged };
             });

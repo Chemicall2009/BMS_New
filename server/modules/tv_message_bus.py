@@ -35,10 +35,22 @@ class TVMessageBus:
         }
         self._history.append(msg)
 
-        # v8: broadcast через WS (мгновенная доставка)
+        # v8: broadcast через WS (мгновенная доставка) — async-safe
         try:
             if _ws_broadcast_callback:
-                _ws_broadcast_callback("TV_MESSAGE", msg)
+                import asyncio as _aio
+                _res = _ws_broadcast_callback("TV_MESSAGE", msg)
+                if _aio.iscoroutine(_res):
+                    try:
+                        _loop = _aio.get_event_loop()
+                        if _loop.is_running():
+                            _loop.create_task(_res)
+                        else:
+                            try: _res.close()
+                            except Exception: pass
+                    except Exception:
+                        try: _res.close()
+                        except Exception: pass
         except Exception:
             pass
 

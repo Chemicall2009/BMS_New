@@ -8140,3 +8140,397 @@ body.tv-debug-overlaps .tv-theme-new-year .tv-score-table::after {
   filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
 }
 /* === /TV_CORNER_MEME_CSS === */
+
+/* === TABLE_FONT_BOOST_V1 === */
+/* Увеличение шрифтов в таблице игроков на ~20% */
+.tv-score-table .tv-player-name {
+  font-size: 1.25em !important; /* было text-2xl (1.5rem) */
+}
+.tv-score-table .tv-rolls {
+  font-size: 1.05rem !important; /* было text-sm (0.875rem) */
+}
+.tv-score-table .tv-frame-score {
+  font-size: 1.8rem !important; /* было text-2xl (1.5rem) */
+}
+.tv-score-table .tv-total {
+  font-size: 4.5rem !important; /* было text-6xl (3.75rem) */
+}
+.tv-score-table .tv-avatar {
+  font-size: 1.5rem !important; /* было text-xl (1.25rem) */
+  width: 3.6rem !important;
+  height: 3.6rem !important;
+}
+.tv-score-table .tv-player-head {
+  font-size: 0.9rem !important; /* было text-xs (0.75rem) */
+}
+/* === /TABLE_FONT_BOOST_V1 === */
+
+/* === TV_PIN_POP === */
+@keyframes tvPinPop {
+  0% { transform: scale(0.5); opacity: 0; }
+  70% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+/* === /TV_PIN_POP === */
+
+/* === TABLE_COLS_FIX_V2 === */
+/* Настройка отображения имени игрока (перенос на 2 строки и уменьшение шрифта при необходимости) */
+.tv-score-table .tv-player-name {
+  font-size: clamp(1.2rem, 1.8vw, 2.2rem) !important;
+  line-height: 1.1 !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important; /* Максимум 2 строки */
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  white-space: normal !important;
+}
+
+/* Убираем лишние отступы внутри ячеек с именем, чтобы дать тексту больше места */
+.tv-score-table .tv-player-cell {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+}
+/* === /TABLE_COLS_FIX_V2 === */
+
+/* === NEW_THEMES_CSS === */
+/* Фиксики */
+.tv-theme-fixies .tv-postgame { background: radial-gradient(circle, #fffbeb, #fef3c7); }
+.tv-theme-fixies .tv-result-card { border-color: #fdba74; box-shadow: 0 4px 20px rgba(234, 88, 12, 0.2); }
+
+/* Милитари */
+.tv-theme-military .tv-postgame { background-image: linear-gradient(rgba(28,25,23,0.9), rgba(28,25,23,0.9)), repeating-linear-gradient(45deg, #3f6212 0 10px, #27272a 10px 20px); }
+.tv-theme-military .tv-result-card { border: 2px solid #4d7c0f; font-family: ui-monospace, monospace; text-transform: uppercase; }
+
+/* Колобок */
+.tv-theme-kolobok .tv-postgame { background: linear-gradient(to bottom, #fef08a, #fcd34d); }
+.tv-theme-kolobok .tv-result-card { background: rgba(255,255,255,0.9); border: 2px solid #d97706; border-radius: 50px 50px 20px 20px; }
+
+/* Аватар */
+.tv-theme-avatar .tv-postgame { background: radial-gradient(ellipse at top, rgba(6,182,212,0.2), transparent 70%), #020617; }
+.tv-theme-avatar .tv-result-card { border: 1px solid #0891b2; box-shadow: 0 0 30px rgba(6,182,212,0.3); background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px); }
+/* === /NEW_THEMES_CSS === */
+
+/* === FOOTER_STABILIZE_CSS === */
+/* Стабилизация: футер не должен сжиматься/разжиматься на события */
+.tv-footer {
+  flex-shrink: 0 !important;
+  min-height: 0;
+  position: relative;
+  z-index: 5;
+}
+
+.tv-header {
+  flex-shrink: 0 !important;
+}
+
+.tv-main {
+  min-height: 0;
+}
+
+/* Убираем blur с карточек футера во ВСЕХ темах (это главная причина "прыжков") */
+.tv-footer > div {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Для 4 проблемных тем — гарантированный фон карточек */
+.tv-theme-leather .tv-footer > div   { background-color: rgba(41, 28, 18, 0.55) !important; }
+.tv-theme-circuit .tv-footer > div   { background-color: rgba(11, 18, 43, 0.65) !important; }
+.tv-theme-mechanism .tv-footer > div { background-color: rgba(31, 41, 55, 0.65) !important; }
+.tv-theme-paper .tv-footer > div     { background-color: rgba(255, 255, 255, 0.92) !important; }
+/* === /FOOTER_STABILIZE_CSS === */
+
+/* === TV_AUDIT_FIX_V1: @keyframes tv-marquee (TickerBar) === */
+@keyframes tv-marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+/* === BUGS_FIX_PLAYERS_V1 === */
+/* 5 players */
+.tv-root[data-players="5"] .tv-score-table th,
+.tv-root[data-players="5"] .tv-score-table td { padding-top: 3px !important; padding-bottom: 3px !important; }
+.tv-root[data-players="5"] .tv-player-cell { padding: 4px 8px !important; }
+.tv-root[data-players="5"] .tv-player-name { font-size: 14px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; -webkit-line-clamp: unset !important; -webkit-box-orient: unset !important; max-width: 140px; }
+.tv-root[data-players="5"] .tv-avatar { width: 28px !important; height: 28px !important; font-size: 11px !important; border-radius: 7px !important; }
+.tv-root[data-players="5"] .tv-frame-score { font-size: 13px !important; }
+.tv-root[data-players="5"] .tv-rolls { font-size: 10px !important; }
+.tv-root[data-players="5"] .tv-total { font-size: 26px !important; padding: 2px 8px !important; }
+
+/* 6+ players */
+.tv-root[data-players="6"] .tv-score-table th,
+.tv-root[data-players="7"] .tv-score-table th,
+.tv-root[data-players="8"] .tv-score-table th { padding: 2px 4px !important; font-size: 8px !important; letter-spacing: 0.05em !important; }
+.tv-root[data-players="6"] .tv-score-table td,
+.tv-root[data-players="7"] .tv-score-table td,
+.tv-root[data-players="8"] .tv-score-table td { padding: 1px 3px !important; }
+.tv-root[data-players="6"] .tv-player-cell,
+.tv-root[data-players="7"] .tv-player-cell,
+.tv-root[data-players="8"] .tv-player-cell { padding: 2px 6px !important; }
+.tv-root[data-players="6"] .tv-player-name,
+.tv-root[data-players="7"] .tv-player-name,
+.tv-root[data-players="8"] .tv-player-name { font-size: 12px !important; line-height: 1.0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; -webkit-line-clamp: unset !important; -webkit-box-orient: unset !important; max-width: 110px; }
+.tv-root[data-players="6"] .tv-avatar,
+.tv-root[data-players="7"] .tv-avatar,
+.tv-root[data-players="8"] .tv-avatar { width: 22px !important; height: 22px !important; font-size: 10px !important; border-radius: 6px !important; }
+.tv-root[data-players="6"] .tv-frame-score,
+.tv-root[data-players="7"] .tv-frame-score,
+.tv-root[data-players="8"] .tv-frame-score { font-size: 11px !important; line-height: 1.0 !important; }
+.tv-root[data-players="6"] .tv-rolls,
+.tv-root[data-players="7"] .tv-rolls,
+.tv-root[data-players="8"] .tv-rolls { font-size: 9px !important; gap: 0.5px !important; }
+.tv-root[data-players="6"] .tv-total,
+.tv-root[data-players="7"] .tv-total,
+.tv-root[data-players="8"] .tv-total { font-size: 22px !important; padding: 1px 4px !important; line-height: 1.0 !important; }
+.tv-root[data-players="6"] .tv-score-body,
+.tv-root[data-players="7"] .tv-score-body,
+.tv-root[data-players="8"] .tv-score-body { font-size: 11px !important; }
+.tv-root[data-players="6"] .tv-player-cell span.text-\[9px\],
+.tv-root[data-players="7"] .tv-player-cell span.text-\[9px\],
+.tv-root[data-players="8"] .tv-player-cell span.text-\[9px\] { display: none !important; }
+.tv-root[data-players="6"] .tv-main,
+.tv-root[data-players="7"] .tv-main,
+.tv-root[data-players="8"] .tv-main { padding: 6px 8px !important; }
+.tv-root[data-players="6"] .tv-footer > div,
+.tv-root[data-players="7"] .tv-footer > div,
+.tv-root[data-players="8"] .tv-footer > div { padding: 4px 8px !important; border-radius: 6px !important; }
+.tv-root[data-players="6"] .tv-footer,
+.tv-root[data-players="7"] .tv-footer,
+.tv-root[data-players="8"] .tv-footer { gap: 4px !important; }
+/* === /BUGS_FIX_PLAYERS_V1 === */
+
+
+/* ═══════════════ FOOTBALL ═══════════════ */
+.tv-theme-football {
+  position: relative;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 80px),
+    radial-gradient(circle at 50% 50%, rgba(0,230,118,0.05) 0%, transparent 60%),
+    radial-gradient(circle at 50% 0%, #1a4d26 0%, #0a2810 60%, #041408 100%);
+}
+.tv-theme-football::before {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  width: min(40vh, 400px); height: min(40vh, 400px);
+  border: 3px solid rgba(255,255,255,0.15);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.tv-theme-football::after {
+  content: ""; position: absolute; top: 50%; left: 0; right: 0;
+  height: 3px; background: rgba(255,255,255,0.15);
+  pointer-events: none;
+}
+.tv-theme-football header {
+  background: rgba(10, 40, 16, 0.92) !important;
+  border-bottom: 3px solid #ffd700;
+  box-shadow: 0 4px 20px rgba(0, 230, 118, 0.2);
+}
+.tv-theme-football header h1,
+.tv-theme-football header .text-3xl,
+.tv-theme-football header .text-2xl { color: #ffd700; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+.tv-theme-football .tv-score-table {
+  background: rgba(8, 32, 14, 0.8);
+  border: 2px solid rgba(0, 230, 118, 0.25);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 0 60px rgba(0,230,118,0.05);
+}
+.tv-theme-football thead th {
+  background: linear-gradient(180deg, rgba(0,230,118,0.15), rgba(0,230,118,0.05));
+  color: #ffd700;
+  border-bottom: 2px solid rgba(0,230,118,0.3);
+}
+.tv-theme-football .tv-row-current {
+  background: rgba(255, 215, 0, 0.12) !important;
+  border-left: 4px solid #ffd700;
+  box-shadow: inset 0 0 20px rgba(255,215,0,0.1);
+}
+.tv-theme-football .tv-pin-deck {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 14px),
+    rgba(8, 32, 14, 0.9);
+  border: 2px solid rgba(0, 230, 118, 0.3);
+}
+.tv-theme-football .tv-timer {
+  background: rgba(0, 60, 20, 0.7);
+  color: #00e676;
+  border: 2px solid rgba(0, 230, 118, 0.4);
+}
+.tv-theme-football [class*="ticker"] {
+  background: #0a2810;
+  color: #00e676;
+}
+.tv-theme-football .tv-ball-indicator.tv-ball-1 {
+  background: linear-gradient(135deg, #00e676, #00b359); color: #0a2810; font-weight: 900;
+}
+.tv-theme-football .tv-ball-indicator.tv-ball-2 {
+  background: linear-gradient(135deg, #ffd700, #ffb300); color: #0a2810; font-weight: 900;
+}
+.tv-theme-football .tv-ball-indicator.tv-ball-bonus {
+  background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff;
+  animation: tx-football-bonus-pulse 1.5s ease-in-out infinite;
+}
+@keyframes tx-football-bonus-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(239,68,68,0.5); }
+  50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(239,68,68,0.9); }
+}
+.tv-theme-football .tv-banner-STRIKE,
+.tv-theme-football .tv-banner-TURKEY,
+.tv-theme-football .tv-banner-DOUBLE,
+.tv-theme-football .tv-banner-QUAD,
+.tv-theme-football .tv-banner-FIVE_PLUS,
+.tv-theme-football .tv-banner-PERFECT_GAME {
+  background: linear-gradient(135deg, #00e676, #ffd700);
+  color: #0a2810; font-weight: 900;
+  border: 3px solid #fff;
+  box-shadow: 0 0 40px rgba(0,230,118,0.7);
+}
+.tv-theme-football .tv-banner-SPARE { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
+.tv-theme-football .tv-banner-FOUL,
+.tv-theme-football .tv-banner-GUTTER,
+.tv-theme-football .tv-banner-MISS { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; }
+.tv-theme-football .tv-postgame {
+  background: linear-gradient(135deg, #0a2810 0%, #1a4d26 100%);
+  border: 3px solid #ffd700;
+  box-shadow: 0 0 60px rgba(0,230,118,0.3);
+}
+.tv-theme-football[data-quality="1"] *,
+.tv-theme-football[data-quality="1"] *::before,
+.tv-theme-football[data-quality="1"] *::after { animation: none !important; transition: none !important; }
+.tv-theme-football[data-quality="3"]::before,
+.tv-theme-football[data-quality="4"]::before,
+.tv-theme-football[data-quality="5"]::before {
+  animation: tx-football-circle-rotate 30s linear infinite;
+}
+@keyframes tx-football-circle-rotate {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-theme-football *, .tv-theme-football *::before, .tv-theme-football *::after { animation: none !important; }
+}
+
+/* ═══════════════ KUBAN ═══════════════ */
+.tv-theme-kuban {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(255,215,0,0.15) 0%, transparent 50%),
+    linear-gradient(135deg, #0d3d1f 0%, #1a5a2e 50%, #0d3d1f 100%);
+}
+.tv-theme-kuban::before {
+  content: ""; position: absolute; top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(255,215,0,0.4) 0%, rgba(255,215,0,0.15) 40%, transparent 70%);
+  border-radius: 50%; pointer-events: none;
+}
+.tv-theme-kuban::after {
+  content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 80px;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 18px, rgba(232,184,48,0.4) 18px 20px, transparent 20px 38px),
+    linear-gradient(0deg, rgba(232,184,48,0.15) 0%, transparent 100%);
+  pointer-events: none;
+}
+.tv-theme-kuban header {
+  background: linear-gradient(90deg, #0d3d1f 0%, #1a5a2e 50%, #0d3d1f 100%) !important;
+  border-bottom: 3px solid #ffd700;
+  box-shadow: 0 4px 20px rgba(255, 215, 0, 0.25);
+}
+.tv-theme-kuban header h1,
+.tv-theme-kuban header .text-3xl,
+.tv-theme-kuban header .text-2xl {
+  color: #ffd700;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 30px rgba(255,215,0,0.3);
+  letter-spacing: 0.05em;
+}
+.tv-theme-kuban .tv-score-table {
+  background: rgba(10, 40, 20, 0.85);
+  border: 2px solid rgba(255, 215, 0, 0.3);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 0 40px rgba(255,215,0,0.03);
+}
+.tv-theme-kuban thead th {
+  background: linear-gradient(180deg, rgba(255,215,0,0.18), rgba(255,215,0,0.06));
+  color: #ffd700;
+  border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+  font-weight: 900;
+}
+.tv-theme-kuban .tv-row-current {
+  background: rgba(255, 215, 0, 0.14) !important;
+  border-left: 4px solid #ffd700;
+  box-shadow: inset 0 0 24px rgba(255,215,0,0.12);
+}
+.tv-theme-kuban .tv-pin-deck {
+  background: rgba(10, 40, 20, 0.9);
+  border: 2px solid rgba(255, 215, 0, 0.35);
+}
+.tv-theme-kuban .tv-timer {
+  background: linear-gradient(135deg, #0d3d1f, #1a5a2e);
+  color: #ffd700;
+  border: 2px solid rgba(255, 215, 0, 0.4);
+  font-weight: 900;
+}
+.tv-theme-kuban [class*="ticker"] {
+  background: linear-gradient(90deg, #0d3d1f 0%, #154d27 100%);
+  color: #ffd700;
+  border-top: 2px solid rgba(255, 215, 0, 0.3);
+}
+.tv-theme-kuban .tv-ball-indicator.tv-ball-1 {
+  background: linear-gradient(135deg, #ffd700, #e8b830); color: #0d3d1f; font-weight: 900;
+}
+.tv-theme-kuban .tv-ball-indicator.tv-ball-2 {
+  background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-weight: 900;
+}
+.tv-theme-kuban .tv-ball-indicator.tv-ball-bonus {
+  background: linear-gradient(135deg, #ffd700, #22c55e); color: #0d3d1f;
+  animation: tx-kuban-bonus-glow 1.8s ease-in-out infinite;
+}
+@keyframes tx-kuban-bonus-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+  50% { box-shadow: 0 0 40px rgba(255,215,0,0.9), 0 0 60px rgba(34,197,94,0.6); }
+}
+.tv-theme-kuban .tv-banner-STRIKE,
+.tv-theme-kuban .tv-banner-TURKEY,
+.tv-theme-kuban .tv-banner-DOUBLE,
+.tv-theme-kuban .tv-banner-QUAD,
+.tv-theme-kuban .tv-banner-FIVE_PLUS,
+.tv-theme-kuban .tv-banner-PERFECT_GAME {
+  background: linear-gradient(135deg, #ffd700 0%, #e8b830 50%, #22c55e 100%);
+  color: #0d3d1f; font-weight: 900;
+  border: 3px solid #fff;
+  box-shadow: 0 0 40px rgba(255,215,0,0.6), 0 8px 24px rgba(0,0,0,0.6);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.tv-theme-kuban .tv-banner-SPARE {
+  background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; border: 2px solid #ffd700;
+}
+.tv-theme-kuban .tv-banner-FOUL,
+.tv-theme-kuban .tv-banner-GUTTER,
+.tv-theme-kuban .tv-banner-MISS {
+  background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; border: 2px solid #ffd700;
+}
+.tv-theme-kuban .tv-postgame {
+  background: linear-gradient(135deg, #0d3d1f 0%, #1a5a2e 100%);
+  border: 3px solid #ffd700;
+  box-shadow: 0 0 60px rgba(255,215,0,0.3);
+}
+.tv-theme-kuban[data-quality="1"] *,
+.tv-theme-kuban[data-quality="1"] *::before,
+.tv-theme-kuban[data-quality="1"] *::after { animation: none !important; transition: none !important; }
+.tv-theme-kuban[data-quality="3"]::before,
+.tv-theme-kuban[data-quality="4"]::before,
+.tv-theme-kuban[data-quality="5"]::before { animation: tx-kuban-sun-pulse 4s ease-in-out infinite; }
+@keyframes tx-kuban-sun-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50%      { opacity: 1;   transform: scale(1.1); }
+}
+.tv-theme-kuban[data-quality="4"]::after,
+.tv-theme-kuban[data-quality="5"]::after { animation: tx-kuban-wheat-sway 6s ease-in-out infinite; }
+@keyframes tx-kuban-wheat-sway {
+  0%, 100% { transform: skewX(0deg); }
+  50%      { transform: skewX(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-theme-kuban *, .tv-theme-kuban *::before, .tv-theme-kuban *::after { animation: none !important; }
+}

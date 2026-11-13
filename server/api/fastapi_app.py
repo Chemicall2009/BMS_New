@@ -1582,6 +1582,65 @@ def create_app(
           5. Esli posle CYCLE ne 10 kegel' - povtornyj CYCLE odin raz.
           6. Sbrasyvaem pinsetter_2nd=False posle uspeshnogo CYCLE.
         """
+        # === PREFLIGHT_V3_GUARD ===
+        # Заменяет оригинальную логику для двух случаев:
+        #   2nd + 10 pins → CYCLE + MOD_1_2 (сброс флага без сметания)
+        #   1st + <10 pins → CYCLE (без STRIKE_PULSE)
+        # Остальное отдаём оригиналу (1st+10 SKIP, camera offline SKIP,
+        # 2nd+<10 CYCLE, etc).
+        try:
+            _pf_lane = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
+            _pf_2nd = bool((_pf_lane or {}).get("pinsetter_2nd", False))
+            _pf_gs = (settings_mgr.get() or {}).get("gameSettings", {}) or {}
+            _pf_fbox = registry_mgr.get_fbox_ip_for_lane(lane_id)
+            _pf_standing = None
+            if _pf_fbox:
+                try:
+                    _pf_standing = await camera_client.get_standing_pins(lane_id)
+                except Exception:
+                    _pf_standing = None
+            # Case A: 2nd + 10 pins → CYCLE + MOD_1_2
+            if _pf_2nd and _pf_fbox and _pf_standing is not None and len(_pf_standing) == 10:
+                _pf_cyc = int(_pf_gs.get("pulseCycleMs", 700))
+                _pf_half = int(_pf_gs.get("pulseHalfCycleMs", 700))
+                _pf_wait = int(_pf_gs.get("strikeModifierWindowMs", 2600))
+                _pf_cw = float(_pf_gs.get("preflightCycleWaitSec", 5.0))
+                logger.info("[Preflight v3] lane=%s: 2nd+10 → CYCLE(%d)+MOD_1_2(%d)", lane_id, _pf_cyc, _pf_half)
+                try:
+                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
+                    await asyncio.sleep(_pf_wait / 1000.0)
+                    await udp_sender.mod_1_2(_pf_fbox, _pf_half)
+                    await asyncio.sleep(_pf_cw)
+                    if isinstance(_pf_lane, dict):
+                        _pf_lane["pinsetter_2nd"] = False
+                    _pf_result = {"running": False, "was_2nd": True, "camera_ok": True,
+                                  "pins_before": _pf_standing, "pins_after": _pf_standing,
+                                  "action": "cycle_plus_mod_1_2"}
+                    if isinstance(_pf_lane, dict):
+                        _pf_lane["preflight"] = _pf_result
+                    return {"ok": True, **_pf_result}
+                except Exception as _pf_e:
+                    logger.error("[Preflight v3] CYCLE+MOD_1_2 failed: %s", _pf_e)
+            # Case B: 1st + <10 pins → CYCLE (no STRIKE_PULSE, no modifier)
+            elif (not _pf_2nd) and _pf_fbox and _pf_standing is not None and 0 < len(_pf_standing) < 10:
+                _pf_cyc = int(_pf_gs.get("pulseCycleMs", 700))
+                _pf_cw = float(_pf_gs.get("preflightCycleWaitSec", 5.0))
+                logger.info("[Preflight v3] lane=%s: 1st+%d → CYCLE (no modifier)", lane_id, len(_pf_standing))
+                try:
+                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
+                    await asyncio.sleep(_pf_cw)
+                    _pf_result = {"running": False, "was_2nd": False, "camera_ok": True,
+                                  "pins_before": _pf_standing, "pins_after": [],
+                                  "action": "cycle_1st_partial"}
+                    if isinstance(_pf_lane, dict):
+                        _pf_lane["preflight"] = _pf_result
+                    return {"ok": True, **_pf_result}
+                except Exception as _pf_e:
+                    logger.error("[Preflight v3] CYCLE failed: %s", _pf_e)
+        except Exception as _pf_outer:
+            logger.warning("[Preflight v3] guard skipped: %s", _pf_outer)
+        # === /PREFLIGHT_V3_GUARD ===
+
         lane = state_mgr.lanes.get(lane_id)
         if not lane:
             return {"ok": False, "error": "lane not found"}
@@ -3485,6 +3544,7 @@ def create_app(
         if not _lane:
             return {"ok": False, "error": "lane not found"}
         _payload = _or_aggregate_order_rating(_lane)
+        print(f"[RATING] show_rating: lane={lane_id} order={_payload.get('orderId')} gamesCount={_payload.get('gamesCount')} rows={len(_payload.get('rows', []))}", flush=True)
         _payload["laneId"] = lane_id
         import json as _or_json, time as _or_time
         try:
@@ -3499,6 +3559,20 @@ def create_app(
                 _tvb.send(lane_id, "order_rating", _or_json.dumps(_payload), duration_ms=15000, style="celebration")
             except Exception:
                 pass
+        # === WS broadcast (final) ===
+        try:
+            await ws_hub.broadcast_to_lane(lane_id, "TV_MESSAGE", {
+                "lane_id": lane_id,
+                "kind": "order_rating",
+                "content": _or_json.dumps(_payload),
+                "style": "celebration",
+                "ts": _or_time.time(),
+                "duration_ms": 15000,
+            })
+            print(f"[RATING] WS broadcast sent to lane {lane_id} rows={len(_payload.get('rows', []))}", flush=True)
+        except Exception as _ws_err:
+            print(f"[RATING] WS broadcast FAILED: {_ws_err}", flush=True)
+        # === /WS broadcast (final) ===
         return {"ok": True, **_payload}
 
     @app.get("/api/lanes/{lane_id}/order_rating")
@@ -3508,45 +3582,141 @@ def create_app(
             return {"ok": False, "error": "lane not found"}
         return {"ok": True, **_or_aggregate_order_rating(_lane)}
     # === /ORDER_RATING_V1 ===
+
+    # === REFERENCE ENDPOINTS ===
+    @app.post("/api/camera/{lane_id}/save_reference")
+    async def _cam_save_reference(lane_id: int, payload: dict = Body(...)):
+        ref_type = (payload or {}).get("ref_type", "")
+        if ref_type not in ("empty", "full"):
+            raise HTTPException(400, "ref_type must be 'empty' or 'full'")
+        res = await camera_client.save_reference(lane_id, ref_type)
+        if not res.get("ok"):
+            raise HTTPException(500, res.get("error", "save failed"))
+        return res
+
+    @app.get("/api/camera/{lane_id}/reference_status")
+    async def _cam_reference_status(lane_id: int):
+        return camera_client.get_reference_status(lane_id)
+
+    @app.delete("/api/camera/{lane_id}/reference")
+    async def _cam_delete_reference(lane_id: int, ref_type: str = ""):
+        import os as _os
+        if ref_type not in ("empty", "full"):
+            raise HTTPException(400, "ref_type required")
+        path = camera_client._reference_path(lane_id, ref_type)
+        if _os.path.exists(path):
+            _os.remove(path)
+        return {"ok": True}
+    # === /REFERENCE ENDPOINTS ===
+
+    # === 2ND_SYNC_V1_ENDPOINT ===
+
+    @app.post("/api/lanes/{lane_id}/sync_2nd")
+
+    async def _sync_2nd_endpoint(
+
+        lane_id: int,
+
+        state_mgr: StateManager = Depends(get_state_mgr),
+
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+
+    ):
+
+        """Reconcile ball_in_frame with chassis pinsetter_2nd."""
+
+        lane = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
+
+        if not lane:
+
+            raise HTTPException(404, "lane not found")
+
+        before = {
+
+            "ball_in_frame": lane.get("ball_in_frame", 1),
+
+            "pinsetter_2nd": bool(lane.get("pinsetter_2nd", False)),
+
+            "standing_pins": list(lane.get("standing_pins") or []),
+
+        }
+
+        chassis_2nd = before["pinsetter_2nd"]
+
+        ball = before["ball_in_frame"]
+
+        standing = before["standing_pins"]
+
+        server_2nd = ball > 1
+
+        action = "in_sync"
+
+        if chassis_2nd != server_2nd:
+
+            if chassis_2nd and not server_2nd and len(standing) < 10:
+
+                lane["ball_in_frame"] = 2
+
+                action = "server_2nd_fixed"
+
+            elif chassis_2nd and not server_2nd:
+
+                action = "chassis_2nd_10pins_conflict"
+
+            elif not chassis_2nd and server_2nd:
+
+                lane["ball_in_frame"] = 1
+
+                lane["standing_pins"] = list(range(1, 11))
+
+                action = "server_1st_fixed"
+
+            try:
+
+                state_mgr._persist()
+
+            except Exception:
+
+                pass
+
+            try:
+
+                await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+
+            except Exception:
+
+                pass
+
+            logger.info("[SYNC] lane=%s manual reconcile: %s", lane_id, action)
+
+        return {
+
+            "ok": True,
+
+            "lane_id": lane_id,
+
+            "action": action,
+
+            "before": before,
+
+            "after": {
+
+                "ball_in_frame": lane.get("ball_in_frame", 1),
+
+                "pinsetter_2nd": bool(lane.get("pinsetter_2nd", False)),
+
+                "standing_pins": list(lane.get("standing_pins") or []),
+
+            },
+
+            "in_sync": (lane.get("ball_in_frame", 1) > 1) == bool(lane.get("pinsetter_2nd", False)),
+
+        }
+
+    # === /2ND_SYNC_V1_ENDPOINT ===
+
 
     return app
 
     # === ORDER_RATING_V1 ===
-    @app.post("/api/lanes/{lane_id}/show_rating")
-    async def _or_show_rating(lane_id: int):
-        _lane = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
-        if not _lane:
-            return {"ok": False, "error": "lane not found"}
-        _payload = _or_aggregate_order_rating(_lane)
-        _payload["laneId"] = lane_id
-        import json as _or_json, time as _or_time
-        try:
-            from server.modules.tv_message_bus import tv_bus as _tvb
-        except Exception:
-            try:
-                from modules.tv_message_bus import tv_bus as _tvb
-            except Exception:
-                _tvb = None
-        if _tvb is not None:
-            try:
-                _tvb.send(lane_id, "order_rating", _or_json.dumps(_payload), duration_ms=15000, style="celebration")
-            except Exception:
-                pass
-        try:
-            await ws_hub.broadcast_to_lane(lane_id, "TV_MESSAGE", {
-                "lane_id": lane_id, "kind": "order_rating",
-                "content": _or_json.dumps(_payload),
-                "style": "celebration", "ts": _or_time.time(),
-                "duration_ms": 15000,
-            })
-        except Exception:
-            pass
-        return {"ok": True, **_payload}
-
-    @app.get("/api/lanes/{lane_id}/order_rating")
-    async def _or_get_order_rating(lane_id: int):
-        _lane = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
-        if not _lane:
-            return {"ok": False, "error": "lane not found"}
-        return {"ok": True, **_or_aggregate_order_rating(_lane)}
-    # === /ORDER_RATING_V1 ===
+    

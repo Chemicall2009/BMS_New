@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar.Fullscreen" />
+    <style name="Theme.Kiosk.Fullscreen" parent="android:Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+    <style name="Theme.Kiosk.Setup" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+    </style>
+</resources>

@@ -42,6 +42,7 @@ root_logger.handlers = [stream_handler, file_handler, ring_buffer_handler]
 logger = logging.getLogger("BoWSys.Main")
 
 import yaml
+from datetime import datetime
 
 def load_config(config_path: str = "server/config.yaml") -> dict:
     if os.path.exists(config_path):
@@ -54,6 +55,7 @@ def load_config(config_path: str = "server/config.yaml") -> dict:
 
 from .modules.tariff_engine import TariffEngine
 from .modules.session_manager import SessionManager
+from .modules.settings_manager import SettingsManager
 
 async def periodic_maintenance(registry_mgr: RegistryManager, state_mgr: StateManager, 
                                ws_hub: WebSocketHub, tariff_engine: TariffEngine, 
@@ -126,6 +128,7 @@ async def backup_loop(backup_mgr: BackupManager, interval: int = 1800):
 
 
 async def run_server():
+    settings_mgr = SettingsManager("data/settings.json")
     logger.info("=== Starting BoWSys Unified Server v5.1 ===")
     config = load_config()
 

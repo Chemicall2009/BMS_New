@@ -2165,16 +2165,6 @@ export const EquipmentPanel = ({
           >
             📺 Android TV
           </button><button
-            onClick={() => setActiveSubTab("wizard")}
-            className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
-              activeSubTab === "wizard" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"
-            )}
-          >
-            <MaterialIcon name="auto_fix_high" className="text-sm" /> Мастер
-          </button>
-
-          <button
             onClick={() => setActiveSubTab("firmware")}
             className={cn(
               "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
@@ -2204,6 +2194,9 @@ export const EquipmentPanel = ({
             <motion.div key="firmware" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
               <FirmwarePanel />
             </motion.div>
+          )}
+          {activeSubTab === "android-tv" && (
+            <AndroidTVPanel />
           )}
 
           {activeSubTab === "timers" && (

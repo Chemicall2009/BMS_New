@@ -233,6 +233,15 @@ export const AdminPanel = ({
   onSubTabChange?: (s: AdminSection) => void
 }) => {
   const [adminSubTab, setAdminSubTab] = useState<AdminSection>(subTab ?? "lanes");
+
+  // Debounce для слайдера scoreFontScale
+  const [localScoreScale, setLocalScoreScale] = React.useState<number>(() => {
+    try { return Number((settings as any)?.tvSettings?.scoreFontScale ?? 100) || 100; } catch { return 100; }
+  });
+  const _scoreScaleTimer = React.useRef<any>(null);
+  React.useEffect(() => {
+    try { setLocalScoreScale(Number((settings as any)?.tvSettings?.scoreFontScale ?? 100) || 100); } catch {}
+  }, [(settings as any)?.tvSettings?.scoreFontScale]);
   React.useEffect(() => {
     if (subTab && subTab !== adminSubTab) setAdminSubTab(subTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1148,8 +1157,26 @@ export const AdminPanel = ({
                     min={50}
                     max={150}
                     step={5}
-                    value={Number(settings.tvSettings?.scoreFontScale ?? 100)}
-                    onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: parseInt(e.target.value) || 100 } })}
+                    value={localScoreScale}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value) || 100;
+                      setLocalScoreScale(v);
+                      if (_scoreScaleTimer.current) clearTimeout(_scoreScaleTimer.current);
+                      _scoreScaleTimer.current = setTimeout(() => {
+                        _scoreScaleTimer.current = null;
+                        onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
+                      }, 400);
+                    }}
+                    onMouseUp={(e) => {
+                      if (_scoreScaleTimer.current) { clearTimeout(_scoreScaleTimer.current); _scoreScaleTimer.current = null; }
+                      const v = parseInt((e.target as HTMLInputElement).value) || 100;
+                      onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
+                    }}
+                    onTouchEnd={(e) => {
+                      if (_scoreScaleTimer.current) { clearTimeout(_scoreScaleTimer.current); _scoreScaleTimer.current = null; }
+                      const v = parseInt((e.target as HTMLInputElement).value) || 100;
+                      onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
+                    }}
                     className="w-full accent-blue-600"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">

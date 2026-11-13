@@ -196,7 +196,7 @@ class StateManager:
         players_list = []
         for name in (player_names or ["Игрок 1"]):
             players_list.append({
-                "name": name,
+                "name": str(name) if name is not None else "Игрок",
                 "rolls": [],
                 "frames": [],
                 "total_score": 0

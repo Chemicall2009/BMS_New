@@ -3853,12 +3853,12 @@ React.useEffect(() => {
             <div className="flex items-center gap-6">
               <div className={cn("size-11 rounded-full border-2 overflow-hidden", theme.accent.replace("bg-", "border-") + "/30")}>
                 <span className={cn("text-2xl font-black uppercase", theme.textPrimary)}>
-                  {(currentPlayer?.name || "?").trim().slice(0, 2)}
+                  {String(currentPlayer?.name ?? "?").trim().slice(0, 2)}
                 </span>
               </div>
               <div>
                 <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Сейчас играет</p>
-                <p className="text-3xl font-black italic uppercase tracking-tight">{currentPlayer?.name || "—"}</p>
+                <p className="text-3xl font-black italic uppercase tracking-tight">{currentPlayer?.name != null ? String(currentPlayer.name) : "—"}</p>
               </div>
             </div>
             <div className="w-px h-12 bg-white/10" />

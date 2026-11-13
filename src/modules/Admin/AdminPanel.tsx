@@ -1551,7 +1551,7 @@ export const AdminPanel = ({
                       <div className="flex -space-x-3">
                         {lane.players.slice(0, 3).map((p, i) => (
                           <div key={i} className="size-10 rounded-full border-2 border-white overflow-hidden bg-slate-800 text-white shadow-sm flex items-center justify-center text-[11px] font-black uppercase" title={p.name}>
-                            {(p.name || "?").trim().slice(0, 2)}
+                            {String(p.name ?? "?").trim().slice(0, 2)}
                           </div>
                         ))}
                         {(lane.players || []).length > 3 && (

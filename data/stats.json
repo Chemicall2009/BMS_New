@@ -1,6 +1,6 @@
 {
-  "totalRevenue": 239615.00000000003,
-  "gamesToday": 231,
+  "totalRevenue": 242615.00000000003,
+  "gamesToday": 233,
   "hourlyRevenue": [
     {
       "hour": "11:00",
@@ -48,7 +48,7 @@
     },
     {
       "hour": "18:00",
-      "revenue": 3000.0
+      "revenue": 6000.0
     },
     {
       "hour": "20:00",
@@ -72,11 +72,23 @@
     "startTime": "2026-11-13T05:40:07.987093+00:00",
     "endTime": null,
     "isOpen": true,
-    "revenue": 13500.0,
+    "revenue": 16500.0,
     "previousShiftRevenue": 3750.0,
-    "gamesCount": 9
+    "gamesCount": 11
   },
   "activityLogs": [
+    {
+      "id": "1794583270422-100",
+      "type": "game_start",
+      "message": "Игра запущена (Стандарт, 1500)",
+      "timestamp": "2026-11-13T15:21:10.422448+00:00"
+    },
+    {
+      "id": "1794583260536-100",
+      "type": "game_start",
+      "message": "Игра запущена (Стандарт, 1500)",
+      "timestamp": "2026-11-13T15:21:00.536030+00:00"
+    },
     {
       "id": "1794576486010-100",
       "type": "game_start",
@@ -664,18 +676,6 @@
       "type": "game_start",
       "message": "Игра запущена (Стандарт, 1500)",
       "timestamp": "2026-11-06T06:48:43.939248+00:00"
-    },
-    {
-      "id": "1793946482342-100",
-      "type": "game_start",
-      "message": "Игра запущена (Стандарт, 1500)",
-      "timestamp": "2026-11-06T06:28:02.342873+00:00"
-    },
-    {
-      "id": "1793946431425-100",
-      "type": "shift_open",
-      "message": "Смена открыта",
-      "timestamp": "2026-11-06T06:27:11.425820+00:00"
     }
   ],
   "mqttStatus": "disconnected"

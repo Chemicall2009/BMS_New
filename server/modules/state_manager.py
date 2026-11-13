@@ -121,6 +121,27 @@ class StateManager:
 
             logger.warning("state snapshot save failed: %s", e)
 
+    def save_snapshot(self):
+
+        """Публичный API — форсирует СИНХРОННУЮ запись snapshot (без throttle).
+
+        Используется periodic_maintenance и при shutdown."""
+
+        try:
+
+            self._persist_sync()
+
+            return True
+
+        except Exception as e:
+
+            import logging as _log
+
+            _log.getLogger(__name__).warning("save_snapshot failed: %s", e)
+
+            return False
+
+
     def load_snapshot(self) -> int:
         """Восстанавливает активные игры после перезагрузки/сбоя питания."""
         try:

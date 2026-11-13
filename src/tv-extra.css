@@ -8534,3 +8534,103 @@ body.tv-debug-overlaps .tv-theme-new-year .tv-score-table::after {
 @media (prefers-reduced-motion: reduce) {
   .tv-theme-kuban *, .tv-theme-kuban *::before, .tv-theme-kuban *::after { animation: none !important; }
 }
+
+/* ══════ OVERRIDE: Football/Kuban — светлый текст с обводкой ══════ */
+.tv-theme-football .tv-banner-STRIKE,
+.tv-theme-football .tv-banner-SPARE,
+.tv-theme-football .tv-banner-TURKEY,
+.tv-theme-football .tv-banner-DOUBLE,
+.tv-theme-football .tv-banner-QUAD,
+.tv-theme-football .tv-banner-FIVE_PLUS,
+.tv-theme-football .tv-banner-PERFECT_GAME,
+.tv-theme-kuban .tv-banner-STRIKE,
+.tv-theme-kuban .tv-banner-SPARE,
+.tv-theme-kuban .tv-banner-TURKEY,
+.tv-theme-kuban .tv-banner-DOUBLE,
+.tv-theme-kuban .tv-banner-QUAD,
+.tv-theme-kuban .tv-banner-FIVE_PLUS,
+.tv-theme-kuban .tv-banner-PERFECT_GAME {
+  color: #ffffff !important;
+  -webkit-text-stroke: 2.5px rgba(0, 0, 0, 0.92);
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.9),
+    0 0 24px rgba(0, 0, 0, 0.8),
+    0 0 48px rgba(0, 0, 0, 0.6) !important;
+  font-weight: 900 !important;
+}
+
+
+/* ══════ OVERRIDE v2: Leather/Circuit/Paper — баннер overlay, не ломает таблицу ══════
+   position: absolute + inset: 0 + flex — надёжно работает даже когда родитель имеет transform: scale()
+   (для fixed-transform бага: transform на родителе делает fixed=absolute). */
+.tv-theme-leather > .tv-banner,
+.tv-theme-leather > [class*="-banner"],
+.tv-theme-leather .tv-root > .tv-banner-STRIKE,
+.tv-theme-circuit > .tv-banner,
+.tv-theme-circuit > [class*="-banner"],
+.tv-theme-circuit .tv-root > .tv-banner-STRIKE,
+.tv-theme-paper > .tv-banner,
+.tv-theme-paper > [class*="-banner"],
+.tv-theme-paper .tv-root > .tv-banner-STRIKE {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 200 !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+}
+
+/* Сам баннер (внутренний элемент с фоном) — не растягивать */
+.tv-theme-leather .tv-banner-STRIKE > *,
+.tv-theme-leather .tv-banner-TURKEY > *,
+.tv-theme-leather .tv-banner-SPARE > *,
+.tv-theme-leather .tv-banner-FOUL > *,
+.tv-theme-leather .tv-banner-GUTTER > *,
+.tv-theme-leather .tv-banner-MISS > *,
+.tv-theme-leather .tv-banner-SPLIT > *,
+.tv-theme-circuit .tv-banner-STRIKE > *,
+.tv-theme-circuit .tv-banner-TURKEY > *,
+.tv-theme-circuit .tv-banner-SPARE > *,
+.tv-theme-circuit .tv-banner-FOUL > *,
+.tv-theme-circuit .tv-banner-GUTTER > *,
+.tv-theme-circuit .tv-banner-MISS > *,
+.tv-theme-circuit .tv-banner-SPLIT > *,
+.tv-theme-paper .tv-banner-STRIKE > *,
+.tv-theme-paper .tv-banner-TURKEY > *,
+.tv-theme-paper .tv-banner-SPARE > *,
+.tv-theme-paper .tv-banner-FOUL > *,
+.tv-theme-paper .tv-banner-GUTTER > *,
+.tv-theme-paper .tv-banner-MISS > *,
+.tv-theme-paper .tv-banner-SPLIT > * {
+  max-width: 80vw !important;
+}
+
+/* ══════ OVERRIDE: TV footer in one row (пирамида / сейчас / скорость) ══════ */
+.tv-footer-oneline {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  gap: 0.75rem !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  grid-template-columns: none !important;
+}
+.tv-footer-oneline > * {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: hidden !important;
+}
+/* Скрыть 4-й виджет «Следующий» — пользователь просит только 3 */
+.tv-footer-oneline > *:nth-child(4) {
+  display: none !important;
+}
+/* На узких экранах (< 900px) — оставляем в одной строке, но меньше */
+@media (max-width: 900px) {
+  .tv-footer-oneline {
+    gap: 0.5rem !important;
+  }
+}

@@ -912,13 +912,17 @@ const THEME_BANNER_STYLE: Record<string, {
 
   football: {
     fontFamily: "'Arial Black', 'Helvetica Neue', system-ui, sans-serif",
-    textShadow: '0 4px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,230,118,0.6)',
-    letterSpacing: '0.08em',
+    color: "#ffffff",
+    WebkitTextStroke: "2.5px rgba(0,0,0,0.92)",
+    textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8), 0 0 48px rgba(0,0,0,0.6)",
+    letterSpacing: "0.08em",
   },
   kuban: {
     fontFamily: "'Rubik', 'Arial Black', system-ui, sans-serif",
-    textShadow: '0 4px 12px rgba(0,0,0,0.8), 0 0 40px rgba(255,215,0,0.6)',
-    letterSpacing: '0.10em',
+    color: "#ffffff",
+    WebkitTextStroke: "2.5px rgba(0,0,0,0.92)",
+    textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8), 0 0 48px rgba(0,0,0,0.6)",
+    letterSpacing: "0.10em",
   },
 };
 
@@ -2664,8 +2668,8 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
     };
     if (_switchTimerRef.current) clearTimeout(_switchTimerRef.current);
     if (_ps2nd === false) doSwitch();
-    else if (_ps2nd === true) _switchTimerRef.current = setTimeout(doSwitch, 6000);
-    else _switchTimerRef.current = setTimeout(doSwitch, 3500);
+    else if (_ps2nd === true) _switchTimerRef.current = setTimeout(doSwitch, 8000);
+    else _switchTimerRef.current = setTimeout(doSwitch, 5500);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [_rawPlayerIdx]);
 
@@ -3743,7 +3747,7 @@ React.useEffect(() => {
 
         {/* Footer Widgets */}
         <footer
-          className="tv-footer grid grid-cols-2 xl:grid-cols-4 gap-3"
+          className="tv-footer tv-footer-oneline"
           style={{
             filter: (lane.status === "finished")
               ? "grayscale(1) brightness(0.6)"

@@ -213,6 +213,9 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem("bowsys_sidebar_collapsed") === "1"; } catch { return false; }
   });
+  const [sidebarHidden, setSidebarHidden] = useState(() => {
+    try { return localStorage.getItem("bowsys_sidebar_hidden") === "1"; } catch { return false; }
+  });
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" && window.innerWidth < 768
@@ -227,6 +230,9 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem("bowsys_sidebar_collapsed", sidebarCollapsed ? "1" : "0"); } catch {}
   }, [sidebarCollapsed]);
+  useEffect(() => {
+    try { localStorage.setItem("bowsys_sidebar_hidden", sidebarHidden ? "1" : "0"); } catch {}
+  }, [sidebarHidden]);
 
   // PWA service worker (register only in production build)
   useEffect(() => {
@@ -567,8 +573,9 @@ export default function App() {
             ? "fixed top-0 bottom-0 left-0 w-72 z-50 transition-transform duration-300 ease-out"
             : "relative z-20 transition-all duration-300",
           isMobile && !sidebarMobileOpen && "-translate-x-full",
-          !isMobile && sidebarCollapsed && "w-16",
-          !isMobile && !sidebarCollapsed && "w-64"
+          !isMobile && sidebarHidden && "w-0 opacity-0 overflow-hidden border-r-0",
+          !isMobile && !sidebarHidden && sidebarCollapsed && "w-16",
+          !isMobile && !sidebarHidden && !sidebarCollapsed && "w-64"
         )}
       >
         <div className={cn(
@@ -678,20 +685,44 @@ export default function App() {
           )}
 
           {!isMobile && (
-            <button
-              onClick={() => setSidebarCollapsed(v => !v)}
-              className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors"
-              title={sidebarCollapsed ? "Развернуть меню" : "Свернуть меню"}
-              aria-label={sidebarCollapsed ? "Развернуть" : "Свернуть"}
-            >
-              <MaterialIcon name={sidebarCollapsed ? "chevron_right" : "chevron_left"} className="text-lg" />
-              {!sidebarCollapsed && (
-                <span className="text-[10px] font-bold uppercase tracking-wider">Свернуть</span>
-              )}
-            </button>
+            <>
+              <button
+                onClick={() => setSidebarCollapsed(v => !v)}
+                className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors"
+                title={sidebarCollapsed ? "Развернуть меню" : "Свернуть меню"}
+                aria-label={sidebarCollapsed ? "Развернуть" : "Свернуть"}
+              >
+                <MaterialIcon name={sidebarCollapsed ? "chevron_right" : "chevron_left"} className="text-lg" />
+                {!sidebarCollapsed && (
+                  <span className="text-[10px] font-bold uppercase tracking-wider">Свернуть</span>
+                )}
+              </button>
+              <button
+                onClick={() => setSidebarHidden(true)}
+                className="mt-1 w-full flex items-center justify-center gap-2 py-2 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
+                title="Скрыть меню полностью"
+                aria-label="Скрыть меню полностью"
+              >
+                <MaterialIcon name="visibility_off" className="text-lg" />
+                {!sidebarCollapsed && (
+                  <span className="text-[10px] font-bold uppercase tracking-wider">Скрыть</span>
+                )}
+              </button>
+            </>
           )}
         </div>
       </aside>
+
+      {!isMobile && sidebarHidden && (
+        <button
+          onClick={() => setSidebarHidden(false)}
+          className="fixed top-4 left-4 z-50 size-10 rounded-lg bg-white border border-slate-200 shadow-lg flex items-center justify-center hover:bg-blue-50 hover:shadow-xl transition-all"
+          title="Показать меню"
+          aria-label="Показать меню"
+        >
+          <MaterialIcon name="menu" className="text-xl text-slate-700" />
+        </button>
+      )}
 
       <main className={cn("flex-1 overflow-hidden relative flex flex-col", isMobile && "pt-14")}>
 

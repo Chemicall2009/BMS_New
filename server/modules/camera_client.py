@@ -1281,7 +1281,10 @@ def _patched_detect_pins(self, frame, calibration):
     return _orig_detect_pins(self, frame, calibration)
 
 
-CameraClient._detect_pins = _patched_detect_pins
+# DISABLED (v5.12.x) — игра использует threshold detection (= как в тесте).
+# Reference detection оставлен в _ref_detect_via_reference, но НЕ подключён.
+# Чтобы вернуть: раскомментировать строку ниже.
+#CameraClient._detect_pins = _patched_detect_pins
 
 
 # ── Патчим get_standing_pins: выставляем lane_id для _detect_pins ──────────
@@ -1296,7 +1299,8 @@ async def _patched_get_standing_pins(self, lane_id):
         self._current_lane_id_for_detection = None
 
 
-CameraClient.get_standing_pins = _patched_get_standing_pins
+# DISABLED (v5.12.x) — не нужен без reference detection.
+#CameraClient.get_standing_pins = _patched_get_standing_pins
 
 _ref_log.info("Reference detection v2 (multi-signal) monkey-patch installed")
 # ==== /REFERENCE_DETECTION_PATCH_V2 (MULTI-SIGNAL) ====

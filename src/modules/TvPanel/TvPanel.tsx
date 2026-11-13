@@ -3346,7 +3346,8 @@ React.useEffect(() => {
       style={{
         transform: `scale(${tvScale / 100})`,
         transformOrigin: 'top center',
-      }}
+        "--tv-score-font-scale": String(settings?.tvSettings?.scoreFontScale ?? 100),
+      } as React.CSSProperties}
      data-quality={settings?.tvSettings?.quality ?? 3}
      data-players={players.length}>
       {tvQuality >= 3 && <div className={cn("tv-theme-fx", `tv-theme-fx--${activeThemeId}`)} />}

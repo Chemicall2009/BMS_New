@@ -64,7 +64,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "githubRepo": "",
         "flashWarningMinutes": 5,
     },
-    "tvSettings": {"themeId": "modern-dark", "resolution": "1920x1080", "scale": 100,
+    "tvSettings": {"themeId": "modern-dark", "resolution": "1920x1080", "scale": 100, "scoreFontScale": 100,
                    "showSpeed": True, "showAverage": True, "eventAnimations": True,
                    "showLeader": True, "autoRefreshInterval": 30,
                    "warnMinutes": 5, "sleepTimeoutMin": 30},

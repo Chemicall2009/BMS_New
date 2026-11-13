@@ -8634,3 +8634,19 @@ body.tv-debug-overlaps .tv-theme-new-year .tv-score-table::after {
     gap: 0.5rem !important;
   }
 }
+
+/* ══════ TV score font scale (scoreFontScale в tvSettings) ══════
+   --tv-score-font-scale = 50..150 (число в %), ставится в style .tv-root.
+   Масштабирует ТОЛЬКО таблицу счёта. Не влияет на header/footer/pin-deck. */
+.tv-score-table {
+  font-size: calc(0.875rem * (var(--tv-score-font-scale, 100) / 100)) !important;
+}
+.tv-score-table thead th,
+.tv-score-table tbody td {
+  font-size: inherit !important;
+}
+/* pin-deck (внутри таблицы, если есть) не масштабируем */
+.tv-score-table .tv-pin-deck,
+.tv-score-table .tv-pin-deck * {
+  font-size: initial !important;
+}

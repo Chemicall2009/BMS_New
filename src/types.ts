@@ -54,6 +54,7 @@ export interface TVPanelSettings {
   themeId: string;
   resolution: string;
   scale: number;
+  scoreFontScale?: number; // 50-150 (% от базового размера)
   showSpeed: boolean;
   showAverage: boolean;
   eventAnimations: boolean;

@@ -28,6 +28,7 @@ from ..modules.tariffs_manager import TariffsManager
 from ..modules.stats_manager import StatsManager
 from ..modules.log_handler import ring_buffer_handler
 from ..modules.lane_utils import lane_to_camel, lane_payload, compute_tv_mode
+from ..modules.android_tv_manager import android_tv_mgr
 
 # BoWSys версии
 SERVER_VERSION = "5.12.1"
@@ -1272,6 +1273,406 @@ def create_app(
     # ═══════ v5.9.2: System Monitor v2 ═══════
     import sys as _sys
     import platform as _platform
+
+    @app.post("/api/system/profile")
+
+    async def api_system_profile(payload: Dict[str, Any] = Body(default={})):
+
+        """Замер нагрузки: snapshot (без overhead) или cprofile (5 сек)."""
+
+        import asyncio as _asyncio, cProfile as _cp, io as _io, pstats as _ps, time as _time
+
+        mode = (payload or {}).get("mode", "snapshot")
+
+        try:
+
+            import psutil as _psutil
+
+        except ImportError:
+
+            return {"error": "psutil not installed", "mode": mode}
+
+    
+
+        if mode == "cprofile":
+
+            duration = max(1, min(int((payload or {}).get("duration_sec", 5)), 30))
+
+            pr = _cp.Profile()
+
+            pr.enable()
+
+            try:
+
+                await _asyncio.sleep(duration)
+
+            finally:
+
+                pr.disable()
+
+            s = _io.StringIO()
+
+            ps_obj = _ps.Stats(pr, stream=s).sort_stats("cumulative")
+
+            ps_obj.print_stats(20)
+
+            stats_list = []
+
+            for func, (cc, nc, tt, ct, _d) in ps_obj.stats.items():
+
+                stats_list.append({
+
+                    "func": f"{func[0]}:{func[1]}({func[2]})",
+
+                    "calls": nc,
+
+                    "cumulative_sec": round(ct, 4),
+
+                    "tottime_sec": round(tt, 4),
+
+                })
+
+            stats_list.sort(key=lambda x: x["cumulative_sec"], reverse=True)
+
+            return {
+
+                "mode": "cprofile",
+
+                "duration_sec": duration,
+
+                "ts": _time.time(),
+
+                "top_functions": stats_list[:10],
+
+            }
+
+    
+
+        proc = _psutil.Process()
+
+        cpu = _psutil.cpu_percent(interval=0.1)
+
+        mem = _psutil.virtual_memory()
+
+        disk = _psutil.disk_usage("/")
+
+        t0 = _time.perf_counter()
+
+        await _asyncio.sleep(0.05)
+
+        lag_ms = max(0, (_time.perf_counter() - t0 - 0.05) * 1000)
+
+        return {
+
+            "mode": "snapshot",
+
+            "ts": _time.time(),
+
+            "system": {
+
+                "cpu_percent": cpu,
+
+                "memory_percent": mem.percent,
+
+                "memory_used_mb": round(mem.used / 1024 / 1024, 1),
+
+                "memory_total_mb": round(mem.total / 1024 / 1024, 1),
+
+                "disk_percent": disk.percent,
+
+                "disk_used_gb": round(disk.used / 1024**3, 2),
+
+                "disk_total_gb": round(disk.total / 1024**3, 2),
+
+            },
+
+            "process": {
+
+                "pid": proc.pid,
+
+                "threads": proc.num_threads(),
+
+                "cpu_percent": proc.cpu_percent(interval=0.1),
+
+                "memory_mb": round(proc.memory_info().rss / 1024 / 1024, 1),
+
+                "uptime_sec": round(_time.time() - proc.create_time(), 1),
+
+            },
+
+            "app": {
+
+                "event_loop_lag_ms": round(lag_ms, 2),
+
+            },
+
+        }
+
+    
+
+    # ═══ Android TV Manager ═══
+
+    
+
+    @app.get("/api/android-tv/list")
+
+    
+
+    async def api_android_tv_list():
+
+    
+
+        return {"devices": android_tv_mgr.list()}
+
+    
+
+    
+
+    
+
+    @app.post("/api/android-tv/discover")
+
+    
+
+    async def api_android_tv_discover(payload: Dict[str, Any] = Body(default={})):
+
+    
+
+        subnet = (payload or {}).get("subnet", "192.168.2.0/24")
+
+    
+
+        found = await android_tv_mgr.discover(subnet)
+
+    
+
+        return {"found": found}
+
+    
+
+    
+
+    
+
+    @app.post("/api/android-tv/heartbeat")
+
+    
+
+    async def api_android_tv_heartbeat(payload: Dict[str, Any] = Body(default={}), request: Request = None):
+
+    
+
+        tv_id = str((payload or {}).get("tv_id") or "").strip()
+
+    
+
+        if not tv_id:
+
+    
+
+            return {"error": "tv_id required"}
+
+    
+
+        ip = ""
+
+    
+
+        try:
+
+    
+
+            ip = request.client.host if request and request.client else ""
+
+    
+
+        except Exception:
+
+    
+
+            pass
+
+    
+
+        return android_tv_mgr.heartbeat(tv_id, url=str((payload or {}).get("url") or ""), ua=str((payload or {}).get("ua") or ""), ip=ip)
+
+    
+
+    
+
+    
+
+    @app.post("/api/android-tv/{tv_id}/bind")
+
+    
+
+    async def api_android_tv_bind(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+
+    
+
+        return android_tv_mgr.upsert(tv_id, {"lane": (payload or {}).get("lane"), "name": (payload or {}).get("name") or tv_id, "ip": (payload or {}).get("ip") or ""})
+
+    
+
+    
+
+    
+
+    @app.delete("/api/android-tv/{tv_id}")
+
+    
+
+    async def api_android_tv_delete(tv_id: str):
+
+    
+
+        return {"ok": android_tv_mgr.remove(tv_id)}
+
+    
+
+    
+
+    
+
+    @app.post("/api/android-tv/{tv_id}/command")
+
+    
+
+    async def api_android_tv_command(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+
+    
+
+        tv = android_tv_mgr.get(tv_id)
+
+    
+
+        if not tv:
+
+    
+
+            return {"error": "unknown tv", "tv_id": tv_id}
+
+    
+
+        ip = (payload or {}).get("ip") or tv.get("ip") or ""
+
+    
+
+        if not ip:
+
+    
+
+            return {"error": "no ip for this tv"}
+
+    
+
+        cmd = str((payload or {}).get("cmd") or "").lower()
+
+    
+
+        try:
+
+    
+
+            if cmd == "reboot":     return await android_tv_mgr.reboot(ip)
+
+    
+
+            if cmd == "open_url":   return await android_tv_mgr.open_url(ip, str((payload or {}).get("url") or "http://192.168.2.62:3000/tv/1"))
+
+    
+
+            if cmd == "wake":       return await android_tv_mgr.wake(ip)
+
+    
+
+            if cmd == "sleep":      return await android_tv_mgr.sleep(ip)
+
+    
+
+            if cmd == "screen_off": return await android_tv_mgr.screen_off(ip)
+
+    
+
+            if cmd == "screen_on":  return await android_tv_mgr.screen_on(ip)
+
+    
+
+            if cmd == "home":       return await android_tv_mgr.keyevent(ip, "HOME")
+
+    
+
+            if cmd == "back":       return await android_tv_mgr.keyevent(ip, "BACK")
+
+    
+
+            if cmd == "info":       return {"info": await android_tv_mgr.info(ip)}
+
+    
+
+            return {"error": f"unknown cmd: {cmd}"}
+
+    
+
+        except Exception as _e:
+
+    
+
+            return {"error": str(_e)}
+
+    
+
+    
+
+    
+
+    @app.get("/api/android-tv/{tv_id}/screenshot")
+
+    
+
+    async def api_android_tv_screenshot(tv_id: str):
+
+    
+
+        from fastapi.responses import Response
+
+    
+
+        tv = android_tv_mgr.get(tv_id)
+
+    
+
+        if not tv:
+
+    
+
+            return Response(content=b"unknown tv", status_code=404)
+
+    
+
+        ip = tv.get("ip")
+
+    
+
+        if not ip:
+
+    
+
+            return Response(content=b"no ip", status_code=400)
+
+    
+
+        img = await android_tv_mgr.screencap(ip)
+
+    
+
+        return Response(content=img, media_type="image/png")
+
+    
+
+    
+
+    
 
     @app.get("/api/system/monitor-v2")
     async def system_monitor_v2():

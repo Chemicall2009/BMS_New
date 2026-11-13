@@ -639,6 +639,16 @@ def create_app(
             {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
             {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [7, 10]},
         ],
+        "split_baby_2_7": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [2, 7]},
+        ],
+        "false_split_4_7": [
+            {"event": "BD1_TRIP"},
+            {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},
+            {"event": "SHOT_NOW", "params": {"spd": 800, "to": 325}, "sim_standing": [4, 7]},
+        ],
         "tap7": [
             {"event": "BD1_TRIP"},
             {"event": "BD2_TRIP", "params": {"dt": 375, "spd": 800, "to": 325}},

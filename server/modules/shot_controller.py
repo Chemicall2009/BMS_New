@@ -76,18 +76,63 @@ _DEF_BOUNCE_WINDOW_MS = 5000
 
 logger = logging.getLogger("BoWSys.ShotController")
 
-def _is_split(standing):
+def _is_split(standing) -> bool:
+    """USBC/IBF split detection по графу соседства (расстояние 12 дюймов).
+
+    3 условия одновременно:
+      1. Кегля 1 сбита (иначе — washout, не сплит)
+      2. Минимум 2 стоящих кегли (одиночная — не сплит)
+      3. Между стоящими кеглями нет связного пути по графу соседства
+         (кластеров >= 2)
+
+    Граф — треугольник 4-4-2:
+      ряд 1: 1
+      ряд 2: 2 3
+      ряд 3: 4 5 6
+      ряд 4: 7 8 9 10
+    Соседи — расстояние ровно 1 шаг (12 дюймов) по горизонтали/диагонали/вертикали.
+    """
     s = set(standing)
-    if 1 in s: return False  # Головная кегля должна быть сбита
-    if len(s) < 2: return False # Нужно минимум 2 кегли
-    # Стандартные комбинации сплитов (разрыв между кеглями)
-    splits = [{7,10}, {4,6}, {5,7}, {5,10}, {4,7}, {6,10}, {8,10}, {7,9}, {4,10}, {6,7}]
-    for sp in splits:
-        if sp.issubset(s): return True
+    # Правило 1: головная кегля (1) должна быть сбита
+    if 1 in s:
+        return False
+    # Правило 2: минимум 2 кегли
+    if len(s) < 2:
+        return False
+
+    # Правило 3: граф соседства (12 дюймов)
+    NEIGHBORS = {
+        1: {2, 3},
+        2: {1, 3, 4, 5},
+        3: {1, 2, 5, 6},
+        4: {2, 5, 7, 8},
+        5: {2, 3, 4, 6, 8, 9},
+        6: {3, 5, 9, 10},
+        7: {4, 8},
+        8: {4, 5, 7, 9},
+        9: {5, 6, 8, 10},
+        10: {6, 9},
+    }
+
+    # Найти компоненты связности через DFS
+    visited = set()
+    components = 0
+    for pin in s:
+        if pin in visited:
+            continue
+        components += 1
+        if components >= 2:
+            return True  # >= 2 кластеров = split
+        stack = [pin]
+        while stack:
+            p = stack.pop()
+            if p in visited:
+                continue
+            visited.add(p)
+            for nb in NEIGHBORS.get(p, set()):
+                if nb in s and nb not in visited:
+                    stack.append(nb)
     return False
-
-
-
 class ShotController:
     def __init__(
         self,
@@ -409,7 +454,7 @@ class ShotController:
             return "SPARE"
         if ball_in_frame == 1 and knocked_down == 0:
             return "GUTTER"
-        if ball_in_frame == 1 and 1 not in standing_pins and len(standing_pins) >= 2:
+        if ball_in_frame == 1 and _is_split(standing_pins):
             return "SPLIT"
         return None
 
@@ -847,7 +892,7 @@ class ShotController:
             self.state_mgr.record_roll(lane_id, knocked_down, is_foul=is_foul)
 
         player = lane["players"][lane["current_player_idx"]] if lane.get("players") else {}
-        was_split = (ball_in_frame_before == 2 and 1 not in prev_standing and len(prev_standing) >= 2)
+        was_split = (ball_in_frame_before == 2 and _is_split(prev_standing))
         result_type = self._classify_result(
             knocked_down, standing_pins, ball_in_frame_before, is_foul,
             player.get("frames", []), was_split=was_split)

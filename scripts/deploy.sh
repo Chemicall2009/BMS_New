@@ -64,6 +64,14 @@ echo "==> Создание директорий на prod"
   mkdir -p '$PROD_DIR' '$PROD_DIR/data/firmware' '$PROD_DIR/runtime/logs' '$PROD_DIR/backups'
 "
 
+# ── 3.5. Очистка старых bundle на prod (без --delete) ──────────────
+echo "==> Очистка старых bundle на prod"
+"${SSH[@]}" "
+  rm -rf '$PROD_DIR/dist/assets' 2>/dev/null || true
+  mkdir -p '$PROD_DIR/dist/assets'
+  echo '   ✓ Старые assets удалены'
+"
+
 # ── 4. RSYNC — код перезаписывается, данные сохраняются ────────────
 echo "==> Копирование кода на prod (данные сохраняются)"
 RSYNC_ARGS=(

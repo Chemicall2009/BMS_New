@@ -375,7 +375,7 @@ class CameraClient:
             }
             calib = self.save_calibration(lane_id, default_positions, pin_radius_px=25)
 
-        res = self.detect_pins_detailed(frame, calib)
+        res = await asyncio.to_thread(self.detect_pins_detailed, frame, calib)
         res["success"] = True
         res["ok"] = True
         res["status"] = 200
@@ -580,7 +580,7 @@ class CameraClient:
 
         # Run CV detection (ошибки детектора не должны ронять обработку броска)
         try:
-            standing_pins = self._detect_pins(frame, calib)
+            standing_pins = await asyncio.to_thread(self._detect_pins, frame, calib)
         except Exception as e:
             logger.exception("[Camera] Lane %s: detector exception: %s", lane_id, e)
             standing_pins = None
@@ -589,7 +589,7 @@ class CameraClient:
         if standing_pins is None and not self.strict_detection:
             # Мягкий режим: берём лучшую догадку детектора, чтобы бросок не терялся
             try:
-                detailed = self.detect_pins_detailed(frame, calib)
+                detailed = await asyncio.to_thread(self.detect_pins_detailed, frame, calib)
                 best = detailed.get("standing_pins")
                 if isinstance(best, list):
                     logger.warning(
@@ -930,7 +930,7 @@ class CameraClient:
                 "elapsed_ms": 0
             }
 
-        res = self.detect_pins_detailed(frame, calib)
+        res = await asyncio.to_thread(self.detect_pins_detailed, frame, calib)
         res["success"] = True
         res["lane_id"] = str(lane_id)
         return res

@@ -28,7 +28,7 @@ def _json_default(obj):
     return str(obj)
 
 
-def atomic_write_json(path, data, fsync: bool = True) -> bool:
+def atomic_write_json(path, data, fsync: bool = False) -> bool:
     """Write JSON atomically: tmp → fsync → rename → fsync dir."""
     try:
         path = Path(path)

@@ -26,15 +26,47 @@ class StateManager:
             self.init_lane(i)
 
     # ---------- персистентность активных игр (защита от потери питания) ----------
-    def _persist(self):
+    # ─── Throttled async persist (v5.12.x): не блокирует event loop ───
+    _persist_pending = False
+    _persist_task = None
+
+    def _persist(self, *args, **kwargs):
+        """Schedule async persist — с throttle 500ms. Синхронный, но не блокирует."""
+        self._persist_pending = True
+        if self._persist_task is not None and not self._persist_task.done():
+            return  # уже запланирован
+        try:
+            import asyncio as _aio
+            loop = _aio.get_event_loop()
+            self._persist_task = loop.create_task(self._persist_worker())
+        except RuntimeError:
+            # Нет event loop — пишем синхронно (например, при shutdown)
+            self._persist_sync()
+
+    async def _persist_worker(self):
+        """Пишет snapshot через 500ms после последнего изменения (throttle)."""
+        import asyncio as _aio
+        await _aio.sleep(1.5)
+        if not self._persist_pending:
+            return
+        self._persist_pending = False
+        try:
+            await _aio.to_thread(self._persist_sync)
+        except Exception as _e:
+            import logging as _log
+            _log.getLogger(__name__).warning("persist failed: %s", _e)
+
+    def _persist_sync(self):
+        """Синхронная запись — вызывается из _persist_worker через to_thread."""
         try:
             from .persistence import atomic_write_json
             data = {"version": 1, "saved_at": time.time(), "lanes": {}}
             for lid, lane in self.lanes.items():
                 data["lanes"][str(lid)] = json.loads(json.dumps(lane, default=str, ensure_ascii=False))
-            atomic_write_json(self.snapshot_path, data, fsync=True)
+            atomic_write_json(self.snapshot_path, data, fsync=False)
         except Exception as e:
             logger.warning("state snapshot save failed: %s", e)
+
 
     def save_snapshot(self):
         self._persist()

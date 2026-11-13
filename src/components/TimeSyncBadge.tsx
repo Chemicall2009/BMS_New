@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 const SYNC_TTL_MS = 60 * 60 * 1000;          // повтор авто-синка не чаще раза в час
 const AUTO_SYNC_THRESHOLD_S = 3;             // порог: >3 сек — синкаем
 const MAX_SANE_DIFF_S = 24 * 60 * 60;        // >24ч — подозрительно, НЕ синкаем
+const DRIFT_THRESHOLD_MIN = 10;             // badge виден только при |drift| > 10 мин
 const STORAGE_KEY = "bowsys.clock.lastSync";
 
 type ClockInfo = {
@@ -140,6 +141,10 @@ export function TimeSyncBadge() {
 
   const diff = localEpoch - clock.epoch;
   const absDiff = Math.abs(diff);
+
+  // Показывать badge только если расхождение с сервером > 10 минут.
+  // Автосинк и кнопка «Синхр.» работают в фоне — при успехе badge исчезнет.
+  if (absDiff <= DRIFT_THRESHOLD_MIN * 60) return null;
   const tone =
     absDiff < 3 ? { border: "border-emerald-300", text: "text-emerald-700", bg: "bg-emerald-50" }
     : absDiff < 60 ? { border: "border-amber-300", text: "text-amber-700", bg: "bg-amber-50" }

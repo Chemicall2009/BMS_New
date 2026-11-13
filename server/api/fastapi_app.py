@@ -2175,7 +2175,18 @@ def create_app(
         udp_sender: UDPSender = Depends(get_udp_sender),
         ws_hub: WebSocketHub = Depends(get_ws_hub)
     ):
-        players = payload.get("players", ["Игрок 1"])
+        # ★ Нормализация players: payload может содержать Dict или str
+        raw_players = payload.get("players", ["Игрок 1"])
+        if not isinstance(raw_players, list):
+            raw_players = [raw_players]
+        players = []
+        for p in raw_players:
+            if isinstance(p, dict):
+                players.append(str(p.get("name") or "Игрок"))
+            elif p is None:
+                players.append("Игрок")
+            else:
+                players.append(str(p))
         duration = payload.get("duration", 60)
         tariff = payload.get("tariff")
         payment_type = payload.get("payment_type", "prepaid")

@@ -57,19 +57,69 @@ class StateManager:
             _log.getLogger(__name__).warning("persist failed: %s", _e)
 
     def _persist_sync(self):
-        """Синхронная запись — вызывается из _persist_worker через to_thread."""
+
+
+        """Синхронная запись БЕЗ рекурсии lastGame и без двойной сериализации."""
+
+
         try:
+
+
             from .persistence import atomic_write_json
+
+
+            def _strip_last_game(lane):
+
+
+                """Убрать lastGame.lastGame и глубже (предотвращает рост snapshot)."""
+
+
+                if not isinstance(lane, dict):
+
+
+                    return lane
+
+
+                lg = lane.get("lastGame")
+
+
+                if isinstance(lg, dict):
+
+
+                    lg = dict(lg)
+
+
+                    lg.pop("lastGame", None)
+
+
+                    lg.pop("last_game", None)
+
+
+                    lane = dict(lane)
+
+
+                    lane["lastGame"] = lg
+
+
+                return lane
+
+
             data = {"version": 1, "saved_at": time.time(), "lanes": {}}
+
+
             for lid, lane in self.lanes.items():
-                data["lanes"][str(lid)] = json.loads(json.dumps(lane, default=str, ensure_ascii=False))
+
+
+                data["lanes"][str(lid)] = _strip_last_game(lane)
+
+
             atomic_write_json(self.snapshot_path, data, fsync=False)
+
+
         except Exception as e:
+
+
             logger.warning("state snapshot save failed: %s", e)
-
-
-    def save_snapshot(self):
-        self._persist()
 
     def load_snapshot(self) -> int:
         """Восстанавливает активные игры после перезагрузки/сбоя питания."""
@@ -319,3 +369,23 @@ class StateManager:
             pass
         # === /ORDER_HISTORY_APPEND (v3) ===
         self._persist()
+
+    def _migrate_players_name(self):
+        """name=dict -> name=str. Вызывается из restore()."""
+        fixed = 0
+        for lane_id, lane in (self.lanes or {}).items():
+            if not isinstance(lane, dict): continue
+            for p in lane.get("players", []) or []:
+                if not isinstance(p, dict): continue
+                n = p.get("name")
+                if isinstance(n, dict):
+                    p["name"] = str(n.get("name") or "Игрок")
+                    fixed += 1
+                elif n is not None and not isinstance(n, str):
+                    p["name"] = str(n)
+                    fixed += 1
+        if fixed > 0:
+            logger.info("[migrate] fixed %d players name", fixed)
+        return fixed
+
+

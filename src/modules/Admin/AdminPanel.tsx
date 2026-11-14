@@ -269,6 +269,7 @@ export const AdminPanel = ({
   onSubTabChange?: (s: AdminSection) => void
 }) => {
   const [adminSubTab, setAdminSubTab] = useState<AdminSection>(subTab ?? "lanes");
+  const [adsModalOpen, setAdsModalOpen] = useState(false);
 
   // Debounce для слайдера scoreFontScale
   const [localScoreScale, setLocalScoreScale] = React.useState<number>(() => {
@@ -1179,6 +1180,20 @@ export const AdminPanel = ({
           <h3 className="text-lg font-bold flex items-center gap-2">
             <MaterialIcon name="tv" className="text-blue-600" /> Настройки ТВ-панелей
           </h3>
+
+            {/* Кнопка управления рекламой */}
+            <div className="mt-3">
+              <button
+                onClick={() => setAdsModalOpen(true)}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition"
+              >
+                📺 Управление рекламой
+              </button>
+              <p className="text-[10px] text-slate-400 text-center mt-1">
+                Вставить HTML-скрипт · список объявлений · интервалы
+              </p>
+            </div>
+
           
           <div className="space-y-4">
             <div className="space-y-2">
@@ -2846,7 +2861,9 @@ export const AdminPanel = ({
         />
       )}
 
-    </div>
+    
+      {adsModalOpen && <AdsPasteModal onClose={() => setAdsModalOpen(false)} />}
+</div>
   );
 };
 

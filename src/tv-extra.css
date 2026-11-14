@@ -8864,3 +8864,211 @@ body:has(.tv-idle-characters--dismissing)::after {
     opacity: 0 !important;
   }
 }
+
+
+/* ══════ Club logo in TV headers ══════ */
+.club-logo {
+  display: inline-block;
+  vertical-align: middle;
+  height: 1.2em;
+  width: auto;
+  max-width: 2.5em;
+  margin-right: 0.4em;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+}
+.tv-club-logo-lg {
+  display: block;
+  height: 96px;
+  width: auto;
+  max-width: 240px;
+  object-fit: contain;
+  margin: 0 auto 12px auto;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.55));
+  animation: club-logo-fade-in 0.6s ease-out;
+}
+.tv-club-logo-lg.tv-sleep-logo-img {
+  height: 72px;
+  margin-bottom: 8px;
+  opacity: 0.85;
+}
+@keyframes club-logo-fade-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@media (max-width: 1280px) {
+  .tv-club-logo-lg { height: 72px; max-width: 180px; }
+}
+
+
+/* ══════ Ads overlay on TV ══════ */
+.tv-ad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: tv-ad-fade-in 0.4s ease-out;
+}
+@keyframes tv-ad-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.tv-ad-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-ad-label {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 150;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.tv-ad-video,
+.tv-ad-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* ─── CSS Templates ─── */
+.tv-ad-css {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5vh 8vw;
+  text-align: center;
+  box-sizing: border-box;
+  gap: 2vh;
+}
+.tv-ad-css-text {
+  font-size: clamp(56px, 10vw, 180px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  word-break: break-word;
+}
+.tv-ad-css-subtext {
+  font-size: clamp(22px, 3.2vw, 48px);
+  font-weight: 700;
+  opacity: 0.92;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+
+/* text_fade */
+.tv-ad-css--text_fade .tv-ad-css-text {
+  animation: tv-ad-text-fade 1.2s ease-out;
+}
+@keyframes tv-ad-text-fade {
+  0%   { opacity: 0; transform: translateY(20px); }
+  30%  { opacity: 1; transform: translateY(0); }
+  80%  { opacity: 1; }
+  100% { opacity: 0.9; }
+}
+
+/* text_slide */
+.tv-ad-css--text_slide .tv-ad-css-text {
+  animation: tv-ad-slide-in 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes tv-ad-slide-in {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(0); }
+}
+
+/* countdown */
+.tv-ad-css-countdown {
+  font-size: clamp(140px, 24vw, 440px);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  animation: tv-ad-countdown-pulse 1s ease-in-out infinite;
+}
+@keyframes tv-ad-countdown-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+
+/* qr_promo */
+.tv-ad-css-qr {
+  display: block;
+  width: clamp(220px, 24vw, 420px);
+  height: auto;
+  background: #fff;
+  padding: 16px;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+}
+.tv-ad-css-qr-empty {
+  width: clamp(220px, 24vw, 420px);
+  height: clamp(220px, 24vw, 420px);
+  background: repeating-linear-gradient(45deg, #eee, #eee 10px, #ddd 10px, #ddd 20px);
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  font-weight: 900;
+  border-radius: 16px;
+}
+.tv-ad-css--qr .tv-ad-css-text {
+  font-size: clamp(28px, 4vw, 64px);
+}
+
+/* logo_kenburns */
+.tv-ad-css-kenburns-logo {
+  max-height: 38vh;
+  max-width: 55vw;
+  object-fit: contain;
+  animation: tv-ad-kenburns 10s ease-in-out infinite alternate;
+  filter: drop-shadow(0 8px 32px rgba(0,0,0,0.5));
+}
+@keyframes tv-ad-kenburns {
+  0%   { transform: scale(1) rotate(-1deg); }
+  100% { transform: scale(1.12) rotate(1deg); }
+}
+
+/* Quality gates */
+.tv-q1 .tv-ad-video { display: none; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tv-ad-overlay, .tv-ad-css-text, .tv-ad-css-countdown, .tv-ad-css-kenburns-logo {
+    animation: none !important;
+  }
+}
+
+
+/* ══════ HTML ad (iframe) ══════ */
+.tv-ad-html-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+  display: block;
+  pointer-events: none;
+}

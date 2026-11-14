@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from ..modules.state_manager import StateManager
+from ..modules.ads_manager import ads_mgr
 from ..modules.registry_manager import RegistryManager, _normalize_lane_id, _normalize_mac
 from ..modules.udp_sender import UDPSender
 from ..modules.camera_client import CameraClient
@@ -3750,9 +3751,242 @@ def create_app(
             raise HTTPException(status_code=400, detail="best list required")
         return {"success": True, "records": ClubRecords().replace(best)}
 
+
+    # ══════ Ads ══════
+    @app.get("/api/ads")
+    async def api_ads_list():
+        return {"ads": ads_mgr.list(), "settings": (settings_mgr.get() or {}).get("adsSettings", {})}
+
+
+    @app.post("/api/ads/paste")
+    async def api_ads_paste(payload: Dict[str, Any] = Body(default={})):
+        """Создать/обновить HTML-рекламу из полного HTML-скрипта."""
+        html = str(payload.get("html") or "").strip()
+        if not html:
+            raise HTTPException(400, "html required")
+        if len(html) > 500_000:
+            raise HTTPException(413, "html макс 500 KB")
+        name = str(payload.get("name") or "Реклама")[:100]
+        try:
+            duration = float(payload.get("duration_sec", 10) or 10)
+        except Exception:
+            duration = 10.0
+        duration = max(3.0, min(120.0, duration))
+        target = str(payload.get("target", "both")).lower()
+        if target not in ("idle", "sleep", "both"): target = "both"
+        edit_id = payload.get("id")
+        try:
+            if edit_id:
+                ad = ads_mgr.update(str(edit_id), {
+                    "name": name, "duration_sec": duration,
+                    "target": target, "html": html,
+                })
+                if not ad: raise HTTPException(404, "ad not found")
+            else:
+                ad = ads_mgr.add_html(name, html, duration_sec=duration, target=target)
+        except ValueError as ve:
+            raise HTTPException(400, str(ve))
+        try: await ws_hub.broadcast("ADS_UPDATE", {"ads": ads_mgr.list()})
+        except Exception: pass
+        return {"ok": True, "ad": ad}
+
+    @app.get("/api/ads/{ad_id}/raw")
+    async def api_ads_raw(ad_id: str):
+        from fastapi.responses import FileResponse as _FR
+        ad = ads_mgr.get(ad_id)
+        if not ad or ad.get("ad_type") != "html":
+            raise HTTPException(404, "html ad not found")
+        path = ads_mgr.get_file_path(ad_id)
+        if not path: raise HTTPException(404, "file missing")
+        return _FR(str(path), media_type="text/html",
+                   headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+
+    @app.post("/api/ads/upload")
+    async def api_ads_upload(request: Request):
+        try:
+            form = await request.form()
+        except Exception as e:
+            raise HTTPException(400, f"multipart required: {e}")
+        up = form.get("file")
+        if up is None:
+            raise HTTPException(400, "field 'file' required")
+        data = await up.read()
+        name = str(form.get("name") or "Реклама")[:100]
+        try:
+            duration = float(form.get("duration_sec", 10) or 10)
+        except Exception:
+            duration = 10.0
+        duration = max(3.0, min(60.0, duration))
+        target = str(form.get("target", "both")).lower()
+        if target not in ("idle", "sleep", "both"): target = "both"
+        try:
+            ad = ads_mgr.add_video(name, data, duration_sec=duration, target=target)
+        except ValueError as ve:
+            raise HTTPException(400, str(ve))
+        try: await ws_hub.broadcast("ADS_UPDATE", {"ads": ads_mgr.list()})
+        except Exception: pass
+        return {"ok": True, "ad": ad}
+
+    @app.post("/api/ads/create")
+    async def api_ads_create(payload: Dict[str, Any] = Body(default={})):
+        tpl = str(payload.get("template") or "").strip()
+        params = payload.get("params") or {}
+        name = str(payload.get("name") or f"CSS: {tpl}")[:100]
+        try:
+            duration = float(payload.get("duration_sec", 8) or 8)
+        except Exception: duration = 8.0
+        duration = max(3.0, min(60.0, duration))
+        target = str(payload.get("target", "both")).lower()
+        if target not in ("idle", "sleep", "both"): target = "both"
+        try:
+            ad = ads_mgr.add_css(name, tpl, params, duration_sec=duration, target=target)
+        except ValueError as ve:
+            raise HTTPException(400, str(ve))
+        try: await ws_hub.broadcast("ADS_UPDATE", {"ads": ads_mgr.list()})
+        except Exception: pass
+        return {"ok": True, "ad": ad}
+
+    @app.delete("/api/ads/{ad_id}")
+    async def api_ads_delete(ad_id: str):
+        if not ads_mgr.delete(ad_id): raise HTTPException(404, "ad not found")
+        try: await ws_hub.broadcast("ADS_UPDATE", {"ads": ads_mgr.list()})
+        except Exception: pass
+        return {"ok": True}
+
+    @app.put("/api/ads/{ad_id}")
+    async def api_ads_update(ad_id: str, payload: Dict[str, Any] = Body(default={})):
+        ad = ads_mgr.update(ad_id, payload or {})
+        if not ad: raise HTTPException(404, "ad not found")
+        try: await ws_hub.broadcast("ADS_UPDATE", {"ads": ads_mgr.list()})
+        except Exception: pass
+        return {"ok": True, "ad": ad}
+
+    @app.post("/api/ads/reorder")
+    async def api_ads_reorder(payload: Dict[str, Any] = Body(default={})):
+        order = payload.get("order") or []
+        if not isinstance(order, list): raise HTTPException(400, "order must be list")
+        ads_mgr.reorder([str(x) for x in order])
+        try: await ws_hub.broadcast("ADS_UPDATE", {"ads": ads_mgr.list()})
+        except Exception: pass
+        return {"ok": True, "ads": ads_mgr.list()}
+
+    @app.get("/api/ads/{ad_id}/file")
+    async def api_ads_file(ad_id: str):
+        from fastapi.responses import FileResponse as _FR
+        ad = ads_mgr.get(ad_id)
+        if not ad: raise HTTPException(404, "ad not found")
+        path = ads_mgr.get_file_path(ad_id)
+        if not path: raise HTTPException(404, "file missing")
+        return _FR(str(path), media_type=ad.get("mime", "application/octet-stream"),
+                   headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.put("/api/settings/ads")
+    async def api_ads_settings_update(payload: Dict[str, Any] = Body(default={})):
+        current = (settings_mgr.get() or {}).get("adsSettings", {}) or {}
+        merged = {**current, **(payload or {})}
+        settings_mgr.update({"adsSettings": merged})
+        try: await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": settings_mgr.get()})
+        except Exception: pass
+        return {"ok": True, "adsSettings": merged}
+
     @app.get("/api/settings")
     async def get_settings():
         return {"settings": settings_mgr.get()}
+
+
+    # ══════ Club Logo (upload/serve/delete) ══════
+    @app.get("/api/club/logo")
+    async def get_club_logo():
+        """Serve uploaded club logo (cached 1 day; URL includes ?v=updated_at for cache-busting)."""
+        import os as _os
+        from fastapi.responses import FileResponse as _FR
+        cfg = settings_mgr.get() or {}
+        cl = (cfg.get("clubLogo") or {}) if isinstance(cfg, dict) else {}
+        fn = cl.get("filename") if isinstance(cl, dict) else None
+        if not fn:
+            raise HTTPException(404, "no logo")
+        path = _os.path.join("data", str(fn))
+        if not _os.path.exists(path):
+            raise HTTPException(404, "logo file missing")
+        return _FR(path, media_type=cl.get("mime", "application/octet-stream"),
+                   headers={"Cache-Control": "public, max-age=86400"})
+
+    @app.post("/api/settings/club-logo")
+    async def upload_club_logo(request: Request):
+        """Upload club logo (multipart 'file'). Validates format/size, sanitizes SVG, saves to data/club_logo.*"""
+        import os as _os, re as _re, time as _t, glob as _glob
+        try:
+            form = await request.form()
+        except Exception as e:
+            raise HTTPException(400, f"multipart required: {e}")
+        up = form.get("file")
+        if up is None:
+            raise HTTPException(400, "field 'file' is required")
+        data = await up.read()
+        if not data:
+            raise HTTPException(400, "empty file")
+        if len(data) > 2 * 1024 * 1024:
+            raise HTTPException(413, "Файл больше 2 МБ")
+        # Detect format by magic bytes
+        head = data[:16]
+        ext = None
+        mime = "application/octet-stream"
+        if head.startswith(b"\x89PNG\r\n"):
+            ext, mime = "png", "image/png"
+        elif head.startswith(b"\xff\xd8\xff"):
+            ext, mime = "jpg", "image/jpeg"
+        elif head.startswith(b"RIFF") and len(data) > 12 and data[8:12] == b"WEBP":
+            ext, mime = "webp", "image/webp"
+        elif b"<svg" in data[:512] or b"<?xml" in data[:100]:
+            ext, mime = "svg", "image/svg+xml"
+        else:
+            raise HTTPException(400, "Формат не поддерживается: PNG, JPEG, WebP, SVG")
+        # SVG sanitize — strip <script> and on* handlers (defense-in-depth)
+        if ext == "svg":
+            try:
+                text = data.decode("utf-8", errors="replace")
+                text = _re.sub(r"<script[^>]*>[\s\S]*?</script>", "", text, flags=_re.IGNORECASE)
+                text = _re.sub(r'\son\w+\s*=\s*"[^"]*"', "", text, flags=_re.IGNORECASE)
+                text = _re.sub(r"\son\w+\s*=\s*'[^']*'", "", text, flags=_re.IGNORECASE)
+                data = text.encode("utf-8")
+            except Exception:
+                pass
+        # Save (delete old files with any ext)
+        _os.makedirs("data", exist_ok=True)
+        for old in _glob.glob("data/club_logo.*"):
+            try: _os.remove(old)
+            except Exception: pass
+        filename = f"club_logo.{ext}"
+        with open(_os.path.join("data", filename), "wb") as f:
+            f.write(data)
+        ts = _t.time()
+        meta = {
+            "filename": filename,
+            "url": f"/api/club/logo?v={int(ts)}",
+            "mime": mime,
+            "size": len(data),
+            "updated_at": ts,
+        }
+        settings_mgr.update({"clubLogo": meta})
+        try:
+            await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": settings_mgr.get()})
+        except Exception:
+            pass
+        return {"ok": True, "clubLogo": meta}
+
+    @app.delete("/api/settings/club-logo")
+    async def delete_club_logo():
+        """Remove club logo file + clear settings."""
+        import os as _os, glob as _glob
+        for old in _glob.glob("data/club_logo.*"):
+            try: _os.remove(old)
+            except Exception: pass
+        settings_mgr.update({"clubLogo": None})
+        try:
+            await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": settings_mgr.get()})
+        except Exception:
+            pass
+        return {"ok": True}
 
     @app.put("/api/settings")
     async def put_settings(

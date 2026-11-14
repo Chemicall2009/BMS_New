@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { AdsPasteModal } from "./AdsPasteModal";
 import { motion, AnimatePresence } from "framer-motion";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -883,6 +884,64 @@ export const AdminPanel = ({
               onChange={(e) => onUpdateSettings({ ...settings, clubName: e.target.value })}
             />
           </div>
+
+          {/* Логотип клуба */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Логотип клуба</label>
+            <div className="flex items-center gap-3">
+              {(settings as any).clubLogo?.url ? (
+                <img src={(settings as any).clubLogo.url} alt="Логотип" className="size-16 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1" />
+              ) : (
+                <div className="size-16 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-2xl">🏢</div>
+              )}
+              <div className="flex-1 min-w-0">
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden"
+                  ref={(el) => { if (el) (window as any).__clubLogoInput = el; }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]; if (!f) return;
+                    const fd = new FormData(); fd.append('file', f);
+                    try {
+                      const r = await fetch('/api/settings/club-logo', { method: 'POST', body: fd });
+                      const j = await r.json();
+                      if (!r.ok) { alert(j?.detail || 'Ошибка загрузки'); return; }
+                      onUpdateSettings({ ...settings, clubLogo: j.clubLogo } as any);
+                    } catch (err: any) { alert('Ошибка: ' + (err?.message || err)); }
+                    finally { e.target.value = ''; }
+                  }}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => (window as any).__clubLogoInput?.click()}
+                    className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition"
+                  >{(settings as any).clubLogo?.url ? 'Заменить' : 'Загрузить'}</button>
+                  {(settings as any).clubLogo?.url && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm('Удалить логотип?')) return;
+                        try {
+                          await fetch('/api/settings/club-logo', { method: 'DELETE' });
+                          onUpdateSettings({ ...settings, clubLogo: null } as any);
+                        } catch (err: any) { alert('Ошибка: ' + (err?.message || err)); }
+                      }}
+                      className="px-3 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition"
+                    >Удалить</button>
+                  )}
+                </div>
+                <p
+                  className="text-[10px] text-slate-400 mt-1 leading-tight"
+                  title="Форматы: PNG, SVG, JPEG, WebP. Максимум 2 МБ. Рекомендуемый размер: 512×512 px (квадрат), прозрачный фон. Логотип встраивается в шапку ТВ-панели во всех темах, автоматически масштабируется."
+                >
+                  PNG / SVG / JPEG / WebP · до 2 МБ · рекоменд. 512×512 px, прозрачный фон
+                </p>
+              </div>
+            </div>
+          </div>
+
 
           {/* Auto-stop + grace */}
           <div className="space-y-2 pt-2 border-t border-slate-100">

@@ -57,70 +57,32 @@ class StateManager:
             _log.getLogger(__name__).warning("persist failed: %s", _e)
 
     def _persist_sync(self):
-
-
-        """Синхронная запись БЕЗ рекурсии lastGame и без двойной сериализации."""
-
-
+        """Синхронная запись БЕЗ рекурсии lastGame (все вложенные уровни)."""
         try:
-
-
             from .persistence import atomic_write_json
 
-
-            def _strip_last_game(lane):
-
-
-                """Убрать lastGame.lastGame и глубже (предотвращает рост snapshot)."""
-
-
+            def _strip_last_game(lane, _depth=0):
+                """Убрать рекурсию lastGame.lastGame... (все вложенные уровни)."""
                 if not isinstance(lane, dict):
-
-
                     return lane
-
-
-                lg = lane.get("lastGame")
-
-
-                if isinstance(lg, dict):
-
-
-                    lg = dict(lg)
-
-
-                    lg.pop("lastGame", None)
-
-
-                    lg.pop("last_game", None)
-
-
-                    lane = dict(lane)
-
-
-                    lane["lastGame"] = lg
-
-
+                if _depth > 5:
+                    return {}
+                lane = dict(lane)
+                for key in ("lastGame", "last_game"):
+                    lg = lane.get(key)
+                    if isinstance(lg, dict):
+                        lg = dict(lg)
+                        for inner_key in ("lastGame", "last_game"):
+                            lg.pop(inner_key, None)
+                        lane[key] = lg
                 return lane
 
-
             data = {"version": 1, "saved_at": time.time(), "lanes": {}}
-
-
             for lid, lane in self.lanes.items():
-
-
                 data["lanes"][str(lid)] = _strip_last_game(lane)
-
-
             atomic_write_json(self.snapshot_path, data, fsync=False)
-
-
         except Exception as e:
-
-
             logger.warning("state snapshot save failed: %s", e)
-
     def save_snapshot(self):
 
         """Публичный API — форсирует СИНХРОННУЮ запись snapshot (без throttle).

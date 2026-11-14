@@ -2024,7 +2024,7 @@ def create_app(
             if _pf_fbox:
                 try:
                     _pf_standing = await camera_client.get_standing_pins(lane_id)
-                    _pf_camera_ok = _pf_standing is not None
+                    _pf_camera_ok = isinstance(_pf_standing, list)
                 except Exception as _pf_ce:
                     logger.warning("[Preflight v4] camera error: %s", _pf_ce)
                     _pf_standing = None
@@ -2041,6 +2041,19 @@ def create_app(
                 if isinstance(_pf_lane, dict):
                     _pf_lane["preflight"] = _r
                 return {"ok": True, **_r}
+
+
+            # ─── Case G: камера вернула [] (0 кегль) + 1st → CYCLE (баг камеры, выставляем) ───
+            if (not _pf_2nd) and _pf_camera_ok and len(_pf_standing) == 0:
+                logger.warning("[Preflight v4] lane=%s: 1st+0 pins (camera glitch) → CYCLE(%d)", lane_id, _pf_cyc)
+                try:
+                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
+                    await asyncio.sleep(_pf_cw)
+                    if isinstance(_pf_lane, dict):
+                        _pf_lane["pinsetter_2nd"] = False
+                    return _pf_save("cycle_1st_zero_pins_glitch", _pf_standing, None, False)
+                except Exception as _pf_e:
+                    logger.error("[Preflight v4] CYCLE failed: %s", _pf_e)
 
             # ─── Case C: 1st + 10 pins → SKIP (не ломаем флаг) ───
             if (not _pf_2nd) and _pf_camera_ok and len(_pf_standing) == 10:

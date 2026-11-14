@@ -1852,6 +1852,41 @@ function Shatter() {
 }
 
 
+
+// ─── Idle characters: персонажи при простое (30 тем) ───
+const IDLE_CHARACTERS: Record<string, { emoji: string; anim: string; text: string }[]> = {
+  "modern-dark":   [{ emoji: "🎳", anim: "roll", text: "Ждём игрока" }, { emoji: "👤", anim: "wave", text: "" }],
+  "classic-wood":  [{ emoji: "🍺", anim: "sway", text: "По пиву?" }, { emoji: "🎳", anim: "roll", text: "" }],
+  "neon-night":    [{ emoji: "⚡", anim: "pulse", text: "ZOOM" }, { emoji: "🎸", anim: "shake", text: "" }],
+  "minimal-light": [{ emoji: "⚪", anim: "pulse", text: "" }],
+  "lego-classic":  [{ emoji: "🧱", anim: "bounce", text: "BUILD!" }, { emoji: "🧑", anim: "wave", text: "" }],
+  "new-year":      [{ emoji: "🎅", anim: "walk", text: "Хо-хо!" }, { emoji: "🦌", anim: "walk", text: "" }],
+  "pro-league":    [{ emoji: "🏆", anim: "pulse", text: "PRO" }],
+  "cosmic":        [{ emoji: "🚀", anim: "float", text: "..." }, { emoji: "👽", anim: "bob", text: "Привет" }],
+  "ocean":         [{ emoji: "🐠", anim: "swim", text: "" }, { emoji: "🐙", anim: "wave", text: "" }],
+  "cyber-neon":    [{ emoji: "🤖", anim: "pulse", text: "SYSTEM" }, { emoji: "⚡", anim: "flash", text: "" }],
+  "royal-gold":    [{ emoji: "👑", anim: "pulse", text: "Ждём-с" }, { emoji: "💰", anim: "fall", text: "" }],
+  "kids-pop":      [{ emoji: "🦄", anim: "bounce", text: "Ура!" }, { emoji: "🌈", anim: "pulse", text: "" }],
+  "matrix-green":  [{ emoji: "💊", anim: "pulse", text: "Wake up" }, { emoji: "🟢", anim: "fall", text: "" }],
+  "cartoon-modern":[{ emoji: "🎭", anim: "wobble", text: "Хм" }, { emoji: "😎", anim: "wave", text: "Hey" }],
+  "kids-cartoon":  [{ emoji: "🐻", anim: "walk", text: "Мишка" }, { emoji: "🦁", anim: "roar", text: "" }],
+  "minecraft":     [{ emoji: "⛏️", anim: "mine", text: "Dig" }, { emoji: "💎", anim: "pulse", text: "" }],
+  "handoff":       [{ emoji: "⚽", anim: "roll", text: "Goal!" }, { emoji: "🏃", anim: "run", text: "" }],
+  "russia":        [{ emoji: "🪆", anim: "wobble", text: "Ждём" }, { emoji: "❄️", anim: "fall", text: "" }],
+  "labubu":        [{ emoji: "🧸", anim: "bounce", text: "Come on" }, { emoji: "💖", anim: "pulse", text: "" }],
+  "popit":         [{ emoji: "🫧", anim: "float", text: "Pop!" }, { emoji: "🎈", anim: "float", text: "" }],
+  "leather":       [{ emoji: "🥃", anim: "sway", text: "Relax" }, { emoji: "🚬", anim: "smoke", text: "" }],
+  "paper":         [{ emoji: "📜", anim: "pulse", text: "..." }, { emoji: "✒️", anim: "write", text: "" }],
+  "circuit":       [{ emoji: "🔌", anim: "flash", text: "OK" }, { emoji: "⚡", anim: "pulse", text: "" }],
+  "mechanism":     [{ emoji: "⚙️", anim: "spin", text: "" }, { emoji: "🔩", anim: "spin", text: "" }],
+  "fixies":        [{ emoji: "🔧", anim: "wobble", text: "Починим" }, { emoji: "🛠️", anim: "shake", text: "" }],
+  "military":      [{ emoji: "🎖️", anim: "pulse", text: "Ждём" }, { emoji: "🪖", anim: "pulse", text: "" }],
+  "kolobok":       [{ emoji: "🥯", anim: "roll", text: "Катится" }],
+  "avatar":        [{ emoji: "🌿", anim: "glow", text: "..." }, { emoji: "💫", anim: "pulse", text: "" }],
+  "football":      [{ emoji: "⚽", anim: "roll", text: "Гол?" }, { emoji: "🥅", anim: "pulse", text: "" }],
+  "kuban":         [{ emoji: "🌾", anim: "sway", text: "Кубань" }, { emoji: "☀️", anim: "pulse", text: "" }],
+};
+
 // ── Idle show: анимированная заставка свободной дорожки (15 c, 5 фаз) ──
 function PinSVG({ className, style }: { className?: string; style?: React.CSSProperties }) {
   const uid = React.useId().replace(/:/g, "");
@@ -3868,7 +3903,10 @@ React.useEffect(() => {
             </div>
           </div>
         </footer>
-      </main>
+      
+        {/* Idle characters overlay */}
+        <IdleCharacters lane={lane} activeThemeId={activeThemeId} settings={settings} />
+</main>
 
       {(lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} /> : null}
 
@@ -4008,3 +4046,80 @@ React.useEffect(() => {
 </div>
   );
 };
+
+
+// ─── IdleCharacters: персонажи при простое (createPortal, exit-FX) ───
+function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeThemeId?: string; settings?: any }) {
+  const [now, setNow] = React.useState(() => Date.now() / 1000);
+  const [dismissing, setDismissing] = React.useState(false);
+  const [mountKey, setMountKey] = React.useState(0);
+  const prevShouldShow = React.useRef(false);
+
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(Date.now() / 1000), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const enabled = settings?.tvSettings?.idleCharactersEnabled !== false;
+  const delaySec = Number(settings?.tvSettings?.idleCharactersDelaySec ?? 30);
+  const intensity = settings?.tvSettings?.idleCharactersIntensity || "normal";
+
+  const _lastRaw = Number(lane?.last_event_time || lane?.last_activity_at || 0);
+  const lastAction = _lastRaw > 0 ? _lastRaw : (now - delaySec - 1);
+  const idleSec = Math.max(0, Math.floor(now - lastAction));
+
+  const chars = IDLE_CHARACTERS[activeThemeId || "modern-dark"] || IDLE_CHARACTERS["modern-dark"];
+  const statusOk = lane && (lane.status === "free" || lane.status === "busy" || lane.status === "time_expired");
+  const noActiveShot = !lane?._shot_processing && !lane?._shot_now_processing;
+  const shouldShow = enabled && idleSec >= delaySec && chars && chars.length > 0 && statusOk && noActiveShot;
+
+  // ─── Exit-FX: при переходе true → false играем «взрыв» 600 мс ───
+  React.useEffect(() => {
+    if (prevShouldShow.current && !shouldShow) {
+      setDismissing(true);
+      const t = setTimeout(() => {
+        setDismissing(false);
+        setMountKey(k => k + 1);  // при следующем показе — новая анимация появления
+      }, 600);
+      return () => clearTimeout(t);
+    }
+    prevShouldShow.current = shouldShow;
+  }, [shouldShow]);
+
+  if (!shouldShow && !dismissing) return null;
+
+  const intensityCls = intensity === "subtle" ? "opacity-40 scale-75" :
+                       intensity === "active" ? "opacity-100 scale-110" : "opacity-75 scale-95";
+
+  const card = (
+    <div key={mountKey} className={`tv-idle-characters ${intensityCls} ${dismissing ? "tv-idle-characters--dismissing" : "tv-idle-characters--appearing"}`} aria-hidden="true">
+      {/* Flash взрыв */}
+      <div className="tv-idle-char-flash" />
+      {/* Волна */}
+      <div className="tv-idle-char-wave-ring" />
+      {/* Частицы при dismiss */}
+      {dismissing && Array.from({ length: 8 }).map((_, i) => (
+        <span key={`p-${i}`} className="tv-idle-char-particle" style={{
+          left: `${50 + Math.cos(i * Math.PI / 4) * 30}%`,
+          top: `${50 + Math.sin(i * Math.PI / 4) * 30}%`,
+          animationDelay: `${i * 0.04}s`,
+        }}>✨</span>
+      ))}
+      {chars.map((c, i) => (
+        <div key={i} className={`tv-idle-char tv-idle-char--anim-${c.anim}`} style={{ animationDelay: `${i * 0.4}s` }}>
+          <span className="tv-idle-char-emoji">{c.emoji}</span>
+          {c.text && <span className="tv-idle-char-text">{c.text}</span>}
+        </div>
+      ))}
+      <div className="tv-idle-char-hint">
+        {dismissing ? "🎳 Бросок!" : `Нет действий ${idleSec}с · ${lane?.status === "free" ? "ждём игроков" : "ждём бросок"}`}
+      </div>
+    </div>
+  );
+
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(card, document.body);
+  }
+  return card;
+}
+

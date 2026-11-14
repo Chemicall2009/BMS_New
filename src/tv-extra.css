@@ -8650,3 +8650,217 @@ body.tv-debug-overlaps .tv-theme-new-year .tv-score-table::after {
 .tv-score-table .tv-pin-deck * {
   font-size: initial !important;
 }
+
+/* ══════ Idle characters ══════ */
+.tv-idle-characters {
+  position: fixed;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 28px;
+  z-index: 150;
+  pointer-events: none;
+}
+.tv-idle-char { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tv-idle-char-emoji { font-size: 72px; line-height: 1; filter: drop-shadow(0 4px 14px rgba(0,0,0,0.6)); display: inline-block; }
+.tv-idle-char-text {
+  font-size: 13px; font-weight: 900; color: #fff;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+  background: rgba(0,0,0,0.55); padding: 2px 10px; border-radius: 6px; white-space: nowrap;
+}
+.tv-idle-char-hint {
+  position: absolute; bottom: -32px; left: 50%; transform: translateX(-50%);
+  font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.7);
+  white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+@keyframes tv-char-roll { 0% { transform: translateX(-120px) rotate(0); } 100% { transform: translateX(120px) rotate(720deg); } }
+@keyframes tv-char-run { 0%,100% { transform: translateX(-15px); } 50% { transform: translateX(15px); } }
+@keyframes tv-char-wave { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
+@keyframes tv-char-pulse { 0%,100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes tv-char-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-24px); } }
+@keyframes tv-char-float { 0%,100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-18px) rotate(5deg); } }
+@keyframes tv-char-walk { 0%,100% { transform: translateX(-18px) rotate(-3deg); } 50% { transform: translateX(18px) rotate(3deg); } }
+@keyframes tv-char-sway { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes tv-char-wobble { 0%,100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.08); } }
+@keyframes tv-char-fall { 0% { transform: translateY(-60px) rotate(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(30px) rotate(360deg); opacity: 0.5; } }
+@keyframes tv-char-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes tv-char-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes tv-char-flash { 0%,100% { opacity: 1; filter: brightness(1); } 50% { opacity: 0.4; filter: brightness(2); } }
+@keyframes tv-char-swim { 0%,100% { transform: translateX(-40px) scaleX(1); } 50% { transform: translateX(40px) scaleX(-1); } }
+@keyframes tv-char-glow { 0%,100% { filter: drop-shadow(0 0 8px #22d3ee); } 50% { filter: drop-shadow(0 0 24px #22d3ee); } }
+@keyframes tv-char-mine { 0%,100% { transform: rotate(-25deg); } 50% { transform: rotate(25deg); } }
+@keyframes tv-char-write { 0%,100% { transform: translate(-6px, -6px) rotate(-12deg); } 50% { transform: translate(6px, 6px) rotate(12deg); } }
+@keyframes tv-char-smoke { 0% { opacity: 0.6; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-40px) scale(1.6); } }
+@keyframes tv-char-roar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+
+.tv-idle-char--anim-roll .tv-idle-char-emoji { animation: tv-char-roll 3s ease-in-out infinite; }
+.tv-idle-char--anim-run .tv-idle-char-emoji { animation: tv-char-run 0.6s ease-in-out infinite; }
+.tv-idle-char--anim-wave .tv-idle-char-emoji { animation: tv-char-wave 1.5s ease-in-out infinite; }
+.tv-idle-char--anim-pulse .tv-idle-char-emoji { animation: tv-char-pulse 2s ease-in-out infinite; }
+.tv-idle-char--anim-bounce .tv-idle-char-emoji { animation: tv-char-bounce 1.2s ease-in-out infinite; }
+.tv-idle-char--anim-float .tv-idle-char-emoji { animation: tv-char-float 3s ease-in-out infinite; }
+.tv-idle-char--anim-walk .tv-idle-char-emoji { animation: tv-char-walk 2s ease-in-out infinite; }
+.tv-idle-char--anim-sway .tv-idle-char-emoji { animation: tv-char-sway 2s ease-in-out infinite; }
+.tv-idle-char--anim-wobble .tv-idle-char-emoji { animation: tv-char-wobble 1.8s ease-in-out infinite; }
+.tv-idle-char--anim-fall .tv-idle-char-emoji { animation: tv-char-fall 3s ease-in infinite; }
+.tv-idle-char--anim-spin .tv-idle-char-emoji { animation: tv-char-spin 4s linear infinite; }
+.tv-idle-char--anim-shake .tv-idle-char-emoji { animation: tv-char-shake 0.4s ease-in-out infinite; }
+.tv-idle-char--anim-flash .tv-idle-char-emoji { animation: tv-char-flash 1s ease-in-out infinite; }
+.tv-idle-char--anim-swim .tv-idle-char-emoji { animation: tv-char-swim 3s ease-in-out infinite; }
+.tv-idle-char--anim-glow .tv-idle-char-emoji { animation: tv-char-glow 2s ease-in-out infinite; }
+.tv-idle-char--anim-mine .tv-idle-char-emoji { animation: tv-char-mine 1s ease-in-out infinite; }
+.tv-idle-char--anim-write .tv-idle-char-emoji { animation: tv-char-write 1.5s ease-in-out infinite; }
+.tv-idle-char--anim-smoke .tv-idle-char-emoji { animation: tv-char-smoke 3s ease-out infinite; }
+.tv-idle-char--anim-roar .tv-idle-char-emoji { animation: tv-char-roar 1.5s ease-in-out infinite; }
+.tv-idle-char--anim-bob .tv-idle-char-emoji { animation: tv-char-float 2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-idle-characters, .tv-idle-char-emoji { animation: none !important; }
+}
+
+
+/* ══════ Idle characters: exit-FX при броске ══════ */
+
+/* Базовый контейнер: relative для эффектов */
+.tv-idle-characters {
+  position: fixed;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 28px;
+  z-index: 150;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+/* ─── Появление ─── */
+.tv-idle-characters--appearing {
+  animation: tv-idle-appear 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes tv-idle-appear {
+  0% { opacity: 0; transform: translateX(-50%) translateY(30px) scale(0.6); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* ─── Исчезновение при броске (взрыв) ─── */
+.tv-idle-characters--dismissing {
+  animation: tv-idle-dismiss 0.6s cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+@keyframes tv-idle-dismiss {
+  0%   { opacity: 1; transform: translateX(-50%) scale(1) rotate(0); }
+  30%  { opacity: 1; transform: translateX(-50%) scale(1.15) rotate(-3deg); filter: brightness(1.8); }
+  100% { opacity: 0; transform: translateX(-50%) scale(0.3) rotate(15deg); filter: brightness(2.5) blur(8px); }
+}
+
+/* Персонажи внутри — разлетаются */
+.tv-idle-characters--dismissing .tv-idle-char {
+  animation: tv-idle-char-scatter 0.6s ease-out both;
+}
+.tv-idle-characters--dismissing .tv-idle-char:nth-child(1) { --dx: -80px; --dy: -120px; --rot: -180deg; }
+.tv-idle-characters--dismissing .tv-idle-char:nth-child(2) { --dx: 80px;  --dy: -120px; --rot: 180deg; }
+.tv-idle-characters--dismissing .tv-idle-char:nth-child(3) { --dx: -60px; --dy: 80px;   --rot: -120deg; }
+.tv-idle-characters--dismissing .tv-idle-char:nth-child(4) { --dx: 60px;  --dy: 80px;   --rot: 120deg; }
+@keyframes tv-idle-char-scatter {
+  0%   { transform: translate(0, 0) rotate(0); opacity: 1; }
+  40%  { transform: translate(calc(var(--dx, 0) * 0.4), calc(var(--dy, 0) * 0.4)) rotate(calc(var(--rot, 0) * 0.4)); opacity: 1; filter: brightness(1.5); }
+  100% { transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--rot, 0)) scale(0.2); opacity: 0; }
+}
+
+/* ─── Flash взрыв (белая вспышка) ─── */
+.tv-idle-char-flash {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 10px; height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255,200,0,0.8) 30%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 160;
+}
+.tv-idle-characters--dismissing .tv-idle-char-flash {
+  animation: tv-idle-flash 0.5s ease-out both;
+}
+@keyframes tv-idle-flash {
+  0%   { opacity: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+  20%  { opacity: 1; width: 400px; height: 400px; margin: -200px 0 0 -200px; }
+  100% { opacity: 0; width: 600px; height: 600px; margin: -300px 0 0 -300px; }
+}
+
+/* ─── Wave ring (кольцо-ударная волна) ─── */
+.tv-idle-char-wave-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 20px; height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 200, 0, 0.9);
+  box-shadow: 0 0 20px rgba(255, 200, 0, 0.8), inset 0 0 20px rgba(255, 200, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 159;
+}
+.tv-idle-characters--dismissing .tv-idle-char-wave-ring {
+  animation: tv-idle-wave 0.7s ease-out both;
+}
+@keyframes tv-idle-wave {
+  0%   { opacity: 1; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-width: 4px; }
+  100% { opacity: 0; width: 500px; height: 500px; margin: -250px 0 0 -250px; border-width: 1px; }
+}
+
+/* ─── Частицы (✨) при dismiss ─── */
+.tv-idle-char-particle {
+  position: absolute;
+  font-size: 28px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 158;
+  filter: drop-shadow(0 0 8px rgba(255, 200, 0, 0.9));
+}
+.tv-idle-characters--dismissing .tv-idle-char-particle {
+  animation: tv-idle-particle 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes tv-idle-particle {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+  20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
+  100% { opacity: 0; transform: translate(-50%, -200%) scale(0.3) rotate(360deg); }
+}
+
+/* ─── Вспышка экрана при броске (опционально — через :has) ─── */
+body:has(.tv-idle-characters--dismissing)::after {
+  content: "";
+  position: fixed; inset: 0;
+  background: radial-gradient(circle at 50% 70%, rgba(255,200,0,0.15) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 140;
+  animation: tv-idle-screen-flash 0.4s ease-out both;
+}
+@keyframes tv-idle-screen-flash {
+  0%   { opacity: 0; }
+  20%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ─── Quality gates ─── */
+.tv-q1 .tv-idle-characters--dismissing { animation: none !important; opacity: 0 !important; }
+.tv-q1 .tv-idle-char-flash, .tv-q1 .tv-idle-char-wave-ring, .tv-q1 .tv-idle-char-particle { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-idle-characters--dismissing,
+  .tv-idle-characters--dismissing .tv-idle-char,
+  .tv-idle-characters--dismissing .tv-idle-char-flash,
+  .tv-idle-characters--dismissing .tv-idle-char-wave-ring,
+  .tv-idle-characters--dismissing .tv-idle-char-particle {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

@@ -1993,64 +1993,118 @@ def create_app(
           5. Esli posle CYCLE ne 10 kegel' - povtornyj CYCLE odin raz.
           6. Sbrasyvaem pinsetter_2nd=False posle uspeshnogo CYCLE.
         """
-        # === PREFLIGHT_V3_GUARD ===
-        # Заменяет оригинальную логику для двух случаев:
-        #   2nd + 10 pins → CYCLE + MOD_1_2 (сброс флага без сметания)
-        #   1st + <10 pins → CYCLE (без STRIKE_PULSE)
-        # Остальное отдаём оригиналу (1st+10 SKIP, camera offline SKIP,
-        # 2nd+<10 CYCLE, etc).
+        # === PREFLIGHT_V4_GUARD (USBC/IBF-совместимая логика) ===
+        # Таблица решений:
+        #   pinsetter_2nd=False + 10 pins   → SKIP (не CYCLE, иначе сломается флаг)
+        #   pinsetter_2nd=False + <10 pins  → CYCLE(700) + sleep(2600) + STRIKE_PULSE(700)
+        #   pinsetter_2nd=True  + 10 pins   → HALF_CYCLE(700) — не сметать кегли
+        #   pinsetter_2nd=True  + <10 pins  → CYCLE(700) — стандартный
+        #   camera offline + False          → SKIP (доверяем флагу)
+        #   camera offline + True           → CYCLE
+        #   rakeControlEnabled=False        → SKIP (ничего не шлём)
+        #   preflightEnabled=False          → SKIP (ничего не шлём)
         try:
             _pf_lane = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
             _pf_2nd = bool((_pf_lane or {}).get("pinsetter_2nd", False))
             _pf_gs = (settings_mgr.get() or {}).get("gameSettings", {}) or {}
+
+            # Проверка preflightEnabled
+            if not bool(_pf_gs.get("preflightEnabled", True)):
+                logger.info("[Preflight v4] lane=%s: disabled (preflightEnabled=False)", lane_id)
+                return {"ok": True, "skipped": True, "reason": "preflight_disabled"}
+
+            # Проверка rakeControlEnabled
+            if not bool(_pf_gs.get("rakeControlEnabled", True)):
+                logger.info("[Preflight v4] lane=%s: disabled (rakeControlEnabled=False)", lane_id)
+                return {"ok": True, "skipped": True, "reason": "rake_control_off"}
+
             _pf_fbox = registry_mgr.get_fbox_ip_for_lane(lane_id)
             _pf_standing = None
+            _pf_camera_ok = False
             if _pf_fbox:
                 try:
                     _pf_standing = await camera_client.get_standing_pins(lane_id)
-                except Exception:
+                    _pf_camera_ok = _pf_standing is not None
+                except Exception as _pf_ce:
+                    logger.warning("[Preflight v4] camera error: %s", _pf_ce)
                     _pf_standing = None
-            # Case A: 2nd + 10 pins → CYCLE + MOD_1_2
-            if _pf_2nd and _pf_fbox and _pf_standing is not None and len(_pf_standing) == 10:
-                _pf_cyc = int(_pf_gs.get("pulseCycleMs", 700))
-                _pf_half = int(_pf_gs.get("pulseHalfCycleMs", 700))
-                _pf_wait = int(_pf_gs.get("strikeModifierWindowMs", 2600))
-                _pf_cw = float(_pf_gs.get("preflightCycleWaitSec", 5.0))
-                logger.info("[Preflight v3] lane=%s: 2nd+10 → CYCLE(%d)+MOD_1_2(%d)", lane_id, _pf_cyc, _pf_half)
+
+            _pf_cyc = int(_pf_gs.get("pulseCycleMs", 700))
+            _pf_half = int(_pf_gs.get("pulseHalfCycleMs", 700))
+            _pf_strike = int(_pf_gs.get("pulseStrikeMs", 700))
+            _pf_mod_wait = int(_pf_gs.get("strikeModifierWindowMs", 2600))
+            _pf_cw = float(_pf_gs.get("preflightCycleWaitSec", 5.0))
+
+            def _pf_save(action: str, before, after, was_2nd: bool):
+                _r = {"running": False, "was_2nd": was_2nd, "camera_ok": _pf_camera_ok,
+                      "pins_before": before, "pins_after": after, "action": action}
+                if isinstance(_pf_lane, dict):
+                    _pf_lane["preflight"] = _r
+                return {"ok": True, **_r}
+
+            # ─── Case C: 1st + 10 pins → SKIP (не ломаем флаг) ───
+            if (not _pf_2nd) and _pf_camera_ok and len(_pf_standing) == 10:
+                logger.info("[Preflight v4] lane=%s: 1st+10 → SKIP", lane_id)
+                return _pf_save("skip_1st_all_standing", _pf_standing, _pf_standing, False)
+
+            # ─── Case D: camera offline + 1st → SKIP (доверяем флагу) ───
+            if (not _pf_2nd) and (not _pf_camera_ok):
+                logger.info("[Preflight v4] lane=%s: camera offline + 1st → SKIP", lane_id)
+                return _pf_save("skip_camera_offline_1st", None, None, False)
+
+            # ─── Case B: 1st + <10 pins → CYCLE + STRIKE_PULSE ───
+            if (not _pf_2nd) and _pf_camera_ok and 0 < len(_pf_standing) < 10:
+                logger.info("[Preflight v4] lane=%s: 1st+%d → CYCLE(%d)+sleep(%d)+STRIKE_PULSE(%d)",
+                            lane_id, len(_pf_standing), _pf_cyc, _pf_mod_wait, _pf_strike)
                 try:
                     await udp_sender.cycle(_pf_fbox, _pf_cyc)
-                    await asyncio.sleep(_pf_wait / 1000.0)
-                    await udp_sender.mod_1_2(_pf_fbox, _pf_half)
+                    await asyncio.sleep(_pf_mod_wait / 1000.0)
+                    await udp_sender.strike_pulse(_pf_fbox, _pf_strike)
                     await asyncio.sleep(_pf_cw)
                     if isinstance(_pf_lane, dict):
                         _pf_lane["pinsetter_2nd"] = False
-                    _pf_result = {"running": False, "was_2nd": True, "camera_ok": True,
-                                  "pins_before": _pf_standing, "pins_after": _pf_standing,
-                                  "action": "cycle_plus_mod_1_2"}
-                    if isinstance(_pf_lane, dict):
-                        _pf_lane["preflight"] = _pf_result
-                    return {"ok": True, **_pf_result}
+                    return _pf_save("cycle_plus_strike_1st_partial", _pf_standing, None, False)
                 except Exception as _pf_e:
-                    logger.error("[Preflight v3] CYCLE+MOD_1_2 failed: %s", _pf_e)
-            # Case B: 1st + <10 pins → CYCLE (no STRIKE_PULSE, no modifier)
-            elif (not _pf_2nd) and _pf_fbox and _pf_standing is not None and 0 < len(_pf_standing) < 10:
-                _pf_cyc = int(_pf_gs.get("pulseCycleMs", 700))
-                _pf_cw = float(_pf_gs.get("preflightCycleWaitSec", 5.0))
-                logger.info("[Preflight v3] lane=%s: 1st+%d → CYCLE (no modifier)", lane_id, len(_pf_standing))
+                    logger.error("[Preflight v4] CYCLE+STRIKE failed: %s", _pf_e)
+
+            # ─── Case A: 2nd + 10 pins → HALF_CYCLE (не сметать) ───
+            if _pf_2nd and _pf_camera_ok and len(_pf_standing) == 10:
+                logger.info("[Preflight v4] lane=%s: 2nd+10 → HALF_CYCLE(%d)", lane_id, _pf_half)
+                try:
+                    await udp_sender.half_cycle(_pf_fbox, _pf_half)
+                    await asyncio.sleep(_pf_cw)
+                    if isinstance(_pf_lane, dict):
+                        _pf_lane["pinsetter_2nd"] = False
+                    return _pf_save("half_cycle_2nd_to_1st", _pf_standing, _pf_standing, True)
+                except Exception as _pf_e:
+                    logger.error("[Preflight v4] HALF_CYCLE failed: %s", _pf_e)
+
+            # ─── Case E: 2nd + <10 pins → CYCLE (стандарт) ───
+            if _pf_2nd and _pf_camera_ok and 0 <= len(_pf_standing) < 10:
+                logger.info("[Preflight v4] lane=%s: 2nd+%d → CYCLE(%d)", lane_id, len(_pf_standing), _pf_cyc)
                 try:
                     await udp_sender.cycle(_pf_fbox, _pf_cyc)
                     await asyncio.sleep(_pf_cw)
-                    _pf_result = {"running": False, "was_2nd": False, "camera_ok": True,
-                                  "pins_before": _pf_standing, "pins_after": [],
-                                  "action": "cycle_1st_partial"}
                     if isinstance(_pf_lane, dict):
-                        _pf_lane["preflight"] = _pf_result
-                    return {"ok": True, **_pf_result}
+                        _pf_lane["pinsetter_2nd"] = False
+                    return _pf_save("cycle_2nd_partial", _pf_standing, None, True)
                 except Exception as _pf_e:
-                    logger.error("[Preflight v3] CYCLE failed: %s", _pf_e)
+                    logger.error("[Preflight v4] CYCLE failed: %s", _pf_e)
+
+            # ─── Case F: camera offline + 2nd → CYCLE ───
+            if _pf_2nd and (not _pf_camera_ok):
+                logger.info("[Preflight v4] lane=%s: camera offline + 2nd → CYCLE(%d)", lane_id, _pf_cyc)
+                try:
+                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
+                    await asyncio.sleep(_pf_cw)
+                    if isinstance(_pf_lane, dict):
+                        _pf_lane["pinsetter_2nd"] = False
+                    return _pf_save("cycle_camera_offline_2nd", None, None, True)
+                except Exception as _pf_e:
+                    logger.error("[Preflight v4] CYCLE failed: %s", _pf_e)
         except Exception as _pf_outer:
-            logger.warning("[Preflight v3] guard skipped: %s", _pf_outer)
-        # === /PREFLIGHT_V3_GUARD ===
+            logger.warning("[Preflight v4] guard skipped: %s", _pf_outer)
+        # === /PREFLIGHT_V4_GUARD ===
 
         lane = state_mgr.lanes.get(lane_id)
         if not lane:

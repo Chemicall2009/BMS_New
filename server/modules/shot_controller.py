@@ -548,15 +548,21 @@ class ShotController:
                     logger.warning("[SYNC] lane=%s: chassis=2nd but 10 pins — trusting server ball=1",
                                    lane_id)
             elif not _sync_chassis_2nd and _sync_srv_2nd:
-                lane["ball_in_frame"] = 1
-                lane["standing_pins"] = list(range(1, 11))
-                lane["_sync_corrected"] = "chassis_1st_beats_server_2nd"
-                logger.warning("[SYNC] lane=%s: chassis=1st but server_ball=%d → reset to 1st",
-                               lane_id, _sync_ball)
-                try:
-                    await self._notify("SYNC_CORRECTED", {"lane_id": lane_id, "action": "chassis_1st_beats_server_2nd"})
-                except Exception:
-                    pass
+                # 2ND_SYNC_V2: только если на деке 10 кегль (шасси точно в 1st).
+                # Если <10 — сервер прав (2-й бросок), FBox просто ещё не отправил 2ND_PULSE.
+                if len(_sync_standing) == 10:
+                    lane["ball_in_frame"] = 1
+                    lane["standing_pins"] = list(range(1, 11))
+                    lane["_sync_corrected"] = "chassis_1st_beats_server_2nd"
+                    logger.warning("[SYNC] lane=%s: chassis=1st but server_ball=%d + 10 pins → reset to 1st",
+                                   lane_id, _sync_ball)
+                    try:
+                        await self._notify("SYNC_CORRECTED", {"lane_id": lane_id, "action": "chassis_1st_beats_server_2nd"})
+                    except Exception:
+                        pass
+                else:
+                    logger.info("[SYNC] lane=%s: chassis=1st + server_ball=%d + standing=%d — keeping server ball (FBox late 2ND_PULSE)",
+                                lane_id, _sync_ball, len(_sync_standing))
         except Exception as _sync_e:
             logger.warning("[SYNC] 2nd reconcile failed: %s", _sync_e)
         # === /2ND_SYNC_V1 ===

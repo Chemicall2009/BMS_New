@@ -91,3 +91,6 @@ dist/
 .DS_Store
 *.swp
 *~
+data/stats.json
+data/club_records.json
+data/tariffs.json

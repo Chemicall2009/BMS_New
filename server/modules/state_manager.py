@@ -265,6 +265,9 @@ class StateManager:
             except:
                 max_frames = 10
 
+        # _STANDING_AFTER_FIX_V1: снимок ДО сброса standing_pins
+        _standing_after_roll = list(lane.get("standing_pins") or [])
+
         lane["last_activity_at"] = time.time()
         player = lane["players"][lane["current_player_idx"]]
         roll_value = 0 if is_foul else min(10, max(0, pins_knocked))
@@ -284,6 +287,10 @@ class StateManager:
         
         if lane["current_frame"] < max_frames:
             if is_strike or lane["ball_in_frame"] == 2:
+                # _STANDING_AFTER_FIX_V1: сохранить результат ДО сброса
+                if lane.get("last_shot"):
+                    lane["last_shot"]["standing_after"] = _standing_after_roll
+                    lane["last_shot"]["pins_after"] = _standing_after_roll
                 # Next player's turn
                 lane["ball_in_frame"] = 1
                 lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]

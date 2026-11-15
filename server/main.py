@@ -193,6 +193,15 @@ async def run_server():
     except Exception as _e:
         logger.warning('[BOOT] registry WS wire failed: %s', _e)
 
+    # TV bus → WS broadcast (order_rating, emoji, stickers)
+    # TV_BUS_WS_WIRED_V1
+    try:
+        from server.modules.tv_message_bus import set_ws_broadcast as _set_tvb_ws
+        _set_tvb_ws(ws_hub.broadcast)
+        logger.info('[BOOT] tv_bus wired to ws_hub.broadcast')
+    except Exception as _e:
+        logger.warning('[BOOT] tv_bus WS wire failed: %s', _e)
+
     # New Engines
     tariff_engine = TariffEngine(state_mgr, udp_sender, registry_mgr, broadcast_callback=ws_hub.broadcast)
     session_mgr = SessionManager(state_mgr, udp_sender, registry_mgr, broadcast_callback=ws_hub.broadcast)

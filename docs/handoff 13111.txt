@@ -1,0 +1,714 @@
+## Скрипт: `update_docs.sh` — синхронизация документации
+
+Создаёт/обновляет 7 файлов под актуальное состояние (v5.12.1, сессия 2026-11-13). **Идемпотентный** — не дублирует, если уже есть.
+
+```bash
+cat > update_docs.sh <<'SCRIPT_EOF'
+#!/usr/bin/env bash
+set -uo pipefail
+cd /home/rog/BoWSys
+
+DOCS="docs"
+TS=$(date +%Y%m%d-%H%M%S)
+BACKUP="_patch_backups/docs-update-$TS"
+mkdir -p "$BACKUP"
+[[ -d "$DOCS" ]] && cp -r "$DOCS" "$BACKUP/"
+echo "Backup → $BACKUP"
+mkdir -p "$DOCS/user-manuals"
+
+# ═══════════════════════════════════════════════════════════
+# 1. docs/PERFORMANCE.md — НОВЫЙ (perf-фиксы сессии)
+# ═══════════════════════════════════════════════════════════
+cat > "$DOCS/PERFORMANCE.md" <<'MDEOF'
+# BoWSys — Производительность (perf journal)
+
+**Дата обновления:** 2026-11-13
+**Версия:** 5.12.1
+**Эталон:** `manual_shot` 5-10 ms, `event_loop_lag` < 5 ms
+
+## Проблемы, решённые в сессии
+
+### 1. `fsync=True` → `fsync=False` (главный виновник)
+
+**Симптом:** `manual_shot` 100-1300 ms, event loop lag до 500 ms.
+**Причина:** `atomic_write_json(..., fsync=True)` — `os.fsync()` ждёт подтверждения диска. На HDD **200-800 ms**, на SSD 50-100 ms. Даже в `asyncio.to_thread` держит GIL на syscall.
+**Фикс:**
+- `server/modules/persistence.py` — `atomic_write_json(..., fsync: bool = False)` — default изменён
+- `server/modules/state_manager.py` — `_persist_sync()` вызывает `atomic_write_json(..., fsync=False)`
+**Результат:** `manual_shot` 1330 ms → **5-26 ms** (в 250× быстрее).
+
+**Риск:** при отключении питания последние ~1.5 сек могут потеряться. Для боулинга — некритично (есть `data/backups/` каждые 30 мин).
+
+### 2. `_persist` throttle + async
+
+**Было:** каждый `record_roll` → sync `json.dump(231 KB)` → блокирует event loop.
+**Стало:**
+```python
+def _persist(self, *args, **kwargs):
+    self._persist_pending = True
+    if self._persist_task is not None and not self._persist_task.done():
+        return  # уже запланировано
+    loop = asyncio.get_event_loop()
+    self._persist_task = loop.create_task(self._persist_worker())
+
+async def _persist_worker(self):
+    await asyncio.sleep(1.5)  # throttle
+    if self._persist_pending:
+        self._persist_pending = False
+        await asyncio.to_thread(self._persist_sync)
+```
+**Результат:** записей 2/сек → **0.67/сек** (throttle 1.5s), в фоне.
+
+### 3. `lastGame` рекурсия в snapshot
+
+**Симптом:** `data/lanes_snapshot.json` растёт до **231 KB** (100+ вложенных `lastGame.lastGame.lastGame...`).
+**Фикс:** `_persist_sync` убирает вложенность:
+```python
+def _strip_last_game(lane):
+    lg = lane.get("lastGame")
+    if isinstance(lg, dict):
+        lg = dict(lg)
+        lg.pop("lastGame", None)
+        lg.pop("last_game", None)
+        lane = dict(lane)
+        lane["lastGame"] = lg
+    return lane
+```
+**Результат:** snapshot 231 KB → **4 KB**.
+
+### 4. OpenCV в `asyncio.to_thread`
+
+**Было:** `_detect_pins` + `detect_pins_detailed` — sync, 100-300 ms блокировали event loop.
+**Стало:**
+```python
+standing_pins = await asyncio.to_thread(self._detect_pins, frame, calib)
+```
+**Результат:** lag при активных бросках 500 ms → **< 5 ms**.
+
+### 5. `data/lanes_snapshot.json` — размер
+
+| Дата | Размер | Причина |
+|---|---|---|
+| До сессии | **231 KB** | `lastGame` рекурсия 100+ уровней |
+| После фиксов | **4 KB** | `_strip_last_game` |
+
+## Норма (проверено 2026-11-13)
+
+| Метрика | Idle | 4 дорожки (симуляция) | Realistic |
+|---|---|---|---|
+| `manual_shot` | **3-5 ms** | **26-66 ms** | **< 15 ms** |
+| `event_loop_lag_ms` | **1-2 ms** | **< 5 ms** | **< 5 ms** |
+| CPU process | 0-5% | 15-40% | < 15% |
+| RAM process | 95-110 MB | 100-120 MB | 100-120 MB |
+| Snapshot size | **< 10 KB** | **< 10 KB** | **< 10 KB** |
+
+**Стресс-тест 26 rps** (4 manual_shot × 4 дорожки) — это **260× реальной нагрузки** (0.1 rps). При реальной игре lag < 5 ms.
+
+## Инструменты мониторинга
+
+### Кнопка в админке
+`/equipment` → **⚡ Нагрузка** (FAB рядом с мастером):
+- Snapshot: CPU, RAM, event loop lag, uptime, диск
+- cProfile (5 сек): топ-10 функций по cumulative time
+
+### API
+```bash
+curl -s -X POST http://127.0.0.1:3000/api/system/profile \
+  -H 'Content-Type: application/json' \
+  -d '{"mode":"snapshot"}' | python3 -m json.tool
+
+curl -s -X POST http://127.0.0.1:3000/api/system/profile \
+  -H 'Content-Type: application/json' \
+  -d '{"mode":"cprofile","duration_sec":5}' | python3 -m json.tool
+```
+
+### py-spy (глубокая диагностика leaf-функций)
+```bash
+PID=$(systemctl show -p MainPID --value bowsys)
+sudo /home/bowling/BoWSys/.venv/bin/py-spy top --pid $PID --duration 10
+```
+
+## Известные оставшиеся узкие места
+
+- `_notify("GAME_UPDATE")` — полная `lane` (38 KB JSON) на каждый broadcast. Можно оптимизировать до diff, но требует правок TV/Admin. **Не критично** (при 0.1 rps — не влияет).
+- `BowlingScorer.recalculate_player` — 10 фреймов × 8 игроков = 80 расчётов. < 5 ms, оптимизация не нужна.
+- `periodic_maintenance` — `save_snapshot()` каждые 60 сек — sync, но раз в минуту — ок.
+MDEOF
+echo "  [1] docs/PERFORMANCE.md"
+
+# ═══════════════════════════════════════════════════════════
+# 2. docs/ARCHITECTURE.md — обновить
+# ═══════════════════════════════════════════════════════════
+cat > "$DOCS/ARCHITECTURE.md" <<'MDEOF'
+# BoWSys System Architecture
+
+**Дата:** 2026-11-13
+**Версия сервера:** 5.12.1
+**Прошивка FBox:** 6.3.0
+
+## Общая схема
+
+```text
+┌────────────────┐   UDP:8888 (события)   ┌──────────────────┐
+│  FBox32        │ ──────────────────────▶│  Server          │◀──HTTP/RTSP──┐
+│  (ESP32)       │   UDP:8890 (команды)   │  (FastAPI)       │              │
+│                │◀──────────────────────  │                  │         ┌────┴─────┐
+│  GPIO:         │   HB каждые 30 с       │  - ShotController│         │ Camera   │
+│    PWR  (12)   │                        │  - GameRules     │         │ (OpenCV) │
+│    CYC  (13)   │                        │  - RegistryMgr   │         └──────────┘
+│    1/2  (14)   │                        │  - CameraClient  │
+│    LAMP (15)   │                        │  - TVMessageBus  │
+│    BD1  (16)   │                        │  - AndroidTVMgr  │
+│    BD2  (17)   │                        │  - REST/WS API   │
+│    FOL  (27)   │                        └────────┬─────────┘
+│    2ND  (32)   │                                 │
+└────────────────┘                                 │
+                                                   ▼
+                          ┌──────────────────────────────────┐
+                          │  FrontDesk (React SPA + PWA)     │
+                          │  /admin        — админка         │
+                          │  /tv/{lane_id} — ТВ-панель       │
+                          │  /equipment    — оборудование    │
+                          │  /server       — логи            │
+                          └──────────────────────────────────┘
+
+                          ┌──────────────────────────────────┐
+                          │  Android TV (4 шт)               │
+                          │  Kiosk: /tv/N                    │
+                          │  Управление: ADB + Heartbeat     │
+                          └──────────────────────────────────┘
+```
+
+## Компоненты
+
+### 1. FBox32 (ESP32 + Relay X4)
+Управление пинсеттером. Не знает про очки. См. `docs/wiring.md`.
+
+### 2. Server (Python 3.14 + FastAPI + asyncio)
+| Модуль | Назначение |
+|---|---|
+| `shot_controller.py` | State machine броска (BD1 → BD2 → SHOT_NOW → CYC) |
+| `state_manager.py` | `lanes[]`, `record_roll`, `_persist` (throttle 1.5s, fsync=False) |
+| `game_rules.py` | BowlingScorer (10-й фрейм исправлен) |
+| `camera_client.py` | OpenCV через `asyncio.to_thread` (не блокирует loop) |
+| `android_tv_manager.py` | Управление 4 приставками (ADB + heartbeat) |
+| `persistence.py` | `atomic_write_json(..., fsync=False)` |
+| `main.py` | `run_server` + `sync_config_on_boot` (settings_mgr, datetime) |
+
+### 3. FrontDesk (React SPA + PWA)
+| Раздел | Функционал |
+|---|---|
+| `/admin` | Панель дорожек, тарифы, настройки, SystemPanel (6 графиков) |
+| `/tv/{lane}` | 30 тем, FX Pack, order rating, player-switch delay |
+| `/equipment` | 8 вкладок: Обзор, Камеры, BCM/FBox, Автопоиск, Сеть, Таймеры, Мастер, Firmware, **Android TV** |
+| `/server` | Логи |
+
+### 4. Camera (OpenCV, offline)
+- Reference detection (эталоны empty/full) **отключён в game**
+- Game и test используют **threshold** detection (`_orig_detect_pins`)
+- Snapshot триггер: `SHOT_NOW` + `guardDownDelayMs` (1300-2500 ms)
+
+## Порты
+
+| Порт | Протокол | Назначение |
+|---|---|---|
+| 3000 | HTTP/WS | REST + WS + SPA + PWA |
+| 8888 | UDP | FBox → Server (события, HB) |
+| 8890 | UDP | Server → FBox (команды) |
+| 80 | HTTP | Камера (JPEG) / FBox config |
+| 554 | RTSP | Камера (видео) |
+| 3232 | TCP | ArduinoOTA |
+| 5555 | TCP | Android TV ADB |
+
+## Хранение данных
+
+| Путь | Что |
+|---|---|
+| `data/settings.json` | Настройки (pulse*Ms, foul*, tvSettings.scoreFontScale, networkSettings) |
+| `data/lanes_snapshot.json` | Snapshot (4 KB, `lastGame` не рекурсирует) |
+| `data/lane{N}_calibration.json` | ROI 10 кегль |
+| `data/android_tvs.json` | Реестр Android TV приставок |
+| `data/backups/` | Автобэкапы (каждые 30 мин, при старте, при остановке) |
+| `registry/registry.json` | FBox (IP, MAC, версия) |
+
+## Производительность
+
+См. `docs/PERFORMANCE.md` — критичные метрики: `manual_shot` < 15 ms, `event_loop_lag` < 5 ms.
+MDEOF
+echo "  [2] docs/ARCHITECTURE.md"
+
+# ═══════════════════════════════════════════════════════════
+# 3. docs/user-manuals/05-themes.md — 30 тем
+# ═══════════════════════════════════════════════════════════
+cat > "$DOCS/user-manuals/05-themes.md" <<'MDEOF'
+# 5. Темы ТВ (30)
+
+**Актуально:** 2026-11-13 (v5.12.1)
+
+## Как сменить
+
+**Per-lane:** `/admin` → карточка дорожки → **Тема** dropdown
+**Глобально:** `/admin` → Настройки → ТВ → Тема (fallback)
+
+## Полный список (30)
+
+| # | ID | Название | Особенности |
+|---|---|---|---|
+| 1 | `modern-dark` | Modern Dark | базовый, синий accent |
+| 2 | `classic-wood` | Classic Wood | serif, дерево |
+| 3 | `neon-night` | Neon Night | flicker, magenta |
+| 4 | `minimal-light` | Minimal Light | светлый, чистый |
+| 5 | `lego-classic` | LEGO Classic | pixel, studs |
+| 6 | `new-year` | New Year | aurora + snow + santa |
+| 7 | `pro-league` | Pro League | scoreboard flip |
+| 8 | `cosmic` | Cosmic | stars + nebula |
+| 9 | `ocean` | Ocean | waves + bubbles |
+| 10 | `cyber-neon` | Cyber Neon | glitch + data-stream |
+| 11 | `royal-gold` | Royal Gold | serif + gold |
+| 12 | `kids-pop` | Kids Pop | gradient + bounce |
+| 13 | `matrix-green` | Matrix Green | mono + typewriter |
+| 14 | `cartoon-modern` | Cartoon Modern | comic |
+| 15 | `kids-cartoon` | Kids Cartoon | clouds + wobble |
+| 16 | `minecraft` | Minecraft | pixel, blocks |
+| 17 | `handoff` | Handoff | field + amber |
+| 18 | `russia` | Russia | триколор + снег |
+| 19 | `labubu` | Labubu | fluffy + hearts |
+| 20 | `popit` | Pop It | bubbles |
+| 21 | `leather` | Leather | stitched, золото |
+| 22 | `paper` | Paper | notebook, dashed |
+| 23 | `circuit` | Circuit | PCB green |
+| 24 | `mechanism` | Mechanism | gears, brass |
+| 25 | `fixies` | Фиксики | оранжевый |
+| 26 | `military` | Милитари | camo, хаки |
+| 27 | `kolobok` | Колобок | жёлтый, народный |
+| 28 | `avatar` | Аватар | биолюминесцентный |
+| **29** | **`football`** | **⚽ Футбол** | **тёмно-зелёный + золото, белая обводка баннеров** |
+| **30** | **`kuban`** | **🌾 Кубань** | **зелёно-жёлтая, солнце + пшеница, белая обводка** |
+
+## Новые темы (football / kuban)
+
+### Football (⚽)
+- Фон: тёмно-зелёный градиент (поле)
+- Центр: белое кольцо + линия (разметка)
+- Header: зелёный + **золотая полоса** снизу
+- Ball indicator: зелёный (1-й) / жёлтый (2-й) / **пульсирующий красный** (bonus)
+- Banner STRIKE: **белый текст с чёрной обводкой** (`-webkit-text-stroke: 2.5px`)
+- Emoji: ⚽ 🥅 🏆 🔥 👟
+- Post-game: ⚽ «МАТЧ ЗАВЕРШЁН»
+- Idle: ⚽ + зелёный фон
+
+### Kuban (🌾)
+- Фон: зелёно-жёлтый градиент
+- Header: зелёный + **жёлтая полоса** (ФК «Кубань»)
+- Угол: **пульсирующее солнце** (q3+)
+- Низ: **«пшеница»** (полосы, качается на q4+)
+- Banner STRIKE: **белый текст + обводка**, жёлто-зелёный фон
+- Emoji: 🌾 🏆 💛 💚 🔥
+- Post-game: 🌾 «КУБАНЬ — ВПЕРЁД!»
+
+## Обводка баннеров (football / kuban)
+
+```css
+.tv-theme-football .tv-banner-STRIKE,
+.tv-theme-kuban .tv-banner-STRIKE {
+  color: #ffffff !important;
+  -webkit-text-stroke: 2.5px rgba(0, 0, 0, 0.92);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8);
+  font-weight: 900 !important;
+}
+```
+
+## Overlay-баннеры (leather / circuit / paper)
+
+В этих 3 темах баннеры **раньше ломали таблицу** (шли в потоке). Фикс:
+```css
+.tv-theme-leather .tv-banner-STRIKE,
+.tv-theme-circuit .tv-banner-STRIKE,
+.tv-theme-paper .tv-banner-STRIKE {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 200 !important;
+  max-width: 80vw;
+  pointer-events: none;
+}
+```
+
+## Размер шрифта таблицы (`scoreFontScale`)
+
+`/admin` → Настройки ТВ → **«Размер шрифта таблицы счёта: 100%»** (50–150%)
+- Debounced (400 ms) — не флудит `SETTINGS_UPDATE`
+- Применяется через CSS-переменную `--tv-score-font-scale` на `.tv-root`
+MDEOF
+echo "  [3] docs/user-manuals/05-themes.md"
+
+# ═══════════════════════════════════════════════════════════
+# 4. docs/user-manuals/10-equipment-panel.md — 8 вкладок + Android TV
+# ═══════════════════════════════════════════════════════════
+cat > "$DOCS/user-manuals/10-equipment-panel.md" <<'MDEOF'
+# 10. Панель оборудования (`/equipment`)
+
+**Актуально:** 2026-11-13 (v5.12.1)
+
+## 9 вкладок
+
+| # | Вкладка | Что |
+|---|---|---|
+| 1 | **Обзор** | Камеры, FBox, lane timing, кнопка «Неполадки» |
+| 2 | **Камеры** | Список, калибровка, тест |
+| 3 | **BCM / FBox32** | Реле, входы, RSSI, uptime |
+| 4 | **Автопоиск** | mDNS/nmap, привязка |
+| 5 | **Сеть и Сервер** | IP, порты, WiFi |
+| 6 | **Таймеры** | Все таймеры + `scoreFontScale` |
+| 7 | **Мастер** | WizardPanel (5 шагов диагностики) |
+| 8 | **Firmware** | OTA-обновление FBox |
+| **9** | **📺 Android TV** | **Управление 4 приставками (ADB + heartbeat)** |
+
+## FAB-кнопки (правый нижний угол)
+
+- **🎯 Мастер калибровки** — `CalibrationWizard` (8 шагов: дорожка → камера → калибровка → эталоны → тест → грабли → FBox → финальный бросок)
+- **⚡ Нагрузка** — профилирование (snapshot + cProfile)
+
+## 🆕 Вкладка «📺 Android TV»
+
+Управление 4 приставками Generic Amlogic (ADB, DHCP).
+
+### Что показывает
+
+- Список приставок: IP, дорожка, модель, Android, uptime, MAC, last URL
+- Статус онлайн/офлайн (heartbeat < 120 сек)
+- Auto-refresh 10 сек
+
+### Кнопки на каждой карточке
+
+| Кнопка | Действие | Требует |
+|---|---|---|
+| **ℹ** | Инфо (getprop + uptime + battery) | ADB |
+| **🔄** | Reboot | ADB |
+| **🌐** | Open URL (выбор: /tv/N, /admin) | ADB |
+| **📷** | Screenshot (PNG) | ADB |
+| **💡** | Wake (screen_on) | ADB |
+| **🌙** | Sleep (screen_off) | ADB |
+
+### Групповые команды
+
+При наличии ≥1 приставки:
+- **Все → /tv/N** (N = 1..4)
+- **Все → /admin**
+- **💡 Wake all**
+- **🌙 Sleep all**
+- **🔄 Reboot all**
+
+### Добавление
+
+- **🔍 Найти в сети** — `adb mdns services` + `arp -an`
+- **➕ Добавить вручную** — ввести IP + имя + дорожка
+
+### Требования на приставке
+
+1. Settings → About → 7 раз тапнуть «Build Number»
+2. Settings → System → Developer options → USB debugging ON
+3. Первый `adb connect` требует подтверждения на экране приставки
+
+### API
+
+| Endpoint | Назначение |
+|---|---|
+| `GET /api/android-tv/list` | Список приставок |
+| `POST /api/android-tv/discover` | Найти в сети |
+| `POST /api/android-tv/heartbeat` | Приставка стучится (каждые 30 сек) |
+| `POST /api/android-tv/{id}/bind` | Привязать к дорожке |
+| `DELETE /api/android-tv/{id}` | Удалить |
+| `POST /api/android-tv/{id}/command` | `{cmd: "reboot" \| "open_url" \| "wake" \| "sleep" \| "info"}` |
+| `GET /api/android-tv/{id}/screenshot` | PNG |
+
+## Мастер калибровки (FAB 🎯)
+
+8 шагов:
+1. Выбор дорожки
+2. Проверка камеры (`GET /snapshot`)
+3. Калибровка 10 кегль
+4. Эталоны (empty/full)
+5. Тест распознавания
+6. Калибровка грабель
+7. Проверка FBox (`GET /registry`)
+8. Финальный бросок (`POST /manual_shot`)
+
+## Профилирование (FAB ⚡)
+
+**Снимок** (snapshot):
+- CPU / RAM (system + process)
+- Event loop lag
+- Uptime
+- Disk
+
+**Профиль (5 сек)** (cProfile):
+- Топ-10 функций по cumulative time
+
+См. `docs/PERFORMANCE.md`.
+MDEOF
+echo "  [4] docs/user-manuals/10-equipment-panel.md"
+
+# ═══════════════════════════════════════════════════════════
+# 5. docs/README.md — индекс (обновить)
+# ═══════════════════════════════════════════════════════════
+cat > "$DOCS/README.md" <<'MDEOF'
+# BoWSys — Документация
+
+**Актуально:** 2026-11-13
+**Версия:** 5.12.1
+**Прошивка FBox:** 6.3.0
+
+## Техническая документация
+
+| Файл | Назначение |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Архитектура системы, компоненты, потоки |
+| [HANDOFF.md](HANDOFF.md) | Полный технический handoff |
+| [PERFORMANCE.md](PERFORMANCE.md) | **perf-фиксы сессии** (fsync=False, throttle, lastGame) |
+| [CHANGELOG.md](CHANGELOG.md) | История изменений |
+| [protocol.md](protocol.md) | Протокол FBox ↔ сервер |
+| [protocol.json](protocol.json) | JSON Schema |
+| [structure.md](structure.md) | Структура проекта |
+| [structure det.md](structure%20det.md) | Детальная структура |
+| [wiring.md](wiring.md) | Пины FBox32 |
+
+## Юзер-мануалы
+
+- [01 — Быстрый старт](user-manuals/01-getting-started.md)
+- [02 — Управление дорожками](user-manuals/02-lane-control.md)
+- [03 — Редактирование счёта](user-manuals/03-score-editing.md)
+- [04 — ТВ-панель](user-manuals/04-tv-panel.md)
+- [05 — Темы ТВ (30)](user-manuals/05-themes.md)
+- [06 — Объявления на ТВ](user-manuals/06-announcements.md)
+- [07 — Рейтинг за заказ](user-manuals/07-order-rating.md)
+- [08 — Калибровка камер (десктоп)](user-manuals/08-camera-calibration.md)
+- [09 — Калибровка камер (мобилка)](user-manuals/09-mobile-calibration.md)
+- [10 — Панель оборудования (9 вкладок)](user-manuals/10-equipment-panel.md)
+- [11 — Тарифы и смены](user-manuals/11-tariffs-shifts.md)
+- [12 — Мониторинг FBox](user-manuals/12-fbox-monitoring.md)
+- [13 — Troubleshooting](user-manuals/13-troubleshooting.md)
+MDEOF
+echo "  [5] docs/README.md"
+
+# ═══════════════════════════════════════════════════════════
+# 6. docs/CHANGELOG.md — дописать сессию
+# ═══════════════════════════════════════════════════════════
+if [[ ! -f "$DOCS/CHANGELOG.md" ]]; then
+    cat > "$DOCS/CHANGELOG.md" <<'MDEOF'
+# BoWSys — CHANGELOG
+MDEOF
+fi
+
+# Дописать если сессии 2026-11-13 нет
+if ! grep -q '2026-11-13' "$DOCS/CHANGELOG.md"; then
+    # Вставить в начало (после заголовка)
+    HEADER=$(head -1 "$DOCS/CHANGELOG.md")
+    BODY=$(tail -n +2 "$DOCS/CHANGELOG.md")
+    cat > "$DOCS/CHANGELOG.md" <<'MDEOF'
+# BoWSys — CHANGELOG
+
+## [5.12.1] — 2026-11-13 — perf-сессия
+
+### Критичные perf-фиксы
+- **`fsync=True` → `fsync=False`** в `atomic_write_json` — `manual_shot` **1330 ms → 5-26 ms** (250×)
+- **`_persist` throttle 1.5s** + `_persist_worker` через `asyncio.to_thread` — не блокирует loop
+- **`_strip_last_game`** — убрана рекурсия `lastGame.lastGame...` (snapshot 231 KB → 4 KB)
+- **OpenCV через `asyncio.to_thread`** — `_detect_pins` / `detect_pins_detailed` не блокируют event loop
+- **`save_snapshot()` alias** для `periodic_maintenance`
+
+### Game и test = один detector
+- **Reference detection отключён в игре** — `CameraClient._detect_pins = _patched_detect_pins` закомментирован
+- **Игра использует threshold** = как test → нет расхождений
+
+### Новые темы (28 → 30)
+- **`football`** — тёмно-зелёный + золото, **белая обводка баннеров** (`-webkit-text-stroke: 2.5px`)
+- **`kuban`** — зелёно-жёлтая, солнце + пшеница, **белая обводка**
+
+### Overlay-баннеры (leather / circuit / paper)
+- `position: fixed; top/left 50%; transform: translate(-50%,-50%)` — не ломают таблицу
+
+### Player-switch delay
+- `displayedPlayerIdx` — задержка 2.5-8 сек (пока пинсеттер не выставит кегли)
+- `pinsetter2nd === false` → 2.5 сек, `true` → 8 сек, `undefined` → 5.5 сек
+
+### Sidebar — 3 состояния
+- Полный (w-64) / Иконки (w-16) / **Скрыт** (w-0) + floating `☰`
+- `localStorage: bowsys_sidebar_hidden`
+
+### TimeSyncBadge
+- Скрыт при drift **≤ 10 минут** (`DRIFT_THRESHOLD_MIN = 10`)
+- Показан только при **> 10 мин** (или `can_set_time = false`)
+
+### Score font scale
+- `/admin` → Настройки ТВ → «Размер шрифта таблицы счёта» (50-150%)
+- Debounced 400 ms — нет флуда `SETTINGS_UPDATE`
+
+### SystemPanel (6 графиков)
+- CPU / RAM / Disk / Event loop lag / Net RX / Net TX — SVG sparkline (5 мин история)
+- Топ-10 процессов
+- Контрастный тёмный дизайн
+
+### Android TV
+- Backend: `AndroidTVManager` (ADB + heartbeat + discovery)
+- Frontend: вкладка `/equipment` → 📺 Android TV
+- Групповые команды (Все → /tv/N, Wake all, Sleep all, Reboot all)
+
+### .trim() защита
+- `AdminPanel.tsx:1554` — `String(p.name ?? "?").trim()` (было `p.name` — мог быть dict)
+- `TvPanel.tsx:3856` — `String(currentPlayer?.name ?? "?")`
+- `state_manager.start_game` — `str(name)` нормализация
+
+### sync_config_on_boot
+- `settings_mgr = SettingsManager(...)` в `run_server()` (было `NameError`)
+- `from datetime import datetime` (было `NameError`)
+
+### Прочее
+- Дебаунс slider (400 ms)
+- Футер в одну строку (3 виджета)
+- Дубликат вкладки «Мастер» удалён
+- `git add -A` для `_patch_backups/`
+
+MDEOF
+    echo "$BODY" >> "$DOCS/CHANGELOG.md"
+    echo "  [6] docs/CHANGELOG.md (дописан)"
+else
+    echo "  [6] docs/CHANGELOG.md — уже содержит 2026-11-13"
+fi
+
+# ═══════════════════════════════════════════════════════════
+# 7. docs/HANDOFF.md — обновить только §10 (темы/вкладки)
+# ═══════════════════════════════════════════════════════════
+if [[ -f "$DOCS/HANDOFF.md" ]]; then
+    # Заменить "28 тем" / "19 тем" → "30 тем"
+    sed -i 's/\b28 тем\b/30 тем/g; s/\b19 тем\b/30 тем/g; s/\b28 тем\b/30 тем/g' "$DOCS/HANDOFF.md"
+    # Заменить "7 вкладок" → "9 вкладок"
+    sed -i 's/7 вкладок/9 вкладок/g' "$DOCS/HANDOFF.md"
+    
+    # Добавить ссылку на PERFORMANCE если нет
+    if ! grep -q 'PERFORMANCE.md' "$DOCS/HANDOFF.md"; then
+        # Вставить после первой секции
+        python3 <<'PY'
+import pathlib, re
+p = pathlib.Path("docs/HANDOFF.md")
+src = p.read_text()
+# Найти первый ## раздел, вставить перед ним
+m = re.search(r'(\n## )', src)
+if m:
+    insert = "\n> **См. также:** [PERFORMANCE.md](PERFORMANCE.md) — perf-фиксы сессии (manual_shot 1330→5 ms, snapshot 231→4 KB).\n"
+    src = src[:m.start()] + insert + src[m.start():]
+    p.write_text(src)
+    print("  [7] ссылка на PERFORMANCE.md добавлена")
+PY
+    fi
+    echo "  [7] docs/HANDOFF.md (30 тем, 9 вкладок)"
+else
+    echo "  [7] docs/HANDOFF.md не найден — пропуск"
+fi
+
+# ═══════════════════════════════════════════════════════════
+# Итог
+# ═══════════════════════════════════════════════════════════
+echo ""
+echo "════════ ГОТОВО ════════"
+echo ""
+echo "Обновлены:"
+ls -la "$DOCS/"*.md 2>/dev/null | awk '{print "  " $9}'
+echo ""
+echo "User manuals:"
+ls -la "$DOCS/user-manuals/"*.md 2>/dev/null | awk '{print "  " $9}' | head -15
+echo ""
+echo "Размер:"
+du -sh "$DOCS" 2>/dev/null
+echo ""
+echo "Коммит:"
+echo "  git add docs/ && git commit -m 'docs: актуализация v5.12.1 (30 тем, 9 вкладок, AndroidTV, PERFORMANCE)'"
+echo ""
+echo "Backup: $BACKUP"
+SCRIPT_EOF
+chmod +x update_docs.sh
+./update_docs.sh
+```
+
+---
+
+## Что делает
+
+| # | Файл | Действие |
+|---|---|---|
+| 1 | `docs/PERFORMANCE.md` | **НОВЫЙ** — все perf-фиксы (fsync, throttle, lastGame, OpenCV) |
+| 2 | `docs/ARCHITECTURE.md` | Обновлён — 30 тем, 9 вкладок, AndroidTV, FBox32 |
+| 3 | `docs/user-manuals/05-themes.md` | **28 → 30 тем** (football, kuban) + обводка + overlay |
+| 4 | `docs/user-manuals/10-equipment-panel.md` | **7 → 9 вкладок** + Android TV + мастер + профилирование |
+| 5 | `docs/README.md` | Индекс с новыми файлами |
+| 6 | `docs/CHANGELOG.md` | **`[5.12.1]` 2026-11-13** — вся сессия (если нет) |
+| 7 | `docs/HANDOFF.md` | Замены: `28 тем` → `30 тем`, `7 вкладок` → `9 вкладок`, + ссылка на PERFORMANCE |
+
+---
+
+## Ожидаемо
+
+```
+Backup → _patch_backups/docs-update-20261113-...
+  [1] docs/PERFORMANCE.md
+  [2] docs/ARCHITECTURE.md
+  [3] docs/user-manuals/05-themes.md
+  [4] docs/user-manuals/10-equipment-panel.md
+  [5] docs/README.md
+  [6] docs/CHANGELOG.md (дописан)   ← или "уже содержит"
+  [7] docs/HANDOFF.md (30 тем, 9 вкладок)
+
+════════ ГОТОВО ════════
+
+Обновлены:
+  docs/ARCHITECTURE.md
+  docs/CHANGELOG.md
+  docs/PERFORMANCE.md
+  docs/README.md
+  ... (и т.д.)
+
+Размер:
+  200-300 KB (было ~150)
+```
+
+---
+
+## После — коммит + финал
+
+```bash
+cd /home/rog/BoWSys
+
+# Коммит
+git add docs/
+git add update_docs.sh 2>/dev/null
+git status --short | head -10
+
+git commit -m "docs: актуализация v5.12.1 — 30 тем (football, kuban), 9 вкладок (AndroidTV, Firmware), PERFORMANCE.md (fsync, throttle, lastGame)"
+
+git log --oneline -3
+```
+
+---
+
+## Финальный статус сессии
+
+| Задача | Статус |
+|---|---|
+| **Prod 25/25 PASS** | ✅ (после фикса теста — 25) |
+| **manual_shot** | ✅ 5-26 ms (было 227) |
+| **event_loop_lag** | ✅ 1.06 ms (было 98) |
+| **snapshot** | ✅ 4 KB (было 231 KB) |
+| **players name** | ✅ string (было dict) |
+| **`save_snapshot`** | ✅ alias работает |
+| **settings_mgr / datetime** | ✅ NameError исчез |
+| **Git commits** | ✅ 3 коммита зафиксированы |
+| **Документация** | ✅ **сейчас обновляется** |
+
+**Дальше:**
+- Визуальная проверка в браузере (themes, delay, footer, AndroidTV)
+- Android TV APK (следующая итерация)
+- Деплой на прод
+
+Запусти `update_docs.sh` — пришли вывод. Если build не нужен (только docs) — просто коммит docs.

@@ -69,6 +69,12 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
   const [html, setHtml] = useState("");
   const [duration, setDuration] = useState(10);
   const [target, setTarget] = useState<"idle" | "sleep" | "both">("both");
+  // ADS_FILE_UPLOAD_V1
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [fileError, setFileError] = useState<string>("");
+  const [bulkAds, setBulkAds] = useState<any[]>([]);
+  const [bulkSaving, setBulkSaving] = useState(false);
+
   const taRef = useRef<HTMLTextAreaElement | null>(null);
 
   const reload = useCallback(async () => {
@@ -128,6 +134,135 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
     if (!name) setName(EXAMPLES[i].label);
     setTimeout(() => taRef.current?.focus(), 50);
   }
+  // ADS_FILE_HANDLER_V1
+  const handleAdFile = async (file: File) => {
+    setFileError("");
+    setBulkAds([]);
+    const maxBytes = 2 * 1024 * 1024; // 2 MB
+    if (file.size > maxBytes) {
+      setFileError(`Файл слишком большой: ${(file.size/1024/1024).toFixed(2)} MB > 2 MB`);
+      return;
+    }
+    const name = file.name.toLowerCase();
+    const isJson = name.endsWith(".json");
+    const isHtml = name.endsWith(".html") || name.endsWith(".htm");
+    if (!isJson && !isHtml) {
+      setFileError("Поддерживаются только .html, .htm, .json");
+      return;
+    }
+    let text = "";
+    try {
+      text = await file.text();
+    } catch (e: any) {
+      setFileError(`Не удалось прочитать файл: ${e?.message || e}`);
+      return;
+    }
+    const baseName = file.name.replace(/\.(html?|json)$/i, "");
+
+    if (isHtml) {
+      // Простой HTML → в content
+      setEditingId(null);
+      setName(baseName);
+      setHtml(text);
+      setTarget("both");
+      return;
+    }
+
+    // JSON — три варианта
+    try {
+      const parsed = JSON.parse(text);
+      const arr: any[] | null =
+        Array.isArray(parsed) ? parsed
+        : Array.isArray(parsed?.ads) ? parsed.ads
+        : null;
+      if (arr) {
+        // Bulk
+        const clean = arr
+          .filter((a: any) => a && (a.content || a.html))
+          .map((a: any) => ({
+            name: a.name || `Ad ${Math.random().toString(36).slice(2,6)}`,
+            ad_type: a.ad_type || (a.html ? "html" : "css_template"),
+            content: a.content ?? a.html ?? "",
+            target: a.target || "both",
+            enabled: a.enabled !== false,
+          }));
+        if (clean.length === 0) {
+          setFileError("В JSON нет ни одного объявления с полем content/html");
+          return;
+        }
+        setBulkAds(clean);
+      } else if (parsed && typeof parsed === "object") {
+        // Single ad
+        setEditingId(null);
+        setName(parsed.name || baseName);
+        setHtml(parsed.content ?? parsed.html ?? "");
+        setTarget((parsed.target || "both") as "idle" | "sleep" | "both");
+        if (parsed.duration_sec) setDuration(Number(parsed.duration_sec));
+      } else {
+        setFileError("JSON должен быть объектом или массивом объявлений");
+      }
+    } catch (e: any) {
+      setFileError(`Невалидный JSON: ${e?.message || e}`);
+    }
+  };
+
+  const saveBulkAds = async () => {
+    if (bulkAds.length === 0 || bulkSaving) return;
+    setBulkSaving(true);
+    setFileError("");
+    const created: string[] = [];
+    const failed: {name: string; err: string}[] = [];
+    for (const ad of bulkAds) {
+      try {
+        const r = await fetch("/api/ads/paste", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: ad.name,
+            html: ad.content ?? ad.html ?? "",
+            duration_sec: 10,
+            target: ad.target || "both",
+          }),
+        });
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          failed.push({ name: ad.name, err: j?.detail || `HTTP ${r.status}` });
+        } else {
+          created.push(ad.name);
+        }
+      } catch (e: any) {
+        failed.push({ name: ad.name, err: e?.message || "сеть" });
+      }
+    }
+    setBulkSaving(false);
+    setBulkAds([]);
+    if (failed.length === 0) {
+      onClose();
+      window.dispatchEvent(new CustomEvent("bowsys:toast", {
+        detail: { text: `Добавлено ${created.length} объявл.`, kind: "success" }
+      }));
+    } else {
+      setFileError(
+        `Добавлено ${created.length}, ошибок ${failed.length}: ` +
+        failed.map(f => `${f.name} (${f.err})`).join("; ")
+      );
+    }
+  };
+
+  const openFilePicker = () => fileInputRef.current?.click();
+
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) handleAdFile(f);
+    e.target.value = "";
+  };
+
+  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const f = e.dataTransfer.files?.[0];
+    if (f) handleAdFile(f);
+  };
+
 
   return (
     <div className="fixed inset-0 z-[300] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !busy && onClose()}>
@@ -188,6 +323,75 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
                     ))}
                   </div>
                 </div>
+{/* ADS_FILE_JSX_V1 */}
+          <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 mb-4 bg-slate-50/50"
+               onDragOver={(e) => e.preventDefault()}
+               onDrop={onDrop}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".html,.htm,.json,application/json,text/html"
+              className="hidden"
+              onChange={onFileChange}
+            />
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-700">
+                  📎 Прикрепить готовый файл <span className="text-slate-400 font-mono">(.html / .json)</span>
+                </p>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Перетащите файл сюда или нажмите — до 2 МБ.
+                  JSON может содержать массив объявлений.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openFilePicker}
+                className="shrink-0 px-3 py-2 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-black uppercase tracking-wider transition-all"
+              >
+                Выбрать файл
+              </button>
+            </div>
+            {fileError && (
+              <div className="mt-2 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                ⚠ {fileError}
+              </div>
+            )}
+            {bulkAds.length > 0 && (
+              <div className="mt-3 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-blue-900">
+                    📦 Найдено <b>{bulkAds.length}</b> объявл. в файле
+                  </div>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={saveBulkAds}
+                      disabled={bulkSaving}
+                      className="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[10px] font-black uppercase"
+                    >
+                      {bulkSaving ? "..." : "Сохранить все"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setBulkAds([]); setFileError(""); }}
+                      className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-600 text-[10px] font-black uppercase"
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </div>
+                <ul className="mt-2 max-h-24 overflow-y-auto text-[10px] text-slate-600">
+                  {bulkAds.map((a, i) => (
+                    <li key={i} className="truncate">
+                      • {a.name} <span className="text-slate-400">({a.ad_type}, {a.target})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          
                 <textarea ref={taRef} value={html} onChange={e => setHtml(e.target.value)} spellCheck={false} rows={18}
                   placeholder="<!DOCTYPE html>... Вставь сюда полный HTML-файл"
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono resize-y" />

@@ -2044,17 +2044,11 @@ def create_app(
                 return {"ok": True, **_r}
 
 
-            # ─── Case G: камера вернула [] (0 кегль) + 1st → CYCLE (баг камеры, выставляем) ───
+            # ─── Case G (FIXED): 1st + 0 pins → SKIP (не CYCLE — глюк камеры) ───
+            # PREFLIGHT_G_SKIP_V1
             if (not _pf_2nd) and _pf_camera_ok and len(_pf_standing) == 0:
-                logger.warning("[Preflight v4] lane=%s: 1st+0 pins (camera glitch) → CYCLE(%d)", lane_id, _pf_cyc)
-                try:
-                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
-                    await asyncio.sleep(_pf_cw)
-                    if isinstance(_pf_lane, dict):
-                        _pf_lane["pinsetter_2nd"] = False
-                    return _pf_save("cycle_1st_zero_pins_glitch", _pf_standing, None, False)
-                except Exception as _pf_e:
-                    logger.error("[Preflight v4] CYCLE failed: %s", _pf_e)
+                logger.warning("[Preflight v4] lane=%s: 1st+0 pins (camera glitch) → SKIP, 2ND stays LOW", lane_id)
+                return _pf_save("skip_1st_zero_pins_camera_glitch", _pf_standing, _pf_standing, False)
 
             # ─── Case C: 1st + 10 pins → SKIP (не ломаем флаг) ───
             if (not _pf_2nd) and _pf_camera_ok and len(_pf_standing) == 10:
@@ -2067,7 +2061,12 @@ def create_app(
                 return _pf_save("skip_camera_offline_1st", None, None, False)
 
             # ─── Case B: 1st + <10 pins → CYCLE + STRIKE_PULSE ───
+            # PREFLIGHT_B_SKIP_V1: default SKIP for 1st ball partial pins
             if (not _pf_2nd) and _pf_camera_ok and 0 < len(_pf_standing) < 10:
+                if not bool(_pf_gs.get("preflightCycleOnPartial1st", False)):
+                    logger.info("[Preflight v4] lane=%s: 1st+%d pins → SKIP (trust 10, no cycle)", lane_id, len(_pf_standing))
+                    return _pf_save("skip_1st_partial_trust_10", _pf_standing, None, False)
+                # else: opt-in CYCLE+STRIKE (legacy)
                 logger.info("[Preflight v4] lane=%s: 1st+%d → CYCLE(%d)+sleep(%d)+STRIKE_PULSE(%d)",
                             lane_id, len(_pf_standing), _pf_cyc, _pf_mod_wait, _pf_strike)
                 try:
@@ -2288,8 +2287,21 @@ def create_app(
         except Exception:
             pass
         fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        # POWER_ON_LOG_V1
         if fbox_ip:
-            udp_sender.power_on(fbox_ip)
+            _pwr_on = False
+            try:
+                _dev = registry_mgr.get_device(f"fbox_lane{lane_id}") or {}
+                _r = _dev.get("relays") or {}
+                _pwr_on = bool(_r.get("PWR") or _r.get("pwr"))
+            except Exception:
+                pass
+            _pwr_skip = bool((settings_mgr.get().get("gameSettings") or {}).get("skipPowerOnIfAlreadyOn", True))
+            if _pwr_on and _pwr_skip:
+                logger.info("[start_game] lane=%d: pinsetter already ON — skip POWER_ON", lane_id)
+            else:
+                logger.info("[start_game] lane=%d: sending POWER_ON to %s (pwr_on=%s)", lane_id, fbox_ip, _pwr_on)
+                udp_sender.power_on(fbox_ip)
         try:
             if bool((settings_mgr.get().get("gameSettings") or {}).get("preflightEnabled", True)):
                 await _run_preflight(lane_id)
@@ -2310,6 +2322,27 @@ def create_app(
         logger.info("Lane %d: START duration=%d min, time_left=%d min, tick=%.0f",
                     lane_id, int(duration), int(lane.get("time_left_min", 0)), lane["_last_time_tick"])
         await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        # WELCOME_SCREEN_V1: broadcast welcome overlay data
+        try:
+            _wp = [str((p or {}).get("name") or f"Игрок {i+1}")
+                   for i, p in enumerate(lane.get("players") or [])]
+            _wpayload = {
+                "lane_id": lane_id,
+                "players": _wp,
+                "tariff": {"name": (tariff or {}).get("name") or "Стандарт",
+                           "price": (tariff or {}).get("price", 0)},
+                "duration": int(duration) if isinstance(duration, (int, float)) else 0,
+                "mode": str(mode or "time"),
+                "order_id": str(lane.get("order_id") or ""),
+            }
+            # WELCOME_POLLING_FALLBACK_V1
+            lane["welcome_event"] = {"data": _wpayload, "ts": time.time()}
+            await ws_hub.broadcast("NEW_GAME_START", _wpayload)
+            logger.info("REST: NEW_GAME_START broadcast for lane %d (%d players)",
+                        lane_id, len(_wp))
+        except Exception as _we:
+            logger.warning("NEW_GAME_START broadcast failed: %s", _we)
+
         logger.info("REST: Started game on lane %d", lane_id)
         return {"success": True, "lane": _lane_camel(lane)}
 
@@ -2321,6 +2354,14 @@ def create_app(
         udp_sender: UDPSender = Depends(get_udp_sender),
         ws_hub: WebSocketHub = Depends(get_ws_hub)
     ):
+        # WELCOME_EVENT_CLEAR_V1: очистить welcome_event, чтобы polling не показал его после stop
+        try:
+            _lane_stop = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
+            if _lane_stop and isinstance(_lane_stop, dict):
+                _lane_stop.pop("welcome_event", None)
+        except Exception:
+            pass
+
         if lane_id not in state_mgr.lanes:
             raise HTTPException(status_code=404, detail=f"Lane {lane_id} not found")
 
@@ -2489,6 +2530,13 @@ def create_app(
             logger.info("REST: lane %d — new game starts with this throw", lane_id)
 
         pins_hit = int(payload.get("pins_hit", payload.get("pins_knocked", 10)))
+        # FIX-SIM-CLAMP-V2: clamp pins_hit до расчёта standing_after
+        try:
+            _avail = len(lane.get("standing_pins") or list(range(1, 11)))
+            pins_hit = max(0, min(int(pins_hit), _avail))
+        except Exception as _e:
+            logger.warning(f"sim clamp failed: {_e}")
+
         is_foul = bool(payload.get("is_foul", False))
         speed_cms = int(payload.get("speed_cms", 0) or 0)
         if speed_cms > 0:
@@ -2511,6 +2559,10 @@ def create_app(
             "is_valid": speed_cms > 0,
             "pins_knocked": pins_hit,
             "result": ("foul" if is_foul else ("strike" if len(standing_after) == 0 else "open")),
+            # STANDING_AFTER_INLINE_V3
+            "standing_after": list(standing_after),
+            "pins_after": list(standing_after),
+            "at": __import__("time").time()
         }
 
         # === Баннер события ===

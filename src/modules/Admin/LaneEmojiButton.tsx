@@ -97,33 +97,51 @@ export const LaneEmojiButton: React.FC<{ laneId: number }> = ({ laneId }) => {
   const [preview, setPreview] = useState<{ kind: "emoji" | "text"; content: string; style: Style } | null>(null);
   const [activeCat, setActiveCat] = useState(0);
 
-  useEffect(() => { if (!open) setPreview(null); }, [open]);
-
-  const send = async (kind: "emoji" | "text", content: string) => {
-    if (!content.trim()) return;
-    setSending(true); setMsg("");
+const send = async (kind: "emoji" | "text", content: string) => {
+    if (!content.trim() || sending) return;
+    setSending(true);
+    setMsg("");
+    const ac = new AbortController();
+    const to = setTimeout(() => ac.abort(), 5000);
     try {
       const r = await fetch("/api/system/tv/message", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lane_id: laneId, kind, content: content.trim(), duration_ms: duration, style }),
+        body: JSON.stringify({
+          lane_id: laneId,
+          kind,
+          content: content.trim(),
+          duration_ms: duration,
+          style,
+        }),
+        signal: ac.signal,
       });
-      const j = await r.json();
-      if (j.ok) { setMsg(`✓ ${content}`); setTimeout(() => setMsg(""), 1500); }
-      else setMsg(`✗ ${j.detail || "error"}`);
-    } catch (e: any) { setMsg(`✗ ${e.message}`); }
-    finally { setSending(false); }
+      if (r.ok) {
+        setMsg(`✓ ${content}`);
+        setTimeout(() => setMsg((m) => (m.startsWith("✓") ? "" : m)), 2000);
+      } else {
+        const j = await r.json().catch(() => ({}));
+        const detail = j?.detail || j?.message || `HTTP ${r.status}`;
+        setMsg(`✗ ${detail}`);
+        setTimeout(() => setMsg((m) => (m.startsWith("✗") ? "" : m)), 4000);
+      }
+    } catch (e: any) {
+      const detail = e?.name === "AbortError" ? "таймаут 5с" : (e?.message || "сеть");
+      setMsg(`✗ ${detail}`);
+      setTimeout(() => setMsg((m) => (m.startsWith("✗") ? "" : m)), 4000);
+    } finally {
+      clearTimeout(to);
+      setSending(false);
+    }
   };
 
-  const sendEmoji   = (e: string) => { setPreview({ kind: "emoji", content: e, style }); send("emoji", e); };
+  const sendEmoji   = (e: string) => { send("emoji", e); };
   const sendSticker = (s: typeof STICKERS[0]) => {
     const c = `${s.emoji} ${s.label}`;
-    setPreview({ kind: "text", content: c, style });
     send("text", c);
   };
   const sendText = (t: string) => {
     if (!t.trim()) return;
-    setPreview({ kind: "text", content: t, style });
     send("text", t);
     setCustomText("");
   };
@@ -132,8 +150,8 @@ export const LaneEmojiButton: React.FC<{ laneId: number }> = ({ laneId }) => {
     <>
       <button
         onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen(true); }}
-        className="absolute top-3 right-3 z-30 h-8 pl-2.5 pr-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-md flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider transition-all hover:scale-105 active:scale-95"
-        title="Эмодзи, стикеры и текст на ТВ этой дорожки"
+        className="size-8 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 shrink-0"
+        title="Реакции — эмодзи, стикеры и текст на ТВ"
       >
         <span className="material-symbols-outlined text-base">mood</span>
         Реакции
@@ -141,7 +159,7 @@ export const LaneEmojiButton: React.FC<{ laneId: number }> = ({ laneId }) => {
 
       {open && createPortal(
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/80 backdrop-blur-lg animate-[fadeIn_0.2s]"
-             onClick={() => setOpen(false)}>
+             onClick={() => { if (!sending && !msg.startsWith("✗")) setOpen(false); }}>
           <div className="relative w-full max-w-3xl max-h-[92vh] flex flex-col rounded-3xl overflow-hidden"
                onClick={(e) => e.stopPropagation()}>
 
@@ -185,7 +203,18 @@ export const LaneEmojiButton: React.FC<{ laneId: number }> = ({ laneId }) => {
                 </div>
               </div>
 
-              {/* Content */}
+              {msg && (
+                    <div className={`mx-4 mb-2 px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 ${
+                      msg.startsWith("✗")
+                        ? "bg-rose-500/15 text-rose-300 border border-rose-500/40"
+                        : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"
+                    }`}>
+                      <span className="text-base">{msg.startsWith("✗") ? "⚠" : "✓"}</span>
+                      <span className="truncate">{msg.replace(/^[✓✗]\s*/, "")}</span>
+                    </div>
+                  )}
+
+                  {/* Content */}
               <div className="flex-1 overflow-y-auto px-4 pb-2">
 
                 {/* EMOJI — category pills + grid */}
@@ -311,18 +340,6 @@ export const LaneEmojiButton: React.FC<{ laneId: number }> = ({ laneId }) => {
 
               {/* Preview + footer */}
               <div className="px-4 pb-4">
-                {preview && (
-                  <div className="bg-black/60 border border-violet-500/30 rounded-2xl p-3 mb-2 flex items-center gap-3">
-                    <div className="text-[9px] font-black uppercase tracking-widest text-slate-500 shrink-0">PREVIEW</div>
-                    <div className="flex-1 flex items-center justify-center min-h-[44px]">
-                      <div className={`${preview.kind === "text" ? "tv-msg-text" : ""} tv-msg-${preview.style}`}
-                           style={{ fontSize: preview.kind === "text" ? "24px" : "36px", lineHeight: 1 }}>
-                        {preview.content}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 <div className="flex items-center gap-2">
                   <div className="flex-1 text-sm font-bold text-fuchsia-300 min-h-[20px]">{msg}</div>
                   <button onClick={() => setOpen(false)}

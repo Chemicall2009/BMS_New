@@ -896,6 +896,15 @@ class ShotController:
             logger.info("[SIM] dry_run — skipping record_roll (would-be knocked=%d)", knocked_down)
         else:
             self.state_mgr.record_roll(lane_id, knocked_down, is_foul=is_foul)
+            # _STANDING_AFTER_FIX_V1: сохранить результат для футера пирамиды
+            try:
+                _ls = dict(lane.get("last_shot") or {})
+                _ls["standing_after"] = list(standing_pins)
+                _ls["pins_after"] = list(standing_pins)
+                _ls["at"] = time.time()
+                lane["last_shot"] = _ls
+            except Exception:
+                pass
 
         player = lane["players"][lane["current_player_idx"]] if lane.get("players") else {}
         was_split = (ball_in_frame_before == 2 and _is_split(prev_standing))

@@ -94,3 +94,6 @@ dist/
 data/stats.json
 data/club_records.json
 data/tariffs.json
+
+# Uploaded club logo (runtime)
+data/club_logo.*

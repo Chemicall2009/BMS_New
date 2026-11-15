@@ -104,7 +104,7 @@ const LANE_THEMES = [
   "new-year", "pro-league", "cosmic", "ocean", "cyber-neon",
   "royal-gold", "kids-pop", "matrix-green", "cartoon-modern", "kids-cartoon",
   "minecraft", "handoff", "russia", "labubu", "popit",
-  "leather", "paper", "circuit", "mechanism",
+  "paper", "circuit", "mechanism",
   "fixies", "military", "kolobok", "avatar",
   "football", "kuban"
 ] as const;
@@ -131,7 +131,6 @@ const THEME_PREVIEWS: Record<string, { bg: string; emoji: string }> = {
   "russia":         { bg: "linear-gradient(135deg, #fff 0%, #0039a6 50%, #d52b1e 100%)", emoji: "🪆" },
   "labubu":         { bg: "linear-gradient(135deg, #fce7f3 0%, #f9a8d4 100%)", emoji: "🧸" },
   "popit":          { bg: "linear-gradient(135deg, #a78bfa 0%, #38bdf8 100%)", emoji: "🫧" },
-  "leather":        { bg: "linear-gradient(135deg, #1a120b 0%, #8b5a2b 100%)", emoji: "🥃" },
   "paper":          { bg: "linear-gradient(135deg, #fafaf9 0%, #a8a29e 100%)", emoji: "📜" },
   "circuit":        { bg: "linear-gradient(135deg, #020617 0%, #16a34a 100%)", emoji: "🔌" },
   "mechanism":      { bg: "linear-gradient(135deg, #0b0f14 0%, #a16207 100%)", emoji: "⚙️" },
@@ -419,8 +418,7 @@ export const AdminPanel = ({
   });
   const laneValues = Object.values(lanes || {});
   const equipmentFaults = React.useMemo(() => {
-    const out: { key: string; title: string; detail: string; lane?: number }[] = [,
-  "leather", "paper", "circuit", "mechanism"];
+    const out: { key: string; title: string; detail: string; lane?: number }[] = [];
     Object.values(lanes || {}).forEach((l: any) => {
       if (l?.sensorFault) {
         out.push({
@@ -983,9 +981,7 @@ export const AdminPanel = ({
           </div>
           </div>
 
-          <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2">
-            <p className="text-[11px] font-bold text-blue-700">Таймеры PWR, фолов и гарда перенесены в «Оборудование → Таймеры», чтобы не дублировать настройки.</p>
-          </div>
+
 
           <div className="grid grid-cols-3 gap-6">
             <div className="space-y-2">
@@ -1304,7 +1300,7 @@ export const AdminPanel = ({
                 <p className="text-[10px] text-slate-400">1 — минимум эффектов (слабый ТВ), 5 — все анимации и частицы</p>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Масштаб (%)</label>
+                
                 {/* Размер шрифта таблицы счёта (%) */}
                 <div className="mb-4">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -1342,15 +1338,7 @@ export const AdminPanel = ({
                   </div>
                 </div>
                 
-                <input 
-                  type="number" 
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
-                  value={settings.tvSettings?.scale ?? 100}
-                  onChange={(e) => onUpdateSettings({ 
-                    ...settings, 
-                    tvSettings: { ...settings.tvSettings, scale: parseInt(e.target.value) || 100 } 
-                  })}
-                />
+
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Предупреждение, мин</label>
@@ -1436,6 +1424,46 @@ export const AdminPanel = ({
                 </div>
                 <span className="text-xs font-semibold text-slate-700">Выделять лидера игры</span>
               </label>
+            </div>
+
+            {/* WELCOME_SCREEN_V1 */}
+            <div className="border-t border-slate-200 pt-4 mt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                  🎉 Приветственный экран при старте
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.tvSettings?.welcomeScreenEnabled !== false}
+                    onChange={(e) => onUpdateSettings({
+                      ...settings,
+                      tvSettings: { ...settings.tvSettings, welcomeScreenEnabled: e.target.checked }
+                    })}
+                    className="accent-blue-600 w-4 h-4"
+                  />
+                  <span className="text-xs font-bold text-slate-700">Вкл</span>
+                </label>
+              </div>
+              <p className="text-[10px] text-slate-500">
+                Показывает игроков, тариф и длительность при запуске новой игры.
+              </p>
+              {settings.tvSettings?.welcomeScreenEnabled !== false && (
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Длительность (сек)</label>
+                    <input
+                      type="number" min={3} max={60} step={1}
+                      value={Number(settings.tvSettings?.welcomeScreenDurationSec ?? 12)}
+                      onChange={(e) => onUpdateSettings({
+                        ...settings,
+                        tvSettings: { ...settings.tvSettings, welcomeScreenDurationSec: Math.max(3, Math.min(60, parseInt(e.target.value) || 12)) }
+                      })}
+                      className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2 pt-2">
@@ -1625,7 +1653,6 @@ export const AdminPanel = ({
                       lane.status === "free" && "border-slate-100 hover:border-blue-200"
                     )}
                   >
-                    <LaneEmojiButton laneId={lane.id} />
                     {/* Status Badge & Actions */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -1657,12 +1684,7 @@ export const AdminPanel = ({
                         )}
                       </div>
                       
-                      <div className="flex items-center gap-1">
-                        <button onClick={() => setDetailLaneId(lane.id)} title="Настройки и статусы игры"
-                                className="p-2 text-slate-300 hover:text-blue-600 transition-colors">
-                          <MaterialIcon name="settings" className="text-xl" />
-                        </button>
-                      </div>
+                      <LaneEmojiButton laneId={lane.id} />
                     </div>
 
                     {lane.sensorFault && (

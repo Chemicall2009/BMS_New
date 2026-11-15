@@ -112,7 +112,7 @@ export function AdPlayer({
       const arr = Array.isArray(j.ads) ? j.ads : [];
       setAds(arr);
       if (j.settings) setAdsSettings(prev => ({ ...prev, ...j.settings }));
-      console.log('[AdPlayer] loaded', arr.length, 'ads, enabled:', j.settings?.enabled, 'interval:', j.settings?.idleIntervalSec);
+      if (!(window as any).__adPlayerLogged) { (window as any).__adPlayerLogged = true; console.log("[AdPlayer] loaded", arr.length, "ads"); }
     } catch (e: any) {
       console.warn('[AdPlayer] load failed:', e?.message || e);
     }
@@ -133,6 +133,7 @@ export function AdPlayer({
 
   const mode: "idle" | "sleep" | null =
     lane?.status === "free" ? "idle" :
+    (lane?.status === "time_expired" || lane?.status === "finished") ? "idle" :
     tvMode === "sleep" ? "sleep" : null;
 
   const canShow = adsSettings.enabled && mode !== null
@@ -148,6 +149,7 @@ export function AdPlayer({
       // Считаем canShow внутри (актуальные lane/tvMode через замыкание)
       const curMode: "idle" | "sleep" | null =
         lane?.status === "free" ? "idle" :
+        (lane?.status === "time_expired" || lane?.status === "finished") ? "idle" :
         tvMode === "sleep" ? "sleep" : null;
       const curCan = s.enabled && curMode !== null
         && ((curMode === "idle" && s.showOnIdle) || (curMode === "sleep" && s.showOnSleep));

@@ -8,7 +8,16 @@ from typing import Any, Dict
 logger = logging.getLogger("BoWSys.Settings")
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
-    "clubName": "Боулинг Центр", "laneCount": 4, "currency": "RUB", "taxRate": 20,
+    "clubName": "Боулинг Центр",
+    "adsSettings": {
+        "enabled": True,
+        "showOnIdle": True,
+        "showOnSleep": True,
+        "idleIntervalSec": 30,
+        "sleepIntervalSec": 15,
+        "transitionMs": 400,
+        "volume": 0,
+    }, "clubLogo": None, "laneCount": 4, "currency": "RUB", "taxRate": 20,
     "gameSettings": {
         # ---- foul ----
         "foulsEnabled": True,
@@ -64,7 +73,9 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "githubRepo": "",
         "flashWarningMinutes": 5,
     },
-    "tvSettings": {"themeId": "modern-dark", "resolution": "1920x1080", "scale": 100, "scoreFontScale": 100,
+    "tvSettings": {
+        "welcomeScreenEnabled": True,      # WELCOME_SCREEN_V1
+        "welcomeScreenDurationSec": 12,    # WELCOME_SCREEN_V1"themeId": "modern-dark", "resolution": "1920x1080", "scale": 100, "scoreFontScale": 100,
         "idleCharactersEnabled": True,
         "idleCharactersDelaySec": 30,
         "idleCharactersIntensity": "normal",

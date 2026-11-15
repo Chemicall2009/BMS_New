@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { AdPlayer } from "./AdPlayer";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lane, SystemSettings } from "../../types";
 import { clsx, type ClassValue } from "clsx";
@@ -2231,7 +2232,17 @@ const IDLE_CTAS = {
   ]
 };
 
-function IdleShow({ laneId, clubName, tone = "standard", activeThemeId = "modern-dark" }: { laneId?: number; clubName?: string; tone?: string; activeThemeId?: string }) {
+// ─── ClubLogo: компактный логотип клуба для шапок TV (все темы) ───
+function ClubLogo({ settings, variant = "inline" }: { settings?: any; variant?: "inline" | "large" }) {
+  const url = settings?.clubLogo?.url;
+  if (!url) return null;
+  if (variant === "large") {
+    return <img src={url} alt="" className="tv-club-logo-lg" draggable={false} />;
+  }
+  return <img src={url} alt="" className="club-logo" draggable={false} />;
+}
+
+function IdleShow({ laneId, clubName, clubLogo, tone = "standard", activeThemeId = "modern-dark" }: { laneId?: number; clubName?: string; clubLogo?: any; tone?: string; activeThemeId?: string }) {
   const [variant, setVariant] = useState(() => Math.floor(Math.random() * 6));
   const [ctaIndex, setCtaIndex] = useState(() => Math.floor(Math.random() * 5));
   const [fxKey, setFxKey] = useState(0);
@@ -2288,7 +2299,7 @@ function IdleShow({ laneId, clubName, tone = "standard", activeThemeId = "modern
             <motion.div key="v1" initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -50 }} className="relative w-full h-full flex flex-col items-center justify-center perspective-[800px]">
               <div className="absolute bottom-0 w-[120%] h-[70%] bg-[linear-gradient(0deg,rgba(255,255,255,0.1)_0%,transparent_100%)] [transform:rotateX(70deg)] origin-bottom border-t-2 border-white/20" />
               <div className="absolute top-[10%] text-center z-10 w-full">
-                 <h1 className={`text-5xl md:text-7xl font-black uppercase ${conf.textClass} drop-shadow-[0_4px_10px_rgba(0,0,0,1)]`}>{displayClub}</h1>
+                 <div className="flex flex-col items-center gap-3"><ClubLogo settings={{ clubLogo }} variant="large" /><h1 className={`text-5xl md:text-7xl font-black uppercase ${conf.textClass} drop-shadow-[0_4px_10px_rgba(0,0,0,1)]`}>{displayClub}</h1></div>
                  <motion.p animate={{ opacity: [0.5, 1, 0.5] }} transition={{ repeat: Infinity, duration: 1 }} className="text-3xl font-black text-white mt-2 bg-black/60 inline-block px-6 py-2 rounded-xl">{ctaText}</motion.p>
               </div>
               <div className="absolute bottom-[20%] flex flex-col items-center gap-1 drop-shadow-[0_10px_20px_rgba(0,0,0,1)]">
@@ -2391,7 +2402,7 @@ function tvRankingRows(players: any[]): any[] {
     .map((r, i) => ({ ...r, place: i + 1 }));
 }
 
-function SleepShow({ clubName, laneId }: { clubName?: string; laneId?: number }) {
+function SleepShow({ clubName, clubLogo, laneId }: { clubName?: string; clubLogo?: any; laneId?: number }) {
   const [clock, setClock] = React.useState(() => new Date());
   React.useEffect(() => {
     const t = setInterval(() => setClock(new Date()), 15000);
@@ -2403,7 +2414,7 @@ function SleepShow({ clubName, laneId }: { clubName?: string; laneId?: number })
       <div className="tv-sleep-ripple r2" />
       <div className="tv-sleep-ripple r3" />
       <div className="tv-sleep-center">
-        <div className="tv-sleep-logo">{String(clubName || "БОУЛИНГ").toUpperCase()}</div>
+        <div className="tv-sleep-logo"><ClubLogo settings={{ clubLogo }} variant="large" /> {String(clubName || "БОУЛИНГ").toUpperCase()}</div>
         <p className="tv-sleep-title">ДОРОЖКА {laneId || "?"} СВОБОДНА</p>
         <p className="tv-sleep-sub">ЖДЁМ ИГРОКОВ • МЕСТО ДЛЯ ОБЪЯВЛЕНИЙ</p>
       </div>
@@ -2431,6 +2442,7 @@ function RakeIndicator({ active }: { active: boolean }) {
 
 
 function OrderRatingOverlay({ data, onClose, themeId }: { data: any; onClose: () => void; themeId: string }) {
+
   const rows = Array.isArray(data?.rows) ? data.rows : [];
   const gamesCount = Number(data?.gamesCount) || 0;
   const gamesWord = gamesCount === 1 ? "партия" : (gamesCount >= 2 && gamesCount <= 4 ? "партии" : "партий");
@@ -2474,6 +2486,147 @@ function OrderRatingOverlay({ data, onClose, themeId }: { data: any; onClose: ()
   }
   return card;
 }
+
+// ═══════════════════════════════════════════════════════════════════
+// WELCOME_SCREEN_V1 — New game welcome overlay
+// ═══════════════════════════════════════════════════════════════════
+function NewGameWelcomeOverlay({
+  data, themeId, durationSec, onClose,
+}: { data: any; themeId: string; durationSec: number; onClose: () => void }) {
+  const players: string[] = Array.isArray(data?.players)
+    ? data.players.map((p: any) => typeof p === "string" ? p : (p?.name || "Игрок"))
+    : [];
+  const tariffName = data?.tariff?.name || "Стандарт";
+  const duration = Number(data?.duration || 0);
+  const tariffPrice = Number(data?.tariff?.price || 0);
+  const totalCost = tariffPrice > 0 && duration > 0
+    ? Math.round(tariffPrice * duration / 60)
+    : 0;
+
+  const onCloseRef = React.useRef(onClose);
+  React.useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  React.useEffect(() => {
+    const _sec = Math.max(5, Math.min(60, Number(durationSec) || 12));
+    const t = setTimeout(() => onCloseRef.current(), _sec * 1000);
+    return () => clearTimeout(t);
+  }, [durationSec]);
+
+  const overlayStyle: React.CSSProperties = {
+    position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
+    width: "100vw", height: "100vh", zIndex: 999999,
+    display: "flex", alignItems: "center", justifyContent: "center",
+    background: "rgba(0, 0, 0, 0.92)", cursor: "pointer",
+  };
+  const cardStyle: React.CSSProperties = {
+    position: "relative", maxWidth: "82vw", maxHeight: "88vh",
+    padding: "5vh 6vw", borderRadius: "32px",
+    background: "#1e293b", border: "3px solid #38bdf8",
+    boxShadow: "0 0 80px rgba(56,189,248,0.6), 0 24px 64px rgba(0,0,0,0.9)",
+    textAlign: "center", cursor: "default", color: "#fff", overflow: "auto",
+  };
+  const metaItemStyle: React.CSSProperties = { minWidth: 110 };
+  const metaLabelStyle: React.CSSProperties = {
+    fontSize: 10, textTransform: "uppercase", letterSpacing: "0.15em",
+    color: "#94a3b8", fontWeight: 700,
+  };
+  const metaValueStyle: React.CSSProperties = {
+    fontSize: "clamp(16px, 2vw, 32px)", fontWeight: 900, color: "#38bdf8",
+    fontVariantNumeric: "tabular-nums",
+  };
+
+  const costStr = tariffPrice > 0
+    ? `${totalCost.toLocaleString("ru-RU")} ₽`
+    : "—";
+
+  const card = (
+    <div style={overlayStyle} onClick={() => onCloseRef.current()}>
+      <div style={cardStyle} onClick={(e) => e.stopPropagation()}>
+        <h1 style={{
+          fontSize: "clamp(28px, 4.5vw, 72px)", fontWeight: 900,
+          marginBottom: "3vh", color: "#fff",
+          textShadow: "0 0 24px rgba(56,189,248,0.9), 0 3px 6px rgba(0,0,0,0.9)",
+        }}>
+          🎉 ДОБРО ПОЖАЛОВАТЬ! 🎉
+        </h1>
+
+        <div style={{
+          display: "flex", flexWrap: "wrap", justifyContent: "center",
+          gap: "2vw", marginBottom: "4vh",
+        }}>
+          {players.length === 0 ? (
+            <div style={{ fontSize: 18, color: "#94a3b8" }}>Ждём игроков…</div>
+          ) : players.map((name, i) => (
+            <div key={i} style={{
+              display: "flex", flexDirection: "column",
+              alignItems: "center", gap: "1vh", minWidth: 100,
+            }}>
+              <div style={{
+                width: "clamp(64px, 8vw, 120px)",
+                height: "clamp(64px, 8vw, 120px)",
+                borderRadius: "50%",
+                background: "linear-gradient(135deg, #38bdf8, #a855f7)",
+                color: "#fff",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: "clamp(22px, 3vw, 48px)", fontWeight: 900,
+                border: "3px solid #fff",
+                boxShadow: "0 0 24px rgba(56,189,248,0.8)",
+              }}>
+                {String(name || "?").trim().slice(0, 2).toUpperCase()}
+              </div>
+              <div style={{
+                fontSize: "clamp(11px, 1.1vw, 18px)", fontWeight: 800,
+                color: "#fff", textTransform: "uppercase",
+                maxWidth: 140, overflow: "hidden",
+                textOverflow: "ellipsis", whiteSpace: "nowrap",
+              }}>
+                {name}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{
+          display: "flex", flexWrap: "wrap", justifyContent: "center",
+          gap: "3.5vw", marginBottom: "3vh", paddingTop: "3vh",
+          borderTop: "1px solid rgba(255,255,255,0.2)",
+        }}>
+          <div style={metaItemStyle}>
+            <div style={metaLabelStyle}>Тариф</div>
+            <div style={metaValueStyle}>{tariffName}</div>
+          </div>
+          {duration > 0 && (
+            <div style={metaItemStyle}>
+              <div style={metaLabelStyle}>Длительность</div>
+              <div style={metaValueStyle}>{duration} мин</div>
+            </div>
+          )}
+          <div style={metaItemStyle}>
+            <div style={metaLabelStyle}>Стоимость заказа</div>
+            <div style={metaValueStyle}>{costStr}</div>
+          </div>
+          <div style={metaItemStyle}>
+            <div style={metaLabelStyle}>Игроков</div>
+            <div style={metaValueStyle}>{players.length}</div>
+          </div>
+        </div>
+
+        <p style={{
+          fontSize: 11, color: "#94a3b8",
+          textTransform: "uppercase", letterSpacing: "0.15em",
+          fontWeight: 700, marginTop: "2vh",
+        }}>
+          Удачной игры · Закроется автоматически
+        </p>
+      </div>
+    </div>
+  );
+
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(card, document.body);
+  }
+  return card;
+}
+
 
 const POSTGAME_CONFIGS: Record<string, { bg?: string; trophy?: string; title: string; titleClass: string }> = {
   "modern-dark":   { title: "Партия завершена",         titleClass: "text-white" },
@@ -2906,9 +3059,34 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
 const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style: string } | null>(null);
   const [tickerMsgs, setTickerMsgs] = React.useState<any[]>([]);
   const [orderRating, setOrderRating] = React.useState<{ data: any; ts: number; laneId: number } | null>(null);
+  // WELCOME_SCREEN_V1
+  const [welcomeData, setWelcomeData] = React.useState<any | null>(null);
+
+  // WELCOME_FORCE_CLEAR_V1: жёсткий сброс welcomeData при любом non-busy
+  React.useEffect(() => {
+    if (!welcomeData) return;
+    const _st = String(lane?.status || "");
+    if (_st !== "busy" && _st !== "time_expired") {
+      console.log("[WELCOME] force-clear (status=", _st, ")");
+      setWelcomeData(null);
+    }
+  }, [lane?.status, welcomeData]);
+
+  // WELCOME_ORDER_CHANGE_CLEAR_V1
+  const _prevOrderIdRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const _oid = String((lane as any)?.orderId || (lane as any)?.order_id || "");
+    if (_prevOrderIdRef.current !== _oid) {
+      _prevOrderIdRef.current = _oid;
+      setWelcomeData(null);
+    }
+  }, [(lane as any)?.orderId, (lane as any)?.order_id]);
+  // WELCOME_POLLING_FALLBACK_V1
+  const welcomeShownRef = React.useRef<Set<number>>(new Set());
   const orderRatingSnapshotRef = React.useRef<{ rollsSig: string; bannerKey: string; playerIdx: number } | null>(null);
   // handleOrderRatingMsg — parse + set overlay, return true if handled
   const handleOrderRatingMsg = React.useCallback((m: any): boolean => {
+
     if (!m || m.kind !== "order_rating") return false;
     try {
       const _or = typeof m.content === "string" ? JSON.parse(m.content) : (m.content || {});
@@ -2922,6 +3100,7 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
         playerIdx: Number(lane?.currentPlayerIndex ?? 0),
       };
       setOrderRating({ data: _or, ts: Date.now(), laneId: _lid });
+
     } catch (e) {
       console.warn("[TV] order_rating parse failed:", e);
     }
@@ -3072,6 +3251,45 @@ React.useEffect(() => {
     return () => clearInterval(t);
   }, [foulPending?.token, foulPending?.deadline]);
 
+  
+
+  // WELCOME_POLLING_FALLBACK_V1: polling fallback для welcome
+  // Polling /api/lanes/{id} (существующий endpoint) каждые 1.5с
+  React.useEffect(() => {
+    if (!lane?.id) return;
+    const _enabled = (settings as any)?.tvSettings?.welcomeScreenEnabled !== false;
+    if (!_enabled) return;
+    const _lid = Number(lane.id);
+    let cancelled = false;
+    const fetchWelcome = async () => {try {
+        const r = await fetch(`/api/lanes/${_lid}?_t=${Date.now()}`, { cache: "no-store" });
+        const j = await r.json();
+        const l = j?.lane;
+        // Тихо проверяем — лог только при смене статуса
+        if (window.__lastWelcomeStatus !== l?.status) {
+          window.__lastWelcomeStatus = l?.status;
+          console.log("[WELCOME-POLL] status →", l?.status);
+        }
+        // WELCOME_STATUS_CHECK_V1: показываем только в активной игре
+        if (l?.status !== "busy" && l?.status !== "time_expired") return;
+        const evt = l?.welcomeEvent || l?.welcome_event;
+        if (!evt || !evt.data) return;
+        const _ts = Number(evt.ts || 0);
+        const _age = Date.now() / 1000 - _ts;
+        if (!_ts || _age > 60 || welcomeShownRef.current.has(_ts)) return;
+        if (!cancelled) {
+          welcomeShownRef.current.add(_ts);
+          console.log("[TV] NEW_GAME_START — polling path (ts=", _ts, "age=", Math.round(_age), "s)");
+          setWelcomeData(evt.data);
+        }
+      } catch {}
+    };
+    fetchWelcome();
+    const iv = setInterval(fetchWelcome, 1500);
+    return () => { cancelled = true; clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lane?.id, lane?.startedAt, lane?.status, (settings as any)?.tvSettings?.welcomeScreenEnabled]);
+
   // BoWSys self-contained WS: FOUL + TV_MESSAGE (не зависит от window.__bowsys_ws)
   React.useEffect(() => {
     if (!lane?.id) return;
@@ -3103,8 +3321,25 @@ React.useEffect(() => {
             }
           }
           // TV_MESSAGE (any lane or this lane)
-          console.log("[TV] WS message:", d.type, d?.data?.kind);
+          // Логируем только значимые события, не SERVER_LOG/STATS_UPDATE/REGISTRY_UPDATE
+          if (!["SERVER_LOG", "STATS_UPDATE", "REGISTRY_UPDATE", "LANE_WAKE"].includes(String(d?.type))) {
+            console.log("[TV] WS:", d.type, d?.data?.kind || "");
+          }
+          // WELCOME_SCREEN_V1: WS handler (fast path)
+          if (d?.type === "NEW_GAME_START" && d?.data) {
+            const _dLane = d.data.lane_id;
+            const _tLane = lane?.id;
+            const _enabled = (settings as any)?.tvSettings?.welcomeScreenEnabled !== false;
+            const _match = (_dLane == null) || (_tLane == null) || (Number(_dLane) === Number(_tLane));
+            if (_enabled && _match) {
+              console.log("[TV] NEW_GAME_START — WS path");
+              setWelcomeData(d.data);
+              return;
+            }
+          }
+
           if (d?.type === "TV_MESSAGE" && d?.data) {
+
             const m = d.data;
             if (m.lane_id == null || Number(m.lane_id) === Number(lane.id)) {
               if (tvLastTs.current < Number(m.ts || 0)) tvLastTs.current = Number(m.ts || 0);
@@ -3322,8 +3557,18 @@ React.useEffect(() => {
   if (!lane || lane.status === "free") {
     return (
       <>
-        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id} /> : <IdleShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} />}
-        {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
+        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id}  clubLogo={settings.clubLogo}/> : <IdleShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId}  clubLogo={settings.clubLogo}/>}
+      <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
+        {/* WELCOME_SCREEN_V1 */}
+      {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
+        <NewGameWelcomeOverlay
+          data={welcomeData}
+          themeId={activeThemeId}
+          durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
+          onClose={() => setWelcomeData(null)}
+        />
+      )}
+      {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
       </>
     );
   }
@@ -3558,7 +3803,7 @@ React.useEffect(() => {
             </div>
           </div>
           <div>
-            <h1 className="text-2xl font-black uppercase tracking-tighter italic">{settings.clubName}</h1>
+            <h1 className="text-2xl font-black uppercase tracking-tighter italic"><ClubLogo settings={settings} />{settings.clubName}</h1>
             <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {lane.id} • {lane.tariff?.name || "Стандарт"}</p>
           </div>
         </div>
@@ -3641,6 +3886,16 @@ React.useEffect(() => {
           transition: "filter 0.5s ease-out",
         }}
       >
+      {/* WELCOME_SCREEN_V1 (MAIN TOP) */}
+      {welcomeData && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
+        <NewGameWelcomeOverlay
+          data={welcomeData}
+          themeId={activeThemeId}
+          durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
+          onClose={() => setWelcomeData(null)}
+        />
+      )}
+      
         {/* Score Table */}
         <div className={cn("flex-1 border rounded-[2rem] overflow-hidden backdrop-blur-sm flex flex-col shadow-2xl", theme.cardBg, theme.cardBorder)}>
           <table className="w-full h-full border-collapse tv-score-table">
@@ -3737,7 +3992,11 @@ React.useEffect(() => {
                         }
 
                         return (
-                          <td key={fIdx} className="border-l border-white/5 text-center">
+                          <td 
+                          key={fIdx} 
+                          data-active-frame={isCurrent && fIdx === ((lane.currentFrame ?? (lane as any).current_frame ?? 1) - 1) ? "true" : "false"} 
+                          className="border-l border-white/5 text-center"
+                        >
                             <div className="flex flex-col items-center justify-center gap-1">
                               <div className={cn("flex gap-1 text-sm font-bold tv-rolls", theme.textSecondary)}>
                                 {(frameRolls || []).length > 0 ? (
@@ -3782,7 +4041,26 @@ React.useEffect(() => {
         </div>
 
         {/* Footer Widgets */}
-        <footer
+        {/* WELCOME_SCREEN_V1 (MAIN PRECISE) */}
+      {welcomeData && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
+        <NewGameWelcomeOverlay
+          data={welcomeData}
+          themeId={activeThemeId}
+          durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
+          onClose={() => setWelcomeData(null)}
+        />
+      )}
+      {/* WELCOME_SCREEN_V1_FINAL */}
+      {welcomeData && (
+        <><NewGameWelcomeOverlay
+            data={welcomeData}
+            themeId={activeThemeId || "modern-dark"}
+            durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
+            onClose={() => { console.log("[WELCOME] closed by user/timer"); setWelcomeData(null); }}
+          />
+        </>
+      )}
+      <footer
           className="tv-footer tv-footer-oneline"
           style={{
             filter: (lane.status === "finished")
@@ -3794,7 +4072,14 @@ React.useEffect(() => {
           {/* Pin Diagram */}
           <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>
             {(() => {
-              const standing = Array.isArray(lane.standingPins) ? lane.standingPins : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+              // _STANDING_AFTER_FIX_V1: показываем результат последнего броска (свежий < 3 сек)
+              const _ls = (lane as any).lastShot || (lane as any).last_shot;
+              const _lsAt = Number(_ls?.at || _ls?.ts || 0);
+              const _lsRecent = _lsAt > 0 && (Date.now() / 1000 - _lsAt) < 3;
+              const _lastAfter = _lsRecent ? (_ls?.standing_after || _ls?.pins_after) : null;
+              const standing = Array.isArray(_lastAfter)
+                ? _lastAfter
+                : (Array.isArray(lane.standingPins) ? lane.standingPins : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
               const isStanding = (p: number) => standing.includes(p);
               const remainingCount = (standing || []).length;
               return (
@@ -3906,6 +4191,8 @@ React.useEffect(() => {
       
         {/* Idle characters overlay */}
         <IdleCharacters lane={lane} activeThemeId={activeThemeId} settings={settings} />
+
+        <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
 </main>
 
       {(lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} /> : null}
@@ -3915,7 +4202,16 @@ React.useEffect(() => {
 
       {tickerMsgs.length > 0 && <TickerBar laneId={lane?.id} theme={theme} />}
 
-{orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
+{/* WELCOME_SCREEN_V1 (MAIN) */}
+      {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
+        <NewGameWelcomeOverlay
+          data={welcomeData}
+          themeId={activeThemeId}
+          durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
+          onClose={() => setWelcomeData(null)}
+        />
+      )}
+      {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
       {cornerPopup && (
         <motion.div
           key={cornerPopup.id}

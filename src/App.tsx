@@ -462,9 +462,9 @@ export default function App() {
   }, [updateEquipmentFromRegistry]);
 
   // ── Actions (all REST) ──────────────────────────────
-  const handleStartGame = (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid", tone: string = "standard") => {
+  const handleStartGame = (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid", tone: string = "standard", games?: number) => {
     const tariff = (tariffs || []).find((t: any) => t.id === tariffId);
-    postJson(`/api/lanes/${laneId}/start`, { players, duration, tariff, payment_type: paymentType, mode: "time", games: 0, tone });
+    postJson(`/api/lanes/${laneId}/start`, { players, duration, tariff, payment_type: paymentType, mode: games && games > 0 ? "game" : "time", games: games || 0, tone });
   };
   const handlePauseGame = (laneId: number) => postJson(`/api/lanes/${laneId}/pause`);
   const handleResumeGame = (laneId: number) => postJson(`/api/lanes/${laneId}/resume`);

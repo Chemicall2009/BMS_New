@@ -3326,6 +3326,24 @@ React.useEffect(() => {
             console.log("[TV] WS:", d.type, d?.data?.kind || "");
           }
           // WELCOME_SCREEN_V1: WS handler (fast path)
+          // AD_TEST_V1
+          if (d?.type === "TV_MESSAGE" && d?.data?.kind === "ad_test") {
+            try {
+              const content = typeof d.data.content === "string" ? JSON.parse(d.data.content) : d.data.content;
+              if (content?.raw_url) {
+                const dur = Math.max(3000, Number(d.data.duration_ms || 10000));
+                window.dispatchEvent(new CustomEvent("bowsys:forceAd", {
+                  detail: {
+                    rawUrl: `${content.raw_url}?t=${Date.now()}`,
+                    name: content.name || content.ad_id,
+                    durationMs: dur,
+                  },
+                }));
+                console.log("[TV] AD_TEST dispatched →", content.name || content.ad_id);
+              }
+            } catch (e) { console.warn("[TV] AD_TEST parse error", e); }
+          }
+
           if (d?.type === "NEW_GAME_START" && d?.data) {
             const _dLane = d.data.lane_id;
             const _tLane = lane?.id;
@@ -3804,7 +3822,9 @@ React.useEffect(() => {
           </div>
           <div>
             <h1 className="text-2xl font-black uppercase tracking-tighter italic"><ClubLogo settings={settings} />{settings.clubName}</h1>
-            <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {lane.id} • {lane.tariff?.name || "Стандарт"}</p>
+            <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {lane.id} • {lane.tariff?.name || "Стандарт"}{(lane as any)?.mode === "game" && ((lane as any)?.gameCountPlayed + (lane as any)?.gameCountLeft) > 0 && (
+                <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-black uppercase tracking-widest" title="Турнир">🏆 {(lane as any).gameCountPlayed}/{(lane as any).gameCountPlayed + (lane as any).gameCountLeft}</span>
+              )}</p>
           </div>
         </div>
 

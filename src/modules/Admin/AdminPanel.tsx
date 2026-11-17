@@ -242,7 +242,7 @@ export const AdminPanel = ({
   onSubTabChange,
 }: { 
   lanes: Record<number, Lane>, 
-  onStartGame: (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid", tone?: string) => void,
+  onStartGame: (laneId: number, players: string[], duration: number, tariffId: string, paymentType: "prepaid" | "postpaid", tone?: string, games?: number) => void,
   onSimulateThrow: (laneId: number) => void,
   onAddTime: (laneId: number, minutes: number) => void,
   onStopGame: (laneId: number) => void,
@@ -397,6 +397,7 @@ export const AdminPanel = ({
   const [duration, setDuration] = useState<number>(60);
   const [selectedTariff, setSelectedTariff] = useState<string>(tariffs[0]?.id || "");
   const [paymentType, setPaymentType] = useState<"prepaid" | "postpaid">("prepaid");
+  const [tournamentGames, setTournamentGames] = useState<number>(0);
   const [filter, setFilter] = useState<"all" | "active" | "available">("all");
   const [editingLaneId, setEditingLaneId] = useState<number | null>(null);
   const [addPlayerName, setAddPlayerName] = useState("");
@@ -1706,6 +1707,11 @@ export const AdminPanel = ({
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="text-3xl font-black text-slate-900 italic tracking-tighter">ДОРОЖКА {lane.id.toString().padStart(2, '0')}</h3>
+                          {(lane as any).mode === "game" && ((lane as any).gameCountPlayed + (lane as any).gameCountLeft) > 0 && (
+                            <div className="px-2 py-0.5 bg-amber-500/20 text-amber-700 rounded-md text-[10px] font-black uppercase tracking-widest border border-amber-300" title="Турнир: прогресс">
+                              🏆 {(lane as any).gameCountPlayed}/{(lane as any).gameCountPlayed + (lane as any).gameCountLeft}
+                            </div>
+                          )}
                           {lane.linkedLaneId && (
                             <div className="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[9px] font-black uppercase tracking-widest flex items-center gap-1 border border-blue-100" title={`Связана с дорожкой ${lane.linkedLaneId}`}>
                               <MaterialIcon name="link" className="text-[10px]" /> {lane.linkedLaneId}
@@ -2030,6 +2036,30 @@ export const AdminPanel = ({
                     </div>
                   </div>
 
+                  {/* TOURNAMENT_C_V1 — формат партии */}
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Формат партии</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[0, 3, 6, 10].map((n) => (
+                        <button
+                          key={n}
+                          onClick={() => setTournamentGames(n)}
+                          className={cn(
+                            "py-2.5 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all",
+                            tournamentGames === n
+                              ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
+                              : "bg-white text-slate-500 border-slate-200 hover:border-amber-300"
+                          )}
+                        >
+                          {n === 0 ? "По времени" : `🏆 ${n}`}
+                        </button>
+                      ))}
+                    </div>
+                    {tournamentGames > 0 && (
+                      <p className="text-[10px] font-bold text-amber-600">🏆 Турнир · {tournamentGames} партий</p>
+                    )}
+                  </div>
+
                   {/* Режим озвучки */}
                   <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Режим игры</label>
@@ -2071,10 +2101,11 @@ export const AdminPanel = ({
                 <button 
                   onClick={() => {
                     if (newPlayers.length > 0 && showStartModal) {
-                      onStartGame(showStartModal, newPlayers, duration, selectedTariff, paymentType, tone);
+                      onStartGame(showStartModal, newPlayers, duration, selectedTariff, paymentType, tone, tournamentGames > 0 ? tournamentGames : undefined);
                       if (tone === "adult") setTone("standard");   // 18+ не должен «залипать» на следующую игру
                       setShowStartModal(null);
                       setNewPlayers(["Игрок 1"]);
+                      setTournamentGames(0);
                     }
                   }}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-blue-600/20 transition-all flex items-center justify-center gap-3"
@@ -2709,7 +2740,7 @@ export const AdminPanel = ({
                   return (
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500">Рейтинг за игру{__orderGames > 1 ? ` · ${__orderGames} партий` : ''}</h4>
+                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500">Рейтинг заказа{__orderGames > 1 ? ` · ${__orderGames} партий` : ''}</h4>
                         <div className="flex items-center gap-1">
                           {!rankEditing ? (
                             <>

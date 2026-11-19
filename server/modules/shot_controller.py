@@ -530,7 +530,7 @@ class ShotController:
         try:
             _sync_chassis_2nd = bool(lane.get("pinsetter_2nd", False))
             _sync_ball = lane.get("ball_in_frame", 1)
-            _sync_standing = lane.get("standing_pins") or list(range(1, 11))
+            _sync_standing = lane.get("standing_pins") or []  # B-FIX: без дефолта — иначе camera offline ломает 2nd
             _sync_srv_2nd = _sync_ball > 1
             if _sync_chassis_2nd == _sync_srv_2nd:
                 pass  # in sync
@@ -567,7 +567,29 @@ class ShotController:
             logger.warning("[SYNC] 2nd reconcile failed: %s", _sync_e)
         # === /2ND_SYNC_V1 ===
 
-        # Anti-bounce: BD1 во время ожидания после подозрительного BD2 (spd=0)
+        # Anti-bounce v2 fallback: BD1 в пределах 3 сек после SHOT_NOW — откат
+        # Физически невозможно взять новый шар и бросить за <3 сек
+        # v3: same fallback as Fix A
+        _lsa = (
+            lane.get("_last_shot_at")
+            or lane.get("_shot_now_started_at")
+            or lane.get("_last_bd1_at")
+            or 0
+        )
+        if _lsa > 0 and (time.time() - _lsa) < 3.0 and not lane.get("_suspected_reverse"):
+            logger.warning(
+                "Lane %d: BD1 %.2fs after SHOT_NOW — bounce by time (too fast)",
+                lane_id, time.time() - _lsa)
+            lane["_suspected_reverse"] = False  # сброс
+            lane["shot_state"] = ShotStatus.IDLE
+            lane["event_banner"] = {"type": "BOUNCE", "key": f"bounce_time_{int(time.time()*1000)}"}
+            try:
+                await self._notify("BOUNCE_DETECTED", {"lane_id": lane_id, "reason": "too_fast"})
+            except Exception:
+                pass
+            return
+
+        # Anti-bounce: BD1 во время ожидания после подозрительного BD2
         if lane.get("_suspected_reverse"):
             logger.warning("Lane %d: BD1 confirms reverse bounce (BD2→BD1) — бросок не засчитан", lane_id)
             lane["_suspected_reverse"] = False
@@ -641,15 +663,35 @@ class ShotController:
             lane["sensor_fault"] = None
             await self._notify("SENSOR_FAULT_CLEARED", {"lane_id": lane_id})
 
-        # --- Anti-bounce: BD2:spd=0 shortly after SHOT_NOW → suspected reverse ---
-        last_shot_at = lane.get("_last_shot_at", 0)
+        # --- Anti-bounce v2: расширенные эвристики отката BD2→BD1 ---
+        # Откат определяется если ЛЮБОЕ из:
+        #   • spd == 0                   — шар вообще не двигался
+        #   • spd < 200 см/с             — слишком медленно для реального броска (реальный 800-1200)
+        #   • dt > 3000 мс               — слишком долго между BD1→BD2
+        # v3: fallback — _last_shot_at ставится ПОСЛЕ камеры, в AWAIT_MANUAL = 0.
+        # _shot_now_started_at ставится ДО камеры (строка ~806), всегда есть.
+        last_shot_at = (
+            lane.get("_last_shot_at")
+            or lane.get("_shot_now_started_at")
+            or lane.get("_last_bd1_at")
+            or 0
+        )
         bounce_win_s = self._bounce_window_ms() / 1000.0
-        if spd == 0 and last_shot_at > 0 and (time.time() - last_shot_at) < bounce_win_s:
+        in_bounce_window = last_shot_at > 0 and (time.time() - last_shot_at) < bounce_win_s
+        _reverse_reason = None
+        if in_bounce_window:
+            if spd == 0:
+                _reverse_reason = "bd2_spd_0"
+            elif spd < 200:
+                _reverse_reason = "bd2_slow"
+            elif dt > 3000:
+                _reverse_reason = "bd2_dt_long"
+        if _reverse_reason:
             logger.warning(
-                "Lane %d: BD2_TRIP spd=0 %.2fs after SHOT_NOW — suspected REVERSE BOUNCE, "
-                "next SHOT_NOW will be ignored",
-                lane_id, time.time() - last_shot_at)
+                "Lane %d: BD2_TRIP bounce (%s) %.2fs after SHOT_NOW (spd=%d dt=%d) — suspected REVERSE",
+                lane_id, _reverse_reason, time.time() - last_shot_at, spd, dt)
             lane["_suspected_reverse"] = True
+            lane["_reverse_reason"] = _reverse_reason
             lane["event_banner"] = {
                 "type": "BOUNCE",
                 "triggered_at": time.time(),

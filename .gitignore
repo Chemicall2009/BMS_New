@@ -97,3 +97,6 @@ data/tariffs.json
 
 # Uploaded club logo (runtime)
 data/club_logo.*
+# Runtime state — не в git
+data/
+registry/

@@ -3710,7 +3710,13 @@ React.useEffect(() => {
           <div className="tv-postgame-halo" />
           <div className="flex flex-col items-center text-center relative z-10">
             <div className="tv-postgame-trophy">{pgCfg?.trophy ? <span className="text-7xl leading-none">{pgCfg.trophy}</span> : <IconTrophy className="w-1/2 h-1/2" />}</div>
-            <h2 className={`${pgCfg?.titleClass || "text-white"} font-black uppercase italic tracking-tighter`} style={{ fontSize: "clamp(24px, 3.8vw, 58px)" }}>{pgCfg?.title || "Партия завершена"}</h2>
+            <h2 className={`${pgCfg?.titleClass || "text-white"} font-black uppercase italic tracking-tighter`} style={{ fontSize: "clamp(24px, 3.8vw, 58px)" }}>
+              {(lane as any)?.mode === "game" && (lane as any)?.gameCountLeft === 0
+                ? "ТУРНИР ЗАВЕРШЁН"
+                : (lane as any)?.mode === "game" && (lane as any)?.gameCountLeft > 0
+                  ? `ПАРТИЯ ${(lane as any).gameCountPlayed}/${(lane as any).gameCountPlayed + (lane as any).gameCountLeft}`
+                  : (pgCfg?.title || "Партия завершена")}
+            </h2>
             <p className="uppercase tracking-[0.35em] text-amber-300/90 font-bold" style={{ fontSize: "clamp(9px, 0.8vw, 13px)" }}>
               Дорожка {(lane as any)?.id}
             </p>
@@ -3786,7 +3792,11 @@ React.useEffect(() => {
               {(((lane as any)?.players || [])[0]?.name) || "Игрок 1"} — ваш бросок!
             </p>
             <p className="mt-1 uppercase tracking-[0.28em] text-amber-300 tv-postgame-cta" style={{ fontSize: "clamp(9px, 0.95vw, 15px)" }}>
-              Катите шар — начнётся новая игра
+              {(lane as any)?.mode === "game" && (lane as any)?.gameCountLeft > 0
+                ? `Катите шар — начнётся партия ${(lane as any).gameCountPlayed + 1}/${(lane as any).gameCountPlayed + (lane as any).gameCountLeft}`
+                : (lane as any)?.mode === "game" && (lane as any)?.gameCountLeft === 0
+                  ? "🏆 Турнир завершён! Спасибо за игру"
+                  : "Катите шар — начнётся новая игра"}
             </p>
             {postGameSecondsLeft > 0 && (
               <p className="mt-1 text-[10px] uppercase text-slate-400">Скрытие через {postGameSecondsLeft} сек</p>

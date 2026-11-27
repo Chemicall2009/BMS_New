@@ -3,6 +3,7 @@ Standard 10-Frame Bowling rules with Strike, Spare, Foul, and 10th frame bonus s
 """
 from typing import List, Dict, Any, Optional
 
+
 class BowlingScorer:
     @staticmethod
     def calculate_frame_scores(rolls: List[int], max_frames: int = 10) -> List[Dict[str, Any]]:
@@ -52,7 +53,6 @@ class BowlingScorer:
                         second_roll = rolls[roll_idx]
                         frame_data["rolls"].append(second_roll)
                         roll_idx += 1
-
                         if first_roll + second_roll == 10:
                             # Spare
                             frame_data["is_spare"] = True
@@ -72,18 +72,15 @@ class BowlingScorer:
                             frame_data["completed"] = True
                     else:
                         frame_data["completed"] = False
-
             # Last frame (10th or max_frames)
             else:
                 frame_last_rolls = rolls[roll_idx:roll_idx + 3]
                 frame_data["rolls"] = frame_last_rolls
-
                 if len(frame_last_rolls) >= 1:
                     if frame_last_rolls[0] == 10:
                         frame_data["is_strike"] = True
                     elif len(frame_last_rolls) >= 2 and frame_last_rolls[0] + frame_last_rolls[1] == 10:
                         frame_data["is_spare"] = True
-
                 # Completion conditions for last frame:
                 # 3 rolls if strike or spare
                 # 2 rolls if open frame
@@ -99,7 +96,6 @@ class BowlingScorer:
                         running_total += frame_data["frame_score"]
                         frame_data["cumulative_score"] = running_total
                         frame_data["completed"] = True
-
                 roll_idx += len(frame_last_rolls)
 
             frames.append(frame_data)
@@ -130,7 +126,7 @@ class BowlingScorer:
             rolls = pl.get("rolls", []) if isinstance(pl, dict) else []
             results.append({
                 "slot": idx,
-                "name": pl.get("name", f"Player {idx+1}") if isinstance(pl, dict) else str(pl),
+                "name": pl.get("name", f"Player {idx + 1}") if isinstance(pl, dict) else str(pl),
                 "score": cls.calculate_total_score(rolls, max_frames=max_frames),
             })
         results.sort(key=lambda r: r["score"], reverse=True)
@@ -153,6 +149,7 @@ class BowlingScorer:
 
 class TournamentTracker:
     """In-memory aggregate of wins/scores across multiple games within a session."""
+
     def __init__(self, path: str = "data/tournament.json"):
         self.path = path
         self.sessions: Dict[str, Dict[str, Dict[str, Any]]] = {}
@@ -168,6 +165,9 @@ class TournamentTracker:
             pass
 
     def _save(self):
+        """NOTE: переписывает весь JSON при каждом вызове.
+        При >100 сессиях может стать узким местом.
+        TODO: рассмотреть SQLite или инкрементальную запись."""
         try:
             from .persistence import atomic_write_json
             atomic_write_json(self.path, {"sessions": self.sessions}, fsync=True)

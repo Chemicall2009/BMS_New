@@ -990,6 +990,44 @@ def create_app(
         )
 
     # ═══════ BoWSys 5.6.0: Sensor polarity ═══════
+    def _apply_fbox_noise_settings() -> int:  # SET_NOISE_SYNC_V1
+        gs_now = (settings_mgr.get().get("gameSettings") or {})
+        bd_us = int(gs_now.get("noiseMinBdUs", 500))
+        fol_us = int(gs_now.get("noiseMinFolUs", 2000))
+        snd_us = int(gs_now.get("noiseMin2ndUs", 500))
+        blank_ms = int(gs_now.get("inputBlankRelayMs", 350))
+        min_dt = int(gs_now.get("minDtMs", 12))
+        wake = 1 if bool(gs_now.get("pwrAutoWake", True)) else 0
+        cmd = f"SET_NOISE:bd={bd_us}:fol={fol_us}:2nd={snd_us}:blank={blank_ms}:mindt={min_dt}:wake={wake}"
+        cnt = 0
+        for _dk, dev in (registry_mgr.devices or {}).items():
+            if not isinstance(dev, dict):
+                continue
+            ip = dev.get("ip") or dev.get("ip_address")
+            if not ip:
+                continue
+            try:
+                _sent = False
+                for _meth in ("send_command", "send_raw", "send"):
+                    _f = getattr(udp_sender, _meth, None)
+                    if callable(_f):
+                        _f(ip, cmd); _sent = True; break
+                if not _sent:
+                    import socket as _sock
+                    _s = _sock.socket(_sock.AF_INET, _sock.SOCK_DGRAM)
+                    _s.sendto(cmd.encode("ascii"), (ip, 8890))
+                    _s.close()
+                cnt += 1
+            except Exception as _ne:
+                logger.warning("[NOISE] send to %s failed: %s", ip, _ne)
+        return cnt
+
+    @app.post("/api/debug/reapply_noise")
+    async def reapply_noise_endpoint():
+        """Принудительно применить EMI-параметры на все FBox (SET_NOISE)."""
+        n = _apply_fbox_noise_settings()
+        return {"ok": True, "devices_updated": n}
+
     @app.post("/api/debug/reapply_polarity")
     async def reapply_polarity_endpoint():
         """Принудительно применить sensorPolarity на все FBox."""
@@ -1984,214 +2022,220 @@ def create_app(
     # Preflight — проверка кегль при старте новой игры
     # ──────────────────────────────────────────────────────────────────
     async def _run_preflight(lane_id: int) -> Dict[str, Any]:
-        """Pered startom NOVOJ igry: polnyj CYCLE -> zhdem zavershenie -> proverka 10 kegel'.
-
-        Garantii:
-          1. Tol'ko novaya igra (frame=1, ball=1) - inache skip.
-          2. Vsegda polnyj CYCLE (ne HALF) - garantirovanno sbrosit 2nd ball.
-          3. Zhdem polnogo cikla pensettera (~5s) pered snimkom.
-          4. Esli kamer nedostupna - vsyo rawno delaem CYCLE (safety).
-          5. Esli posle CYCLE ne 10 kegel' - povtornyj CYCLE odin raz.
-          6. Sbrasyvaem pinsetter_2nd=False posle uspeshnogo CYCLE.
+        """PREFLIGHT_V6_EXACT_RULES:
+        Правила подготовки дорожки перед стартом новой игры/турнира:
+          1. 2ND == False и 10 кеглей -> SKIP (дорожка готова).
+          2. 2ND == True  и 10 кеглей -> HALF_CYCLE (переводим шасси в 1-й бросок, не сметая 10 кеглей).
+          3. 2ND == False и <10 кеглей -> CYCLE + пауза 2600мс + STRIKE_PULSE (LAMP), чтобы выставить 10 кеглей
+             сразу в 1-й бросок без перехода шасси в 2ND (на табло страйк НЕ учитывается).
+          4. 2ND == True  и <10 кеглей -> обычный полный CYCLE (завершает 2-й бросок -> 10 кеглей, 1-й бросок).
+        На время работы оборудования на ТВ-табло выводится заметное оповещение: НЕ БРОСАТЬ ШАР!
         """
-        # === PREFLIGHT_V4_GUARD (USBC/IBF-совместимая логика) ===
-        # Таблица решений:
-        #   pinsetter_2nd=False + 10 pins   → SKIP (не CYCLE, иначе сломается флаг)
-        #   pinsetter_2nd=False + <10 pins  → CYCLE(700) + sleep(2600) + STRIKE_PULSE(700)
-        #   pinsetter_2nd=True  + 10 pins   → HALF_CYCLE(700) — не сметать кегли
-        #   pinsetter_2nd=True  + <10 pins  → CYCLE(700) — стандартный
-        #   camera offline + False          → SKIP (доверяем флагу)
-        #   camera offline + True           → CYCLE
-        #   rakeControlEnabled=False        → SKIP (ничего не шлём)
-        #   preflightEnabled=False          → SKIP (ничего не шлём)
-        try:
-            _pf_lane = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
-            _pf_2nd = bool((_pf_lane or {}).get("pinsetter_2nd", False))
-            _pf_gs = (settings_mgr.get() or {}).get("gameSettings", {}) or {}
-
-            # Проверка preflightEnabled
-            if not bool(_pf_gs.get("preflightEnabled", True)):
-                logger.info("[Preflight v4] lane=%s: disabled (preflightEnabled=False)", lane_id)
-                return {"ok": True, "skipped": True, "reason": "preflight_disabled"}
-
-            # Проверка rakeControlEnabled
-            if not bool(_pf_gs.get("rakeControlEnabled", True)):
-                logger.info("[Preflight v4] lane=%s: disabled (rakeControlEnabled=False)", lane_id)
-                return {"ok": True, "skipped": True, "reason": "rake_control_off"}
-
-            _pf_fbox = registry_mgr.get_fbox_ip_for_lane(lane_id)
-            _pf_standing = None
-            _pf_camera_ok = False
-            if _pf_fbox:
-                try:
-                    _pf_standing = await camera_client.get_standing_pins(lane_id)
-                    _pf_camera_ok = isinstance(_pf_standing, list)
-                except Exception as _pf_ce:
-                    logger.warning("[Preflight v4] camera error: %s", _pf_ce)
-                    _pf_standing = None
-
-            _pf_cyc = int(_pf_gs.get("pulseCycleMs", 700))
-            _pf_half = int(_pf_gs.get("pulseHalfCycleMs", 700))
-            _pf_strike = int(_pf_gs.get("pulseStrikeMs", 700))
-            _pf_mod_wait = int(_pf_gs.get("strikeModifierWindowMs", 2600))
-            _pf_cw = float(_pf_gs.get("preflightCycleWaitSec", 5.0))
-
-            def _pf_save(action: str, before, after, was_2nd: bool):
-                _r = {"running": False, "was_2nd": was_2nd, "camera_ok": _pf_camera_ok,
-                      "pins_before": before, "pins_after": after, "action": action}
-                if isinstance(_pf_lane, dict):
-                    _pf_lane["preflight"] = _r
-                return {"ok": True, **_r}
-
-
-            # ─── Case G (FIXED): 1st + 0 pins → SKIP (не CYCLE — глюк камеры) ───
-            # PREFLIGHT_G_SKIP_V1
-            if (not _pf_2nd) and _pf_camera_ok and len(_pf_standing) == 0:
-                logger.warning("[Preflight v4] lane=%s: 1st+0 pins (camera glitch) → SKIP, 2ND stays LOW", lane_id)
-                return _pf_save("skip_1st_zero_pins_camera_glitch", _pf_standing, _pf_standing, False)
-
-            # ─── Case C: 1st + 10 pins → SKIP (не ломаем флаг) ───
-            if (not _pf_2nd) and _pf_camera_ok and len(_pf_standing) == 10:
-                logger.info("[Preflight v4] lane=%s: 1st+10 → SKIP", lane_id)
-                return _pf_save("skip_1st_all_standing", _pf_standing, _pf_standing, False)
-
-            # ─── Case D: camera offline + 1st → SKIP (доверяем флагу) ───
-            if (not _pf_2nd) and (not _pf_camera_ok):
-                logger.info("[Preflight v4] lane=%s: camera offline + 1st → SKIP", lane_id)
-                return _pf_save("skip_camera_offline_1st", None, None, False)
-
-            # ─── Case B: 1st + <10 pins → CYCLE + STRIKE_PULSE ───
-            # PREFLIGHT_B_SKIP_V1: default SKIP for 1st ball partial pins
-            if (not _pf_2nd) and _pf_camera_ok and 0 < len(_pf_standing) < 10:
-                if not bool(_pf_gs.get("preflightCycleOnPartial1st", False)):
-                    logger.info("[Preflight v4] lane=%s: 1st+%d pins → SKIP (trust 10, no cycle)", lane_id, len(_pf_standing))
-                    return _pf_save("skip_1st_partial_trust_10", _pf_standing, None, False)
-                # else: opt-in CYCLE+STRIKE (legacy)
-                logger.info("[Preflight v4] lane=%s: 1st+%d → CYCLE(%d)+sleep(%d)+STRIKE_PULSE(%d)",
-                            lane_id, len(_pf_standing), _pf_cyc, _pf_mod_wait, _pf_strike)
-                try:
-                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
-                    await asyncio.sleep(_pf_mod_wait / 1000.0)
-                    await udp_sender.strike_pulse(_pf_fbox, _pf_strike)
-                    await asyncio.sleep(_pf_cw)
-                    if isinstance(_pf_lane, dict):
-                        _pf_lane["pinsetter_2nd"] = False
-                    return _pf_save("cycle_plus_strike_1st_partial", _pf_standing, None, False)
-                except Exception as _pf_e:
-                    logger.error("[Preflight v4] CYCLE+STRIKE failed: %s", _pf_e)
-
-            # ─── Case A: 2nd + 10 pins → HALF_CYCLE (не сметать) ───
-            if _pf_2nd and _pf_camera_ok and len(_pf_standing) == 10:
-                logger.info("[Preflight v4] lane=%s: 2nd+10 → HALF_CYCLE(%d)", lane_id, _pf_half)
-                try:
-                    await udp_sender.half_cycle(_pf_fbox, _pf_half)
-                    await asyncio.sleep(_pf_cw)
-                    if isinstance(_pf_lane, dict):
-                        _pf_lane["pinsetter_2nd"] = False
-                    return _pf_save("half_cycle_2nd_to_1st", _pf_standing, _pf_standing, True)
-                except Exception as _pf_e:
-                    logger.error("[Preflight v4] HALF_CYCLE failed: %s", _pf_e)
-
-            # ─── Case E: 2nd + <10 pins → CYCLE (стандарт) ───
-            if _pf_2nd and _pf_camera_ok and 0 <= len(_pf_standing) < 10:
-                logger.info("[Preflight v4] lane=%s: 2nd+%d → CYCLE(%d)", lane_id, len(_pf_standing), _pf_cyc)
-                try:
-                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
-                    await asyncio.sleep(_pf_cw)
-                    if isinstance(_pf_lane, dict):
-                        _pf_lane["pinsetter_2nd"] = False
-                    return _pf_save("cycle_2nd_partial", _pf_standing, None, True)
-                except Exception as _pf_e:
-                    logger.error("[Preflight v4] CYCLE failed: %s", _pf_e)
-
-            # ─── Case F: camera offline + 2nd → CYCLE ───
-            if _pf_2nd and (not _pf_camera_ok):
-                logger.info("[Preflight v4] lane=%s: camera offline + 2nd → CYCLE(%d)", lane_id, _pf_cyc)
-                try:
-                    await udp_sender.cycle(_pf_fbox, _pf_cyc)
-                    await asyncio.sleep(_pf_cw)
-                    if isinstance(_pf_lane, dict):
-                        _pf_lane["pinsetter_2nd"] = False
-                    return _pf_save("cycle_camera_offline_2nd", None, None, True)
-                except Exception as _pf_e:
-                    logger.error("[Preflight v4] CYCLE failed: %s", _pf_e)
-        except Exception as _pf_outer:
-            logger.warning("[Preflight v4] guard skipped: %s", _pf_outer)
-        # === /PREFLIGHT_V4_GUARD ===
-
         lane = state_mgr.lanes.get(lane_id)
         if not lane:
             return {"ok": False, "error": "lane not found"}
-        if lane.get("status") != "busy" or int(lane.get("current_frame", 1) or 1) != 1 or int(lane.get("ball_in_frame", 1) or 1) != 1:
-            return {"ok": True, "skipped": True, "reason": "not_new_game",
-                    "frame": lane.get("current_frame"), "ball": lane.get("ball_in_frame")}
-        gs = settings_mgr.get().get("gameSettings") or {}
+
+        gs = (settings_mgr.get() or {}).get("gameSettings") or {}
+        if not bool(gs.get("preflightEnabled", True)):
+            logger.info("[Preflight v6] lane=%d: disabled (preflightEnabled=False)", lane_id)
+            return {"ok": True, "skipped": True, "reason": "preflight_disabled"}
+
         if not bool(gs.get("rakeControlEnabled", True)):
+            logger.info("[Preflight v6] lane=%d: disabled (rakeControlEnabled=False)", lane_id)
             return {"ok": True, "skipped": True, "reason": "rake_control_off"}
+
         ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
         if not ip:
-            return {"ok": False, "error": "fbox not found"}
+            logger.warning("[Preflight v6] lane=%d: FBox IP not found", lane_id)
+            return {"ok": False, "error": "fbox_not_found"}
 
-        pulse_cycle = pulse_ms(settings_mgr, "cycle")
+        pulse_cycle = int(gs.get("pulseCycleMs") or pulse_ms(settings_mgr, "cycle") or 700)
+        pulse_half = int(gs.get("pulseHalfCycleMs") or pulse_ms(settings_mgr, "half") or 700)
+        pulse_strike = int(gs.get("pulseStrikeMs") or pulse_ms(settings_mgr, "strike") or 700)
+        mod_wait_ms = int(gs.get("strikeModifierWindowMs", 2600) or 2600)
         full_cycle_s = float(gs.get("preflightCycleWaitSec", 5.0) or 5.0)
-        was_2nd = bool(lane.get("pinsetter_2nd"))
 
-        lane["preflight"] = {"running": True, "started_at": time.time(), "was_2nd": was_2nd}
-        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+        async def _notify_tv_busy(busy: bool, text: str = "⚠️ ОБОРУДОВАНИЕ РАБОТАЕТ — НЕ БРОСАТЬ ШАР!", dur_ms: int = 8000):
+            try:
+                if busy:
+                    lane["equipment_busy"] = True
+                    lane["_force_rake_indicator"] = True
+                    lane["event_banner"] = {
+                        "type": "EQUIPMENT_BUSY",
+                        "title": "ОБОРУДОВАНИЕ РАБОТАЕТ",
+                        "message": text,
+                        "triggered_at": time.time(),
+                        "payload": {"do_not_throw": True, "text": text},
+                    }
+                    try:
+                        from server.modules.tv_message_bus import tv_bus as _tvb
+                        _tvb.send(lane_id, "equipment_busy", text, duration_ms=dur_ms, style="warning")
+                    except Exception:
+                        pass
+                    await ws_hub.broadcast_to_lane(lane_id, "TV_MESSAGE", {
+                        "lane_id": lane_id,
+                        "kind": "equipment_busy",
+                        "content": text,
+                        "style": "warning",
+                        "ts": time.time(),
+                        "duration_ms": dur_ms,
+                    })
+                else:
+                    lane.pop("equipment_busy", None)
+                    lane.pop("_force_rake_indicator", None)
+                    if (lane.get("event_banner") or {}).get("type") == "EQUIPMENT_BUSY":
+                        lane.pop("event_banner", None)
+                    await ws_hub.broadcast_to_lane(lane_id, "TV_MESSAGE_CLEAR", {
+                        "lane_id": lane_id,
+                        "kind": "equipment_busy",
+                    })
+                await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+            except Exception as _tve:
+                logger.debug("[Preflight v6] TV notify error: %s", _tve)
+
+        async def _refresh_2nd() -> tuple:
+            t_req = time.time()
+            udp_sender.get_pins(ip)
+            for _ in range(15):
+                await asyncio.sleep(0.1)
+                if float(lane.get("_pins_last_ack_at") or 0) >= t_req:
+                    return True, bool(lane.get("pinsetter_2nd", False))
+            dev_key = registry_mgr.resolve_device_key(lane_id)
+            dev = (registry_mgr.devices.get(dev_key) if dev_key else None) or {}
+            inp = dev.get("inputs") or {}
+            fallback_2nd = bool(lane.get("pinsetter_2nd", False) or inp.get("2ND") or inp.get("2nd"))
+            return False, fallback_2nd
+
+        async def _check_10_pins() -> tuple:
+            if camera_client is None or getattr(camera_client, "mode", "classic") == "mock":
+                return False, None, False
+            try:
+                st = await asyncio.wait_for(camera_client.get_standing_pins(lane_id), timeout=5.0)
+                if isinstance(st, list):
+                    norm = sorted(set(int(x) for x in st))
+                    return True, norm, (norm == list(range(1, 11)))
+            except Exception as ce:
+                logger.warning("[Preflight v6] lane=%d camera check error: %s", lane_id, ce)
+            return False, None, False
+
+        lane["preflight"] = {"running": True, "started_at": time.time()}
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
 
         try:
-            logger.info("Lane %d: preflight CYCLE (was_2nd=%s)", lane_id, was_2nd)
-            udp_sender.cycle(ip, pulse_cycle)
-            await asyncio.sleep(full_cycle_s)
-
-            standing = None
-            if camera_client is not None:
-                try:
-                    standing = await asyncio.wait_for(camera_client.get_standing_pins(lane_id), timeout=6.0)
-                except Exception as e:
-                    logger.warning("preflight lane %d camera error: %s", lane_id, e)
-
-            all_stand = bool(standing is not None and sorted(set(int(x) for x in standing)) == list(range(1, 11)))
-
-            if standing is None:
-                action = "cycle_only_camera_unavailable"
-                logger.warning("Lane %d: preflight camera unavailable - trusting CYCLE result", lane_id)
-            elif all_stand:
-                action = "all_standing"
-                logger.info("Lane %d: preflight all 10 pins standing", lane_id)
+            # Выдержка 250–350мс после POWER_ON (т.к. при выключенном пинспоттере 2ND всегда LOW)
+            dev_key = registry_mgr.resolve_device_key(lane_id)
+            dev_info = (registry_mgr.devices.get(dev_key) if dev_key else None) or {}
+            relays_info = dev_info.get("relays") or {}
+            pwr_is_on = bool(relays_info.get("PWR") or relays_info.get("pwr"))
+            if not pwr_is_on:
+                logger.info("[Preflight v6] lane=%d: PWR was OFF — sending POWER_ON and waiting 350ms", lane_id)
+                udp_sender.power_on(ip)
+                await asyncio.sleep(0.35)
             else:
-                logger.warning("Lane %d: preflight %d pins after cycle, retrying CYCLE", lane_id, len(standing))
-                udp_sender.cycle(ip, pulse_cycle)
-                await asyncio.sleep(full_cycle_s)
-                action = "retry_cycle_%d_pins" % len(standing)
-                try:
-                    if camera_client is not None:
-                        standing2 = await asyncio.wait_for(camera_client.get_standing_pins(lane_id), timeout=6.0)
-                        if standing2:
-                            standing = standing2
-                            all_stand = sorted(set(int(x) for x in standing2)) == list(range(1, 11))
-                except Exception:
-                    pass
+                started_ago = time.time() - float(lane.get("_start_time") or 0)
+                if 0 <= started_ago < 0.25:
+                    await asyncio.sleep(0.25 - started_ago)
 
-            lane["pinsetter_2nd"] = False
-            lane["preflight"] = {
-                "running": False,
-                "all_standing": all_stand,
-                "standing": standing,
-                "action": action,
-                "was_2nd": was_2nd,
-                "at": time.time(),
-            }
-            logger.info("Lane %d: preflight done - standing=%s was_2nd=%s action=%s",
-                        lane_id, standing, was_2nd, action)
-            await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
-            return {"ok": True, "all_standing": all_stand, "standing": standing,
-                    "action": action, "was_2nd": was_2nd}
+            pins_ok, is_2nd_before = await _refresh_2nd()
+            cam_ok, standing_before, is_10_before = await _check_10_pins()
+
+            logger.info(
+                "[Preflight v6] lane=%d initial: pins_ok=%s is_2nd=%s cam_ok=%s standing=%s",
+                lane_id, pins_ok, is_2nd_before, cam_ok,
+                len(standing_before) if standing_before is not None else None
+            )
+
+            # Случай 0: 2ND == False и стоят 10 кеглей -> ничего делать не нужно
+            if (not is_2nd_before) and cam_ok and is_10_before:
+                res = {
+                    "running": False,
+                    "ok": True,
+                    "all_standing": True,
+                    "was_2nd": False,
+                    "is_2nd_after": False,
+                    "standing": standing_before,
+                    "action": "skip_ready_10_pins_and_1st_ball",
+                    "at": time.time(),
+                }
+                lane["preflight"] = res
+                lane["pinsetter_2nd"] = False
+                await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": _lane_camel({**lane, "id": lane_id})})
+                return res
+
+            # Оборудование будет двигаться — включаем предупреждение на ТВ!
+            wait_total_ms = int((full_cycle_s + (mod_wait_ms / 1000.0 if not is_2nd_before else 0)) * 1000) + 1500
+            await _notify_tv_busy(
+                True,
+                "⚠️ ОБОРУДОВАНИЕ РАБОТАЕТ — ПОДГОТОВКА ДОРОЖКИ, НЕ БРОСАТЬ ШАР!",
+                dur_ms=wait_total_ms,
+            )
+
+            try:
+                action = "none"
+                if is_2nd_before and cam_ok and is_10_before:
+                    # Правило 1: стоят 10 кеглей и сигнал 2ND -> цикл 1/2 (HALF_CYCLE)
+                    action = "half_cycle_2nd_with_10_pins"
+                    logger.info("[Preflight v6] lane=%d: 10 pins + 2ND=True -> HALF_CYCLE(%d)", lane_id, pulse_half)
+                    udp_sender.half_cycle(ip, pulse_half)
+                    await asyncio.sleep(full_cycle_s)
+
+                elif (not is_2nd_before) and ((not cam_ok) or (not is_10_before)):
+                    # Правило 2: стоят НЕ 10 кеглей (или камера недоступна) и сигнал НЕ 2ND
+                    # -> CYCLE + пауза mod_wait_ms + STRIKE_PULSE (LAMP), чтобы выставить 10 кеглей в 1-й бросок
+                    action = "cycle_plus_lamp_1st_not_10_pins"
+                    logger.info(
+                        "[Preflight v6] lane=%d: <10 pins + 2ND=False -> CYCLE(%d) + %dms + STRIKE_PULSE/LAMP(%d)",
+                        lane_id, pulse_cycle, mod_wait_ms, pulse_strike
+                    )
+                    udp_sender.cycle(ip, pulse_cycle)
+                    await asyncio.sleep(mod_wait_ms / 1000.0)
+                    udp_sender.strike_pulse(ip, pulse_strike)
+                    await asyncio.sleep(max(1.0, full_cycle_s - (mod_wait_ms / 1000.0)))
+                else:
+                    # Правило 3: стоят НЕ 10 кеглей (или камера офлайн) и сигнал 2ND -> обычный полный CYCLE
+                    action = "full_cycle_2nd_not_10_pins"
+                    logger.info("[Preflight v6] lane=%d: <10 pins + 2ND=True -> full CYCLE(%d)", lane_id, pulse_cycle)
+                    udp_sender.cycle(ip, pulse_cycle)
+                    await asyncio.sleep(full_cycle_s)
+
+                # Контрольная проверка после цикла
+                _, is_2nd_after = await _refresh_2nd()
+                cam_ok_after, standing_after, is_10_after = await _check_10_pins()
+
+                # Если после первой попытки 2ND всё ещё True — добиваем полным CYCLE
+                if is_2nd_after:
+                    logger.warning("[Preflight v6] lane=%d: 2ND still True after %s — fallback full CYCLE", lane_id, action)
+                    udp_sender.cycle(ip, pulse_cycle)
+                    await asyncio.sleep(full_cycle_s)
+                    _, is_2nd_after = await _refresh_2nd()
+                    cam_ok_after, standing_after, is_10_after = await _check_10_pins()
+                    action += "+fallback_cycle"
+
+                lane["pinsetter_2nd"] = bool(is_2nd_after)
+                lane["standing_pins"] = list(range(1, 11))
+                res = {
+                    "running": False,
+                    "ok": not is_2nd_after,
+                    "all_standing": is_10_after if cam_ok_after else None,
+                    "was_2nd": is_2nd_before,
+                    "is_2nd_after": is_2nd_after,
+                    "standing": standing_after,
+                    "action": action,
+                    "at": time.time(),
+                }
+                lane["preflight"] = res
+                logger.info(
+                    "[Preflight v6] lane=%d DONE: action=%s is_2nd_after=%s standing=%s",
+                    lane_id, action, is_2nd_after, standing_after
+                )
+                return res
+            finally:
+                await _notify_tv_busy(False)
+
         except Exception as e:
-            lane["preflight"] = {"running": False, "error": str(e), "at": time.time()}
-            logger.warning("Lane %d: preflight failed: %s", lane_id, e)
+            lane["preflight"] = {"running": False, "ok": False, "error": str(e), "at": time.time()}
+            logger.warning("[Preflight v6] lane=%d exception: %s", lane_id, e)
             return {"ok": False, "error": str(e)}
-
     @app.get("/api/lanes/{lane_id}/timing")
     async def get_lane_timing(lane_id: int):
         """BoWSys: тайминги для визуализации в Equipment/Overview."""
@@ -2302,6 +2346,11 @@ def create_app(
             else:
                 logger.info("[start_game] lane=%d: sending POWER_ON to %s (pwr_on=%s)", lane_id, fbox_ip, _pwr_on)
                 udp_sender.power_on(fbox_ip)
+        # Сразу показываем новый заказ/10 кегль на ТВ, не дожидаясь preflight.
+        try:
+            await ws_hub.broadcast("STATUS", _lane_payload(lane_id, state_mgr.lanes[lane_id]))
+        except Exception:
+            pass
         try:
             if bool((settings_mgr.get().get("gameSettings") or {}).get("preflightEnabled", True)):
                 await _run_preflight(lane_id)
@@ -2354,6 +2403,20 @@ def create_app(
         udp_sender: UDPSender = Depends(get_udp_sender),
         ws_hub: WebSocketHub = Depends(get_ws_hub)
     ):
+        # SHOT_RESET_ON_STOP_V1: очистка shot state
+        try:
+            _lane_stop = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
+            if _lane_stop:
+                _lane_stop["shot_state"] = "IDLE"
+                _lane_stop["_shot_processing"] = False
+                _lane_stop["_shot_now_processing"] = False
+                _lane_stop.pop("_suspected_reverse", None)
+                _lane_stop.pop("_guard_early_sent", None)
+                _lane_stop.pop("_guard_sent_at", None)
+                _lane_stop.pop("_shot_now_started_at", None)
+        except Exception:
+            pass
+
         # WELCOME_EVENT_CLEAR_V1: очистить welcome_event, чтобы polling не показал его после stop
         try:
             _lane_stop = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
@@ -2422,6 +2485,24 @@ def create_app(
         fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
         if fbox_ip:
             udp_sender.power_on(fbox_ip)
+            # PWR_2ND_SEQUENCE_V1: ждём включения и актуального 2ND
+            try:
+                await asyncio.sleep(0.4)
+                udp_sender.get_pins(fbox_ip)
+                await asyncio.sleep(0.8)
+                _pwr_dev = registry_mgr.get_device(f"fbox_lane{lane_id}") or {}
+                _pwr_inputs = _pwr_dev.get("inputs") or {}
+                if "2ND" in _pwr_inputs or "2nd" in _pwr_inputs:
+                    _new_2nd = bool(_pwr_inputs.get("2ND") or _pwr_inputs.get("2nd"))
+                    _old_2nd = bool(state_mgr.lanes.get(lane_id, {}).get("pinsetter_2nd", False))
+                    if _new_2nd != _old_2nd:
+                        logger.info("[PWR_2ND] lane=%s: 2nd %s → %s", lane_id, _old_2nd, _new_2nd)
+                    state_mgr.lanes.setdefault(lane_id, {})["pinsetter_2nd"] = _new_2nd
+                    logger.info("[PWR_2ND] lane=%s: 2ND=%s (fresh)", lane_id, _new_2nd)
+                else:
+                    logger.warning("[PWR_2ND] lane=%s: no 2ND in registry", lane_id)
+            except Exception as _pwr_e:
+                logger.warning("[PWR_2ND] lane=%s: refresh failed: %s", lane_id, _pwr_e)
         await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
         logger.info("Lane %d: REOPENED (players=%d)", lane_id, len(lane.get("players", [])))
         return {"success": True, "lane_id": lane_id, "lane": lane}
@@ -2574,15 +2655,13 @@ def create_app(
             result_type = None
             if is_foul:
                 result_type = "FOUL"
-            elif ball_before == 1 and len(standing_after) == 0 and pins_hit >= 10:
-                strikes = 1
-                for fr in reversed(frames_now[:-1]):
-                    if isinstance(fr, dict) and fr.get("is_strike"):
-                        strikes += 1
-                    else:
-                        break
-                result_type = ("FIVE_PLUS" if strikes >= 5 else "QUAD" if strikes == 4
-                               else "TURKEY" if strikes == 3 else "DOUBLE" if strikes == 2 else "STRIKE")
+            elif len(standing_after) == 0 and (ball_before == 1 or pins_hit >= 10):
+                from ..modules.shot_controller import ShotController as _SC
+                _pl_obj = lane["players"][min(player_idx_before, len(lane["players"]) - 1)] if lane.get("players") else {}
+                strikes = _SC._count_player_strike_streak(_pl_obj)
+                result_type = ("PERFECT_GAME" if strikes >= 12 else "FIVE_PLUS" if strikes >= 5
+                               else "QUAD" if strikes == 4 else "TURKEY" if strikes == 3
+                               else "DOUBLE" if strikes == 2 else "STRIKE")
             elif ball_before == 2 and len(standing_after) == 0 and pins_hit > 0:
                 result_type = "SPARE"
             elif pins_hit == 0:
@@ -2948,58 +3027,130 @@ def create_app(
         udp_sender: UDPSender = Depends(get_udp_sender),
         scan_wait: float = Depends(get_scan_wait)
     ):
-        import ipaddress
+        """DISCOVERY_SCAN_SUBNET_V2:
+        Сканирует локальную подсеть /24 + broadcast и ловит прямые UDP-ответы PONG
+        на том же сокете (т.к. ESP32 отвечает PONG на remote_port отправителя).
+        """
+        import ipaddress, socket
 
         net = (settings_mgr.get().get("networkSettings") or {})
         bcast = net.get("broadcastIp") or "255.255.255.255"
-        port = int(net.get("udpCommandsPort") or 8890)
-        targets = {bcast}
-        extra_bcasts = net.get("broadcastTargets") or []
-        if isinstance(extra_bcasts, str):
-            extra_bcasts = [x.strip() for x in extra_bcasts.split(",") if x.strip()]
-        for b in extra_bcasts:
-            targets.add(str(b))
+        cmd_port = int(net.get("udpCommandsPort") or 8890)
+        targets = {bcast, "255.255.255.255"}
 
-        for dev in registry_mgr.devices.values():
-            if dev.get("ip"):
+        for dev in (registry_mgr.devices or {}).values():
+            if isinstance(dev, dict) and dev.get("ip"):
                 targets.add(dev["ip"])
         for lane in (registry_mgr.static_lanes or {}).values():
-            if lane.get("fbox_ip"):
+            if isinstance(lane, dict) and lane.get("fbox_ip"):
                 targets.add(lane["fbox_ip"])
 
-        cidr = str(payload.get("cidr") or "").strip()
-        if not cidr and payload.get("sweep"):
-            cidr = f"{net.get('canonicalIp', '192.168.2.20')}/{net.get('subnetMask', '255.255.255.0')}"
-        scanned_network = None
-        if cidr:
+        # Определяем реальный локальный IP сервера (например, 192.168.2.134)
+        local_ip = ""
+        try:
+            _s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            _s.connect(("192.168.2.1", 80))
+            local_ip = _s.getsockname()
+            _s.close()
+        except Exception:
+            local_ip = net.get("canonicalIp") or "192.168.2.20"
+
+        cidr = str((payload or {}).get("cidr") or "").strip()
+        if not cidr:
+            mask = net.get("subnetMask", "255.255.255.0")
             try:
-                network = ipaddress.ip_network(cidr, strict=False)
-                hosts = list(network.hosts())[:254]
-                targets.update(str(h) for h in hosts)
-                scanned_network = str(network)
-            except Exception as e:
-                logger.warning("Discovery CIDR parse failed (%s): %s", cidr, e)
+                cidr = str(ipaddress.ip_network(f"{local_ip}/{mask}", strict=False))
+            except Exception:
+                cidr = "192.168.2.0/24"
 
-        for ip in sorted(targets):
-            udp_sender.send_command(ip, "PING", port=port)
-        logger.info("Discovery scan: %d targets (%s, bcast=%s)", len(targets), scanned_network or "known+broadcast", bcast)
+        scanned_network = None
+        try:
+            network = ipaddress.ip_network(cidr, strict=False)
+            hosts = list(network.hosts())[:254]
+            targets.update(str(h) for h in hosts if str(h) != local_ip)
+            scanned_network = str(network)
+        except Exception as e:
+            logger.warning("Discovery CIDR parse failed (%s): %s", cidr, e)
 
-        if scan_wait > 0:
-            await asyncio.sleep(scan_wait)
+        # Открываем отдельный UDP-сокет с SO_BROADCAST, чтобы поймать прямые PONG от ESP32
+        pong_ips = set()
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.setblocking(False)
+        try:
+            sock.bind(("0.0.0.0", 0))
+            for ip in sorted(targets):
+                try:
+                    sock.sendto(b"PING", (ip, cmd_port))
+                except Exception:
+                    pass
+                # Также шлём через штатный udp_sender
+                try:
+                    udp_sender.send_command(ip, "PING", port=cmd_port)
+                except Exception:
+                    pass
+
+            wait_sec = max(2.5, float(scan_wait or 3.0))
+            deadline = time.time() + wait_sec
+            while time.time() < deadline:
+                try:
+                    data, addr = sock.recvfrom(1024)
+                    txt = data.decode("utf-8", errors="ignore").strip()
+                    if "PONG" in txt or "FBOX" in txt:
+                        rip = addr[0] if isinstance(addr, tuple) else str(addr)
+                        pong_ips.add(rip)
+                        meta = {}
+                        for part in txt.split(":"):
+                            if "=" in part:
+                                mk, mv = part.split("=", 1)
+                                meta[mk.strip().lower()] = mv.strip()
+                        logger.info("[Discovery] Direct PONG received from %s (%s)", rip, txt)
+                        registry_mgr.handle_pong(rip, meta=meta)
+                        # Если устройство уже есть в devices — обновим last_seen/status
+                        for d in (registry_mgr.devices or {}).values():
+                            if isinstance(d, dict) and d.get("ip") == rip:
+                                d["last_seen"] = int(time.time())
+                                d["status"] = "ok"
+                        # Отправим SET_SERVER, если включено auto_send_set_server
+                        disc_cfg = (app.state.config or {}).get("discovery", {})
+                        if disc_cfg.get("auto_send_set_server", True) and local_ip:
+                            udp_sender.send_command(rip, f"SET_SERVER:{local_ip}", port=cmd_port)
+                except BlockingIOError:
+                    await asyncio.sleep(0.05)
+                except Exception:
+                    await asyncio.sleep(0.05)
+        finally:
+            sock.close()
+
+        logger.info("Discovery scan done: %d targets (%s), pong_ips=%s",
+                    len(targets), scanned_network or bcast, sorted(pong_ips))
+
+        await ws_hub.broadcast("DISCOVERY_UPDATE", {
+            "pending": list(registry_mgr.pending_devices.items()),
+            "registered": [d for d in registry_mgr.devices.values() if isinstance(d, dict) and d.get("status") == "ok"],
+        })
 
         return {
             "ok": True,
-            "status": "scanning",
+            "status": "done",
             "subnet": scanned_network or f"broadcast {bcast}",
+            "local_ip": local_ip,
+            "pong_ips": sorted(pong_ips),
             "targets": sorted(targets)[:256],
             "scanned_at": int(time.time()),
-            "pending": list(registry_mgr.pending_devices.values()),
-            "registered": [d for d in registry_mgr.devices.values() if d.get("status") == "ok"]
+            "pending": list(registry_mgr.pending_devices.items()),
+            "registered": [d for d in registry_mgr.devices.values() if isinstance(d, dict) and d.get("status") == "ok"],
         }
 
     @app.get("/api/registry/pending")
     async def get_pending(registry_mgr: RegistryManager = Depends(get_registry_mgr)):
-        return {"devices": list(registry_mgr.pending_devices.values())}
+        clean = []
+        for k, v in list(registry_mgr.pending_devices.items()):
+            if isinstance(k, tuple):
+                registry_mgr.pending_devices.pop(k, None)
+                continue
+            clean.append([str(k), v])
+        return {"devices": clean}
 
     @app.post("/api/registry/bind")
     async def bind_device(
@@ -3008,44 +3159,159 @@ def create_app(
         udp_sender: UDPSender = Depends(get_udp_sender),
         ws_hub: WebSocketHub = Depends(get_ws_hub)
     ):
-        ip = payload.get("ipAddress")
-        lane_id = payload.get("laneId")
-        mac = payload.get("macAddress", "")
-        if ip is None or lane_id is None:
+        ip = str(payload.get("ipAddress") or "").strip()
+        lane_raw = payload.get("laneId")
+        mac = str(payload.get("macAddress") or "").strip()
+        if not ip or lane_raw is None:
             raise HTTPException(status_code=400, detail="ipAddress and laneId are required")
 
+        lane_num = registry_mgr.lane_number(lane_raw)
+        if not lane_num:
+            raise HTTPException(status_code=400, detail="laneId must be a positive lane number")
+        lane_canonical = f"lane{lane_num}"
+        device_key = f"fbox_{lane_canonical}"
+        mac_normalized = _normalize_mac(mac)
+
+        # 1) Найти это же устройство по IP/MAC среди старых ключей (fbox_lane1 и т.п.)
+        same_keys = []
+        for key, dev in list((registry_mgr.devices or {}).items()):
+            if not isinstance(dev, dict):
+                continue
+            same_ip = bool(ip) and dev.get("ip") == ip
+            same_mac = bool(mac_normalized) and _normalize_mac(dev.get("mac") or "") == mac_normalized
+            if same_ip or same_mac:
+                same_keys.append(key)
+
+        # 2) Проверить, что целевая дорожка не занята ДРУГИМ устройством
+        for key, dev in list((registry_mgr.devices or {}).items()):
+            if key == device_key or key in same_keys or not isinstance(dev, dict):
+                continue
+            if registry_mgr.lane_number(dev.get("lane_id")) == lane_num:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Дорожка {lane_num} уже занята устройством {key} ({dev.get('ip', '?')}). Сначала отвяжите его."
+                )
+
+        # 3) Проверка доступности IP (если не force)
         force = bool(payload.get("force"))
-        if ip and not force:
-            verified = any(d.get("ip") == ip for d in registry_mgr.devices.values())
+        if not force and not same_keys:
+            verified = any(d.get("ip") == ip for d in (registry_mgr.devices or {}).values() if isinstance(d, dict))
             if not verified:
                 udp_sender.send_command(ip, "PING", port=8890)
                 for _ in range(15):
                     await asyncio.sleep(0.1)
-                    if ip in registry_mgr.pending_devices or any(d.get("ip") == ip for d in registry_mgr.devices.values()):
+                    if ip in registry_mgr.pending_devices or any(
+                            d.get("ip") == ip for d in (registry_mgr.devices or {}).values() if isinstance(d, dict)):
                         verified = True
                         break
             if not verified:
                 raise HTTPException(status_code=409,
                     detail=f"Устройство {ip} не ответило на PING. Проверьте сеть/питание или привяжите принудительно (force).")
 
-        lane_canonical = _normalize_lane_id(lane_id)
-        device_key = f"fbox_{lane_canonical}"
-        mac_normalized = _normalize_mac(mac)
+        # 4) Старые записи этого же устройства удалить, чтобы не было двух привязок
+        for key in same_keys:
+            if key != device_key:
+                old = registry_mgr.devices.get(key) or {}
+                logger.info("[bind] moving %s -> %s (ip=%s)", key, device_key, ip)
+                registry_mgr.devices.pop(key, None)
+                registry_mgr.clear_static_fbox_by_ip(old.get("ip"))
 
-        registry_mgr.update_device(device_key, ip_address=ip, mac=mac_normalized)
-        if ip:
-            udp_sender.send_command(ip, f"SET_LANE:{lane_canonical}")
-            try:
-                idle_s = int((settings_mgr.get().get("gameSettings") or {}).get("pwrIdleTimeoutSec", 70))
-                udp_sender.set_idle_timeout(ip, idle_s)
-            except Exception as e:
-                logger.warning("bind: set_idle_timeout failed: %s", e)
+        # 5) Записать целевую привязку
+        _reg_kwargs = {"ip_address": ip, "lane_id": lane_canonical}
+        if mac_normalized:
+            _reg_kwargs["mac"] = mac_normalized
+        registry_mgr.update_device(device_key, **_reg_kwargs)
+        reg_dev = registry_mgr.devices.get(device_key, {})
+        reg_dev["lane_id"] = lane_canonical
+        reg_dev["ip"] = ip
+        if mac_normalized:
+            reg_dev["mac"] = mac_normalized
+        reg_dev["status"] = "ok" if reg_dev.get("last_seen") else "unbound"
+        registry_mgr.set_static_lane_fbox(lane_num, ip)
+        try:
+            registry_mgr.desired_lanes[ip] = lane_canonical
+        except Exception:
+            pass
+        registry_mgr.save_registry()
 
-        await ws_hub.broadcast("REGISTRY_UPDATE", {"devices": registry_mgr.devices})
-        logger.info("Bound device %s (%s) to lane %s (canonical=%s)", mac_normalized, ip, lane_id, lane_canonical)
-        return {"success": True, "laneId": lane_id, "ipAddress": ip}
+        # 6) Передать lane_id в прошивку. Дублируем, чтобы UDP-команда не потерялась.
+        udp_sender.send_command(ip, f"SET_LANE:{lane_canonical}", port=8890)
+        await asyncio.sleep(0.12)
+        udp_sender.send_command(ip, f"SET_LANE:{lane_canonical}", port=8890)
+        try:
+            idle_s = int((settings_mgr.get().get("gameSettings") or {}).get("pwrIdleTimeoutSec", 70))
+            udp_sender.set_idle_timeout(ip, idle_s)
+        except Exception as e:
+            logger.warning("bind: set_idle_timeout failed: %s", e)
+
+        await ws_hub.broadcast("REGISTRY_UPDATE", {"devices": registry_mgr.devices, "registry": registry_mgr.devices})
+        logger.info("Bound FBox %s (%s) to lane %s (key=%s)", mac_normalized or "?", ip, lane_num, device_key)
+        return {"success": True, "laneId": lane_num, "ipAddress": ip,
+                "deviceKey": device_key, "movedFrom": [k for k in same_keys if k != device_key]}
 
     # ==================== CAMERA & CALIBRATION API ====================
+
+
+    @app.post("/api/registry/{device_id}/unbind")
+    async def unbind_device(
+        device_id: str,
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        """Отвязать FBox; принимает fbox_lane4 / lane4 / 4 / IP / MAC."""
+        key = registry_mgr.resolve_device_key(device_id)
+        if not key:
+            raise HTTPException(404, detail=f"Device {device_id} not found")
+        dev = registry_mgr.devices.get(key) or {}
+        dev_ip = dev.get("ip")
+        old_lane = dev.get("lane_id")
+        if dev_ip:
+            try:
+                udp_sender.send_command(dev_ip, "SET_LANE:none", port=8890)
+                await asyncio.sleep(0.15)
+                udp_sender.send_command(dev_ip, "SET_LANE:none", port=8890)
+            except Exception as e:
+                logger.warning("[unbind] %s: SET_LANE failed: %s", key, e)
+        registry_mgr.remove_device_by_key(key)
+        registry_mgr.clear_static_fbox_by_ip(dev_ip)
+        try:
+            registry_mgr.desired_lanes.pop(dev_ip, None)
+        except Exception:
+            pass
+        await ws_hub.broadcast("REGISTRY_UPDATE", {"devices": registry_mgr.devices, "registry": registry_mgr.devices})
+        logger.info("[unbind] %s removed (lane=%s ip=%s)", key, old_lane, dev_ip)
+        return {"ok": True, "device_id": key, "was_lane": old_lane, "ip": dev_ip}
+
+    @app.delete("/api/registry/{device_id}")
+    async def delete_device(
+        device_id: str,
+        registry_mgr: RegistryManager = Depends(get_registry_mgr),
+        udp_sender: UDPSender = Depends(get_udp_sender),
+        ws_hub: WebSocketHub = Depends(get_ws_hub),
+    ):
+        """Удалить FBox: unbind + blacklist IP/MAC на 5 минут."""
+        key = registry_mgr.resolve_device_key(device_id)
+        dev = registry_mgr.devices.get(key) if key else None
+        if not dev:
+            raise HTTPException(404, detail=f"Device {device_id} not found")
+        ip = dev.get("ip")
+        mac = dev.get("mac")
+        try:
+            if ip:
+                udp_sender.send_command(ip, "SET_LANE:none", port=8890)
+            registry_mgr.remove_device_by_key(key)
+            registry_mgr.clear_static_fbox_by_ip(ip)
+            try:
+                registry_mgr.desired_lanes.pop(ip, None)
+            except Exception:
+                pass
+            registry_mgr.blacklist_device(ip, mac, 300)
+        except Exception as e:
+            logger.warning("[delete] %s: %s", key, e)
+        await ws_hub.broadcast("REGISTRY_UPDATE", {"devices": registry_mgr.devices, "registry": registry_mgr.devices})
+        logger.info("[delete] %s (ip=%s mac=%s) removed + blacklist 300s", key, ip, mac)
+        return {"ok": True, "device_id": key, "blacklisted_sec": 300}
 
     @app.get("/api/camera/config")
     async def get_camera_config(
@@ -3842,6 +4108,84 @@ def create_app(
         except Exception: pass
         return {"ok": True, "ad": ad}
 
+    # ═══════════════════════════════════════════════════════════════════
+    # ADS_EXTRAS_V1
+    # ═══════════════════════════════════════════════════════════════════
+    @app.post("/api/ads/validate")
+    async def ads_validate_html(payload: Dict[str, Any] = Body(default={})):
+        """Валидация HTML на TV-совместимость."""
+        html = str(payload.get("html") or "")
+        if not html:
+            raise HTTPException(400, "html required")
+        try:
+            import sys as _sys, pathlib as _pp
+            _root = _pp.Path(__file__).resolve().parent.parent.parent
+            _tv = _root / "src" / "modules" / "ReklamaGen"
+            if str(_tv) not in _sys.path:
+                _sys.path.insert(0, str(_tv))
+            from tools.tv_safe import validate_ad_for_tv
+            issues = validate_ad_for_tv(html)
+            return {"ok": True, "issues": issues,
+                    "errors": sum(1 for i in issues if i.get("level") == "err"),
+                    "warnings": sum(1 for i in issues if i.get("level") == "warn")}
+        except Exception as e:
+            logger.exception("ads_validate failed")
+            raise HTTPException(500, f"validation error: {e}")
+
+
+    @app.post("/api/ads/tv-safe-html")
+    async def ads_tv_safe_html(payload: Dict[str, Any] = Body(default={})):
+        """Трансформация HTML в TV-safe версию."""
+        html = str(payload.get("html") or "")
+        if not html:
+            raise HTTPException(400, "html required")
+        try:
+            import sys as _sys, pathlib as _pp
+            _root = _pp.Path(__file__).resolve().parent.parent.parent
+            _tv = _root / "src" / "modules" / "ReklamaGen"
+            if str(_tv) not in _sys.path:
+                _sys.path.insert(0, str(_tv))
+            from tools.tv_safe import transform_for_tv, validate_ad_for_tv
+            before = validate_ad_for_tv(html)
+            new_html = transform_for_tv(html)
+            after = validate_ad_for_tv(new_html)
+            return {"ok": True, "html": new_html,
+                    "before": {"errors": sum(1 for i in before if i.get("level")=="err"),
+                               "warnings": sum(1 for i in before if i.get("level")=="warn")},
+                    "after": {"errors": sum(1 for i in after if i.get("level")=="err"),
+                              "warnings": sum(1 for i in after if i.get("level")=="warn")}}
+        except Exception as e:
+            logger.exception("ads_tv_safe_html failed")
+            raise HTTPException(500, f"transform error: {e}")
+
+
+    @app.post("/api/ads/{ad_id}/play-now")
+    async def ads_play_now(ad_id: str, payload: Dict[str, Any] = Body(default={})):
+        """Принудительно показать ad на TV."""
+        lane_raw = payload.get("lane_id")
+        lane_target = int(lane_raw) if lane_raw else None
+        duration_sec = max(3, min(60, int(payload.get("duration_sec", 10) or 10)))
+        content = json.dumps({
+            "ad_id": ad_id,
+            "raw_url": f"/api/ads/{ad_id}/raw",
+            "name": str(payload.get("name") or ad_id),
+        }, ensure_ascii=False)
+        try:
+            from server.modules.tv_message_bus import tv_bus as _tvb2
+        except ImportError:
+            from modules.tv_message_bus import tv_bus as _tvb2
+        try:
+            _tvb2.send(lane_target, "ad_test", content,
+                       duration_ms=duration_sec * 1000, style="celebration")
+            logger.info("ADS_EXTRAS_V1: play-now ad=%s lane=%s", ad_id, lane_target)
+            return {"ok": True, "ad_id": ad_id, "lane_id": lane_target, "duration_sec": duration_sec}
+        except Exception as e:
+            logger.exception("ads_play_now failed")
+            raise HTTPException(500, f"play-now error: {e}")
+
+
+
+
     @app.get("/api/ads/{ad_id}/raw")
     async def api_ads_raw(ad_id: str):
         from fastapi.responses import FileResponse as _FR
@@ -4092,6 +4436,14 @@ def create_app(
                 logger.info("[POLARITY] re-applied to %d device(s) after settings change", _n)
         except Exception as e:
             logger.warning("put_settings: apply_sensor_polarity failed: %s", e)
+            # SET_NOISE — при изменении параметров EMI-фильтра (SET_NOISE_SYNC_V1)
+            try:
+                n_keys = ("noiseMinBdUs", "noiseMinFolUs", "noiseMin2ndUs", "inputBlankRelayMs", "minDtMs", "pwrAutoWake")
+                if any(old_gs.get(k) != new_gs.get(k) for k in n_keys):
+                    _nn = _apply_fbox_noise_settings()
+                    logger.info("[NOISE] applied SET_NOISE to %d device(s)", _nn)
+            except Exception as e:
+                logger.warning("put_settings: apply_fbox_noise failed: %s", e)
         await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": updated})
         return {"success": True, "settings": updated}
 
@@ -4387,106 +4739,65 @@ def create_app(
     # === 2ND_SYNC_V1_ENDPOINT ===
 
     @app.post("/api/lanes/{lane_id}/sync_2nd")
-
     async def _sync_2nd_endpoint(
-
         lane_id: int,
-
         state_mgr: StateManager = Depends(get_state_mgr),
-
         ws_hub: WebSocketHub = Depends(get_ws_hub),
-
     ):
+        """Проверка расхождения ball_in_frame vs pinsetter_2nd (READ-ONLY).
 
-        """Reconcile ball_in_frame with chassis pinsetter_2nd."""
+        v5.12.2 FIX: раньше endpoint перезаписывал ball_in_frame и standing_pins
+        на основе pinsetter_2nd. Это ломало порядок игроков, потому что
+        pinsetter_2nd приходит из HB раз в 30 секунд и может быть устаревшим
+        на 30 секунд. Коррекция state machine — только через ScoreEditModal.
 
+        Теперь endpoint:
+          • ничего не пишет в lane (только читает)
+          • возвращает action = "in_sync" | "mismatch"
+          • возвращает hint с инструкцией оператору
+        """
         lane = state_mgr.lanes.get(lane_id) or state_mgr.lanes.get(str(lane_id))
-
         if not lane:
-
             raise HTTPException(404, "lane not found")
 
         before = {
-
             "ball_in_frame": lane.get("ball_in_frame", 1),
-
             "pinsetter_2nd": bool(lane.get("pinsetter_2nd", False)),
-
             "standing_pins": list(lane.get("standing_pins") or []),
-
         }
 
         chassis_2nd = before["pinsetter_2nd"]
+        server_2nd = before["ball_in_frame"] > 1
 
-        ball = before["ball_in_frame"]
+        if chassis_2nd == server_2nd:
+            action = "in_sync"
+            hint = "OK: состояние игры и флаг шасси совпадают"
+        else:
+            action = "mismatch"
+            hint = (
+                f"Расхождение: ball_in_frame={before['ball_in_frame']} "
+                f"(server_2nd={server_2nd}), pinsetter_2nd={chassis_2nd}. "
+                f"Если флаг шасси устарел (HB приходит раз в 30с) — дождитесь "
+                f"следующего heartbeat. Если состояние игры неверно — правьте "
+                f"через ScoreEditModal (✏️ на карточке дорожки)."
+            )
 
-        standing = before["standing_pins"]
-
-        server_2nd = ball > 1
-
-        action = "in_sync"
-
-        if chassis_2nd != server_2nd:
-
-            if chassis_2nd and not server_2nd and len(standing) < 10:
-
-                lane["ball_in_frame"] = 2
-
-                action = "server_2nd_fixed"
-
-            elif chassis_2nd and not server_2nd:
-
-                action = "chassis_2nd_10pins_conflict"
-
-            elif not chassis_2nd and server_2nd:
-
-                lane["ball_in_frame"] = 1
-
-                lane["standing_pins"] = list(range(1, 11))
-
-                action = "server_1st_fixed"
-
-            try:
-
-                state_mgr._persist()
-
-            except Exception:
-
-                pass
-
-            try:
-
-                await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
-
-            except Exception:
-
-                pass
-
-            logger.info("[SYNC] lane=%s manual reconcile: %s", lane_id, action)
+        logger.info(
+            "[SYNC] lane=%s check: action=%s ball=%s pinsetter_2nd=%s",
+            lane_id, action, before["ball_in_frame"], chassis_2nd,
+        )
 
         return {
-
             "ok": True,
-
             "lane_id": lane_id,
-
             "action": action,
-
+            "hint": hint,
             "before": before,
-
-            "after": {
-
-                "ball_in_frame": lane.get("ball_in_frame", 1),
-
-                "pinsetter_2nd": bool(lane.get("pinsetter_2nd", False)),
-
-                "standing_pins": list(lane.get("standing_pins") or []),
-
-            },
-
-            "in_sync": (lane.get("ball_in_frame", 1) > 1) == bool(lane.get("pinsetter_2nd", False)),
-
+            "after": before,  # без изменений — read-only
+            "in_sync": chassis_2nd == server_2nd,
         }
+
+    # === /2ND_SYNC_V1_ENDPOINT ===
 
     # === /2ND_SYNC_V1_ENDPOINT ===
 

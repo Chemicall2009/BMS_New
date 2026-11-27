@@ -65,6 +65,29 @@ function CssTemplateAd({ ad, onFinish }: { ad: Ad; onFinish: () => void }) {
       </div>
     );
   }
+
+  // AD_TEST_V1: event listener (play-now)
+  React.useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      const rawUrl = detail.rawUrl as string | undefined;
+      if (!rawUrl) return;
+      const dur = Number(detail.durationMs || 10000);
+      const forced: any = {
+        id: "__force__" + Date.now(),
+        name: detail.name || "Ручной показ",
+        ad_type: "html",
+        raw_url: rawUrl,
+        target: "both",
+        enabled: true,
+      };
+      setPlaying(forced);
+      setTimeout(() => setPlaying((p: any) => (p?.id?.startsWith?.("__force__") ? null : p)), Math.max(3000, dur));
+    };
+    window.addEventListener("bowsys:forceAd", handler);
+    return () => window.removeEventListener("bowsys:forceAd", handler);
+  }, []);
+
   return (
     <div className={`tv-ad-css tv-ad-css--${tpl}`} style={{ background: bg, color: fg }}>
       <div className="tv-ad-css-text">{p.text || ""}</div>

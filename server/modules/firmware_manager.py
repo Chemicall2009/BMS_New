@@ -44,19 +44,27 @@ def _extract_version(name: str) -> Optional[str]:
     return m.group(1) if m else None
 
 
-def _find_espota() -> Optional[Path]:
-    """Find espota.py in arduino packages or local."""
-    local = Path(__file__).parent / "espota.py"
-    if local.exists():
-        return local
+def _find_espota() -> Optional[Path]:  # FW_MANAGER_FIX_V1
+    """Find espota.py in arduino packages, platformio, or local."""
+    candidates = [
+        Path(__file__).parent / "espota.py",
+        Path("fbox32/tools/espota.py"),
+        Path("tools/espota.py"),
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
     home = Path.home()
-    base = home / ".arduino15/packages/esp32/hardware/esp32"
-    if base.exists():
-        for ver_dir in sorted(base.iterdir(), reverse=True):
-            if ver_dir.is_dir():
-                p = ver_dir / "tools" / "espota.py"
-                if p.exists():
-                    return p
+    for base in [
+        home / ".arduino15/packages/esp32/hardware/esp32",
+        home / ".platformio/packages/framework-arduinoespressif32",
+        Path("/usr/share/arduino"),
+        Path("/opt"),
+    ]:
+        if base.exists():
+            found = sorted(base.rglob("espota.py"), reverse=True)
+            if found:
+                return found.pop(0)
     return None
 
 
@@ -175,9 +183,13 @@ class FirmwareManager:
                                  log="Starting OTA...", file=bin_path.name,
                                  started_at=datetime.now().timestamp())
 
+        eff_pass = (password or "").strip()
+        if not eff_pass:
+            fs = self.settings_mgr.get().get("firmwareSettings", {}) or {}
+            eff_pass = (fs.get("otaPassword") or fs.get("password") or "").strip()
         cmd = [sys.executable, str(espota), "-i", ip, "-p", "3232", "-f", str(bin_path)]
-        if password:
-            cmd.append("--auth=" + password)
+        if eff_pass:
+            cmd.append("--auth=" + eff_pass)
 
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -299,8 +311,10 @@ class FirmwareManager:
             req = urllib.request.Request(url, headers={
                 "Accept": "application/vnd.github+json", "User-Agent": "BoWSys"
             })
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+            def _fetch():
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+            data = await asyncio.to_thread(_fetch)
             releases = []
             for rel in data:
                 assets = [{
@@ -322,8 +336,10 @@ class FirmwareManager:
         _ensure_dirs()
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "BoWSys"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                content = resp.read()
+            def _dl():
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    return resp.read()
+            content = await asyncio.to_thread(_dl)
             if len(content) > 16 * 1024 * 1024:
                 return {"ok": False, "error": "too large"}
             target = FW_DIR / filename

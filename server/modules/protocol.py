@@ -114,7 +114,7 @@ def parse_udp_event(data: str, source_ip: Optional[str] = None) -> Optional[FBox
                 params[k] = float(v)
             else:
                 params[k] = v
-        elif part.startswith("lane"):
+        elif part.lower().startswith("lane") or name == "LANE_SET":  # LANE_SET_ROUTING_V1
             lane_id = part
 
     return FBoxEvent(name=name, raw=clean_data, params=params, lane_id=lane_id, source_ip=source_ip)

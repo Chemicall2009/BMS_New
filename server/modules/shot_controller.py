@@ -1,20 +1,19 @@
 """BoWSys Shot Controller.
 Implements the core shot lifecycle:
 BD1_TRIP -> BD2_TRIP -> SHOT_NOW -> Camera/Score -> CYCLE / HALF_CYCLE / STRIKE_PULSE -> IDLE.
-
 Fixed logic (per design spec):
-- Pulse durations are configurable via data/settings.json:
-    gameSettings.pulseCycleMs     (default 700)
-    gameSettings.pulseHalfCycleMs (default 700)
-    gameSettings.pulseStrikeMs    (default 700)
-- Foul: standing=10 -> HALF_CYCLE; otherwise standard cycle.
-- Strike (ball=1 or ball=3, all pins down) -> STRIKE_PULSE, including 10th frame.
-- ball=3 explicitly handled (bonus throws in 10th frame).
-- Anti-bounce BD2->BD1: if BD2_TRIP arrives with spd=0 shortly after a scored
-  SHOT_NOW, the subsequent SHOT_NOW is treated as a bounce (not counted) and a
-  message is shown on the TV panel.
-- Foul countdown: remaining ms broadcast to TV every `foulCountdownTickMs`
-  while `foul_pending` is active.
+Pulse durations are configurable via data/settings.json:
+gameSettings.pulseCycleMs     (default 700)
+gameSettings.pulseHalfCycleMs (default 700)
+gameSettings.pulseStrikeMs    (default 700)
+Foul: standing=10 -> HALF_CYCLE; otherwise standard cycle.
+Strike (ball=1 or ball=3, all pins down) -> STRIKE_PULSE, including 10th frame.
+ball=3 explicitly handled (bonus throws in 10th frame).
+Anti-bounce BD2->BD1: if BD2_TRIP arrives with spd=0 shortly after a scored
+SHOT_NOW, the subsequent SHOT_NOW is treated as a bounce (not counted) and a
+message is shown on the TV panel.
+Foul countdown: remaining ms broadcast to TV every `foulCountdownTickMs`
+while `foul_pending` is active.
 """
 import asyncio
 import logging
@@ -76,22 +75,21 @@ _DEF_BOUNCE_WINDOW_MS = 5000
 
 logger = logging.getLogger("BoWSys.ShotController")
 
+
 def _is_split(standing) -> bool:
     """USBC/IBF split detection по графу соседства (расстояние 12 дюймов).
-
     3 условия одновременно:
-      1. Кегля 1 сбита (иначе — washout, не сплит)
-      2. Минимум 2 стоящих кегли (одиночная — не сплит)
-      3. Между стоящими кеглями нет связного пути по графу соседства
-         (кластеров >= 2)
-
-    Граф — треугольник 4-4-2:
-      ряд 1: 1
-      ряд 2: 2 3
-      ряд 3: 4 5 6
-      ряд 4: 7 8 9 10
-    Соседи — расстояние ровно 1 шаг (12 дюймов) по горизонтали/диагонали/вертикали.
-    """
+       1. Кегля 1 сбита (иначе — washout, не сплит)
+       2. Минимум 2 стоящих кегли (одиночная — не сплит)
+       3. Между стоящими кеглями нет связного пути по графу соседства
+          (кластеров >= 2)
+     Граф — треугольник 4-4-2:
+       ряд 1: 1
+       ряд 2: 2 3
+       ряд 3: 4 5 6
+       ряд 4: 7 8 9 10
+     Соседи — расстояние ровно 1 шаг (12 дюймов) по горизонтали/диагонали/вертикали.
+     """
     s = set(standing)
     # Правило 1: головная кегля (1) должна быть сбита
     if 1 in s:
@@ -99,7 +97,6 @@ def _is_split(standing) -> bool:
     # Правило 2: минимум 2 кегли
     if len(s) < 2:
         return False
-
     # Правило 3: граф соседства (12 дюймов)
     NEIGHBORS = {
         1: {2, 3},
@@ -113,7 +110,6 @@ def _is_split(standing) -> bool:
         9: {5, 6, 8, 10},
         10: {6, 9},
     }
-
     # Найти компоненты связности через DFS
     visited = set()
     components = 0
@@ -133,6 +129,8 @@ def _is_split(standing) -> bool:
                 if nb in s and nb not in visited:
                     stack.append(nb)
     return False
+
+
 class ShotController:
     def __init__(
         self,
@@ -215,6 +213,7 @@ class ShotController:
         try:
             self.udp_sender.strike_pulse(fbox_ip, ms)
         except TypeError:
+            logger.warning("UDPSender.strike_pulse() signature mismatch — fallback to old API")
             self.udp_sender.strike_pulse(fbox_ip)
 
     def _send_mod_12(self, fbox_ip: str) -> None:
@@ -223,6 +222,7 @@ class ShotController:
         try:
             self.udp_sender.mod_1_2(fbox_ip, ms)
         except TypeError:
+            logger.warning("UDPSender.mod_1_2() signature mismatch — fallback to old API")
             self.udp_sender.mod_1_2(fbox_ip)
 
     def _cancel_early_guard(self, lane_id: int) -> None:
@@ -351,17 +351,21 @@ class ShotController:
         lane["foul"] = True
         lane["foul_pending"] = None
         lane["foul_confirmed_at"] = time.time()
+        
         # Проверка на сплит
+        standing_pins = lane.get("standing_pins") or []
         if _is_split(standing_pins):
             event_type = "SPLIT"
+        else:
+            event_type = "FOUL"
         
         lane["event_banner"] = {
-            "type": "FOUL",
+            "type": event_type,
             "triggered_at": time.time(),
             "payload": {
                 "reason": reason,
                 "pins_knocked": 0,
-                "standing": list(lane.get("standing_pins") or []),
+                "standing": list(standing_pins),
                 "tone": lane.get("tone", "standard"),
             },
         }
@@ -423,20 +427,67 @@ class ShotController:
         except Exception as e:
             logger.debug("foul countdown tick error: %s", e)
 
-    # ---------- Classification ----------
-    def _classify_result(self, knocked_down: int, standing_pins: list, ball_in_frame: int,
-                         foul: bool, frame_data: list, was_split: bool = False) -> Optional[str]:
-        if foul:
-            return "FOUL"
-        if ball_in_frame == 1 and len(standing_pins) == 0:
-            strikes = 1
-            if frame_data:
-                for fr in reversed(frame_data):
-                    is_st = fr.get("is_strike") if isinstance(fr, dict) else (len(fr) == 1 and fr[0] == 10)
-                    if is_st:
-                        strikes += 1
+    # ---------- Classification (PER_PLAYER_STRIKE_STREAK_V1) ----------
+    @staticmethod
+    def _count_player_strike_streak(player: dict) -> int:
+        """Считает серию страйков подряд ИСКЛЮЧИТЕЛЬНО для переданного игрока
+        (после record_roll), включая 2-й и 3-й броски 10-го фрейма."""
+        if not isinstance(player, dict):
+            return 1
+        frames = player.get("frames") or []
+        if not frames:
+            return 1
+        streak = 0
+        for fr in reversed(frames):
+            if isinstance(fr, dict):
+                rolls = fr.get("rolls") or []
+                is_st = bool(fr.get("is_strike"))
+            elif isinstance(fr, list):
+                rolls = fr
+                is_st = (len(fr) == 1 and fr[0] == 10)
+            else:
+                continue
+
+            if not rolls:
+                continue
+
+            # Для 10-го фрейма (где может быть 2 или 3 страйка подряд в одном фрейме)
+            if len(rolls) > 1 and rolls[0] == 10:
+                f_streak = 0
+                for r in reversed(rolls):
+                    if r == 10:
+                        f_streak += 1
                     else:
                         break
+                streak += f_streak
+                # Если весь 10-й фрейм из страйков — продолжаем проверять 9-й, 8-й и т.д.
+                if f_streak < len(rolls):
+                    break
+            elif is_st or (len(rolls) == 1 and rolls[0] == 10):
+                streak += 1
+            else:
+                break
+        return max(1, streak)
+
+    def _classify_result(self, knocked_down: int, standing_pins: list, ball_in_frame: int,
+                         foul: bool, frame_data: list, was_split: bool = False,
+                         player: Optional[dict] = None) -> Optional[str]:
+        if foul:
+            return "FOUL"
+        # Страйк: на 1-м броске все 10 сбиты, либо в 10-м фрейме сбиты все 10 новым броском (knocked_down == 10)
+        is_strike_throw = (len(standing_pins) == 0 and (ball_in_frame == 1 or knocked_down >= 10))
+        if is_strike_throw:
+            if isinstance(player, dict) and player.get("frames"):
+                strikes = self._count_player_strike_streak(player)
+            else:
+                strikes = 1
+                if frame_data:
+                    for fr in reversed(frame_data):
+                        is_st = fr.get("is_strike") if isinstance(fr, dict) else (len(fr) == 1 and fr[0] == 10)
+                        if is_st:
+                            strikes += 1
+                        else:
+                            break
             if strikes >= 12:
                 return "PERFECT_GAME"
             if strikes >= 5:
@@ -466,15 +517,12 @@ class ShotController:
         if event.name in (EVT_PONG, EVT_SERVER_SET):
             await self.handle_discovery_event(event)
             return
-
         lane = self.state_mgr.lanes.get(lane_id)
         if not lane:
             logger.warning("Event for unknown lane %d: %s", lane_id, event.name)
             return
-
         lane["last_event_time"] = time.time()
         fbox_ip = self.registry_mgr.get_fbox_ip_for_lane(lane_id) or event.source_ip
-
         if event.name == EVT_BD1_TRIP:
             await self._handle_bd1_trip(lane, lane_id, event, fbox_ip)
         elif event.name == EVT_BD2_TRIP:
@@ -525,6 +573,15 @@ class ShotController:
 
     # ---------- Handlers ----------
     async def _handle_bd1_trip(self, lane, lane_id: int, event: FBoxEvent, fbox_ip):
+        # SHOT_OUTSIDE_GAME_V1: бросок вне игры — только POWER_ON
+        if lane.get("status") not in ("busy", "paused"):
+            logger.info("Lane %d: BD1 outside game (status=%s) — POWER_ON only",
+                        lane_id, lane.get("status"))
+            if fbox_ip:
+                try: self.udp_sender.power_on(fbox_ip)
+                except Exception: pass
+            return
+
         # === 2ND_SYNC_V1 ===
         # Reconcile ball_in_frame with chassis pinsetter_2nd before processing shot.
         try:
@@ -604,11 +661,14 @@ class ShotController:
                 logger.warning("Lane %d: BD1 ignored — previous shot still processing (state=%s)",
                                lane_id, lane.get("shot_state"))
                 return
+
+        # FIX: проверка game_over ДО проверки статуса
+        if lane.get("game_over"):
+            await self._start_new_game(lane, lane_id)
+
         if lane.get("status") in ("time_expired", "finished", "free"):
             logger.warning("Lane %d: BD1 ignored — lane status=%s (expired/no game)", lane_id, lane.get("status"))
             return
-        if lane.get("game_over"):
-            await self._start_new_game(lane, lane_id)
 
         self._cancel_early_guard(lane_id)
         lane.pop("_guard_early_sent", None)
@@ -622,7 +682,6 @@ class ShotController:
             await self._confirm_foul(lane, lane_id, reason="ball_passed_after_fol")
         else:
             lane["foul"] = False
-
             logger.info("Lane %d: BD1 tripped -> BD1_WAIT (pinsetter_2nd=%s ball_in_frame=%s)",
                         lane_id, lane.get("pinsetter_2nd"), lane.get("ball_in_frame"))
             # BoWSys: 2nd flag mismatch check
@@ -645,6 +704,11 @@ class ShotController:
         await self._notify("SHOT_EVENT", {"lane_id": lane_id, "state": "BD1_WAIT"})
 
     async def _handle_bd2_trip(self, lane, lane_id: int, event: FBoxEvent, fbox_ip):
+        # SHOT_OUTSIDE_GAME_V1: BD2 вне игры — игнорируем
+        if lane.get("status") not in ("busy", "paused"):
+            logger.info("Lane %d: BD2 outside game (status=%s) — ignore", lane_id, lane.get("status"))
+            return
+
         _sf = lane.get("sensor_fault") or {}
         spd = int(event.params.get("spd", 0) or 0)
         dt = int(event.params.get("dt", 0) or 0)
@@ -676,6 +740,7 @@ class ShotController:
                 _reverse_reason = "bd2_slow"
             elif dt > 3000:
                 _reverse_reason = "bd2_dt_long"
+
         if _reverse_reason:
             logger.warning(
                 "Lane %d: BD2_TRIP bounce (%s) %.2fs after SHOT_NOW (spd=%d dt=%d) — suspected REVERSE",
@@ -721,18 +786,15 @@ class ShotController:
         if not self._fouls_enabled():
             logger.info("Lane %d: FOL ignored (foul tracking disabled in admin)", lane_id)
             return
-
         in_flight = lane.get("shot_state") in (
             ShotStatus.BD1_WAIT, ShotStatus.BD2_WAIT,
             ShotStatus.GUARD_DOWN, ShotStatus.SHOT_READY)
         if in_flight:
             await self._confirm_foul(lane, lane_id, reason="fol_during_ball")
             return
-
         if lane.get("foul_pending"):
             logger.info("Lane %d: FOL already pending — ignore duplicate", lane_id)
             return
-
         window = self._foul_window_sec()
         token = f"{time.time():.3f}"
         deadline = time.time() + window
@@ -808,6 +870,18 @@ class ShotController:
         lane["_shot_now_processing"] = True
         lane["_shot_now_started_at"] = time.time()
 
+        # SHOT_OUTSIDE_GAME_V1: SHOT_NOW вне игры — POWER_ON only
+        if lane.get("status") not in ("busy", "paused"):
+            logger.info("Lane %d: SHOT_NOW outside game (status=%s) — POWER_ON only",
+                        lane_id, lane.get("status"))
+            if fbox_ip:
+                try: self.udp_sender.power_on(fbox_ip)
+                except Exception: pass
+            lane["_shot_now_processing"] = False
+            lane["_shot_processing"] = False
+            lane["shot_state"] = ShotStatus.IDLE
+            return
+
         if lane.get("status") in ("time_expired", "finished", "free") and lane.get("shot_state") not in (
                 ShotStatus.BD1_WAIT, ShotStatus.BD2_WAIT):
             logger.warning("Lane %d: SHOT_NOW ignored — lane status=%s", lane_id, lane.get("status"))
@@ -872,24 +946,28 @@ class ShotController:
             lane["_cycle_sent_at"] = time.time()  # v5.5.1
             logger.info("Lane %d: guard down sent (%s), wait %d ms before snapshot",
                         lane_id, guard_cmd, guard_delay_ms)
+
         lane["shot_state"] = ShotStatus.GUARD_DOWN
         lane["rake_busy"] = True
         await self._notify("SHOT_EVENT", {"lane_id": lane_id, "state": "GUARD_DOWN"})
         await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+
         if guard_delay_ms > 0 and _hybrid_pre_snapshot is None:
             await asyncio.sleep(guard_delay_ms / 1000.0)
 
         # --- 2. Снимок камеры ---
         if lane.get("foul_pending"):
             await self._confirm_foul(lane, lane_id, reason="shot_now_after_fol")
+
         lane["shot_state"] = ShotStatus.SHOT_READY
         ball_in_frame_before = lane.get("ball_in_frame", 1)
         frame_before = int(lane.get("current_frame", 1) or 1)
+        player_idx_before = int(lane.get("current_player_idx", 0) or 0)
         prev_standing = list(lane.get("standing_pins", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
-
         camera_cfg = self.config.get("camera", {})
         lane["_last_snapshot_at"] = time.time()
         _sim_override = lane.pop("_sim_override", None)
+
         # v5.5.1: выбор источника (hybrid pre-snapshot → sim → mock → live)
         if _hybrid_pre_snapshot is not None:
             standing_pins = _hybrid_pre_snapshot
@@ -915,7 +993,6 @@ class ShotController:
             return
 
         lane["standing_pins"] = standing_pins
-
         if ball_in_frame_before == 1:
             knocked_down = max(0, 10 - len(standing_pins))
         else:
@@ -938,11 +1015,22 @@ class ShotController:
             except Exception:
                 pass
 
-        player = lane["players"][lane["current_player_idx"]] if lane.get("players") else {}
+        # ВАЖНО: сразу публикуем новый счёт/игрока/кегли на ТВ.
+        # Раньше GAME_UPDATE уходил только после ожидания окна модификатора
+        # (strikeModifierWindowMs ≈ 2.5 с), из-за чего ТВ «зависал» на старом
+        # игроке и старой пирамиде.
+        try:
+            await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+        except Exception:
+            pass
+
+        _players = lane.get("players") or []
+        player = _players[player_idx_before] if (0 <= player_idx_before < len(_players)) else {}
         was_split = (ball_in_frame_before == 2 and _is_split(prev_standing))
         result_type = self._classify_result(
             knocked_down, standing_pins, ball_in_frame_before, is_foul,
-            player.get("frames", []), was_split=was_split)
+            player.get("frames", []), was_split=was_split, player=player)
+
         if result_type:
             lane["event_banner"] = {
                 "type": result_type,
@@ -958,7 +1046,6 @@ class ShotController:
         # === Решение по реле (зафиксированная таблица) ===
         action = self._decide_action(
             ball_in_frame_before, standing_pins, prev_standing, is_foul)
-
         logger.info(
             "Lane %d: shot decision — ball=%d frame=%d standing=%s knocked=%d foul=%s action=%s",
             lane_id, ball_in_frame_before, frame_before, standing_pins, knocked_down, is_foul, action)
@@ -1013,10 +1100,9 @@ class ShotController:
 
     def _decide_action(self, ball: int, standing_pins: list, prev_standing: list, is_foul: bool) -> str:
         """Возвращает 'strike_pulse' | 'half_cycle' | 'standard'.
-
         Таблица (зафиксирована):
           ball=1, standing=0                        -> strike_pulse
-          ball=1, standing=9, сбита только 7 или 10  -> half_cycle
+          ball=1, standing=9, сбита только 7 или 10  -> half_cycle (gutter-like, corner pin only)
           ball=1, standing=10                       -> half_cycle
           ball=1, прочее                            -> standard
           ball=2, standing=0                        -> standard  (спэр)
@@ -1029,33 +1115,30 @@ class ShotController:
           foul=True, прочее                         -> standard
         """
         standing = len(standing_pins)
-
         if is_foul:
             return "mod_1_2" if standing == 10 else "standard"
-
         if ball == 1:
             if standing == 0:
                 return "strike_pulse"
             if standing == 10:
                 return "mod_1_2"
             if standing == 9:
+                # Gutter-like: сбит только угловой пин (7 или 10)
+                # FBox интерпретирует MOD_1_2 как "вернуть грабли без полного цикла"
                 removed = sorted(set(prev_standing) - set(standing_pins))
                 if removed and set(removed).issubset({7, 10}):
                     return "mod_1_2"
             return "standard"
-
         if ball == 2:
             if standing == 10:
                 return "mod_1_2"
             return "standard"
-
         if ball == 3:
             if standing == 0:
                 return "strike_pulse"
             if standing == 10:
                 return "mod_1_2"
             return "standard"
-
         return "standard"
 
     # ---------- Game lifecycle ----------
@@ -1070,6 +1153,7 @@ class ShotController:
         lane["ball_in_frame"] = 1
         lane["current_player_idx"] = 0
         lane["standing_pins"] = list(range(1, 11))
+        lane.pop("last_shot", None)
         lane["_suspected_reverse"] = False
         for p in lane.get("players", []):
             p["rolls"] = []
@@ -1088,19 +1172,36 @@ class ShotController:
             ranking = tournament_tracker.get_ranking(sid)
         except Exception as e:
             logger.error("Tournament update failed: %s", e)
-
         try:
             records = self.club_records.update(lane_id, results)
         except Exception as e:
             logger.error("Club records update failed: %s", e)
             records = {}
-
         lane["game_over"] = True
         lane["intermission_started_at"] = time.time()
         lane["game_results"] = results
         lane["tournament_ranking"] = ranking
         lane["club_records"] = records
 
+        # SET_COMPLETE_BANNER_V1: промежуточная партия турнира — короткий баннер
+        _setc_played = int(lane.get("game_count_played", 0))
+        _setc_left = int(lane.get("game_count_left", 0))
+        if lane.get("mode") == "game" and _setc_played > 0 and _setc_left > 0:
+            try:
+                await self._notify("TV_MESSAGE", {
+                    "lane_id": lane_id,
+                    "kind": "text",
+                    "content": f"Партия {_setc_played}/{_setc_played + _setc_left} · Следующая...",
+                    "duration_ms": 5000,
+                    "style": "celebration",
+                    "ts": time.time(),
+                })
+            except Exception:
+                pass
+            await self._notify("STATUS", {"lane_id": lane_id, "lane": lane})
+            logger.info("Lane %d: intermediate set %d/%d — short banner",
+                        lane_id, _setc_played, _setc_played + _setc_left)
+            return
         winner = results[0]["name"] if results else None
         invite = None
         if lane.get("players"):
@@ -1123,7 +1224,6 @@ class ShotController:
         ip = event.source_ip
         if not ip:
             return
-
         if event.name == EVT_PONG:
             self.registry_mgr.handle_pong(ip)
             discovery_cfg = self.config.get("discovery", {})

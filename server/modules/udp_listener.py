@@ -110,20 +110,87 @@ def handle_udp_packet(
         return
 
     # ────────────────────────────────────────────────────────────
+    # PINS response (ответ на GET_PINS — актуальное состояние входов)
+    # ────────────────────────────────────────────────────────────
+    if event.name == "PINS":  # PINS_EVENT_SYNC_V1
+        import time as _t
+        inputs_pins = {
+            "BD1":  _safe_int(event.params.get("bd1", 0)),
+            "BD2":  _safe_int(event.params.get("bd2", 0)),
+            "FOL":  _safe_int(event.params.get("fol", 0)),
+            "2ND":  _safe_int(event.params.get("2nd", event.params.get("2ND", 0))),
+            "LAMP": _safe_int(event.params.get("lamp", 0)),
+        }
+        dev_key = registry_mgr.resolve_device_key(source_ip)
+        lid_num = None
+        if dev_key and dev_key in registry_mgr.devices:
+            dev = registry_mgr.devices[dev_key]
+            dev["inputs"] = inputs_pins
+            dev["last_seen"] = int(_t.time())
+            lid_num = registry_mgr.lane_number(dev.get("lane_id"))
+        if lid_num is None:
+            for lnum_str, linfo in (registry_mgr.static_lanes or {}).items():
+                if isinstance(linfo, dict) and linfo.get("fbox_ip") == source_ip:
+                    lid_num = registry_mgr.lane_number(lnum_str)
+                    break
+        if lid_num is not None:
+            _lane = shot_controller.state_mgr.lanes.get(lid_num)
+            if isinstance(_lane, dict):
+                _lane["pinsetter_2nd"] = bool(inputs_pins.get("2ND"))
+                _lane["pinsetter_2nd_updated_at"] = _t.time()
+                _lane["_pins_last_ack_at"] = _t.time()
+        logger.info("[UDP←] PINS from %s (lane=%s): 2ND=%s inputs=%s",
+                    source_ip, lid_num, inputs_pins.get("2ND"), inputs_pins)
+        return
+
+    # ────────────────────────────────────────────────────────────
     # Lane Set Ack
     # ────────────────────────────────────────────────────────────
     if event.name == EVT_LANE_SET:
         logger.info("[UDP] LANE_SET ack from %s for lane %s", source_ip, event.lane_id)
+        try:
+            registry_mgr.handle_lane_set_ack(source_ip, event.lane_id)
+        except Exception as _e:
+            logger.debug("LANE_SET ack update failed: %s", _e)
         return
 
     # ────────────────────────────────────────────────────────────
-    # Determine lane_id for game events
+    # Discovery events (PONG / SERVER_SET / FBOX_HELLO) не имеют lane_id
     # ────────────────────────────────────────────────────────────
-    lane_id = 1
+    if event.name in ("PONG", "SERVER_SET", "FBOX_HELLO"):  # DISCOVERY_BYPASS_LANE_CHECK_V1
+        if event.name == "FBOX_HELLO":
+            registry_mgr.handle_pong(source_ip)
+        loop.create_task(shot_controller.handle_event(event, 0))
+        return
+
+    # ────────────────────────────────────────────────────────────
+    # Determine lane_id for game events (IP_LANE_ROUTING_V1)
+    # ────────────────────────────────────────────────────────────
+    lane_id: Optional[int] = None
+
+    # 1. Если lane_id явно пришёл в пакете
     if event.lane_id:
-        num = "".join([c for c in event.lane_id if c.isdigit()])
-        if num:
-            lane_id = int(num)
+        lane_id = registry_mgr.lane_number(event.lane_id)
+
+    # 2. Иначе определяем дорожку по source_ip в RegistryManager
+    if lane_id is None:
+        dev_key = registry_mgr.resolve_device_key(source_ip)
+        if dev_key:
+            dev = registry_mgr.devices.get(dev_key) or {}
+            lane_id = registry_mgr.lane_number(dev.get("lane_id"))
+        if lane_id is None:
+            for lnum_str, linfo in (registry_mgr.static_lanes or {}).items():
+                if isinstance(linfo, dict) and linfo.get("fbox_ip") == source_ip:
+                    lane_id = registry_mgr.lane_number(lnum_str)
+                    break
+
+    # 3. Непривязанный FBox (unbound) не должен управлять 1-й дорожкой
+    if lane_id is None:
+        logger.warning(
+            "Ignoring '%s' from unbound/unknown IP %s (no lane assigned)",
+            event.name, source_ip
+        )
+        return
 
     loop.create_task(shot_controller.handle_event(event, lane_id))
 

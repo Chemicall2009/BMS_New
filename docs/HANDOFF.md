@@ -1,353 +1,360 @@
-# BoWSys — техническое описание и handoff
+# BoWSys — технический handoff (актуально на 2026-11-19)
 
-Версия сервера: **5.2.0**  
-Прошивка FBox: **6.3.0** (`fbox32/Fbox7/build/fbox7-v6.3.0.bin`)  
-Боевой ПК: `bowling@192.168.2.62` (`/home/bowling/BoWSys`)  
-Локальная разработка: `/home/rog/BoWSys`, сервис `bowsys`
+**Версия сервера:** `5.12.1` (`/api/version`, `/api/health`)  
+**Версия прошивки FBox:** `6.5.1` (`fbox32/Fbox7/config.h`, HB `ver=6.5.1`)  
+**Боевой ПК:** `bowling@192.168.2.62:/home/bowling/BoWSys`  
+**Dev:** `/home/rog/BoWSys`, systemd-сервис `bowsys`
 
 ---
 
-## 1. Что за система
+## 1. Текущее состояние (снимок)
 
-BoWSys — замена QubicaAMF-шасси: ESP32 F-Box управляет реле пинсеттера и читает оптические датчики, сервер на Python/FastAPI ведёт игру, счёт, таймеры, камеру и отображение.
+| Параметр | Значение |
+|---|---|
+| Сервис | `bowsys` — active, 4 дорожки |
+| API | `http://127.0.0.1:3000` |
+| Версия API/фронта | `5.12.1` (badge в админке совпадает) |
+| Прошивка (исходник) | `6.5.1` |
+| Прошивка (собранный бинарник) | `fbox32/Fbox7/build/fbox7-v6.5.1.bin` (собран 2026-11-19) |
+| Камера | **режим `mock`** в `server/config.yaml` (!) |
+| Камеры по дорожкам | 1–2 → `.136`, 3–4 → `.92` |
+| Боевой deploy | `PROD_HOST=192.168.2.62` |
+| Канонический server IP в настройках | пока `192.168.2.20` (план `.5` ещё не применён) |
+
+### Важные особенности текущей конфигурации
+
+- `server/config.yaml`: `camera.mode: mock` — реальная камера сейчас **не используется**, детекция идёт mock-заглушкой. Для боевого режима вернуть `classic`.
+- `data/settings.json`:
+  - `foulsEnabled: false` (фолы сейчас выключены);
+  - `guardDownDelayMs: 500`, `guardLeadMs: 700`, `strikeModifierWindowMs: 2500`;
+  - `hybridSnapshotEnabled: true`, `cameraLatencyMs: 400`, `cameraSnapshotTimeoutMs: 2300`;
+  - `sensorPolarity`: BD1/BD2 HIGH, FOL/2ND LOW;
+  - `pwrIdleTimeoutSec: 70`, `pwrSleepWhileBusy: true`;
+  - TV: тема `fixies`, разрешение `1280x720`, `quality: 5`, `scoreFontScale: 125`.
+- `fbox32/Fbox7/config.h`: FOL отключён (`PIN_FOL -1`), 2ND на GPIO32, активный LOW; полярности могут переопределяться из админки (`SET_POLARITY`, FW 6.5.0+).
+- Геометрия прошивки: `DIST_BD1_BD2_CM=30`, `DIST_BD2_PINS_CM=260`; Power Save `PWR_TIMEOUT_MS=60000`.
+- В рабочем дереве есть **незакоммиченные изменения** (`git status`): `scripts/deploy.sh`, `server/api/fastapi_app.py`, `server/config.yaml`, `game_rules.py`, `shot_controller.py`, `state_manager.py`, `udp_sender.py`, `AdsPasteModal.tsx`, `AdPlayer.tsx`, `vision/README.md`; новый каталог `src/modules/ReklamaGen/`.
+
+---
+
+## 2. Архитектура и порты
 
 ```
-FBox32 (ESP32)  --UDP 8888/8890-->  FastAPI server  --REST/WebSocket-->  Админка / ТВ-панель
-      |                                   |
-      +-- датчики BD1/BD2/FOL/2ND          +-- OpenCV-камера (HTTP/RTSP) для кегль
-      +-- реле PWR/CYC/1-2/LAMP            +-- данные: data/, registry/, runtime/logs/
-```
+ESP32 F-Box  --UDP 8888 (events)-->  FastAPI server  --WS/REST-->  React admin/TV
+             <--UDP 8890 (cmd)----
+                  HB каждые 30 с
 
-### Порты
+Camera (HTTP/RTSP) --OpenCV--> Server
+Android TV (ADB)  <---> Server
+```
 
 | Порт | Назначение |
 |---|---|
-| `3000` | HTTP API + WebSocket + раздача React-фронта |
-| `8888/udp` | FBox → сервер: события, HB |
-| `8890/udp` | сервер → FBox: команды |
-| `80` | веб-интерфейс/снимок IP-камеры |
-| `554` | RTSP-камера |
-| `3232` | ArduinoOTA (прошивка FBox) |
+| 3000 | HTTP API, WebSocket `/ws`, SPA admin/TV |
+| 8888/udp | события FBox → сервер |
+| 8890/udp | команды сервер → FBox |
+| 81/tcp | WebSocket-отладка FBox |
+| 80/tcp | HTTP-конфиг FBox |
+| 3232/tcp | ArduinoOTA |
+| 554/tcp | RTSP-камера |
 
 ---
 
-## 2. Ключевые каталоги и файлы
+## 3. Каталоги
 
-| Путь | Содержимое |
+| Путь | Что |
 |---|---|
-| `server/main.py` | запуск: состояние, UDP, камера, тарифы, сессии, FastAPI |
-| `server/api/fastapi_app.py` | REST/WS API, старт/стоп игры, preflight, камера, бэкапы |
-| `server/modules/shot_controller.py` | обработка броска, гард, счёт, фолы, 2ND |
-| `server/modules/camera_client.py` | получение кадров, детекция кегль, калибровка |
-| `server/modules/state_manager.py` | состояние дорожек, снимки, восстановление после питания |
-| `server/modules/settings_manager.py` | `data/settings.json`, значения по умолчанию |
-| `server/modules/udp_listener.py` | приём событий FBox, HB |
-| `server/modules/registry_manager.py` | реестр FBox, IP, версия, входы |
-| `fbox32/Fbox7/Fbox7.ino`, `config.h` | прошивка, пины, таймеры |
-| `data/laneN_calibration.json` | калибровка кегль дорожки N |
-| `data/laneN_rake.json` | калибровка грабель |
-| `data/lanes_snapshot.json` | активные игры, восстановление после перезапуска |
-| `data/settings.json` | настройки игр/ТВ/таймеров |
-| `server/config.yaml` | камеры, сеть, порты |
-| `dist/` | собранный фронт (раздаётся сервером) |
-| `runtime/logs/server.log` | рабочий лог |
+| `server/main.py` | запуск asyncio, DI |
+| `server/api/fastapi_app.py` | REST/WS API, игры, камера, реклама, прошивки, Android TV |
+| `server/modules/shot_controller.py` | state machine броска, preflight, анти-отскок, решения по реле |
+| `server/modules/state_manager.py` | `lanes[]`, `record_roll`, `order_history`, snapshot |
+| `server/modules/game_rules.py` | BowlingScorer, TournamentTracker |
+| `server/modules/camera_client.py` | OpenCV-детекция, калибровка, эталоны |
+| `server/modules/ads_manager.py` | реклама: файлы, HTML, CSS-шаблоны |
+| `server/modules/android_tv_manager.py` | ADB-управление Android TV |
+| `server/modules/firmware_manager.py` | OTA-прошивка, upload/rollback/GitHub |
+| `src/modules/Admin/AdminPanel.tsx` | админка (левое меню + разделы) |
+| `src/modules/TvPanel/TvPanel.tsx` | ТВ-панель |
+| `src/modules/TvPanel/AdPlayer.tsx` | реклама на TV |
+| `src/modules/ReklamaGen/` | Ad Studio (desktop) |
+| `data/settings.json` | настройки игр/TV/рекламы/прошивок |
+| `data/lanes_snapshot.json` | активные игры (snapshot) |
+| `server/config.yaml` | камеры, порты |
+| `docs/ads/AD_SPEC.md` | спецификация рекламы |
 
 ---
 
-## 3. Жизненный цикл игры и состояния
+## 4. Админка и навигация
 
-Статусы дорожки: `free → busy → time_expired → finished`.  
-Состояния броска (`shot_state`): `IDLE → BD1_WAIT → BD2_WAIT → GUARD_DOWN → SHOT_READY → IDLE` (или `AWAIT_MANUAL` при сбое камеры).
+Левое меню:
 
-### Старт НОВОЙ игры
+**Администрирование**
+- Панель дорожек
+- Дашборд и аналитика
+- Цены и тарифы
+- Настройки
+- Объявления
+- ТВ-сообщения
+- Система
 
-`POST /api/lanes/{lane}/start`:
+**Оборудование и экраны**
+- ТВ Панель
+- Логи сервера
+- Оборудование
 
-1. `state_mgr.start_game` — сброс игроков, фреймов, кегль (10 стоят), `pinsetter_2nd=false`.
-2. `POWER_ON` на FBox.
-3. **Preflight — только для новой игры** (см. раздел 4).
-4. Рассылка `STATUS` на ТВ/админку.
+Прямые URL: `/admin`, `/admin/settings`, `/admin/prices`, `/admin/messages`, `/admin/tv-messages`, `/admin/system`.
 
-Preflight не выполняется, если дорожка не `busy`, либо это не 1-й фрейм/1-й бросок. Это защищает от ложного пересчёта кегль при пробуждении.
+**Оборудование:** 9 вкладок — Обзор, Камеры, BCM/FBox, Автопоиск, Сеть/Сервер, Таймеры, Мастер, Android TV, Прошивка.
 
-### Сон и пробуждение
-
-- Power Save выполняет **сама прошивка FBox**: `PWR_TIMEOUT_MS=60000` (60 с), новый NVS-ключ `pwr_save_ms`; сервер может переопределить через `SET_IDLE_TIMEOUT` (`pwrIdleTimeoutSec`, сейчас 70 с).
-- По `PWR_TIMEOUT` сервер:
-  - если `pwrSleepWhileBusy=true` — не будит, дорожка спит;
-  - если `false` — поднимает PWR и ставит длинный idle-таймаут.
-- Пробуждение — шаром: FBox включает PWR, шлёт `PWR_ON` и `BD1_TRIP`.
-- **Первый бросок после сна учитывается как обычная попытка**: сервер НЕ сбрасывает фрейм, номер броска и стоящие кегли. Если дорожка уснула на 2-м броске — игрок продолжает с теми же кеглями.
-- Preflight при пробуждении не запускается.
+**Темы:** 29 per-lane тем (`modern-dark`, `classic-wood`, `neon-night`, `minimal-light`, `lego-classic`, `new-year`, `pro-league`, `cosmic`, `ocean`, `cyber-neon`, `royal-gold`, `kids-pop`, `matrix-green`, `cartoon-modern`, `kids-cartoon`, `minecraft`, `handoff`, `russia`, `labubu`, `popit`, `paper`, `circuit`, `mechanism`, `fixies`, `military`, `kolobok`, `avatar`, `football`, `kuban`).
 
 ---
 
-## 4. Preflight — проверка кегль при старте новой игры
+## 5. Заказ, игра, preflight
 
-Настройка: «Таймеры → Проверка кегль при старте» (`preflightEnabled`, по умолчанию `true`).  
-Если выключен «Учитывать грабли» — preflight ничего не отправляет.
+### Заказ vs партия
 
-Алгоритм `_run_preflight(lane)` (текущая версия 5.2.0):
+- **Заказ** = `start_game → stop_game`; `order_id = laneN-<timestamp>`.
+- **Партия** = 10 фреймов + бонусы 10-го; при завершении добавляется в `order_history`.
+- `order_history` сохраняется в snapshot, сбрасывается при новом `start_game`.
+- Турнирный рейтинг заказа: `/api/tournament/{lane}/ranking`, `/api/lanes/{lane}/show_rating`.
 
-1. Проверка: только `status=busy`, `current_frame=1`, `ball_in_frame=1`; иначе `skipped:not_new_game`.
-2. `CYCLE` — **всегда полный цикл** (не HALF), импульс из `pulseCycleMs` (700 мс).
-3. Ожидание полного цикла пинсеттера `preflightCycleWaitSec` (по умолчанию 5 с).
-4. Снимок камеры и детекция 10 кегль (таймаут 6 с).
-5. Если ровно `[1..10]` — `action=all_standing`, флаг `pinsetter_2nd=false`.
-6. Если стоят не все — **повторный `CYCLE`** один раз, ожидание и повторный снимок; `action=retry_cycle_N_pins`.
-7. Если камера недоступна — доверяем результату `CYCLE` (`cycle_only_camera_unavailable`), игра стартует; `was_2nd` сохраняется в `preflight` для диагностики.
-8. Ручной запуск: `POST /api/lanes/{lane}/preflight` (на не-новой игре — skipped).
+### Preflight v4 (новая игра)
 
-Ручной запуск: `POST /api/lanes/{lane}/preflight`.
+Условия: `preflightEnabled=true`, `rakeControlEnabled=true`, только `frame=1`, `ball=1`.
+
+| `pinsetter_2nd` | Камера | Действие |
+|---|---|---|
+| false | 10 кегль | **SKIP** |
+| false | 0 кегль | `CYCLE` (если `preflightCycleOnPartial1st=true`) |
+| false | 1–9 | `CYCLE` по умолчанию (`preflightCycleOnPartial1st=true`) |
+| false | камера offline/mock | `CYCLE` (нельзя подтвердить дек — новый заказ начинается с полного комплекта) |
+| true | 10 кегль | `HALF_CYCLE` |
+| true | <10 | `CYCLE` |
+| true | камера offline | `CYCLE` |
+| — | `preflightEnabled=false` / `rakeControlEnabled=false` | SKIP |
+
+Опционально: `preflightCycleOnPartial1st=false` — отключить CYCLE для неполного 1-го броска. По умолчанию включено: новый заказ должен начинаться с полного комплекта, даже если флаг 2ND устарел.
 
 ---
 
-## 5. Алгоритм броска
+## 6. Алгоритм броска
 
-### События от FBox
+1. `BD1_TRIP` → открыть окно BD2.
+2. `BD2_TRIP:dt:spd:to` — скорость и время до кегль.
+3. `SHOT_NOW` — удар + пауза; сервер отправляет `CYCLE` (ранний гард **упразднён**).
+4. Ждёт `strikeModifierWindowMs` (2500–2600 мс) — окно модификатора.
+5. Снимок камеры: гибридный (pre-snapshot) или обычный.
+6. `record_roll` → **немедленный** `GAME_UPDATE`/`STATUS` на ТВ (не ждём окно модификатора).
+7. Решение по реле и ожидание `strikeModifierWindowMs` — уже после публикации счёта.
 
-1. `BD1_TRIP` — шар прошёл первый датчик, открывается окно BD2.
-2. `BD2_TRIP:dt=<ms>:spd=<см/с>:to=<мс>` — второй датчик, скорость и время до кегль.
-3. `SHOT_NOW:spd=...:to=...` — шар дошёл до кегль + пауза стабилизации.
-4. Сервер: гард, снимок, детекция, запись броска, решение по реле.
-
-### Ранний гард (снижение задержки)
-
-На `BD2_TRIP` сервер планирует задачу:
-
-```
-BD2 + to_pins_ms + guardLeadMs (по умолчанию 150 мс) → CYCLE
-```
-
-`CYCLE` уходит **не дожидаясь позднего SHOT_NOW**. При приходе `SHOT_NOW` повторный гард не отправляется, сервер ждёт только остаток `guardDownDelayMs` до снимка.
-
-### Снимок и счёт
-
-- снимок после гарда/паузы;
-- детекция по ROI-мишеням (порог яркости, day/UV-профили);
-- запись `rolls`, фреймов, счёта, баннера;
-- `GAME_UPDATE`/`STATUS` на ТВ — очки, очередь, скорость;
-- при `camera unavailable` → `AWAIT_MANUAL` (нужен ручной ввод кегль), игра не зависает.
-
-### Реле после броска
+### Решение по реле (актуальная таблица)
 
 | Условие | Команда |
 |---|---|
-| Страйк в 1-м броске (фрейм 1–9) | `STRIKE_PULSE` — **только PIN_LAMP G15**, без CYC |
-| Гуттер / только 7 или 10 | `HALF_CYCLE` |
-| Обычный бросок | без дополнительных команд, пинсеттер завершает цикл |
-| 10-й фрейм, страйк | стандартный цикл (`CYCLE`/пинсеттер), без `STRIKE_PULSE` |
-| Фол | стандартный цикл |
+| ball=1, standing=0 (страйк) | `STRIKE_PULSE` (только LAMP) |
+| ball=1, standing=10 (гуттер) | `MOD_1_2` (только 1/2, без CYC) |
+| ball=1, standing=9, сбита только 7/10 | `MOD_1_2` |
+| ball=1, 1–8 стоят | `standard` (без доп. команд) |
+| ball=2, standing=10 (гуттер) | `MOD_1_2` |
+| ball=2, прочее | `standard` |
+| ball=3, standing=0 | `STRIKE_PULSE` |
+| ball=3, standing=10 | `MOD_1_2` |
+| foul | `standard` / `MOD_1_2` при 10 кеглях |
 
-Цепочка страйка: `BD1/BD2 → CYCLE (гард) → STRIKE_PULSE (LAMP)`. Лишний CYC внутри `STRIKE_PULSE` удалён в прошивке 6.3.0.
+`MOD_1_2` — импульс реле 1/2 (G14) **без CYC**, работает в окне после CYCLE.
 
-### «Учитывать грабли» (`rakeControlEnabled`)
+### Анти-отскок BD2→BD1
 
-- **Вкл.** — сервер отправляет `CYCLE/HALF_CYCLE/STRIKE_PULSE`, управляет гардом.
-- **Выкл.** — сервер **не отправляет никаких реле-команд** и не вмешивается в FBox; камера/счёт/ТВ работают, информация идёт на ТВ. FBox отрабатывает механику сам.
+- `bounceWindowMs=5000`;
+- `BD2_TRIP` с `spd=0`/аномальным `dt` в окне → `_suspected_reverse`;
+- следующий `BD1_TRIP` до `SHOT_NOW` — отскок, не учитывается;
+- на TV `BOUNCE_DETECTED`.
+
+### Фол
+
+- `foulConfirmWindowSec` (текущее 8 с);
+- `FOL_DETECTED` → `foul_pending` + countdown;
+- `BD1_TRIP`/`SHOT_NOW` до deadline → фол;
+- истечение окна → отмена.
+- В текущем runtime `foulsEnabled=false`.
+
+### 2ND и синхронизация
+
+- `2ND` приходит в HB/событии; сервер хранит `pinsetter_2nd`, `pinsetter_2nd_at`.
+- `/api/lanes/{id}/sync_2nd` — **read-only** диагностика (in_sync/mismatch); state machine не перезаписывает.
+- Исправление состояния — через `ScoreEditModal` (✏️).
+
+### Сон/пробуждение
+
+- FBox: Power Save 60 с (`PWR_TIMEOUT_MS=60000`), сервер может переопределить `SET_IDLE_TIMEOUT` (`pwrIdleTimeoutSec=70`).
+- `pwrSleepWhileBusy=true` — сон на активной дорожке разрешён;
+- первый бросок после сна учитывается, фрейм/кегли не сбрасываются.
 
 ---
 
-## 6. Датчики и полярность
+## 7. Протокол (FW 6.5.x)
 
-| GPIO | Сигнал | Тип | Активный уровень |
-|---|---|---|---|
-| 12 | PWR | выход, реле | HIGH |
-| 13 | CYC | выход, реле | HIGH |
-| 14 | 1/2 | выход, реле | HIGH |
-| 15 | LAMP / STR | выход | HIGH |
-| 16 | BD1 | вход | **HIGH** (оптомодуль, RISING) |
-| 17 | BD2 | вход | **HIGH** (RISING) |
-| 27 | FOL | вход | **HIGH** (оптомодуль) |
-| 32 | 2ND | вход | **HIGH** (оптомодуль) |
-
-- FOL/2ND — активный HIGH по оптомодулю; прошивка 6.3.0 читает HB/GET_PINS как HIGH, ловит RISING.
-- FOL имеет маску после реле (антидребезг/EMI), залипание HIGH > 2 с диагностируется как `SENSOR_FAULT:sensor=FOL`.
-- `2ND` — флаг «блок шасси/механика во 2-м броске»: HB `2nd=`, событие `2ND_PULSE`; сервер хранит `pinsetter2nd`, `pinsetter2ndAt`, сбрасывает при новой игре/preflight.
-
----
-
-## 7. Протокол: команды и события
-
-### Сервер → FBox (8890)
-
-| Команда | Назначение |
-|---|---|
-| `POWER_ON` / `POWER_OFF` | питание пинсеттера |
-| `CYCLE[:ms]` | полный цикл/грабли в гард (по умолчанию 500) |
-| `HALF_CYCLE[:ms]` | CYC + импульс 1/2 (возврат грабель/1-й бросок) |
-| `STRIKE_PULSE` | **только LAMP G15** (в 6.3.0) |
-| `SHOT_ACK` | закрыть броск без механики |
-| `RESET` | снять все реле |
-| `GET_PINS` | вернуть `PINS:...` |
-| `SET_IDLE_TIMEOUT:<sec>` | переопределить Power Save |
-| `SET_TIMERS:bd2=..:safety=..:post=..:foul=..:guard=..` | таймеры датчиков, только FW ≥ 6.2.0 |
-| `PING` | проверка связи |
-
-### FBox → сервер (8888)
-
-`BD1_TRIP`, `BD2_TRIP:dt:spd:to`, `SHOT_NOW:spd:to`, `PWR_ON/OFF`, `PWR_TIMEOUT:timeout_s`, `PWR_WAKEUP_LOCAL`, `CYC_PULSE`, `HALF_CYCLE_PULSE`, `STRIKE_PULSE_SENT`, `SHOT_ACKED`, `SHOT_TIMEOUT`, `BD2_TIMEOUT`, `SENSOR_FAULT:sensor=BD1|BD2|FOL`, `SENSOR_OK`, `FOL_DETECTED`, `2ND_PULSE`, `GUARD_SAFETY_FIRED` (в 6.1.7+ отключено), `HB:...`.
-
-HB формат 6.3.0:
+### Server → FBox (8890)
 
 ```
-HB:lane1:up=...:r=0XXX:mac=...:did=...:ver=6.3.0:
-   bd1=0:bd2=0:fol=0:2nd=0:lamp=0:rssi=-40
+POWER_ON / POWER_OFF
+CYCLE[:ms]            (default 700)
+HALF_CYCLE[:ms]       CYC + 1/2
+MOD_1_2[:ms]          только 1/2 без CYC
+STRIKE_PULSE[:ms]     только LAMP (G15)
+SHOT_ACK
+RESET
+GET_PINS
+SET_IDLE_TIMEOUT:<sec>
+SET_TIMERS:bd2=..:safety=..:post=..:foul=..:guard=..
+SET_POLARITY:bd1=high:bd2=high:fol=low:2nd=low
+SET_LANE / SET_SERVER / SET_DEVICE_ID / PING
 ```
 
----
+### FBox → Server (8888)
 
-## 8. Таймеры: кто за что отвечает
+```
+BD1_TRIP
+BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>:kmh=<...>
+SHOT_NOW:spd=<...>:to=<...>:kmh=<...>
+PWR_ON / PWR_OFF / PWR_TIMEOUT:timeout_s=<s> / PWR_WAKEUP_LOCAL
+CYC_PULSE / HALF_CYCLE_PULSE / MOD_1_2_SENT / STRIKE_PULSE_SENT
+SHOT_ACKED / BD2_TIMEOUT / SHOT_TIMEOUT
+SENSOR_FAULT:sensor=<BD1|BD2|FOL> / SENSOR_OK
+FOL_DETECTED / 2ND_PULSE
+HB:lane1:up=...:r=0XXX:mac=...:did=...:ver=6.5.1:bd1=..:bd2=..:fol=..:2nd=..:lamp=..:rssi=..:drops=..
+```
 
-### Серверные (применяются сразу)
+### GPIO
 
-| Настройка | Смысл |
-|---|---|
-| `guardLeadMs` | через сколько после подлёта шара опускать гард |
-| `guardDownDelayMs` | пауза после гарда до снимка |
-| `rakeReturnTimeoutSec` | ожидание возврата грабель |
-| `rakeThreshold` | порог датчика грабель |
-| `foulConfirmWindowSec` | окно подтверждения фола |
-| `pwrIdleTimeoutSec` | idle-таймаут сервера (сейчас 70 с; прошивка умеет 60 с) |
-| `preflightEnabled` | проверка кегль при старте новой игры |
-| `preflightCycleWaitSec` | ожидание полного цикла перед снимком (5 с) |
-| `pulseCycleMs` / `pulseHalfCycleMs` / `pulseStrikeMs` | длительности импульсов (700 мс) |
-| `foulCountdownEnabled` / `foulCountdownTickMs` | обратный отсчёт фола на ТВ |
-| `bounceWindowMs` | окно анти-отскока BD2 |
-| `rakeControlEnabled` | сервер управляет гардом или нет |
-| `ballSpeedScale` | коэффициент отображения скорости |
-
-### Прошивка FBox (после прошивки 6.3.0)
-
-| Настройка | Смысл |
-|---|---|
-| `sensorFaultWaitMs` | ожидание BD2 (sensor fault) |
-| `safetyToPinsMs` | защитное время до кегль |
-| `postImpactMs` | пауза после удара |
-| `foulLockMs` | блокировка реле после FOL |
-| `safeGuardMs` | авто-сброс SHOT_READY |
-
-Старые прошивки (<6.2.0) `SET_TIMERS` не понимают: сервер им не отправляет команду.
+| GPIO | Сигнал | Примечание |
+|---|---|---|
+| 12 | PWR | активный HIGH |
+| 13 | CYC | импульс |
+| 14 | 1/2 | импульс MOD_1_2/HALF |
+| 15 | LAMP/STR | только страйк |
+| 16 | BD1 | полярность `sensorPolarity.bd1` |
+| 17 | BD2 | полярность `sensorPolarity.bd2` |
+| 27 | FOL | **сейчас выключен** (`PIN_FOL -1`), полярность LOW |
+| 32 | 2ND | активный LOW/настраивается |
 
 ---
 
-## 9. Камера и калибровка
+## 8. Камера
 
-- Одна камера может быть привязана к двум дорожкам; у каждой — **своя** калибровка (`laneN_calibration.json`, `laneN_homography.npy`, `laneN_rake.json`).
-- URL может быть HTTP JPEG или RTSP; авторизация `auto/basic/digest`.
-- Калибровка кегль: 10 ROI-мишеней; координаты сохраняются в **пикселях реального кадра** (поддержка 1280×800, 1920×1080, 800×583 и др.).
-- Пороги:
-  - `standing_threshold` / `fallen_threshold` — классификация;
-  - `day` / `uv` профили: `v_min`, `s_max`, `gray_min`.
-- Проверка и тест:
-  - `GET /api/camera/{lane}/calibration` — калибровка + свежий снимок + `is_live/warning/width/height`;
-  - `GET /api/camera/{lane}/snapshot` — живой кадр с `no-store`;
-  - `POST /api/camera/{lane}/test` — распознавание с аннотацией;
-  - `POST /api/camera/{lane}/validate` — проверка камеры, геометрии, порогов;
-  - `POST /api/lanes/{lane}/preflight` — проверка кегль перед стартом.
-- Детектор: OpenCV, offline, **без нейросетей**. Режимы `classic` или `mock`.
-- Если камера недоступна — снимок вернёт эталон/предупреждение, бросок уйдёт в `AWAIT_MANUAL`.
+- Режимы: `classic` (OpenCV) / `mock` / `yolo` не используется.
+- Одна камера может быть привязана к 2 дорожкам; калибровка у каждой своя.
+- Калибровка: 10 ROI-мишеней в пикселях реального кадра, форма `circle/ellipse`, пороги `standing_threshold`/`fallen_threshold`.
+- Камера недоступна: HTTP-таймаут 1000 мс + негативный кеш на 8 с (`camera_error_cache_sec`) — повторные «Снимок с камеры»/калибровка не ждут сеть; детекция при броске кеш не использует и всегда пробует live.
+- Эталоны: `data/lane{N}_ref_empty.jpg`, `_ref_full.jpg`; кнопки сохранения в калибровке; метрики NCC/Histogram/Edge/Variance + fallback threshold.
+- Endpoints: `/api/camera/{lane}/test`, `/snapshot`, `/validate`, `/calibration`, `/rake_state`, `/reference_status`.
+- Текущий runtime: `mode=mock`, поэтому реальная детекция отключена.
 
 ---
 
-## 10. ТВ-панель и админка
+## 9. ТВ и реклама
 
-- WebSocket `/ws`, события `INIT_STATE`, `STATUS`, `GAME_UPDATE`, `SETTINGS_UPDATE`, `GAME_OVER`.
-- Сервер шлёт `STATUS/GAME_UPDATE` после `BD2`, гарда, записи броска и смены состояния; в lane payload есть `players`, `rolls`, `currentPlayerIndex`, `spd_cms`, `speedKmh`, `pinsetter2nd`, `preflight`.
-- ТВ-панель берёт скорость из `speedKmh` (серверный пересчёт), дополнительно применяется `ballSpeedScale`.
-- Админка: дорожки, таймеры, камера-калибровка (зум, day/UV, пороги), оборудование (FBox: BD1/BD2/STRIKE/FOUL/2ND, RSSI), мастер проверки.
-- Настройки сохраняются в `data/settings.json`; камера — `server/config.yaml`.
+- TV React `/tv/{lane}`; WS события `STATUS`, `GAME_UPDATE`, `GAME_OVER`, `TV_MESSAGE`, `FOUL_*`, `BOUNCE_DETECTED`.
+- 29 per-lane тем, FX-пак, idle-show, post-game overlay, banner effects.
+- 18+ тексты строго при `tone=adult`; пароль `adultPassword` (`boss1`).
+- **Реклама:** `data/ads/ads.json`, файлы в `data/ads/`; AdPlayer показывает только `idle`/`sleep`, не во время игры.
+- Поддерживаются MP4/WebM/GIF/PNG/JPEG/WebP и HTML-объявления (paste), CSS-шаблоны; API `/api/ads/*`.
+- Ad Studio: `src/modules/ReklamaGen/ad_studio_desktop.py`, спецификация `docs/ads/AD_SPEC.md`.
 
 ---
 
-## 11. Эксплуатация: команды
+## 9a. Привязка FBox к дорожкам
+
+- Реестр хранит FBox как `fbox_laneN`; поле `lane_id` — `laneN`.
+- `POST /api/registry/bind` принимает `ipAddress`, `laneId` (4 / "4" / "lane4"), `macAddress`, `force`.
+  - находит существующую запись по IP/MAC (включая старый `fbox_lane1`) и **переносит** её, а не создаёт дубль;
+  - проверяет, что целевая дорожка не занята другим FBox;
+  - обновляет `registry/lanes.json` (`fbox_ip`) и отправляет `SET_LANE:lane4` (дважды, UDP);
+  - старый ключ и старая static-привязка удаляются.
+- `POST /api/registry/{id}/unbind` принимает `fbox_lane4` / `lane4` / `4` / IP / MAC, отправляет `SET_LANE:none`, удаляет запись и static-привязку.
+- `DELETE /api/registry/{id}` — unbind + blacklist IP/MAC на 5 минут (HB/PONG игнорируются).
+- `SET_LANE` ack от FBox сразу обновляет реестр (`LANE_SET`), не дожидаясь HB.
+- На время переназначения сервер держит `desired_lanes[ip]`: если старая прошивка ещё присылает `HB:lane1`, запись не откатывается назад, пока не придёт новый lane/HB.
+- UI Equipment показывает номер дорожки из `lane_id` с разбором `lane4`, а не `parseInt("lane4")`; unbound отображается как «Не привязан».
+- Прошивка: `SET_LANE:none` сохраняет `unbound`, а не `lane1`.
+
+## 10. Android TV и OTA
+
+- `AndroidTVPanel` (Оборудование → Android TV): search ADB/mDNS, bind lane, reboot/wake/sleep/screen, open URL, screenshot, heartbeat.
+- API `/api/android-tv/*`; registry `data/android_tvs.json`; ADB должен быть доступен серверу.
+- Прошивка: `FirmwarePanel` + `/api/firmware/*` — upload bin, flash via espota, rollback, GitHub check/download; `server/modules/espota.py` вендорен.
+
+---
+
+## 11. Производительность
+
+- `atomic_write_json` по умолчанию `fsync=false`; snapshot throttle 500 мс.
+- `lastGame` рекурсивно вырезается из snapshot (231 KB → ~4 KB).
+- OpenCV/детекция выполняется в `asyncio.to_thread`.
+- `/api/system/*`, SystemPanel — CPU/RAM/lag.
+
+---
+
+## 12. Эксплуатация
 
 ```bash
-# локально
 cd /home/rog/BoWSys
-./scripts/start.sh
-./scripts/stop.sh
+./scripts/start.sh / ./scripts/stop.sh
 systemctl status bowsys
 journalctl -u bowsys -n 100 --no-pager
 tail -f runtime/logs/server.log
 
-# health
 curl -s http://127.0.0.1:3000/api/health
+curl -s http://127.0.0.1:3000/api/version
 
 # камера
 curl -s -X POST http://127.0.0.1:3000/api/camera/1/test -H 'Content-Type: application/json' -d '{}'
-curl -s http://127.0.0.1:3000/api/camera/1/calibration
 
-# preflight
-curl -s -X POST http://127.0.0.1:3000/api/lanes/1/preflight
-
-# сборка фронта
+# сборка/деплой
 npx vite build
-
-# деплой на боевой
 PROD_HOST=192.168.2.62 ./scripts/deploy.sh
 
-# прошивка
+# прошивка (собрать)
 arduino-cli compile --fqbn esp32:esp32:esp32 --build-path /tmp/fboxbuild fbox32/Fbox7
-# затем залить fbox32/Fbox7/build/fbox7-v6.3.0.bin через ArduinoOTA/HTTP FBox
 ```
 
-Данные при деплое сохраняются: `data/`, `registry/registry.json`, `server/config.yaml`.
-
-### Бэкапы
-
-- серверные: `data/backups/` (30 последних), `POST /api/backups/create`;
-- боевой ПК перед экспериментами:
-  `/home/rog/Документы/deepseek-harness/default-workspace/backups/prod-192.168.2.62-20261106-113930`;
-- локальная копия конфига до восстановления: `backups/local-before-restore-oldcam-114042`.
+Бэкапы: `data/backups/`, `/api/backups/create`; deploy сохраняет `data/`, `registry/registry.json`, `server/config.yaml`.
 
 ---
 
-## 12. Диагностика проблем
+## 13. Диагностика
 
-| Симптом | Причина / действие |
+| Симптом | Проверить |
 |---|---|
-| ТВ показывает только скорость | детектор падал (`_bp`), теперь исправлено; проверьте лог `Camera` и `/api/camera/{lane}/test`; при `AWAIT_MANUAL` нужна камера/ручной ввод |
-| Нет сна FBox | Power Save в прошивке 70 с; проверьте `PWR_TIMEOUT` в логе и настройку `pwrSleepWhileBusy`; старые NVS-ключи больше не влияют |
-| Лишний CYC после страйка | прошивка <6.3.0; в 6.3.0 `STRIKE_PULSE` = только LAMP |
-| `unknown: SET_TIMERS` | прошивка <6.2.0; обновите до 6.3.0 (сообщение больше не спамится) |
-| FOL не реагирует | FOL активен HIGH; проверьте `fol=1` в HB, залипание >2 с даст `SENSOR_FAULT:FOL`; фолы включены в настройках |
-| 2ND не учитывается | нужна 6.3.0 (HB `2nd=`), проверьте индикатор 2ND в админке |
-| Камера 401 | логин/пароль/`auth_type` дорожки, URL; проверьте `/api/camera/{lane}/test` |
-| Камера показывает эталон | нет живого кадра; проверьте питание/сеть/URL `.92` |
-| Калибровка «плывёт» | координаты должны быть в пикселях реального кадра; перекалибруйте после смены разрешения |
-| PWR мигает | задайте `pwrSleepWhileBusy` true (сон разрешён) или используйте прошивку 6.3.0 (70 с, без серверного 3600) |
+| Нет детекции кегль | `camera.mode` (сейчас `mock`), `/api/camera/1/test`, питание/URL камеры |
+| ТВ не обновляется | `/ws`, `STATUS/GAME_UPDATE`, health, версия |
+| Бросок не засчитан | `_suspected_reverse`, `bounceWindowMs`, `shot_state`, логи `ShotController` |
+| 2ND рассинхрон | `/api/lanes/{id}/sync_2nd` (read-only), ScoreEditModal |
+| Preflight не сработал | `preflightEnabled`, `rakeControlEnabled`, `pinsetter_2nd`, камера |
+| Нет сна FBox | `PWR_TIMEOUT`, `pwrSleepWhileBusy`, `pwrIdleTimeoutSec` |
+| Ошибка OTA | `server/modules/espota.py`, порт 3232, OTA-пароль |
+| Реклама не идёт | `adsSettings.enabled`, target idle/sleep, `data/ads/ads.json` |
+
+### Известные ограничения/риски
+
+- Камера сейчас в `mock` — реальный CV не активен.
+- FOL отключён в конфигурации прошивки; при необходимости включить пин и полярность.
+- FBox 6.5.1 source vs собранный бинарник: бинарник обновлён 2026-11-19; на плату нужно залить.
+- Планируемая боевая сеть (`server .5`, FBox `.10/.20/.30`, камеры `.11/.21/.31`, TV `.12/.22/.32`) **ещё не применена**: сейчас canonical `.20`, deploy `.62`.
+- Незакоммиченные изменения в рабочем дереве — не потерять при деплое/коммите.
+- Одна камера на две дорожки требует отдельной калибровки на каждую.
 
 ---
 
-## 13. Известные ограничения
+## 14. Чек-лист передачи
 
-- Камера `192.168.2.92` периодически недоступна с сервера (сеть/питание) — автоподсчёт зависит от неё.
-- Preflight и автосчёт требуют камеры; без неё — `AWAIT_MANUAL`.
-- Автоматический запуск новой игры после `GAME_OVER` (первый бросок) не делает preflight: шар уже брошен; preflight доступен при старте через API/админку.
-- `GUARD_SAFETY_FIRED` отключён в прошивке 6.1.7+ (по требованию).
-- Старые калибровки, сохранённые до исправления разрешения, могут требовать перекалибровки.
-
----
-
-## 13a. Актуально на 2026-11-07 (правки владельца)
-
-- Сервер: **5.2.0** (`src/version.ts`, `SERVER_VERSION`), есть `/api/version`, badge версии в админке.
-- FBox: **6.3.0**, геометрия `DIST_BD1_BD2_CM=30`, `DIST_BD2_PINS_CM=260`; PWR auto-sleep **60 с**.
-- Новые настройки: `pulseCycleMs/pulseHalfCycleMs/pulseStrikeMs` (700), `foulCountdownEnabled`, `foulCountdownTickMs`, `bounceWindowMs`, `guardLeadMs`, `preflightCycleWaitSec`, `camera...`.
-- Preflight переделан владельцем: всегда полный CYCLE, ожидание 5 с, проверка камеры, при неполном комплекте — повторный CYCLE.
-- UI: версия-бейдж, темы дорожек (19 тем), PWA `/admin`, ScoreEditModal, adult-protection, TV: 10-й фрейм, пост-игра, FOUL countdown, новые FX.
-- Документация структуры: `docs/structure.md`, детальная — `docs/structure det.md`; старые `docs/protocol.md`/`wiring.md` синхронизированы 2026-11-06.
-- Бинарник 6.3.0 в `build/` пересобран из текущего исходника (2026-11-07); предыдущий сохранён как `fbox7-v6.3.0-20261106.bin`.
-
-## 14. Checklist при передаче
-
-- [ ] Прошивка FBox 6.3.0 залита, версия в HB `ver=6.3.0`.
-- [ ] В админке: `Учитывать грабли` — нужное положение.
-- [ ] `Проверка кегль при старте` — включена.
-- [ ] `pwrSleepWhileBusy` — по политике зала.
-- [ ] Камера: `/api/camera/1/test` возвращает `ok`, калибровка валидна.
-- [ ] ТВ получает `STATUS/GAME_UPDATE` (очки, очередь, скорость).
-- [ ] Preflight на новой игре: полный CYCLE → 10/10; иначе повторный CYCLE.
-- [ ] Пробуждение после сна: первый бросок учитывается, кегли не сбрасываются.
-- [ ] Бэкап `data/` и `server/config.yaml` снят.
+- [ ] `camera.mode=classic`, камера отвечает `/api/camera/1/test`.
+- [ ] Версия API = версия фронта.
+- [ ] Прошивка 6.5.1 залита, HB `ver=6.5.1`.
+- [ ] Полярности датчиков соответствуют железу.
+- [ ] Preflight/2ND/анти-отскок проверены на живой дорожке.
+- [ ] TV: тема, реклама, idle/sleep, 18+ пароль.
+- [ ] Android TV приставки привязаны, ADB доступен.
+- [ ] Бэкап `data/` + `server/config.yaml` снят.
+- [ ] Сеть `.5/.10...` настроена перед боевым запуском.

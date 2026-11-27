@@ -18,7 +18,24 @@ from typing import Any, Dict, List, Optional
 
 log = logging.getLogger(__name__)
 
-ADB = "adb"
+import shutil  # ANDROID_TV_FIX_V1
+
+def _resolve_adb() -> str:
+    found = shutil.which("adb")
+    if found:
+        return found
+    for cand in [
+        "/usr/bin/adb",
+        "/usr/local/bin/adb",
+        str(Path.home() / "platform-tools/adb"),
+        str(Path.home() / "Android/Sdk/platform-tools/adb"),
+        "/opt/android-sdk/platform-tools/adb",
+    ]:
+        if Path(cand).exists():
+            return cand
+    return "adb"
+
+ADB = _resolve_adb()
 TV_REGISTRY = Path("data/android_tvs.json")
 HEARTBEAT_TIMEOUT_SEC = 120  # 2 минуты
 
@@ -175,9 +192,11 @@ class AndroidTVManager:
         return {"ok": True, "msg": f"reboot sent to {ip}"}
 
     async def open_url(self, ip: str, url: str) -> Dict[str, Any]:
-        await self.adb_connect(ip)
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "out": c.get("out") or c.get("err") or "adb connect failed"}
         out = await self.adb_shell(ip, "am", "start", "-a", "android.intent.action.VIEW", "-d", url, timeout=10)
-        return {"ok": "Starting" in out or "Error" not in out, "out": out}
+        return {"ok": bool(out) and "Error" not in out, "out": out}
 
     async def keyevent(self, ip: str, key: str) -> Dict[str, Any]:
         # key ∈ HOME | BACK | POWER | WAKEUP | SLEEP | MENU | DPAD_UP | ...
@@ -200,9 +219,14 @@ class AndroidTVManager:
         return await self.wake(ip)
 
     async def screencap(self, ip: str) -> bytes:
-        await self.adb_connect(ip)
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return b""
         r = await self._run(ADB, "-s", f"{ip}:5555", "exec-out", "screencap", "-p", timeout=20)
-        return r["out"] if r["ok"] else b""
+        raw = r["out"] if r["ok"] else b""
+        png_sig = b"\x89PNG\r\n\x1a\n"
+        idx = raw.find(png_sig)
+        return raw[idx:] if idx >= 0 else b""
 
     async def discover(self, subnet: str = "192.168.2.0/24") -> List[Dict[str, Any]]:
         """Discovery: adb mdns services + arp-scan по подсети."""
@@ -232,21 +256,22 @@ class AndroidTVManager:
                             found.append({"ip": ip, "source": "arp"})
         except Exception:
             pass
-        # 3. Пробуем adb connect + getprop для найденных
-        for item in found:
-            ip = item["ip"]
-            if not ip or ip.endswith(".255"):
-                continue
+        # 3. Пробуем adb connect + getprop параллельно для всех кандидатов
+        async def _probe(item: Dict[str, Any]):
+            ip = item.get("ip", "")
+            if not ip or ip.endswith(".255") or ip.endswith(".1"):
+                item["adb_ok"] = False
+                return
             c = await self.adb_connect(ip)
             item["adb_ok"] = c["ok"]
             if c["ok"]:
                 try:
-                    model = await self.getprop(ip, "ro.product.model")
-                    android = await self.getprop(ip, "ro.build.version.release")
-                    item["model"] = model
-                    item["android"] = android
+                    item["model"] = await self.getprop(ip, "ro.product.model")
+                    item["android"] = await self.getprop(ip, "ro.build.version.release")
                 except Exception:
                     pass
+
+        await asyncio.gather(*[_probe(it) for it in found])
         # Dedupe
         seen = set()
         unique = []

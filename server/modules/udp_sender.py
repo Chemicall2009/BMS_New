@@ -15,7 +15,6 @@ from .protocol import (
 )
 
 logger = logging.getLogger("BoWSys.UDPSender")
-
 _MAX_CMD_BYTES = 128
 
 
@@ -41,7 +40,6 @@ class UDPSender:
                 logger.warning(
                     "UDP command too long (%d > %d bytes), may be truncated by hardware",
                     len(payload), _MAX_CMD_BYTES)
-
             if self.transport:
                 self.transport.sendto(payload, (ip, target_port))
                 logger.info("[UDP→] %s → %s:%d", command_str, ip, target_port)
@@ -71,7 +69,6 @@ class UDPSender:
 
     def half_cycle(self, ip: str, duration_ms: Optional[int] = None) -> bool:
         """CYC → gap → 1/2. duration_ms — длительность импульса 1/2.
-
         В прошивке 6.3.0 CYC и gap фиксированы, duration_ms задаёт
         длительность 1/2 (default — HALF_CYC_HALF_MS из config.h).
         """
@@ -80,7 +77,6 @@ class UDPSender:
 
     def mod_1_2(self, ip: str, duration_ms: Optional[int] = None) -> bool:
         """Импульс 1/2 (реле 14) БЕЗ CYC — модификатор для уже отправленного CYCLE.
-
         Соответствует окну 2500-3000 мс после CYCLE. В отличие от HALF_CYCLE,
         не дёргает реле CYC повторно. FW >= 6.3.0.
         """
@@ -93,7 +89,6 @@ class UDPSender:
 
     def strike_pulse(self, ip: str, duration_ms: Optional[int] = None) -> bool:
         """Импульс страйка: только PIN_LAMP (G15) на duration_ms.
-
         В прошивке 6.3.0 STRIKE_PULSE не содержит CYC — гард уже опущен
         отдельной командой CYCLE перед снимком. duration_ms — длительность
         LAMP (default — STRIKE_LAMP_MS из config.h).
@@ -135,15 +130,19 @@ class UDPSender:
                    foul: Optional[int] = None,
                    guard: Optional[int] = None) -> bool:
         """SET_TIMERS — только FW >= 6.2.0.
-
         Каждый параметр опционален; если None — поле не отправляется.
         """
         parts = []
-        if bd2 is not None:    parts.append(f"bd2={int(bd2)}")
-        if safety is not None: parts.append(f"safety={int(safety)}")
-        if post is not None:   parts.append(f"post={int(post)}")
-        if foul is not None:   parts.append(f"foul={int(foul)}")
-        if guard is not None:  parts.append(f"guard={int(guard)}")
+        if bd2 is not None:
+            parts.append(f"bd2={int(bd2)}")
+        if safety is not None:
+            parts.append(f"safety={int(safety)}")
+        if post is not None:
+            parts.append(f"post={int(post)}")
+        if foul is not None:
+            parts.append(f"foul={int(foul)}")
+        if guard is not None:
+            parts.append(f"guard={int(guard)}")
         if not parts:
             return False
         return self.send_command(ip, "SET_TIMERS:" + ":".join(parts))
@@ -151,7 +150,6 @@ class UDPSender:
     def set_polarity(self, ip: str, bd1: str = None, bd2: str = None,
                      fol: str = None, nd2: str = None) -> bool:
         """Устанавливает полярность датчиков на FBox (FW 6.5.0+).
-
         Формат: SET_POLARITY:bd1=high:fol=low:...
         Каждый параметр опционален. Значения: "high" | "low".
         """

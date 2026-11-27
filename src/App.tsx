@@ -25,6 +25,12 @@ const MaterialIcon = ({ name, className }: { name: string; className?: string })
 
 // ── URL routing ───────────────────────────────────────
 type Tab = "admin" | "tv" | "server" | "equipment" | "fbox-debug" | "camera-live" | "system";
+function laneNumber(raw: any): number {
+  if (typeof raw === "number" && Number.isFinite(raw)) return Math.trunc(raw);
+  const m = String(raw ?? "").match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
 // v6.0.11: safety net — convert snake_case lane to camelCase if backend slips
 function normalizeLane(lane: any): any {
   if (!lane || typeof lane !== "object") return lane;
@@ -272,9 +278,11 @@ export default function App() {
     Object.entries(registry || {}).forEach(([key, dev]: [string, any]) => {
       if (!dev || typeof dev !== "object") return;
       if (dev.type === "fbox" || key.startsWith("fbox")) {
+        const _fboxLane = laneNumber(dev.lane_id ?? key.replace(/^fbox_/, ""));
         bcms.push({
-          id: dev.lane_id || key.replace("fbox_lane", ""),
-          laneId: parseInt(dev.lane_id) || 1,
+          id: key,
+          registryKey: key,
+          laneId: _fboxLane,
           status: dev.status === "ok" ? "online" : dev.status === "offline" ? "offline" : "unbound",
           lastHeartbeat: dev.last_seen ? new Date(dev.last_seen * 1000).toISOString() : new Date().toISOString(),
           ipAddress: dev.ip || "",
@@ -290,8 +298,9 @@ export default function App() {
         });
       } else if (dev.type === "camera" || key.startsWith("cam")) {
         cameras.push({
-          id: dev.lane_id || key.replace("cam_lane", ""),
-          laneId: parseInt(dev.lane_id) || 1,
+          id: key,
+          registryKey: key,
+          laneId: laneNumber(dev.lane_id ?? key.replace(/^cam_/, "")),
           status: dev.status === "ok" ? "online" : dev.status === "offline" ? "offline" : "unbound",
           lastHeartbeat: dev.last_seen ? new Date(dev.last_seen * 1000).toISOString() : new Date().toISOString(),
           ipAddress: dev.ip || "",

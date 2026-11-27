@@ -56,11 +56,44 @@ class CameraClient:
         # Mock mode standing pins override for tests / simulations
         self._mock_standing_pins: Dict[str, Optional[List[int]]] = {}
 
+        # Негативный кеш недоступности камеры (ускоряет калибровку/UI при отсутствии камер)
+        self.camera_error_cache_sec: float = float(cfg.get("camera_error_cache_sec", 8.0))
+        self._cam_fail_until: Dict[str, float] = {}
+        self._cam_fail_err: Dict[str, str] = {}
+
 
     def set_mock_pins(self, lane_id: Any, pins: Optional[List[int]]) -> None:
         """Helper for unit tests and simulations to force specific pin detection results."""
         key = self._canonical_lane_key(lane_id)
         self._mock_standing_pins[key] = pins
+
+    def _http_timeout(self) -> float:
+        """Таймаут HTTP-снимка. Раньше был жёсткий минимум 2.5 с — калибровка
+        на сети без камер ждала по 2.5 с на каждое действие."""
+        return max(0.5, min(5.0, self.timeout_s))
+
+    def _lane_cache_key(self, lane_id: Any) -> Optional[str]:
+        if lane_id is None:
+            return None
+        return "lane:" + self._canonical_lane_key(lane_id)
+
+    def _camera_recently_failed(self, key: Optional[str]) -> bool:
+        if not key:
+            return False
+        until = self._cam_fail_until.get(key, 0.0)
+        return until > 0 and time.time() < until
+
+    def _mark_camera_failed(self, key: Optional[str], err: Optional[str]) -> None:
+        if not key:
+            return
+        self._cam_fail_until[key] = time.time() + self.camera_error_cache_sec
+        self._cam_fail_err[key] = err or "Камера недоступна"
+
+    def _mark_camera_ok(self, key: Optional[str]) -> None:
+        if not key:
+            return
+        self._cam_fail_until.pop(key, None)
+        self._cam_fail_err.pop(key, None)
 
     def _canonical_lane_key(self, lane_id: Any) -> str:
         """Normalizes lane_id (1, '1', 'lane1', 'LANE1') to canonical string key '1' and 'lane1'."""
@@ -285,18 +318,28 @@ class CameraClient:
         except Exception as e:
             return None, 500, f"RTSP error: {e}", None
 
-    async def _fetch_frame_with_error(self, url: str, lane_id: Optional[Any] = None) -> Tuple[Optional[np.ndarray], Optional[str]]:
+    async def _fetch_frame_with_error(self, url: str, lane_id: Optional[Any] = None, use_cache: bool = True) -> Tuple[Optional[np.ndarray], Optional[str]]:
         cfg = self.get_lane_config(lane_id) if lane_id is not None else {"url": url, "username": self.username, "password": self.password, "auth_type": self.auth_type, "verify_ssl": self.verify_ssl}
         norm_url = self.normalize_url(cfg["url"])
         cfg["url"] = norm_url
 
+        cache_key = self._lane_cache_key(lane_id)
+        if use_cache and self._camera_recently_failed(cache_key):
+            return None, self._cam_fail_err.get(cache_key)
+
         if norm_url.startswith("rtsp://"):
             frame, _, err, _ = await asyncio.to_thread(self._fetch_frame_rtsp, norm_url)
+            if frame is None:
+                self._mark_camera_failed(cache_key, err)
+            else:
+                self._mark_camera_ok(cache_key)
             return frame, err
 
-        frame, status, err, _ = await asyncio.to_thread(self._fetch_frame_urllib, cfg, max(2.5, self.timeout_s))
+        frame, status, err, _ = await asyncio.to_thread(self._fetch_frame_urllib, cfg, self._http_timeout())
         if frame is not None:
+            self._mark_camera_ok(cache_key)
             return frame, None
+        self._mark_camera_failed(cache_key, err)
         return None, err
 
     async def _fetch_frame(self, url: str) -> Optional[np.ndarray]:
@@ -350,7 +393,7 @@ class CameraClient:
 
         t0 = time.perf_counter()
         frame, status, err_msg, auth_used = await asyncio.to_thread(
-            self._fetch_frame_urllib, base_cfg, max(2.5, self.timeout_s)
+            self._fetch_frame_urllib, base_cfg, self._http_timeout()
         )
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
@@ -573,7 +616,7 @@ class CameraClient:
             return None
 
         # Fetch frame with lane-specific credentials (digest/basic/auto)
-        frame, _ferr = await self._fetch_frame_with_error(url, lane_id=lane_id)
+        frame, _ferr = await self._fetch_frame_with_error(url, lane_id=lane_id, use_cache=False)
         if frame is None:
             logger.warning("[Camera] Frame fetch failed for lane %s", lane_id)
             return None

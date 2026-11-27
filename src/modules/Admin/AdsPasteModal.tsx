@@ -56,8 +56,12 @@ p{font-size:clamp(24px,3.5vw,48px);color:#F26C00;font-weight:900}
 ];
 
 export function AdsPasteModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<"paste" | "list" | "settings">("paste");
+  const [tab, setTab] = useState<"paste" | "list" | "settings" | "validate">("paste");
   const [ads, setAds] = useState<Ad[]>([]);
+
+  // ADS_VALIDATE_V1
+  const [validationMap, setValidationMap] = useState<Record<string, { errors: number; warnings: number; issues: any[]; loading?: boolean }>>({});
+  const [playNowLane, setPlayNowLane] = useState<Record<string, number | null>>({});
   const [settings, setSettings] = useState<AdsSettings>({
     enabled: true, showOnIdle: true, showOnSleep: true,
     idleIntervalSec: 30, sleepIntervalSec: 15, volume: 0,
@@ -263,6 +267,80 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
     if (f) handleAdFile(f);
   };
 
+  // ADS_VALIDATE_V1: helpers
+  const validateAd = async (adId: string) => {
+    setValidationMap(m => ({ ...m, [adId]: { errors: 0, warnings: 0, issues: [], loading: true } }));
+    try {
+      const raw = await fetch(`/api/ads/${adId}/raw`).then(r => r.text());
+      const r = await fetch("/api/ads/validate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: raw }),
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      setValidationMap(m => ({ ...m, [adId]: { errors: j.errors, warnings: j.warnings, issues: j.issues || [] } }));
+    } catch (e: any) {
+      setValidationMap(m => ({ ...m, [adId]: { errors: 999, warnings: 0, issues: [{ level: "err", rule: 0, msg: String(e) }] } }));
+    }
+  };
+
+  const validateAll = async () => {
+    for (const a of (ads || []).filter(x => x.ad_type === "html")) {
+      await validateAd(a.id);
+    }
+  };
+
+  const makeTvSafe = async (adId: string) => {
+    const ad = (ads || []).find(a => a.id === adId);
+    if (!ad) return;
+    try {
+      const raw = await fetch(`/api/ads/${adId}/raw`).then(r => r.text());
+      const r = await fetch("/api/ads/tv-safe-html", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: raw }),
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.detail || "transform failed");
+      const save = await fetch("/api/ads/paste", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: adId, name: ad.name, html: j.html,
+          duration_sec: (ad as any).duration_sec || 10,
+          target: (ad as any).target || "both",
+        }),
+      });
+      if (!save.ok) throw new Error("save failed");
+      window.dispatchEvent(new CustomEvent("bowsys:toast", {
+        detail: { text: `🚀 TV-safe: ${j.before?.errors ?? "?"} → ${j.after?.errors ?? "?"}`, kind: "success" }
+      }));
+      if (typeof (window as any).__bowsysAdsReload === "function") await (window as any).__bowsysAdsReload();
+      setValidationMap(m => ({ ...m, [adId]: { errors: j.after?.errors ?? 0, warnings: j.after?.warnings ?? 0, issues: [] } }));
+    } catch (e: any) {
+      window.dispatchEvent(new CustomEvent("bowsys:toast", { detail: { text: "Ошибка TV-safe: " + (e?.message || e), kind: "error" } }));
+    }
+  };
+
+  const playNow = async (adId: string, laneId: number | null, ad: any) => {
+    try {
+      const r = await fetch(`/api/ads/${adId}/play-now`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lane_id: laneId, duration_sec: Number(ad?.duration_sec || 10), name: ad?.name }),
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      window.dispatchEvent(new CustomEvent("bowsys:toast", {
+        detail: { text: laneId ? `▶ Показать на дорожке ${laneId}` : "▶ Показать на всех", kind: "success" }
+      }));
+    } catch (e: any) {
+      window.dispatchEvent(new CustomEvent("bowsys:toast", { detail: { text: "Ошибка: " + (e?.message || e), kind: "error" } }));
+    }
+  };
+
+  const openPreview = (ad: any) => {
+    // Открыть в новой вкладке (без modal — упростим)
+    window.open(`/api/ads/${ad.id}/raw?t=${Date.now()}`, "_blank", "width=1280,height=720");
+  };
+
 
   return (
     <div className="fixed inset-0 z-[300] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !busy && onClose()}>
@@ -281,6 +359,7 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
           <button onClick={() => setTab("list")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${tab === "list" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-200"}`}>
             📋 Список ({ads.length})
           </button>
+          <button onClick={() => setTab("validate")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${tab === "validate" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-200"}`}>🔍 Проверка TV</button>
           <button onClick={() => setTab("settings")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${tab === "settings" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-200"}`}>
             ⚙️ Настройки
           </button>
@@ -427,6 +506,61 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {tab === "validate" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h4 className="text-sm font-black uppercase text-slate-700">Проверка TV-совместимости</h4>
+                  <p className="text-xs text-slate-500">Найди проблемные ролики, дёргающиеся на TV</p>
+                </div>
+                <button onClick={validateAll} className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">🔍 Проверить все</button>
+              </div>
+              <div className="space-y-2">
+                {(ads || []).filter(a => a.ad_type === "html").map(ad => {
+                  const v = validationMap[ad.id];
+                  const vc = !v ? "bg-slate-100 text-slate-500" : v.loading ? "bg-slate-100 text-slate-500" : v.errors > 0 ? "bg-rose-100 text-rose-700" : v.warnings > 0 ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700";
+                  const vlabel = !v ? "не проверено" : v.loading ? "..." : v.errors > 0 ? `❌ ${v.errors}` : v.warnings > 0 ? `⚠️ ${v.warnings}` : "✅ TV-safe";
+                  return (
+                    <div key={ad.id} className="border border-slate-200 rounded-xl p-3 bg-white">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-bold text-slate-800">{ad.name}</span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${vc}`}>{vlabel}</span>
+                          <span className="text-[10px] text-slate-400">{ad.size ? Math.round(ad.size / 1024) : 0} KB</span>
+                        </div>
+                        <div className="flex gap-1 flex-wrap">
+                          <button onClick={() => openPreview(ad)} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">▶ Превью</button>
+                          <button onClick={() => validateAd(ad.id)} disabled={!!v?.loading} className="px-2 py-1 rounded bg-blue-100 hover:bg-blue-200 text-xs font-bold text-blue-700 disabled:opacity-50">🔍 Проверить</button>
+                          {v && v.errors > 0 && (
+                            <button onClick={() => makeTvSafe(ad.id)} className="px-2 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">🚀 TV-safe</button>
+                          )}
+                          <select className="px-2 py-1 rounded border border-slate-200 text-xs font-bold text-slate-700" value={playNowLane[ad.id] ?? ""} onChange={(e) => setPlayNowLane(m => ({ ...m, [ad.id]: e.target.value === "" ? null : Number(e.target.value) }))}>
+                            <option value="">Все</option>
+                            {[1, 2, 3, 4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                          </select>
+                          <button onClick={() => playNow(ad.id, playNowLane[ad.id] ?? null, ad)} className="px-2 py-1 rounded bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">📺 На TV</button>
+                        </div>
+                      </div>
+                      {v && v.issues.length > 0 && (
+                        <ul className="mt-2 text-[11px] text-slate-600 space-y-0.5">
+                          {v.issues.slice(0, 5).map((it: any, i: number) => (
+                            <li key={i} className={it.level === "err" ? "text-rose-600" : "text-amber-600"}>
+                              {it.level === "err" ? "❌" : "⚠️"} [r{it.rule}] {it.msg}
+                            </li>
+                          ))}
+                          {v.issues.length > 5 && <li className="text-slate-400">...ещё {v.issues.length - 5}</li>}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+                {(ads || []).filter(a => a.ad_type === "html").length === 0 && (
+                  <div className="text-center py-8 text-slate-400 text-xs">Нет HTML роликов</div>
+                )}
+              </div>
             </div>
           )}
 

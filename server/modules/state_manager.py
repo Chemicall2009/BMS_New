@@ -10,6 +10,7 @@ from .game_rules import BowlingScorer, tournament_tracker
 
 logger = logging.getLogger("BoWSys.StateManager")
 
+
 class ShotStatus:
     IDLE = "IDLE"
     BD1_WAIT = "BD1_WAIT"
@@ -17,6 +18,7 @@ class ShotStatus:
     SHOT_READY = "SHOT_READY"
     GUARD_DOWN = "GUARD_DOWN"
     AWAIT_MANUAL = "AWAIT_MANUAL"
+
 
 class StateManager:
     def __init__(self, lane_count: int = 4, snapshot_path: str = "data/lanes_snapshot.json"):
@@ -37,7 +39,7 @@ class StateManager:
             return  # уже запланирован
         try:
             import asyncio as _aio
-            loop = _aio.get_event_loop()
+            loop = _aio.get_running_loop()
             self._persist_task = loop.create_task(self._persist_worker())
         except RuntimeError:
             # Нет event loop — пишем синхронно (например, при shutdown)
@@ -46,7 +48,7 @@ class StateManager:
     async def _persist_worker(self):
         """Пишет snapshot через 500ms после последнего изменения (throttle)."""
         import asyncio as _aio
-        await _aio.sleep(1.5)
+        await _aio.sleep(0.5)  # FIX: было 1.5s, должно быть 500ms согласно комментарию
         if not self._persist_pending:
             return
         self._persist_pending = False
@@ -83,26 +85,17 @@ class StateManager:
             atomic_write_json(self.snapshot_path, data, fsync=False)
         except Exception as e:
             logger.warning("state snapshot save failed: %s", e)
+
     def save_snapshot(self):
-
         """Публичный API — форсирует СИНХРОННУЮ запись snapshot (без throttle).
-
         Используется periodic_maintenance и при shutdown."""
-
         try:
-
             self._persist_sync()
-
             return True
-
         except Exception as e:
-
             import logging as _log
-
             _log.getLogger(__name__).warning("save_snapshot failed: %s", e)
-
             return False
-
 
     def load_snapshot(self) -> int:
         """Восстанавливает активные игры после перезагрузки/сбоя питания."""
@@ -118,7 +111,8 @@ class StateManager:
                 "payment_type", "is_paid", "game_over", "game_results", "tournament_ranking",
                 "club_records", "intermission_started_at", "last_shot", "sensor_fault",
                 "pinsetter_2nd_at", "last_game", "game_completed_at", "started_at", "ended_at", "order_id",
-             "order_history")
+                "order_history"
+            )
             restored = 0
             for key, saved in data["lanes"].items():
                 try:
@@ -142,6 +136,10 @@ class StateManager:
                     logger.info("Restored active game on lane %d (%d players, frame %s, ball %s)",
                                 lid, len(lane.get("players") or []), lane.get("current_frame"),
                                 lane.get("ball_in_frame"))
+            
+            # FIX: вызываем миграцию после загрузки
+            self._migrate_players_name()
+            
             return restored
         except Exception as e:
             logger.warning("state snapshot load failed: %s", e)
@@ -176,7 +174,7 @@ class StateManager:
             "last_game": None
         }
 
-    def start_game(self, lane_id: int, player_names: List[str], duration_min: int = 60, 
+    def start_game(self, lane_id: int, player_names: List[str], duration_min: int = 60,
                    tariff: Optional[Dict[str, Any]] = None, payment_type: str = "prepaid",
                    mode: str = "time", games: int = 0, tone: str = "standard"):
         if lane_id not in self.lanes:
@@ -212,6 +210,7 @@ class StateManager:
         lane["current_frame"] = 1
         lane["ball_in_frame"] = 1
         lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        lane.pop("last_shot", None)
         lane["pinsetter_2nd"] = False
         lane.pop("pinsetter_2nd_at", None)
         lane.pop("preflight", None)
@@ -225,7 +224,6 @@ class StateManager:
         lane["club_records"] = None
         lane["intermission_started_at"] = None
         lane.pop("game_completed_results", None)
-
         players_list = []
         for name in (player_names or ["Игрок 1"]):
             players_list.append({
@@ -257,7 +255,6 @@ class StateManager:
         lane = self.lanes.get(lane_id)
         if not lane or lane["status"] not in ["busy", "time_expired"] or not lane["players"]:
             return
-
         max_frames = 10
         if lane["mode"].startswith("mad_"):
             try:
@@ -267,14 +264,13 @@ class StateManager:
 
         # _STANDING_AFTER_FIX_V1: снимок ДО сброса standing_pins
         _standing_after_roll = list(lane.get("standing_pins") or [])
-
         lane["last_activity_at"] = time.time()
         player = lane["players"][lane["current_player_idx"]]
         roll_value = 0 if is_foul else min(10, max(0, pins_knocked))
         player["rolls"].append(roll_value)
         if is_foul:
             player.setdefault("foul_rolls", []).append(len(player["rolls"]) - 1)
-        
+
         # Use BowlingScorer with max_frames
         BowlingScorer.recalculate_player(player, max_frames=max_frames)
 
@@ -284,7 +280,6 @@ class StateManager:
         # 10-й фрейм: страйк никогда не фиксировался, ball_in_frame рос до 3-4,
         # а BowlingScorer не мог завершить партию.
         is_strike = (roll_value == 10 and lane["ball_in_frame"] == 1)
-        
         if lane["current_frame"] < max_frames:
             if is_strike or lane["ball_in_frame"] == 2:
                 # _STANDING_AFTER_FIX_V1: сохранить результат ДО сброса
@@ -308,7 +303,6 @@ class StateManager:
                 lane["current_player_idx"] = next_p
                 lane["ball_in_frame"] = 1
                 lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-                
                 # If all players finished last frame, game is complete
                 all_done = all(len(p["frames"]) >= max_frames and p["frames"][-1]["completed"] for p in lane["players"])
                 if all_done:
@@ -324,7 +318,6 @@ class StateManager:
                     lane["game_count_played"] += 1
                     if lane["mode"] == "game" and lane["game_count_left"] > 0:
                         lane["game_count_left"] -= 1
-                    
                     # Check if session should end
                     if (lane["mode"] == "game" and lane["game_count_left"] <= 0) or lane["mode"].startswith("mad_"):
                         lane["status"] = "finished"
@@ -340,6 +333,8 @@ class StateManager:
                             lane_id, lane.get("mode"), lane.get("time_left_min"))
             else:
                 lane["ball_in_frame"] += 1
+                # FIX: защита от выхода за пределы (10-й фрейм, максимум 3 броска)
+                lane["ball_in_frame"] = min(3, lane["ball_in_frame"])
                 if roll_value == 10 or len(lane.get("standing_pins", [])) == 0:
                     lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -358,15 +353,18 @@ class StateManager:
         except Exception:
             pass
         # === /ORDER_HISTORY_APPEND (v3) ===
+
         self._persist()
 
     def _migrate_players_name(self):
-        """name=dict -> name=str. Вызывается из restore()."""
+        """name=dict -> name=str. Вызывается из load_snapshot()."""
         fixed = 0
         for lane_id, lane in (self.lanes or {}).items():
-            if not isinstance(lane, dict): continue
+            if not isinstance(lane, dict):
+                continue
             for p in lane.get("players", []) or []:
-                if not isinstance(p, dict): continue
+                if not isinstance(p, dict):
+                    continue
                 n = p.get("name")
                 if isinstance(n, dict):
                     p["name"] = str(n.get("name") or "Игрок")
@@ -377,5 +375,3 @@ class StateManager:
         if fixed > 0:
             logger.info("[migrate] fixed %d players name", fixed)
         return fixed
-
-

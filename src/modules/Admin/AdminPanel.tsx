@@ -435,7 +435,7 @@ export const AdminPanel = ({
       if (d.status === "offline") {
         out.push({
           key: `fbox-${d.id}`,
-          title: `FBox дорожки ${d.laneId} не в сети`,
+          title: d.laneId ? `FBox дорожки ${d.laneId} не в сети` : "FBox не привязан и не в сети",
           detail: `Последняя связь: ${new Date(d.lastHeartbeat).toLocaleString("ru-RU")}`,
           lane: d.laneId,
         });

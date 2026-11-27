@@ -2847,17 +2847,12 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
     const cur = _rawPlayerIdx;
     const prev = _prevPlayerIdxRef.current;
     if (cur === prev) return;
-    const _lane: any = lane as any;
-    const _ps2nd = _lane?.pinsetter2nd ?? _lane?.pinsetter_2nd ?? _lane?.pinsetter2ND;
-    const doSwitch = () => {
-      setDisplayedPlayerIdx(cur);
-      _prevPlayerIdxRef.current = cur;
-      _switchTimerRef.current = null;
-    };
+    // Переключаем игрока сразу: раньше здесь была задержка 5.5–8 с
+    // «до выставления кегль», из-за неё пульт/ТВ выглядел зависшим.
     if (_switchTimerRef.current) clearTimeout(_switchTimerRef.current);
-    if (_ps2nd === false) doSwitch();
-    else if (_ps2nd === true) _switchTimerRef.current = setTimeout(doSwitch, 8000);
-    else _switchTimerRef.current = setTimeout(doSwitch, 5500);
+    _switchTimerRef.current = null;
+    setDisplayedPlayerIdx(cur);
+    _prevPlayerIdxRef.current = cur;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [_rawPlayerIdx]);
 
@@ -3787,21 +3782,47 @@ React.useEffect(() => {
             </div>
           </div>
 
-          <div className="mt-5 text-center relative z-10">
-            <p className="font-black uppercase italic text-white tv-invite" style={{ fontSize: "clamp(16px, 2.4vw, 38px)" }}>
-              {(((lane as any)?.players || [])[0]?.name) || "Игрок 1"} — ваш бросок!
-            </p>
-            <p className="mt-1 uppercase tracking-[0.28em] text-amber-300 tv-postgame-cta" style={{ fontSize: "clamp(9px, 0.95vw, 15px)" }}>
-              {(lane as any)?.mode === "game" && (lane as any)?.gameCountLeft > 0
-                ? `Катите шар — начнётся партия ${(lane as any).gameCountPlayed + 1}/${(lane as any).gameCountPlayed + (lane as any).gameCountLeft}`
-                : (lane as any)?.mode === "game" && (lane as any)?.gameCountLeft === 0
-                  ? "🏆 Турнир завершён! Спасибо за игру"
-                  : "Катите шар — начнётся новая игра"}
-            </p>
-            {postGameSecondsLeft > 0 && (
-              <p className="mt-1 text-[10px] uppercase text-slate-400">Скрытие через {postGameSecondsLeft} сек</p>
-            )}
-          </div>
+          {/* POSTGAME_INVITE_PLAYER_V2 */}
+          {(() => {
+            const firstPlayerRaw = ((lane as any)?.players || [])[0];
+            const firstPlayerName = (typeof firstPlayerRaw === "string"
+              ? firstPlayerRaw
+              : firstPlayerRaw?.name) || "Игрок 1";
+            const isTournamentFinished = (lane as any)?.mode === "game" && Number((lane as any)?.gameCountLeft) === 0;
+            const isTournamentNext = (lane as any)?.mode === "game" && Number((lane as any)?.gameCountLeft) > 0;
+            const nextSetText = isTournamentNext
+              ? `${firstPlayerName}, катите шар — начнётся партия ${(lane as any).gameCountPlayed + 1}/${(lane as any).gameCountPlayed + (lane as any).gameCountLeft}!`
+              : `${firstPlayerName}, катите шар — начнётся новая игра!`;
+
+            return (
+              <div className="mt-6 text-center relative z-10 w-full max-w-5xl mx-auto px-4">
+                {isTournamentFinished ? (
+                  <div className="inline-block px-8 py-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.45)]">
+                    <p className="font-black uppercase italic text-amber-300 tracking-wide"
+                       style={{ fontSize: "clamp(24px, 3vw, 48px)" }}>
+                      🏆 Турнир завершён! Спасибо за игру
+                    </p>
+                  </div>
+                ) : (
+                  <div className="inline-flex flex-col items-center gap-2 px-8 py-5 rounded-3xl bg-gradient-to-r from-amber-500/25 via-orange-500/30 to-amber-500/25 border-4 border-amber-400 shadow-[0_0_55px_rgba(251,191,36,0.65)] animate-pulse">
+                    <p className="font-black uppercase italic text-amber-300 tracking-tight leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+                       style={{ fontSize: "clamp(24px, 3.1vw, 50px)" }}>
+                      🎳 {nextSetText}
+                    </p>
+                    <p className="font-extrabold uppercase tracking-[0.25em] text-white/95"
+                       style={{ fontSize: "clamp(13px, 1.3vw, 22px)" }}>
+                      Первый бросок выполняет: <span className="text-amber-300 underline decoration-2 underline-offset-4">{firstPlayerName}</span>
+                    </p>
+                  </div>
+                )}
+                {postGameSecondsLeft > 0 && (
+                  <p className="mt-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+                    Скрытие через {postGameSecondsLeft} сек
+                  </p>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -4102,14 +4123,12 @@ React.useEffect(() => {
           {/* Pin Diagram */}
           <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>
             {(() => {
-              // _STANDING_AFTER_FIX_V1: показываем результат последнего броска (свежий < 3 сек)
-              const _ls = (lane as any).lastShot || (lane as any).last_shot;
-              const _lsAt = Number(_ls?.at || _ls?.ts || 0);
-              const _lsRecent = _lsAt > 0 && (Date.now() / 1000 - _lsAt) < 3;
-              const _lastAfter = _lsRecent ? (_ls?.standing_after || _ls?.pins_after) : null;
-              const standing = Array.isArray(_lastAfter)
-                ? _lastAfter
-                : (Array.isArray(lane.standingPins) ? lane.standingPins : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+              // Всегда показываем АКТУАЛЬНЫЙ standingPins.
+              // Раньше 3 секунды после броска подставлялся lastShot.standing_after,
+              // из-за чего после 2-го броска/новой установки кегль пирамида «залипала».
+              const standing = Array.isArray(lane.standingPins)
+                ? lane.standingPins
+                : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
               const isStanding = (p: number) => standing.includes(p);
               const remainingCount = (standing || []).length;
               return (

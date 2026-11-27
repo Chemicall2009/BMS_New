@@ -20,6 +20,12 @@ const MaterialIcon = ({ name, className, onClick }: { name: string; className?: 
 );
 
 
+function laneNumber(raw: any): number {
+  if (typeof raw === "number" && Number.isFinite(raw)) return Math.trunc(raw);
+  const m = String(raw ?? "").match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
 function formatUptime(sec: number): string {
   const v = Math.max(0, Math.floor(Number(sec) || 0));
   if (!v) return "—";
@@ -940,6 +946,60 @@ function TimersPanel({ settings, onUpdateSettings }: { settings: any; onUpdateSe
         </div>
       </div>
 
+      {/* EMI_NOISE_SETTINGS_UI_V1 */}
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <div className="text-xs font-black uppercase text-emerald-700">
+              🛡️ Фильтр помех (EMI) — FBox FW ≥ 6.5.7
+            </div>
+            <div className="text-[10px] text-emerald-600/80 mt-0.5">
+              Защита от искрения автоматов и контакторов. Сохраняется в NVS контроллера.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const r = await fetch("/api/debug/reapply_noise", { method: "POST" });
+                const j = await r.json();
+                alert(`Параметры фильтра отправлены на ${j.devices_updated || 0} устройств(а)`);
+              } catch (e) {
+                alert("Ошибка: " + e);
+              }
+            }}
+            className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase"
+          >
+            📡 Применить на FBox
+          </button>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <TimerNum label="Мин. импульс BD1/BD2, мкс" hint="500 мкс отсекает искры, пропускает быстрый шар"
+            value={Number(gs.noiseMinBdUs ?? 500)} min={100} max={10000} step={50}
+            onChange={(v: number) => setGame({ noiseMinBdUs: v })} />
+          <TimerNum label="Мин. импульс FOL, мкс" hint="Реальный заступ > 50 мс"
+            value={Number(gs.noiseMinFolUs ?? 2000)} min={200} max={20000} step={100}
+            onChange={(v: number) => setGame({ noiseMinFolUs: v })} />
+          <TimerNum label="Мин. импульс 2ND, мкс" hint="Фильтр линии флага 2-го броска"
+            value={Number(gs.noiseMin2ndUs ?? 500)} min={100} max={10000} step={50}
+            onChange={(v: number) => setGame({ noiseMin2ndUs: v })} />
+          <TimerNum label="Маска входов после реле, мс" hint="Блокировка BD1/BD2 после CYC / 1-2 / LAMP"
+            value={Number(gs.inputBlankRelayMs ?? 350)} min={0} max={2000} step={50}
+            onChange={(v: number) => setGame({ inputBlankRelayMs: v })} />
+          <TimerNum label="Мин. время BD1→BD2, мс" hint="12 мс = до 90 км/ч, быстрее — помеха"
+            value={Number(gs.minDtMs ?? 12)} min={5} max={100} step={1}
+            onChange={(v: number) => setGame({ minDtMs: v })} />
+        </div>
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white px-3 py-2 cursor-pointer">
+          <div>
+            <div className="text-[11px] font-bold">Автопробуждение PWR по BD1</div>
+            <div className="text-[10px] text-slate-500">Включать питание пинспоттера при пролёте шара</div>
+          </div>
+          <input type="checkbox" checked={Boolean(gs.pwrAutoWake ?? true)}
+            onChange={(e) => setGame({ pwrAutoWake: e.target.checked })}
+            className="size-5 accent-emerald-600" />
+        </label>
+      </div>
       <div className="bg-slate-50 rounded-2xl border border-slate-200 p-5 text-[11px] text-slate-500 leading-relaxed">
         <p className="font-black uppercase tracking-widest text-slate-600 mb-1">Таймеры прошивки FBox (справочно)</p>
         <p>BD1→BD2 окно скорости: 20–3500 мс · защитное ожидание BD2: 4000 мс · неизвестная скорость: 3500 мс до кегль · после удара: 2600 мс · окно ожидания BD2: 7000 мс.</p>
@@ -1806,7 +1866,7 @@ export const EquipmentPanel = ({
       macAddress: dev.mac || "00:00:00:00:00:00",
       ipAddress: dev.ip || "",
       firmwareVersion: dev.version || "5.1.0",
-      laneId: dev.lane_id ? parseInt(dev.lane_id) : null,
+      laneId: dev.lane_id ? laneNumber(dev.lane_id) : null,
       status: dev.status === "ok" ? "online" : dev.status === "offline" ? "offline" : "unbound",
       lastSeen: new Date(dev.last_seen * 1000).toISOString(),
       rssi: dev.rssi || -60
@@ -1822,9 +1882,9 @@ export const EquipmentPanel = ({
       const pending = pendingData.devices ? pendingData.devices.map(([ip, info]: [string, any]) => ({
         id: `pending-${ip}`,
         deviceType: "FBox32",
-        macAddress: "—",
-        ipAddress: ip,
-        firmwareVersion: "5.2.0",
+        macAddress: info?.mac || "—",
+        ipAddress: Array.isArray(ip) ? ip[0] : String(ip),
+        firmwareVersion: info?.version || info?.ver || "6.5.6",
         laneId: null,
         status: "unbound",
         lastSeen: new Date(info.discovered_at * 1000).toISOString(),
@@ -1880,7 +1940,10 @@ export const EquipmentPanel = ({
     .then(data => {
       if (data.success) {
         setScanMessage(`Устройство ${device.ipAddress} успешно привязано к дорожке ${laneId}`);
+        refreshRegistry();
         setTimeout(() => setScanMessage(null), 3000);
+      } else {
+        setScanMessage(data?.detail || "Ошибка привязки");
       }
     })
     .catch(() => {
@@ -2002,12 +2065,61 @@ export const EquipmentPanel = ({
             <MaterialIcon name="settings_input_component" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-slate-900">FBox32 / BCM #{bcm.id}</h4>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Дорожка {bcm.laneId} • FW v{bcm.firmwareVersion || "5.1.0"}</p>
+            <h4 className="text-sm font-bold text-slate-900">FBox32 / BCM #{bcm.laneId || "—"}</h4>
+            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{bcm.laneId ? `Дорожка ${bcm.laneId}` : "Не привязан"} • FW v{bcm.firmwareVersion || "5.1.0"}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
           {renderStatusBadge(bcm.status)}
+          {/* EQUIPMENT_UI_V4: unbind/delete */}
+          <button
+            onClick={async (e) => {
+              e.stopPropagation();
+              const _key = (bcm as any).registryKey || bcm.id;
+              if (!confirm(`Отвязать FBox (${_key}) от дорожки ${bcm.laneId || "—"}?`)) return;
+              try {
+                const r = await fetch(`/api/registry/${encodeURIComponent(_key)}/unbind`, { method: "POST" });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(j.detail || "unbind " + r.status);
+                window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                  detail: { text: `Отвязан: ${bcm.id}`, kind: "success" }
+                }));
+                setTimeout(() => window.location.reload(), 600);
+              } catch (err) {
+                window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                  detail: { text: "Ошибка: " + (err?.message || err), kind: "error" }
+                }));
+              }
+            }}
+            className="p-1.5 rounded-lg hover:bg-amber-50 text-slate-400 hover:text-amber-600 transition-colors"
+            title="Отвязать от дорожки (SET_LANE:none)"
+          >
+            <MaterialIcon name="link_off" className="text-[18px]" />
+          </button>
+          <button
+            onClick={async (e) => {
+              e.stopPropagation();
+              const _key = (bcm as any).registryKey || bcm.id;
+              if (!confirm(`УДАЛИТЬ FBox (${_key})? Устройство будет отвязано и заблокировано на 5 мин.`)) return;
+              try {
+                const r = await fetch(`/api/registry/${encodeURIComponent(_key)}`, { method: "DELETE" });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(j.detail || "delete " + r.status);
+                window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                  detail: { text: `Удалён: ${bcm.id}`, kind: "success" }
+                }));
+                setTimeout(() => window.location.reload(), 600);
+              } catch (err) {
+                window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                  detail: { text: "Ошибка: " + (err?.message || err), kind: "error" }
+                }));
+              }
+            }}
+            className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
+            title="Удалить из registry (blacklist 5 мин)"
+          >
+            <MaterialIcon name="delete" className="text-[18px]" />
+          </button>
           <button onClick={() => window.open(`/admin/fbox-debug?lane=${bcm.laneId}`, "_blank")}
                   title="FBox Monitor: live входы/реле/симуляция/латентность"
                   className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600 transition-colors">
@@ -2769,8 +2881,10 @@ export const EquipmentPanel = ({
                           });
                           j = await r2.json();
                           setScanMessage(r2.ok ? `Привязано принудительно: ${manualIp} → дорожка ${manualLane}` : (j?.detail || "Ошибка привязки"));
+                          if (r2.ok) refreshRegistry();
                         } else {
                           setScanMessage(r.ok ? `Привязано: ${manualIp} → дорожка ${manualLane}` : (j?.detail || "Ошибка привязки"));
+                          if (r.ok) refreshRegistry();
                         }
                       } catch { setScanMessage("Ошибка сети при привязке"); }
                     }}

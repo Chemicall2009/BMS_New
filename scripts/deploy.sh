@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
-PROD_HOST="${PROD_HOST:-192.168.2.61}"
+PROD_HOST="${PROD_HOST:-192.168.2.134}"
 PROD_USER="${PROD_USER:-bowling}"
 PROD_PASS="${PROD_PASS:-2404}"
 PROD_DIR="${PROD_DIR:-/home/bowling/BoWSys}"

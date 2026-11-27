@@ -44,6 +44,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "rakeThreshold": 60,
         "rakeControlEnabled": True,
         "preflightEnabled": True,
+        "preflightCycleOnPartial1st": True,
 
         # ---- pulse durations (ms) ----
         "pulseCycleMs": 700,
@@ -60,6 +61,14 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "postImpactMs": 2600,
         "foulLockMs": 400,
         "safeGuardMs": 2500,
+
+        # ---- FBox EMI noise filter (FW >= 6.5.7, SET_NOISE_NVS_V1) ----
+        "noiseMinBdUs": 500,
+        "noiseMinFolUs": 2000,
+        "noiseMin2ndUs": 500,
+        "inputBlankRelayMs": 350,
+        "minDtMs": 12,
+        "pwrAutoWake": True,
 
         # ---- misc ----
         "ballSpeedScale": 1.0,

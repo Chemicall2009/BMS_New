@@ -56,7 +56,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "bounceWindowMs": 5000,
 
         # ---- FBox protective timers ----
-        "sensorFaultWaitMs": 4000,
+        "sensorFaultWaitMs": 6500,
         "safetyToPinsMs": 3500,
         "postImpactMs": 2600,
         "foulLockMs": 400,

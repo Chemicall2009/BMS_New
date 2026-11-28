@@ -541,17 +541,23 @@ class CameraClient:
             ratio = white_circle_pixels / float(total_circle_pixels)
             ratios_debug[pin_id] = round(ratio, 3)
 
-            # Strict thresholding according to specification:
-            # ratio > 0.6 => standing
-            # ratio < 0.2 => fallen
-            # 0.2 <= ratio <= 0.6 => uncertain!
-            if ratio > stand_th:
+            # FAR_PIN_ADAPTIVE_THRESHOLD_V1:
+            # Дальние кегли (7, 4, 8, 2) из-за перспективы занимают меньшую площадь в ROI и хуже освещены.
+            # Мягко снижаем порог стоящей кегли для дальнего левого края (7, 4), чтобы избежать ложных пропусков.
+            eff_stand_th = stand_th
+            eff_fall_th = fall_th
+            if pin_id in (7, 4):
+                eff_stand_th = max(0.38, stand_th - 0.16)
+                eff_fall_th = max(0.12, fall_th - 0.04)
+            elif pin_id in (8, 2, 6):
+                eff_stand_th = max(0.45, stand_th - 0.10)
+
+            if ratio > eff_stand_th:
                 standing_pins.append(pin_id)
-            elif ratio < fall_th:
+            elif ratio < eff_fall_th:
                 # Pin is knocked down / absent
                 pass
             else:
-                # Between 0.2 and 0.6 is considered uncertain
                 uncertain = True
 
         if uncertain:

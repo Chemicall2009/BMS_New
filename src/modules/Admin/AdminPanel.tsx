@@ -269,6 +269,7 @@ export const AdminPanel = ({
 }) => {
   const [adminSubTab, setAdminSubTab] = useState<AdminSection>(subTab ?? "lanes");
   const [adsModalOpen, setAdsModalOpen] = useState(false);
+  const [settingsSubTab, setSettingsSubTab] = useState<"club" | "tv" | "integrations">("club");
 
   // Debounce для слайдера scoreFontScale
   const [localScoreScale, setLocalScoreScale] = React.useState<number>(() => {
@@ -285,6 +286,7 @@ export const AdminPanel = ({
 
   const [scoreModal, setScoreModal] = useState<{ lane: number; player: number; name: string; rolls: number[] } | null>(null);
   const [showEquipmentFaults, setShowEquipmentFaults] = useState(false);
+  const [expandedFboxTools, setExpandedFboxTools] = useState<Record<number, boolean>>({});
   const [tone, setTone] = useState<"standard" | "kids" | "adult">("standard");
   const [adultGate, setAdultGate] = useState(false);
   const [adultGateLane, setAdultGateLane] = useState<number | null>(null);
@@ -866,652 +868,561 @@ export const AdminPanel = ({
     </div>
   );
 
-  // Settings View
-  const renderSettingsView = () => (
-    <div className="max-w-4xl space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Основные настройки */}
-        <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-          <h3 className="text-lg font-bold flex items-center gap-2">
-            <MaterialIcon name="settings" className="text-blue-600" /> Настройки системы
-          </h3>
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Название клуба</label>
-            <input 
-              type="text" 
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-              value={settings.clubName ?? ""}
-              onChange={(e) => onUpdateSettings({ ...settings, clubName: e.target.value })}
-            />
-          </div>
+  // Settings View (ADMIN_SETTINGS_TABS_V1: 3 визуальные вкладки)
+  const renderSettingsView = () => {
+    const notifySaved = (label: string) => {
+      window.dispatchEvent(new CustomEvent("bowsys:toast", {
+        detail: { text: `✓ ${label} сохранены`, kind: "success" }
+      }));
+    };
 
-          {/* Логотип клуба */}
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Логотип клуба</label>
-            <div className="flex items-center gap-3">
-              {(settings as any).clubLogo?.url ? (
-                <img src={(settings as any).clubLogo.url} alt="Логотип" className="size-16 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1" />
-              ) : (
-                <div className="size-16 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-2xl">🏢</div>
-              )}
-              <div className="flex-1 min-w-0">
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                  className="hidden"
-                  ref={(el) => { if (el) (window as any).__clubLogoInput = el; }}
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0]; if (!f) return;
-                    const fd = new FormData(); fd.append('file', f);
-                    try {
-                      const r = await fetch('/api/settings/club-logo', { method: 'POST', body: fd });
-                      const j = await r.json();
-                      if (!r.ok) { alert(j?.detail || 'Ошибка загрузки'); return; }
-                      onUpdateSettings({ ...settings, clubLogo: j.clubLogo } as any);
-                    } catch (err: any) { alert('Ошибка: ' + (err?.message || err)); }
-                    finally { e.target.value = ''; }
-                  }}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => (window as any).__clubLogoInput?.click()}
-                    className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition"
-                  >{(settings as any).clubLogo?.url ? 'Заменить' : 'Загрузить'}</button>
-                  {(settings as any).clubLogo?.url && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!confirm('Удалить логотип?')) return;
-                        try {
-                          await fetch('/api/settings/club-logo', { method: 'DELETE' });
-                          onUpdateSettings({ ...settings, clubLogo: null } as any);
-                        } catch (err: any) { alert('Ошибка: ' + (err?.message || err)); }
-                      }}
-                      className="px-3 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition"
-                    >Удалить</button>
-                  )}
-                </div>
-                <p
-                  className="text-[10px] text-slate-400 mt-1 leading-tight"
-                  title="Форматы: PNG, SVG, JPEG, WebP. Максимум 2 МБ. Рекомендуемый размер: 512×512 px (квадрат), прозрачный фон. Логотип встраивается в шапку ТВ-панели во всех темах, автоматически масштабируется."
-                >
-                  PNG / SVG / JPEG / WebP · до 2 МБ · рекоменд. 512×512 px, прозрачный фон
-                </p>
-              </div>
-            </div>
-          </div>
-
-
-          {/* Auto-stop + grace */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <label className="flex items-center justify-between cursor-pointer">
-              <div>
-                <span className="text-xs font-bold text-slate-700">Авто-стоп по окончании времени</span>
-                <p className="text-[10px] text-slate-400 mt-0.5">Останавливать дорожку и отключать питание</p>
-              </div>
-              <div className="relative">
-                <input type="checkbox" className="sr-only peer"
-                  checked={Boolean((settings as any).gameSettings?.autoStopOnTimeout ?? true)}
-                  onChange={(e) => onUpdateSettings({
-                    ...settings,
-                    gameSettings: { ...((settings as any).gameSettings || {}), autoStopOnTimeout: e.target.checked }
-                  } as any)} />
-                <div className="w-12 h-6 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 transition-all"></div>
-                <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full peer-checked:translate-x-6 transition-all"></div>
-              </div>
-            </label>
-            <div className="flex items-center gap-3 pt-1">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Grace, сек</label>
-              <input type="number" min="0" max="600"
-                className="w-20 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
-                value={Number((settings as any).gameSettings?.postExpireGraceSec ?? 90)}
-                onChange={(e) => onUpdateSettings({
-                  ...settings,
-                  gameSettings: { ...((settings as any).gameSettings || {}), postExpireGraceSec: parseInt(e.target.value) || 0 }
-                } as any)} />
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-4">Долг, мин</label>
-              <input type="number" min="0" max="999"
-                className="w-20 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
-                value={Number((settings as any).gameSettings?.maxOwedMinutes ?? 0)}
-                onChange={(e) => onUpdateSettings({
-                  ...settings,
-                  gameSettings: { ...((settings as any).gameSettings || {}), maxOwedMinutes: parseInt(e.target.value) || 0 }
-                } as any)} />
-
-          </div>
-          </div>
-
-
-
-          <div className="grid grid-cols-3 gap-6">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Валюта</label>
-              <select 
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                value={settings.currency ?? "RUB"}
-                onChange={(e) => onUpdateSettings({ ...settings, currency: e.target.value })}
-              >
-                <option value="RUB">RUB (₽)</option>
-                <option value="USD">USD ($)</option>
-                <option value="EUR">EUR (€)</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Налоги (%)</label>
-              <input 
-                type="number" 
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                value={settings.taxRate ?? 0}
-                onChange={(e) => onUpdateSettings({ ...settings, taxRate: parseInt(e.target.value) || 0 })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Дорожек</label>
-              <input 
-                type="number" 
-                min="1"
-                max="24"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                value={settings.laneCount ?? 4}
-                onChange={(e) => onUpdateSettings({ ...settings, laneCount: parseInt(e.target.value) || 1 })}
-              />
-            </div>
-          </div>
-          <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-bold transition-all">
-            Сохранить основные настройки
-          </button>
-        </div>
-
-        {/* Настройки Базы Данных */}
-        <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-          <h3 className="text-lg font-bold flex items-center gap-2">
-            <MaterialIcon name="database" className="text-blue-600" /> Настройки БД
-          </h3>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Тип базы данных</label>
-              <select 
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                value={settings.dbSettings?.type ?? "sqlite"}
-                onChange={(e) => onUpdateSettings({ 
-                  ...settings, 
-                  dbSettings: { ...settings.dbSettings, type: e.target.value as any } 
-                })}
-              >
-                <option value="sqlite">SQLite (Локальная)</option>
-                <option value="postgresql">PostgreSQL (Удаленная)</option>
-              </select>
-            </div>
-            {settings.dbSettings?.type === "sqlite" ? (
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Путь к файлу БД</label>
-                <input 
-                  type="text" 
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  value={settings.dbSettings?.path ?? ""}
-                  onChange={(e) => onUpdateSettings({ 
-                    ...settings, 
-                    dbSettings: { ...settings.dbSettings, path: e.target.value } 
-                  })}
-                />
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Хост</label>
-                  <input 
-                    type="text" 
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                    value={settings.dbSettings?.host ?? ""}
-                    onChange={(e) => onUpdateSettings({ 
-                      ...settings, 
-                      dbSettings: { ...settings.dbSettings, host: e.target.value } 
-                    })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Порт</label>
-                  <input 
-                    type="number" 
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                    value={settings.dbSettings?.port ?? 5432}
-                    onChange={(e) => onUpdateSettings({ 
-                      ...settings, 
-                      dbSettings: { ...settings.dbSettings, port: parseInt(e.target.value) || 5432 } 
-                    })}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-          <button className="w-full bg-slate-900 hover:bg-black text-white py-3.5 rounded-xl font-bold transition-all flex items-center justify-center gap-2">
-            <MaterialIcon name="save" className="text-sm" /> Сохранить настройки БД
-          </button>
-        </div>
-
-        {/* Настройки MQTT */}
-        <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-bold flex items-center gap-2">
-              <MaterialIcon name="sensors" className="text-blue-600" /> Сервер MQTT
+    return (
+      <div className="max-w-5xl space-y-6">
+        {/* Навигация по разделам */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-black uppercase italic tracking-tight text-slate-900">
+              Конфигурация клуба и системы
             </h3>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <div className="relative">
-                <input 
-                  type="checkbox" 
-                  className="sr-only peer"
-                  checked={settings.mqttSettings?.enabled ?? false}
-                  onChange={(e) => onUpdateSettings({ 
-                    ...settings, 
-                    mqttSettings: { ...settings.mqttSettings, enabled: e.target.checked } 
-                  })}
-                />
-                <div className="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-emerald-500 transition-all"></div>
-                <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full peer-checked:translate-x-5 transition-all"></div>
-              </div>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Включен</span>
-            </label>
+            <p className="text-xs text-slate-500">
+              Выберите раздел настроек — изменения применяются в реальном времени
+            </p>
           </div>
-
-          <div className={cn("space-y-4 transition-all", !settings.mqttSettings?.enabled && "opacity-40 pointer-events-none grayscale")}>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="col-span-2 space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">URL Брокера</label>
-                <input 
-                  type="text" 
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                  placeholder="mqtt://localhost"
-                  value={settings.mqttSettings?.brokerUrl ?? ""}
-                  onChange={(e) => onUpdateSettings({ 
-                    ...settings, 
-                    mqttSettings: { ...settings.mqttSettings, brokerUrl: e.target.value } 
-                  })}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Порт</label>
-                <input 
-                  type="number" 
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                  value={settings.mqttSettings?.port ?? 1883}
-                  onChange={(e) => onUpdateSettings({ 
-                    ...settings, 
-                    mqttSettings: { ...settings.mqttSettings, port: parseInt(e.target.value) || 1883 } 
-                  })}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Client ID</label>
-              <input 
-                type="text" 
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                value={settings.mqttSettings?.clientId ?? ""}
-                onChange={(e) => onUpdateSettings({ 
-                  ...settings, 
-                  mqttSettings: { ...settings.mqttSettings, clientId: e.target.value } 
-                })}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Префикс топиков</label>
-              <input 
-                type="text" 
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                value={settings.mqttSettings?.topicPrefix ?? ""}
-                onChange={(e) => onUpdateSettings({ 
-                  ...settings, 
-                  mqttSettings: { ...settings.mqttSettings, topicPrefix: e.target.value } 
-                })}
-              />
-            </div>
+          <div className="flex flex-wrap bg-slate-100 p-1 rounded-xl gap-1">
+            {[
+              { id: "club", icon: "storefront", label: "Клуб и Биллинг" },
+              { id: "tv", icon: "tv", label: "ТВ-панели и Темы" },
+              { id: "integrations", icon: "hub", label: "База данных и MQTT" },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSettingsSubTab(tab.id as any)}
+                className={cn(
+                  "px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2",
+                  settingsSubTab === tab.id ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                <MaterialIcon name={tab.icon} className="text-base" />
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <button className="w-full bg-slate-900 hover:bg-black text-white py-3.5 rounded-xl font-bold transition-all flex items-center justify-center gap-2">
-            <MaterialIcon name="save" className="text-sm" /> Сохранить настройки MQTT
-          </button>
         </div>
 
-        {/* Настройки ТВ-панели */}
-        <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-          <h3 className="text-lg font-bold flex items-center gap-2">
-            <MaterialIcon name="tv" className="text-blue-600" /> Настройки ТВ-панелей
-          </h3>
-
-            {/* Кнопка управления рекламой */}
-            <div className="mt-3">
-              <button
-                onClick={() => setAdsModalOpen(true)}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition"
-              >
-                📺 Управление рекламой
-              </button>
-              <p className="text-[10px] text-slate-400 text-center mt-1">
-                Вставить HTML-скрипт · список объявлений · интервалы
-              </p>
-            </div>
-
-          
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Тема оформления ({LANE_THEMES.length} вариантов)</label>
-              <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
-                {LANE_THEMES.map((theme) => {
-                  const p = THEME_PREVIEWS[theme] || { bg: "linear-gradient(135deg, #475569, #1e293b)", emoji: "🎳" };
-                  const isActive = settings.tvSettings?.themeId === theme;
-                  return (
-                    <button
-                      key={theme}
-                      onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, themeId: theme } })}
-                      className={cn(
-                        "relative aspect-square rounded-lg border-2 overflow-hidden transition-all",
-                        isActive ? "border-blue-600 ring-2 ring-blue-200 shadow-md" : "border-slate-200 hover:border-slate-400"
-                      )}
-                      style={{ background: p.bg }}
-                      title={theme.replace(/-/g, " ")}
-                    >
-                      <span className="absolute inset-0 flex items-center justify-center text-2xl drop-shadow-lg">{p.emoji}</span>
-                      <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[7px] font-bold py-0.5 px-1 truncate text-center">
-                        {theme.replace(/-/g, " ")}
-                      </span>
-                      {isActive && (
-                        <span className="absolute top-0.5 right-0.5 size-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">✓</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Idle characters — контролы */}
-            <div className="border-t border-slate-200 pt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                  🎭 Персонажи при простое
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.tvSettings?.idleCharactersEnabled !== false}
-                    onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, idleCharactersEnabled: e.target.checked } })}
-                    className="accent-blue-600 w-4 h-4"
-                  />
-                  <span className="text-xs font-bold text-slate-700">Вкл</span>
-                </label>
-              </div>
-              <p className="text-[10px] text-slate-500">Появляются, если нет действий N секунд. Каждая тема — свой персонаж.</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Задержка (сек)</label>
-                  <input
-                    type="number" min={10} max={300} step={5}
-                    value={Number(settings.tvSettings?.idleCharactersDelaySec ?? 30)}
-                    onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, idleCharactersDelaySec: Math.max(10, Math.min(300, parseInt(e.target.value) || 30)) } })}
-                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono"
-                  />
+        {/* TAB 1: CLUB & BILLING */}
+        {settingsSubTab === "club" && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Брендинг */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                <div className="size-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <MaterialIcon name="badge" className="text-xl" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Интенсивность</label>
+                  <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">Брендинг клуба</h4>
+                  <p className="text-[11px] text-slate-400">Название и логотип на экранах дорожек</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Название клуба</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  value={settings.clubName ?? ""}
+                  onChange={(e) => onUpdateSettings({ ...settings, clubName: e.target.value })}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Логотип клуба</label>
+                <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  {(settings as any).clubLogo?.url ? (
+                    <img src={(settings as any).clubLogo.url} alt="Логотип" className="size-16 rounded-xl object-contain bg-white border border-slate-200 p-1.5 shrink-0" />
+                  ) : (
+                    <div className="size-16 rounded-xl bg-white border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-2xl shrink-0">🎳</div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      className="hidden"
+                      ref={(el) => { if (el) (window as any).__clubLogoInput = el; }}
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0]; if (!f) return;
+                        const fd = new FormData(); fd.append("file", f);
+                        try {
+                          const r = await fetch("/api/settings/club-logo", { method: "POST", body: fd });
+                          const j = await r.json();
+                          if (!r.ok) { alert(j?.detail || "Ошибка загрузки"); return; }
+                          onUpdateSettings({ ...settings, clubLogo: j.clubLogo } as any);
+                          notifySaved("Логотип клуба");
+                        } catch (err: any) { alert("Ошибка: " + (err?.message || err)); }
+                        finally { e.target.value = ""; }
+                      }}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => (window as any).__clubLogoInput?.click()}
+                        className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition"
+                      >
+                        {(settings as any).clubLogo?.url ? "Заменить файл" : "Загрузить логотип"}
+                      </button>
+                      {(settings as any).clubLogo?.url && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!confirm("Удалить логотип?")) return;
+                            try {
+                              await fetch("/api/settings/club-logo", { method: "DELETE" });
+                              onUpdateSettings({ ...settings, clubLogo: null } as any);
+                              notifySaved("Удаление логотипа");
+                            } catch (err: any) { alert("Ошибка: " + (err?.message || err)); }
+                          }}
+                          className="px-3 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition"
+                        >
+                          Удалить
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-1.5 leading-tight">
+                      PNG / SVG / WebP · до 2 МБ · рекоменд. 512×512 px
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 pt-1">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Валюта</label>
                   <select
-                    value={settings.tvSettings?.idleCharactersIntensity || "normal"}
-                    onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, idleCharactersIntensity: e.target.value } })}
-                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm font-bold"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                    value={settings.currency ?? "RUB"}
+                    onChange={(e) => onUpdateSettings({ ...settings, currency: e.target.value })}
                   >
-                    <option value="subtle">Спокойно (40%)</option>
-                    <option value="normal">Обычно (75%)</option>
-                    <option value="active">Активно (100%)</option>
+                    <option value="RUB">RUB (₽)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
                   </select>
                 </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Налог (%)</label>
+                  <input
+                    type="number"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                    value={settings.taxRate ?? 0}
+                    onChange={(e) => onUpdateSettings({ ...settings, taxRate: parseInt(e.target.value) || 0 })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Дорожек</label>
+                  <input
+                    type="number" min="1" max="24"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                    value={settings.laneCount ?? 4}
+                    onChange={(e) => onUpdateSettings({ ...settings, laneCount: parseInt(e.target.value) || 1 })}
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Разрешение</label>
-                <select 
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
-                  value={settings.tvSettings?.resolution ?? "1920x1080"}
-                  onChange={(e) => onUpdateSettings({ 
-                    ...settings, 
-                    tvSettings: { ...settings.tvSettings, resolution: e.target.value } 
-                  })}
-                >
-                  <option value="1920x1080">1920x1080 (FHD)</option>
-                  <option value="2560x1440">2560x1440 (2K)</option>
-                  <option value="3840x2160">3840x2160 (4K)</option>
-                  <option value="1280x720">1280x720 (HD)</option>
-                </select>
+            {/* Правила сессий */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                <div className="size-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <MaterialIcon name="schedule" className="text-xl" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">Правила сессий и времени</h4>
+                  <p className="text-[11px] text-slate-400">Авто-остановка, доигровка и лимиты задолженности</p>
+                </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Качество графики</label>
-                <div className="grid grid-cols-5 gap-1">
-                  {[1,2,3,4,5].map((q) => {
-                    const labels = ["Мин", "Низк", "Сред", "Выс", "Ультра"];
-                    const cur = Number(settings.tvSettings?.quality ?? 3);
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Grace-период (сек)</label>
+                <input
+                  type="number" min="0" max="600"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-mono font-bold outline-none focus:border-blue-500"
+                  value={Number((settings as any).gameSettings?.postExpireGraceSec ?? 90)}
+                  onChange={(e) => onUpdateSettings({
+                    ...settings,
+                    gameSettings: { ...((settings as any).gameSettings || {}), postExpireGraceSec: parseInt(e.target.value) || 0 }
+                  } as any)}
+                />
+                <p className="text-[10px] text-slate-400">Запас на завершение броска после окончания оплаченного времени</p>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Макс. долг (мин)</label>
+                <input
+                  type="number" min="0" max="999"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-mono font-bold outline-none focus:border-blue-500"
+                  value={Number((settings as any).gameSettings?.maxOwedMinutes ?? 0)}
+                  onChange={(e) => onUpdateSettings({
+                    ...settings,
+                    gameSettings: { ...((settings as any).gameSettings || {}), maxOwedMinutes: parseInt(e.target.value) || 0 }
+                  } as any)}
+                />
+                <p className="text-[10px] text-slate-400">0 = без лимита постоплаты</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => notifySaved("Настройки клуба")}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2"
+              >
+                <MaterialIcon name="save" className="text-base" /> Сохранить настройки клуба
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: TV DISPLAYS & THEMES */}
+        {settingsSubTab === "tv" && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Галерея тем */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <MaterialIcon name="palette" className="text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">Глобальная тема ТВ</h4>
+                    <p className="text-[11px] text-slate-400">Применяется ко всем дорожкам без индивидуальной темы</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAdsModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm"
+                >
+                  <MaterialIcon name="campaign" className="text-sm" /> Реклама на ТВ
+                </button>
+              </div>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                  {LANE_THEMES.map((theme: string) => {
+                    const pv = THEME_PREVIEWS[theme] || { bg: "linear-gradient(135deg, #475569, #1e293b)", emoji: "🎳" };
+                    const isActive = settings.tvSettings?.themeId === theme;
                     return (
-                      <button key={q}
-                        onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, quality: q } })}
-                        className={cn("py-2 rounded-lg text-[9px] font-black uppercase transition-all border",
-                          cur === q ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-500 border-slate-200")}
-                      >{labels[q-1]}</button>
+                      <button
+                        key={theme}
+                        type="button"
+                        onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, themeId: theme } })}
+                        className={cn(
+                          "relative aspect-square rounded-xl border-2 overflow-hidden transition-all flex flex-col items-center justify-center gap-1",
+                          isActive ? "border-blue-600 ring-2 ring-blue-200 shadow-md scale-[1.03]" : "border-slate-200 hover:border-slate-400"
+                        )}
+                        style={{ background: pv.bg }}
+                        title={theme.replace(/-/g, " ")}
+                      >
+                        <span className="text-2xl">{pv.emoji}</span>
+                        <span className="text-[9px] font-black uppercase text-white/90 px-1 text-center leading-tight">{theme.replace(/-/g, " ")}</span>
+                        {isActive && (
+                          <span className="absolute top-1 right-1 size-4 rounded-full bg-blue-600 text-white text-[9px] flex items-center justify-center">✓</span>
+                        )}
+                      </button>
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-slate-400">1 — минимум эффектов (слабый ТВ), 5 — все анимации и частицы</p>
+            </div>
+
+            {/* Параметры экрана */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                <div className="size-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                  <MaterialIcon name="tune" className="text-xl" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">Параметры экрана ТВ</h4>
+                  <p className="text-[11px] text-slate-400">Графика, шрифты и элементы интерфейса</p>
+                </div>
               </div>
-              <div className="space-y-2">
-                
-                {/* Размер шрифта таблицы счёта (%) */}
-                <div className="mb-4">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Размер шрифта таблицы счёта: {settings.tvSettings?.scoreFontScale ?? 100}%
-                  </label>
-                  <input
-                    type="range"
-                    min={50}
-                    max={150}
-                    step={5}
-                    value={localScoreScale}
-                    onChange={(e) => {
-                      const v = parseInt(e.target.value) || 100;
-                      setLocalScoreScale(v);
-                      if (_scoreScaleTimer.current) clearTimeout(_scoreScaleTimer.current);
-                      _scoreScaleTimer.current = setTimeout(() => {
-                        _scoreScaleTimer.current = null;
-                        onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
-                      }, 400);
-                    }}
-                    onMouseUp={(e) => {
-                      if (_scoreScaleTimer.current) { clearTimeout(_scoreScaleTimer.current); _scoreScaleTimer.current = null; }
-                      const v = parseInt((e.target as HTMLInputElement).value) || 100;
-                      onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
-                    }}
-                    onTouchEnd={(e) => {
-                      if (_scoreScaleTimer.current) { clearTimeout(_scoreScaleTimer.current); _scoreScaleTimer.current = null; }
-                      const v = parseInt((e.target as HTMLInputElement).value) || 100;
-                      onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
-                    }}
-                    className="w-full accent-blue-600"
-                  />
-                  <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                    <span>50%</span><span>100%</span><span>150%</span>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Разрешение</label>
+                  <select
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
+                    value={settings.tvSettings?.resolution ?? "1920x1080"}
+                    onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, resolution: e.target.value } })}
+                  >
+                    <option value="1920x1080">1920×1080 (FHD)</option>
+                    <option value="2560x1440">2560×1440 (2K)</option>
+                    <option value="3840x2160">3840×2160 (4K)</option>
+                    <option value="1280x720">1280×720 (HD)</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Качество графики</label>
+                  <div className="grid grid-cols-5 gap-1">
+                    {[1, 2, 3, 4, 5].map((q) => {
+                      const cur = Number(settings.tvSettings?.quality ?? 3);
+                      return (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, quality: q } })}
+                          className={cn("py-2 rounded-lg text-[10px] font-black transition-all border",
+                            cur === q ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-500 border-slate-200")}
+                        >
+                          {q}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                
-
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Предупреждение, мин</label>
-                <input type="number" min={1} max={60}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
-                  value={Number(settings.tvSettings?.warnMinutes ?? 5)}
-                  onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, warnMinutes: Math.max(1, parseInt(e.target.value) || 5) } })} />
+
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Масштаб таблицы счёта</label>
+                  <span className="text-xs font-mono font-black text-blue-600">{localScoreScale}%</span>
+                </div>
+                <input
+                  type="range" min={50} max={150} step={5}
+                  value={localScoreScale}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value) || 100;
+                    setLocalScoreScale(v);
+                    if (_scoreScaleTimer.current) clearTimeout(_scoreScaleTimer.current);
+                    _scoreScaleTimer.current = setTimeout(() => {
+                      _scoreScaleTimer.current = null;
+                      onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
+                    }, 400);
+                  }}
+                  onMouseUp={(e) => {
+                    if (_scoreScaleTimer.current) { clearTimeout(_scoreScaleTimer.current); _scoreScaleTimer.current = null; }
+                    const v = parseInt((e.target as HTMLInputElement).value) || 100;
+                    onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
+                  }}
+                  className="w-full accent-blue-600 cursor-pointer"
+                />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Сон дорожки, мин</label>
-                <input type="number" min={5} max={1440}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none"
-                  value={Number(settings.tvSettings?.sleepTimeoutMin ?? 30)}
-                  onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, sleepTimeoutMin: Math.max(5, parseInt(e.target.value) || 30) } })} />
+
+              {/* HUD Toggles */}
+              <div className="space-y-1 pt-2 border-t border-slate-100">
+                {[
+                  { key: "showSpeed", label: "Показывать скорость шара (км/ч)", def: true },
+                  { key: "showAverage", label: "Показывать средний результат (AVG)", def: true },
+                  { key: "eventAnimations", label: "Анимации событий (Страйк / Спэр)", def: true },
+                  { key: "showLeader", label: "Подсвечивать лидера партии", def: true },
+                  { key: "welcomeScreenEnabled", label: "Приветственный экран при старте", def: true },
+                  { key: "idleCharactersEnabled", label: "Персонажи при простое дорожки", def: true },
+                ].map(item => (
+                  <label key={item.key} className="flex items-center justify-between gap-3 py-1.5 cursor-pointer">
+                    <span className="text-xs font-bold text-slate-700">{item.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean((settings.tvSettings as any)?.[item.key] ?? item.def)}
+                      onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, [item.key]: e.target.checked } })}
+                      className="size-4 accent-blue-600"
+                    />
+                  </label>
+                ))}
               </div>
-            </div>
 
-            <div className="space-y-3 pt-2">
-              <label className="flex items-center gap-3 cursor-pointer group">
-                <div className="relative">
-                  <input 
-                    type="checkbox" 
-                    className="sr-only peer"
-                    checked={settings.tvSettings?.showSpeed ?? true}
-                    onChange={(e) => onUpdateSettings({ 
-                      ...settings, 
-                      tvSettings: { ...settings.tvSettings, showSpeed: e.target.checked } 
-                    })}
-                  />
-                  <div className="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 transition-all"></div>
-                  <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full peer-checked:translate-x-5 transition-all"></div>
-                </div>
-                <span className="text-xs font-semibold text-slate-700">Показывать скорость броска</span>
-              </label>
-
-              <label className="flex items-center gap-3 cursor-pointer group">
-                <div className="relative">
-                  <input 
-                    type="checkbox" 
-                    className="sr-only peer"
-                    checked={settings.tvSettings?.showAverage ?? true}
-                    onChange={(e) => onUpdateSettings({ 
-                      ...settings, 
-                      tvSettings: { ...settings.tvSettings, showAverage: e.target.checked } 
-                    })}
-                  />
-                  <div className="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 transition-all"></div>
-                  <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full peer-checked:translate-x-5 transition-all"></div>
-                </div>
-                <span className="text-xs font-semibold text-slate-700">Показывать средний результат</span>
-              </label>
-
-              <label className="flex items-center gap-3 cursor-pointer group">
-                <div className="relative">
-                  <input 
-                    type="checkbox" 
-                    className="sr-only peer"
-                    checked={settings.tvSettings?.eventAnimations ?? true}
-                    onChange={(e) => onUpdateSettings({ 
-                      ...settings, 
-                      tvSettings: { ...settings.tvSettings, eventAnimations: e.target.checked } 
-                    })}
-                  />
-                  <div className="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 transition-all"></div>
-                  <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full peer-checked:translate-x-5 transition-all"></div>
-                </div>
-                <span className="text-xs font-semibold text-slate-700">Анимации событий (Страйк/Спэр)</span>
-              </label>
-
-              <label className="flex items-center gap-3 cursor-pointer group">
-                <div className="relative">
-                  <input 
-                    type="checkbox" 
-                    className="sr-only peer"
-                    checked={settings.tvSettings?.showLeader ?? true}
-                    onChange={(e) => onUpdateSettings({ 
-                      ...settings, 
-                      tvSettings: { ...settings.tvSettings, showLeader: e.target.checked } 
-                    })}
-                  />
-                  <div className="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 transition-all"></div>
-                  <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full peer-checked:translate-x-5 transition-all"></div>
-                </div>
-                <span className="text-xs font-semibold text-slate-700">Выделять лидера игры</span>
-              </label>
-            </div>
-
-            {/* WELCOME_SCREEN_V1 */}
-            <div className="border-t border-slate-200 pt-4 mt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                  🎉 Приветственный экран при старте
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Приветствие (сек)</label>
                   <input
-                    type="checkbox"
-                    checked={settings.tvSettings?.welcomeScreenEnabled !== false}
+                    type="number" min={3} max={60}
+                    value={Number(settings.tvSettings?.welcomeScreenDurationSec ?? 12)}
                     onChange={(e) => onUpdateSettings({
                       ...settings,
-                      tvSettings: { ...settings.tvSettings, welcomeScreenEnabled: e.target.checked }
+                      tvSettings: { ...settings.tvSettings, welcomeScreenDurationSec: Math.max(3, Math.min(60, parseInt(e.target.value) || 12)) }
                     })}
-                    className="accent-blue-600 w-4 h-4"
+                    className="w-full mt-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold"
                   />
-                  <span className="text-xs font-bold text-slate-700">Вкл</span>
-                </label>
-              </div>
-              <p className="text-[10px] text-slate-500">
-                Показывает игроков, тариф и длительность при запуске новой игры.
-              </p>
-              {settings.tvSettings?.welcomeScreenEnabled !== false && (
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Длительность (сек)</label>
-                    <input
-                      type="number" min={3} max={60} step={1}
-                      value={Number(settings.tvSettings?.welcomeScreenDurationSec ?? 12)}
-                      onChange={(e) => onUpdateSettings({
-                        ...settings,
-                        tvSettings: { ...settings.tvSettings, welcomeScreenDurationSec: Math.max(3, Math.min(60, parseInt(e.target.value) || 12)) }
-                      })}
-                      className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono"
-                    />
-                  </div>
                 </div>
-              )}
-            </div>
-
-            <div className="space-y-2 pt-2">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Интервал автообновления (сек)</label>
-              <input 
-                type="range" 
-                min="5" 
-                max="120" 
-                step="5"
-                className="w-full h-1.5 bg-slate-100 rounded-full appearance-none cursor-pointer accent-blue-600"
-                value={settings.tvSettings?.autoRefreshInterval ?? 30}
-                onChange={(e) => onUpdateSettings({ 
-                  ...settings, 
-                  tvSettings: { ...settings.tvSettings, autoRefreshInterval: parseInt(e.target.value) || 30 } 
-                })}
-              />
-              <div className="flex justify-between text-[10px] font-bold text-slate-400">
-                <span>5 сек</span>
-                <span className="text-blue-600">{settings.tvSettings?.autoRefreshInterval ?? 30} сек</span>
-                <span>120 сек</span>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Персонажи через (сек)</label>
+                  <input
+                    type="number" min={10} max={300} step={5}
+                    value={Number(settings.tvSettings?.idleCharactersDelaySec ?? 30)}
+                    onChange={(e) => onUpdateSettings({
+                      ...settings,
+                      tvSettings: { ...settings.tvSettings, idleCharactersDelaySec: Math.max(10, Math.min(300, parseInt(e.target.value) || 30)) }
+                    })}
+                    className="w-full mt-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold"
+                  />
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {/* TAB 3: DATABASE & MQTT */}
+        {settingsSubTab === "integrations" && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* База данных */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                <div className="size-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <MaterialIcon name="database" className="text-xl" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">База данных</h4>
+                  <p className="text-[11px] text-slate-400">Хранение статистики смен, тарифов и истории</p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Движок БД</label>
+                <select
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                  value={(settings as any).dbSettings?.type ?? "sqlite"}
+                  onChange={(e) => onUpdateSettings({
+                    ...settings,
+                    dbSettings: { ...((settings as any).dbSettings || {}), type: e.target.value }
+                  } as any)}
+                >
+                  <option value="sqlite">SQLite (Встроенная файловая БД)</option>
+                  <option value="postgres">PostgreSQL (Внешний сервер)</option>
+                </select>
+              </div>
+
+              {(settings as any).dbSettings?.type === "postgres" ? (
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="col-span-2 space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Хост</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none"
+                      value={(settings as any).dbSettings?.host ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, dbSettings: { ...(settings as any).dbSettings, host: e.target.value } } as any)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Порт</label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none"
+                      value={(settings as any).dbSettings?.port ?? 5432}
+                      onChange={(e) => onUpdateSettings({ ...settings, dbSettings: { ...(settings as any).dbSettings, port: parseInt(e.target.value) || 5432 } } as any)}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Путь к файлу БД</label>
+                  <input
+                    type="text"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none focus:border-blue-500"
+                    value={(settings as any).dbSettings?.path ?? "data/bowsys.db"}
+                    onChange={(e) => onUpdateSettings({ ...settings, dbSettings: { ...((settings as any).dbSettings || {}), path: e.target.value } } as any)}
+                  />
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => notifySaved("Настройки БД")}
+                className="w-full bg-slate-900 hover:bg-black text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+              >
+                <MaterialIcon name="save" className="text-base" /> Сохранить настройки БД
+              </button>
+            </div>
+
+            {/* MQTT */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                    <MaterialIcon name="hub" className="text-xl" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">MQTT Брокер</h4>
+                    <p className="text-[11px] text-slate-400">Телеметрия и внешняя интеграция умного дома</p>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean((settings as any).mqttSettings?.enabled)}
+                  onChange={(e) => onUpdateSettings({ ...settings, mqttSettings: { ...((settings as any).mqttSettings || {}), enabled: e.target.checked } } as any)}
+                  className="size-5 accent-purple-600 cursor-pointer"
+                />
+              </div>
+
+              <div className={cn("space-y-4 transition-all", !(settings as any).mqttSettings?.enabled && "opacity-40 pointer-events-none")}>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="col-span-2 space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">URL Брокера</label>
+                    <input
+                      type="text" placeholder="mqtt://localhost"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none"
+                      value={(settings as any).mqttSettings?.brokerUrl ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, mqttSettings: { ...(settings as any).mqttSettings, brokerUrl: e.target.value } } as any)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Порт</label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none"
+                      value={(settings as any).mqttSettings?.port ?? 1883}
+                      onChange={(e) => onUpdateSettings({ ...settings, mqttSettings: { ...(settings as any).mqttSettings, port: parseInt(e.target.value) || 1883 } } as any)}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Client ID</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none"
+                      value={(settings as any).mqttSettings?.clientId ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, mqttSettings: { ...(settings as any).mqttSettings, clientId: e.target.value } } as any)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Префикс топиков</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none"
+                      value={(settings as any).mqttSettings?.topicPrefix ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, mqttSettings: { ...(settings as any).mqttSettings, topicPrefix: e.target.value } } as any)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => notifySaved("Настройки MQTT")}
+                className="w-full bg-slate-900 hover:bg-black text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+              >
+                <MaterialIcon name="save" className="text-base" /> Сохранить настройки MQTT
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <header className="admin-header h-16 flex items-center justify-between px-8 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight">
-            {adminSubTab === "lanes" && "Панель дорожек"}
-            {adminSubTab === "dashboard" && "Обзор производительности"}
-            {adminSubTab === "stats" && "Детальная аналитика"}
-            {adminSubTab === "prices" && "Цены и тарифы"}
-            {adminSubTab === "settings" && "Настройки системы"}
-            {adminSubTab === "messages" && "Объявления"}
-            {adminSubTab === "system" && "Система"}
-            {adminSubTab === "tv-messages" && "Сообщения на TV"}
-          </h2>
-          <p className="text-[11px] text-slate-500 font-medium">
-            Всего {Object.keys(lanes).length} дорожек • {stats.activeLanes} занято • {Object.keys(lanes).length - stats.activeLanes} свободно
-          </p>
-        </div>
+      <header className="admin-header px-3 sm:px-8 py-3 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-black tracking-tight text-slate-900">
+              {adminSubTab === "lanes" && "Панель дорожек"}
+              {adminSubTab === "dashboard" && "Обзор производительности"}
+              {adminSubTab === "stats" && "Детальная аналитика"}
+              {adminSubTab === "prices" && "Цены и тарифы"}
+              {adminSubTab === "settings" && "Настройки системы"}
+              {adminSubTab === "messages" && "Объявления и рекорды"}
+              {adminSubTab === "system" && "Система, логи и бэкапы"}
+              {adminSubTab === "tv-messages" && "Сообщения на ТВ-панели"}
+            </h2>
+            <p className="text-[11px] text-slate-500 font-medium">
+              Всего {Object.keys(lanes).length} дорожек • {stats.activeLanes} занято • {Object.keys(lanes).length - stats.activeLanes} свободно
+            </p>
+          </div>
         
         <div className="flex items-center gap-4">
           {adminSubTab === "lanes" && (
@@ -1550,9 +1461,80 @@ export const AdminPanel = ({
             <MaterialIcon name="notifications" className="text-slate-400 text-lg" />
           </button>
         </div>
+        </div>
+
+        {/* Визуальная группировка разделов админ-панели */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Группа 1: Зал и биллинг */}
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+            <span className="px-2 text-[9px] font-black uppercase tracking-widest text-slate-400 select-none">Зал</span>
+            {[
+              { id: "lanes", icon: "sports_score", label: "Дорожки" },
+              { id: "prices", icon: "payments", label: "Тарифы" },
+              { id: "dashboard", icon: "analytics", label: "Аналитика" },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => { setAdminSubTab(tab.id as AdminSection); onSubTabChange?.(tab.id as AdminSection); }}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+                  adminSubTab === tab.id ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                <MaterialIcon name={tab.icon} className="text-sm" /> {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Группа 2: Медиа и ТВ */}
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+            <span className="px-2 text-[9px] font-black uppercase tracking-widest text-slate-400 select-none">ТВ и Медиа</span>
+            {[
+              { id: "messages", icon: "campaign", label: "Объявления" },
+              { id: "tv-messages", icon: "tv", label: "Сообщения ТВ" },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => { setAdminSubTab(tab.id as AdminSection); onSubTabChange?.(tab.id as AdminSection); }}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+                  adminSubTab === tab.id ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                <MaterialIcon name={tab.icon} className="text-sm" /> {tab.label}
+              </button>
+            ))}
+            <button
+              onClick={() => setAdsModalOpen(true)}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-indigo-600 hover:bg-white/70"
+            >
+              <MaterialIcon name="movie" className="text-sm" /> Реклама
+            </button>
+          </div>
+
+          {/* Группа 3: Система */}
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+            <span className="px-2 text-[9px] font-black uppercase tracking-widest text-slate-400 select-none">Система</span>
+            {[
+              { id: "settings", icon: "settings", label: "Настройки" },
+              { id: "system", icon: "dns", label: "Сервер и Логи" },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => { setAdminSubTab(tab.id as AdminSection); onSubTabChange?.(tab.id as AdminSection); }}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+                  adminSubTab === tab.id ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                <MaterialIcon name={tab.icon} className="text-sm" /> {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </header>
       
-      <div className="admin-content p-8 flex-1 overflow-y-auto relative">
+      <div className="admin-content p-3 sm:p-8 flex-1 overflow-y-auto relative">
         {equipmentFaults.length > 0 && (
           <div className="mb-6 flex">
             <button
@@ -1629,256 +1611,235 @@ export const AdminPanel = ({
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -5 }}
-              className="admin-lanes grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+              className="admin-lanes grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
             >
-              {filteredLanes.map((lane) => {
+              {filteredLanes.map((lane) => {  {/* TRACK_CARDS_LAYOUT_V2 */}
                 const rawTimeLeft = typeof lane.timeLeft === "number" && !isNaN(lane.timeLeft) ? lane.timeLeft : 0;
+                const isBusy = lane.status === "busy" || lane.status === "paused" || lane.status === "settlement";
                 const isCritical = lane.status === "busy" && rawTimeLeft <= 5;
-                const totalScore = (lane.players || []).reduce((sum, p) => sum + getPlayerTotalScore(p), 0);
-                
+                const playersArr = Array.isArray(lane.players) ? lane.players : [];
+                const totalScore = playersArr.reduce((sum: number, pl: any) => sum + getPlayerTotalScore(pl), 0);
+                const curFrame = Number((lane as any).currentFrame ?? (lane as any).current_frame ?? 1);
+                const curBall = Number((lane as any).ballInFrame ?? (lane as any).ball_in_frame ?? 1);
+                const curPlayerIdx = Number((lane as any).currentPlayerIdx ?? (lane as any).current_player_idx ?? 0);
+                const freeAtTs = (lane as any).freeAt ?? (lane as any).free_at ?? null;
+
                 return (
-                  <div 
-                    key={lane.id} 
+                  <div
+                    key={lane.id}
                     onClick={(e) => {
                       const t = e.target as HTMLElement;
                       if (t.closest("button,input,select,a,label,textarea")) return;
                       setDetailLaneId(lane.id);
                     }}
-                    title="Нажмите, чтобы открыть настройки и статусы игры"
+                    title="Нажмите на карточку для просмотра статистики и рейтинга"
                     className={cn(
-                      "admin-lane-card bg-white rounded-[2rem] p-6 border-2 transition-all group flex flex-col gap-4 relative overflow-hidden cursor-pointer",
-                      lane.status === "busy" && !isCritical && "border-blue-100 shadow-blue-500/5",
-                      lane.status === "busy" && isCritical && "border-rose-200 bg-rose-50/30 shadow-rose-500/10 animate-pulse-subtle",
-                      lane.status === "paused" && "border-amber-100 bg-amber-50/20",
-                      lane.status === "settlement" && "border-emerald-100 bg-emerald-50/20",
-                      lane.status === "free" && "border-slate-100 hover:border-blue-200"
+                      "admin-lane-card bg-white rounded-3xl p-5 border-2 transition-all flex flex-col gap-4 relative cursor-pointer shadow-sm hover:shadow-md min-w-0",
+                      lane.status === "busy" && !isCritical && "border-blue-200",
+                      lane.status === "busy" && isCritical && "border-rose-300 bg-rose-50/20",
+                      lane.status === "paused" && "border-amber-200 bg-amber-50/15",
+                      lane.status === "settlement" && "border-emerald-200 bg-emerald-50/15",
+                      lane.status === "free" && "border-slate-200/90 hover:border-blue-300"
                     )}
                   >
-                    {/* Status Badge & Actions */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className={cn(
-                          "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5",
+                    {/* 1. ШАПКА */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-xl font-black text-slate-900 italic tracking-tight whitespace-nowrap">
+                            ДОРОЖКА {lane.id.toString().padStart(2, "0")}
+                          </h3>
+                          {lane.linkedLaneId && (
+                            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md text-[10px] font-black border border-blue-200 inline-flex items-center gap-1 whitespace-nowrap">
+                              <MaterialIcon name="link" className="text-xs" /> №{lane.linkedLaneId}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-semibold text-slate-500 truncate mt-0.5">
+                          {lane.status === "free"
+                            ? (lane.lastGame ? `Прошлая игра: ${fmtDurMin(lane.lastGame.duration_min || 0)}` : "Свободна к запуску")
+                            : (lane.tariff?.name || "Стандартный тариф")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className={cn(
+                          "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap",
                           lane.status === "busy" && !isCritical && "bg-blue-600 text-white",
-                          lane.status === "busy" && isCritical && "bg-rose-600 text-white",
+                          lane.status === "busy" && isCritical && "bg-rose-600 text-white animate-pulse",
                           lane.status === "paused" && "bg-amber-500 text-white",
                           lane.status === "settlement" && "bg-emerald-600 text-white",
-                          lane.status === "free" && "bg-slate-100 text-slate-400"
+                          lane.status === "free" && "bg-slate-100 text-slate-600"
                         )}>
-                          <div className={cn(
-                            "size-1.5 rounded-full",
-                            lane.status === "free" ? "bg-slate-300" : "bg-white animate-pulse"
-                          )} />
+                          <span className={cn("size-1.5 rounded-full shrink-0", lane.status === "free" ? "bg-slate-400" : "bg-white")} />
                           {lane.status === "busy" && "В игре"}
                           {lane.status === "paused" && "Пауза"}
-                          {lane.status === "settlement" && "Расчет"}
+                          {lane.status === "settlement" && "Расчёт"}
                           {lane.status === "free" && "Свободна"}
-                        </div>
-                        
-                        {lane.status !== "free" && (
-                          <div className={cn(
-                            "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border",
-                            lane.isPaid ? "border-emerald-200 text-emerald-600 bg-emerald-50" : "border-rose-200 text-rose-600 bg-rose-50"
-                          )}>
-                            {lane.isPaid ? "Оплачено" : "Долг"}
-                          </div>
-                        )}
+                        </span>
+                        <LaneEmojiButton laneId={lane.id} />
                       </div>
-                      
-                      <LaneEmojiButton laneId={lane.id} />
                     </div>
 
+                    {/* Ошибка датчика */}
                     {lane.sensorFault && (
-                      <div className="mt-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2">
-                        <MaterialIcon name="sensors_off" className="text-rose-600 text-lg mt-0.5" />
-                        <div>
-                          <p className="text-[10px] font-black uppercase tracking-widest text-rose-700">
-                            Датчик {lane.sensorFault.sensor} не отвечает
-                          </p>
-                          <p className="text-[10px] text-rose-500 font-semibold">
-                            Дорожка работает по защитному таймеру — проверьте датчик/проводку
-                          </p>
-                        </div>
+                      <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2">
+                        <MaterialIcon name="sensors_off" className="text-rose-600 text-base shrink-0" />
+                        <p className="text-[11px] font-bold text-rose-700 leading-snug">
+                          Датчик {lane.sensorFault.sensor} не отвечает (защитный таймер)
+                        </p>
                       </div>
                     )}
 
-                    {/* Lane Info */}
-                    <div className="flex items-center justify-between mt-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-3xl font-black text-slate-900 italic tracking-tighter">ДОРОЖКА {lane.id.toString().padStart(2, '0')}</h3>
-                          {(lane as any).mode === "game" && ((lane as any).gameCountPlayed + (lane as any).gameCountLeft) > 0 && (
-                            <div className="px-2 py-0.5 bg-amber-500/20 text-amber-700 rounded-md text-[10px] font-black uppercase tracking-widest border border-amber-300" title="Турнир: прогресс">
-                              🏆 {(lane as any).gameCountPlayed}/{(lane as any).gameCountPlayed + (lane as any).gameCountLeft}
-                            </div>
-                          )}
-                          {lane.linkedLaneId && (
-                            <div className="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[9px] font-black uppercase tracking-widest flex items-center gap-1 border border-blue-100" title={`Связана с дорожкой ${lane.linkedLaneId}`}>
-                              <MaterialIcon name="link" className="text-[10px]" /> {lane.linkedLaneId}
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em]">
-                          {lane.status === "free" ? "Готова к запуску" : lane.tariff?.name}
-                        </p>
-<div className="mt-2"><LaneThemeSelector laneId={lane.id} currentTheme={(lane as any).theme} onChange={async (t) => { await setLaneTheme(lane.id, t); }} /></div>
-<div className="mt-2"><LaneToneSelector laneId={lane.id} currentTone={(lane as any).tone} /></div>
-                        {lane.status === "busy" && (
-                          <p className="text-[10px] font-bold text-blue-500 mt-0.5">
-                            Отыграно {fmtDurMin(lanePlayedMin(lane))} · освободится {laneFreeAt(lane) ? `в ${fmtClock(laneFreeAt(lane) as number)}` : "—"}
-                          </p>
-                        )}
-                        {lane.lastGame && lane.status === "free" && (
-                          <p className="text-[10px] font-bold text-slate-400 mt-0.5">
-                            Последняя игра: {fmtDurMin((lane.lastGame.duration_min || 0))} · закрыта {fmtClock(lane.lastGame.ended_at || lane.lastGame.endedAt)}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex -space-x-3">
-                        {lane.players.slice(0, 3).map((p, i) => (
-                          <div key={i} className="size-10 rounded-full border-2 border-white overflow-hidden bg-slate-800 text-white shadow-sm flex items-center justify-center text-[11px] font-black uppercase" title={p.name}>
-                            {String(p.name ?? "?").trim().slice(0, 2)}
-                          </div>
-                        ))}
-                        {(lane.players || []).length > 3 && (
-                          <div className="size-10 rounded-full border-2 border-white bg-slate-900 text-white flex items-center justify-center text-[10px] font-black">
-                            +{(lane.players || []).length - 3}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Progress & Timer */}
-                    <div className="mt-4 space-y-3">
-                      {lane.status === "free" ? null : (
-                        <>
-                          <div className="flex justify-between items-end">
-                            <div className="flex flex-col">
-                              <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Осталось</span>
-                              <span className={cn(
-                                "text-3xl font-black tabular-nums tracking-tighter",
-                                isCritical ? "text-rose-600" : "text-slate-900"
-                              )}>
+                    {/* 2. ЖИВАЯ СЕССИЯ */}
+                    {isBusy && (
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-baseline gap-1.5">
+                              <span className={cn("text-2xl font-black tabular-nums tracking-tight", isCritical ? "text-rose-600" : "text-slate-900")}>
                                 {(() => {
                                   const mins = Math.floor(rawTimeLeft / 60);
                                   const secs = rawTimeLeft % 60;
-                                  const safeMinsStr = (isNaN(mins) ? 0 : mins).toString().padStart(2, '0');
-                                  const safeSecsStr = (isNaN(secs) ? 0 : secs).toString().padStart(2, '0');
-                                  return `${safeMinsStr}:${safeSecsStr}`;
+                                  return `${String(isNaN(mins) ? 0 : mins).padStart(2, "0")}:${String(isNaN(secs) ? 0 : secs).padStart(2, "0")}`;
                                 })()}
                               </span>
+                              <span className="text-[10px] font-bold text-slate-400 uppercase">осталось</span>
                             </div>
-                            <div className="text-right">
-                              <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Счет</span>
-                              <p className="text-2xl font-black text-blue-600 tabular-nums">{totalScore}</p>
-                            </div>
+                            <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                              {freeAtTs ? `До ${fmtClock(Number(freeAtTs))}` : `Отыграно ${fmtDurMin(lanePlayedMin(lane))}`} · Фр. {curFrame}/10 (бр. {curBall})
+                            </p>
                           </div>
-                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <motion.div 
-                              initial={{ width: 0 }}
-                              animate={{ width: `${(() => {
-                                const dur = typeof lane.duration === "number" && !isNaN(lane.duration) && lane.duration > 0 ? lane.duration : (rawTimeLeft || 1);
-                                const pct = Math.min(100, Math.max(0, (rawTimeLeft / dur) * 100));
-                                return isNaN(pct) || !isFinite(pct) ? 0 : pct;
-                              })()}%` }}
+                          <div className="flex flex-col items-end gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); onSetPaid(lane.id, !lane.isPaid); }}
                               className={cn(
-                                "h-full rounded-full",
-                                isCritical ? "bg-rose-600" : "bg-blue-600"
+                                "px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all whitespace-nowrap",
+                                lane.isPaid
+                                  ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                  : "bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100"
                               )}
-                            />
+                            >
+                              {lane.isPaid ? "✓ Оплачено" : "! Долг"}
+                            </button>
+                            <span className="text-xs font-black text-blue-600 tabular-nums whitespace-nowrap">Счёт: {totalScore}</span>
                           </div>
-                        </>
-                      )}
+                        </div>
+
+                        <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                          <div
+                            className={cn("h-full rounded-full transition-all", isCritical ? "bg-rose-600" : "bg-blue-600")}
+                            style={{
+                              width: `${(() => {
+                                const dur = typeof lane.duration === "number" && lane.duration > 0 ? lane.duration : (rawTimeLeft || 1);
+                                const pct = Math.min(100, Math.max(0, (rawTimeLeft / dur) * 100));
+                                return isNaN(pct) ? 0 : pct;
+                              })()}%`
+                            }}
+                          />
+                        </div>
+
+                        {playersArr.length > 0 && (
+                          <div className="pt-2 border-t border-slate-200/70 space-y-1">
+                            {playersArr.slice(0, 4).map((pl: any, idx: number) => {
+                              const sc = getPlayerTotalScore(pl);
+                              const activeTurn = idx === curPlayerIdx && lane.status === "busy";
+                              return (
+                                <div
+                                  key={idx}
+                                  className={cn(
+                                    "flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg",
+                                    activeTurn ? "bg-blue-600/10 text-blue-900 font-bold" : "text-slate-700"
+                                  )}
+                                >
+                                  <span className="flex items-center gap-2 min-w-0">
+                                    <span className={cn("size-2 rounded-full shrink-0", activeTurn ? "bg-blue-600 animate-pulse" : "bg-slate-300")} />
+                                    <span className="truncate">{pl.name || `Игрок ${idx + 1}`}</span>
+                                  </span>
+                                  <span className="font-black tabular-nums shrink-0">{sc}</span>
+                                </div>
+                              );
+                            })}
+                            {playersArr.length > 4 && (
+                              <p className="text-[10px] text-slate-400 px-2.5">+ ещё {playersArr.length - 4} игрок(ов)</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 3. ТЕМА И РЕЖИМ */}
+                    <div className="space-y-2">
+                      <LaneThemeSelector laneId={lane.id} currentTheme={(lane as any).theme} onChange={async (t: string) => { await setLaneTheme(lane.id, t); }} />
+                      <LaneToneSelector laneId={lane.id} currentTone={(lane as any).tone} />
                     </div>
 
-                    {/* Quick Actions */}
-                    <div className="mt-auto pt-4 grid grid-cols-2 gap-2">
+                    {/* 4. КНОПКИ УПРАВЛЕНИЯ */}
+                    <div className="grid grid-cols-2 gap-2 mt-auto">
                       {lane.status === "free" ? (
                         <>
-                          <button 
+                          <button
                             onClick={() => { setTone("standard"); setShowStartModal(lane.id); }}
-                            className="col-span-2 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2"
+                            className="col-span-2 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black uppercase tracking-wider text-xs shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                           >
-                            <MaterialIcon name="play_arrow" /> ПУСК
+                            <MaterialIcon name="play_arrow" className="text-base" /> Запустить игру
                           </button>
                           {lane.lastGame && (
-                            <button 
-                              onClick={() => onReopenGame(lane.id)}
-                              className="col-span-2 py-3 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-xl font-bold uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2"
-                            >
-                              <MaterialIcon name="history" className="text-sm" /> Повтор
-                            </button>
+                            <>
+                              <button
+                                onClick={() => onReopenGame(lane.id)}
+                                className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
+                              >
+                                <MaterialIcon name="replay" className="text-sm" /> Повтор
+                              </button>
+                              <button
+                                onClick={() => setDetailLaneId(lane.id)}
+                                className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
+                              >
+                                <MaterialIcon name="summarize" className="text-sm" /> Итоги
+                              </button>
+                            </>
                           )}
                         </>
                       ) : (
                         <>
                           {lane.status === "busy" ? (
-                            <button 
+                            <button
                               onClick={() => onPauseGame(lane.id)}
-                              className="py-3 bg-amber-50 hover:bg-amber-100 text-amber-600 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2"
+                              className="py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl font-black uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
                             >
                               <MaterialIcon name="pause" className="text-sm" /> Пауза
                             </button>
                           ) : (
-                            <button 
+                            <button
                               onClick={() => onResumeGame(lane.id)}
-                              className="py-3 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2"
+                              className="py-2.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-black uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
                             >
-                              <MaterialIcon name="play_arrow" className="text-sm" /> Прод.
+                              <MaterialIcon name="play_arrow" className="text-sm" /> Продолжить
                             </button>
                           )}
-                          <button 
+                          <button
                             onClick={() => onStopGame(lane.id)}
-                            className="py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2"
+                            className="py-2.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-black uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
                           >
-                            <MaterialIcon name="stop" className="text-sm" /> Стоп
+                            <MaterialIcon name="stop" className="text-sm" /> Завершить
                           </button>
-                          <button 
-                            onClick={() => onSimulateThrow(lane.id)}
-                            className="col-span-2 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl font-bold uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-1.5 border border-blue-200"
-                            title="Смоделировать прокат шара через датчики BD1/BD2 и фиксацию SHOT_NOW"
+                          <button
+                            onClick={() => setEditingLaneId(lane.id)}
+                            className="py-2.5 px-3 bg-slate-900 hover:bg-black text-white rounded-xl font-black uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
                           >
-                            <MaterialIcon name="sports_baseball" className="text-sm" /> Симуляция броска (FBox32)
+                            <MaterialIcon name="tune" className="text-sm" /> Управление
+                          </button>
+                          <button
+                            onClick={() => setDetailLaneId(lane.id)}
+                            className="py-2.5 px-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-black uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
+                          >
+                            <MaterialIcon name="leaderboard" className="text-sm" /> Рейтинг / ТВ
                           </button>
 
-                          <button
-                            onClick={async () => {
-                              try {
-                                const r = await fetch(`/api/lanes/${lane.id}/sync_2nd`, { method: "POST" });
-                                const j = await r.json();
-                                const ok = j.in_sync !== false;
-                                window.dispatchEvent(new CustomEvent("bowsys:toast", {
-                                  detail: { text: ok ? "2ND синхронизирован" : `Sync: ${j.action}`, kind: ok ? "success" : "error" }
-                                }));
-                              } catch (e) {
-                                window.dispatchEvent(new CustomEvent("bowsys:toast", {
-                                  detail: { text: "Не удалось синхронизировать 2ND", kind: "error" }
-                                }));
-                              }
-                            }}
-                            className="col-span-2 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl font-bold uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-1.5 border border-amber-200"
-                            title="Сверить ball_in_frame с физическим флагом 2ND шасси"
-                          >
-                            <MaterialIcon name="sync" className="text-sm" /> Синхронизировать 2ND
-                          </button>
-                          <button 
-                            onClick={() => setEditingLaneId(lane.id)}
-                            className="col-span-2 py-3 bg-slate-900 hover:bg-black text-white rounded-xl font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2 shadow-sm"
-                            title="Открыть настройки и расчет сессии"
-                          >
-                            <MaterialIcon name="settings_suggest" className="text-sm" /> Настройки / Расчет
-                          </button>
-                          {(lane.status === "busy" || lane.lastGame) && (
-                            <button
-                              onClick={() => setDetailLaneId(lane.id)}
-                              className="col-span-2 py-2 bg-white border border-slate-200 hover:border-blue-300 hover:text-blue-600 text-slate-600 rounded-xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-1.5"
-                            >
-                              <MaterialIcon name="analytics" className="text-sm" /> Статус и рейтинг игры
-                            </button>
-                          )}
-                          {(lane.status === "time_expired" || lane.status === "finished" || (lane.status === "busy" && (lane.timeLeft ?? 0) <= 5)) && (
-                            <div className="col-span-2 grid grid-cols-3 gap-1 mt-1">
-                              {[10, 30, 60].map(min => (
+                          {((lane.status as string) === "time_expired" || (lane.status as string) === "finished" || (lane.status === "busy" && rawTimeLeft <= 5)) && (
+                            <div className="col-span-2 grid grid-cols-3 gap-1.5">
+                              {[10, 30, 60].map((min: number) => (
                                 <button
                                   key={min}
                                   onClick={async () => {
@@ -1888,12 +1849,51 @@ export const AdminPanel = ({
                                       body: JSON.stringify({ add_minutes: min }),
                                     });
                                   }}
-                                  className="py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-black uppercase tracking-widest text-[9px] transition-all"
-                                  title={`Продлить на ${min} мин (${Math.round(((lane.tariff?.price || 800) * min) / 60)}₽)`}
+                                  className="py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-black uppercase text-[10px] transition-all whitespace-nowrap"
                                 >
-                                  +{min}м
+                                  +{min} мин
                                 </button>
                               ))}
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setExpandedFboxTools((prev: any) => ({ ...prev, [lane.id]: !prev[lane.id] }))}
+                            className="col-span-2 w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between border border-slate-200/80 transition-colors"
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              <MaterialIcon name="build" className="text-sm" /> Инструменты FBox
+                            </span>
+                            <MaterialIcon name={expandedFboxTools[lane.id] ? "expand_less" : "expand_more"} className="text-sm shrink-0" />
+                          </button>
+                          {expandedFboxTools[lane.id] && (
+                            <div className="col-span-2 grid grid-cols-2 gap-1.5">
+                              <button
+                                onClick={() => onSimulateThrow(lane.id)}
+                                className="py-2 px-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl font-bold uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1 border border-blue-200 whitespace-nowrap"
+                              >
+                                <MaterialIcon name="sports_baseball" className="text-sm" /> Симуляция
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    const r = await fetch(`/api/lanes/${lane.id}/sync_2nd`, { method: "POST" });
+                                    const j = await r.json();
+                                    const ok = j.in_sync !== false;
+                                    window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                                      detail: { text: ok ? "2ND синхронизирован" : `Sync: ${j.action}`, kind: ok ? "success" : "error" }
+                                    }));
+                                  } catch {
+                                    window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                                      detail: { text: "Не удалось синхронизировать 2ND", kind: "error" }
+                                    }));
+                                  }
+                                }}
+                                className="py-2 px-2.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl font-bold uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1 border border-amber-200 whitespace-nowrap"
+                              >
+                                <MaterialIcon name="sync" className="text-sm" /> Сверка 2ND
+                              </button>
                             </div>
                           )}
                         </>
@@ -2548,14 +2548,7 @@ export const AdminPanel = ({
         const __orderGames = (Array.isArray((lane as any).order_history) ? (lane as any).order_history.length : 0);
 
         try {
-          console.log('[bowsys][rating]', {
-            historyGames: __historyArr.length,
-            orderGames: __orderGames,
-            tournamentRanking: __tRank.length,
-            tournamentHasMultiGames: __tRank.some((r: any) => Number(r.games) > 1),
-            isBusy,
-            playersCount: shownPlayers.length,
-          });
+          // console.log('[bowsys][rating]') disabled
         } catch {}
 
         // Priority: if tournamentRanking already aggregates multiple games — trust it
@@ -2569,14 +2562,7 @@ export const AdminPanel = ({
           const _tRankHasMulti = _tRank.some((r: any) => Number(r.games) > 1);
 
           try {
-            console.log('[bowsys][detail-modal]', {
-              order_id: (lane as any).order_id || null,
-              order_history_len: _orHist.length,
-              tournamentRanking_len: _tRank.length,
-              tournamentHasMultiGames: _tRankHasMulti,
-              isBusy,
-              players: shownPlayers.map((p: any) => p.name),
-            });
+            // console.log('[bowsys][detail-modal]') disabled
           } catch {}
 
           if (_orHist.length > 0) {
@@ -2605,6 +2591,21 @@ export const AdminPanel = ({
 
           if (_tRankHasMulti) {
             return _tRank.map((r: any, i: number) => ({ ...r, rank: i + 1, place: i + 1 }));
+          }
+
+          // Если партия идёт прямо сейчас — показываем её в рейтинге заказа
+          if (isBusy && players.length > 0) {
+            const _live = players
+              .map((p: any, idx: number) => ({
+                name: p.name || `Игрок ${idx + 1}`,
+                games: 1,
+                wins: 0,
+                total: getPlayerTotalScore(p),
+                avg: getPlayerTotalScore(p),
+              }))
+              .sort((a, b) => b.total - a.total);
+            if (_live.length > 0 && _live.total > 0) _live.wins = 1;
+            return _live.map((r, i) => ({ ...r, rank: i + 1, place: i + 1 }));
           }
 
           return [];

@@ -344,8 +344,16 @@ class RegistryManager:
             entry["mac"] = existing["mac"]
         if meta.get("ver"):
             entry["version"] = meta["ver"]
+            if existing is not None:
+                existing["version"] = meta["ver"]
         elif existing and (existing.get("version") or existing.get("ver")):
             entry["version"] = existing.get("version") or existing.get("ver")
+        if meta.get("mac") and existing is not None:
+            existing["mac"] = meta["mac"]
+        if existing is not None:
+            existing["last_seen"] = int(time.time())
+            existing["status"] = "ok"
+            self._save()
         if existing and existing.get("lane_id"):
             entry["bound_lane"] = existing["lane_id"]
             entry["state"] = "already_bound"

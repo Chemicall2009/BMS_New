@@ -10,6 +10,7 @@
 #include <WebSocketsServer.h>
 #include <WebServer.h>
 #include <esp_task_wdt.h>
+#include <esp_system.h>
 #include <Preferences.h>
 #include <ESPmDNS.h>
 #include <WiFiManager.h>
@@ -434,6 +435,7 @@ bool startHalfCycle(uint32_t halfMs) {
 uint32_t _lampOffAt = 0, _mod12OffAt = 0;
 bool startStrikePulse(uint32_t lampMs) {
     if (_seq.active) return false;
+    if (isRelayOn(PIN_CYC)) { relaySet(1, false, 0); broadcastRelayState(1); }
     if (!pinWrite(PIN_LAMP, true)) return false;
     uint32_t dur = lampMs ? lampMs : STRIKE_LAMP_MS;
     if (dur < 50) dur = 50; if (dur > RELAY_MAX_PULSE_MS) dur = RELAY_MAX_PULSE_MS;
@@ -441,6 +443,7 @@ bool startStrikePulse(uint32_t lampMs) {
 }
 bool startMod12(uint32_t durMs) {
     if (_seq.active) return false;
+    if (isRelayOn(PIN_CYC)) { relaySet(1, false, 0); broadcastRelayState(1); }
     if (!pinWrite(PIN_1_2, true)) return false;
     uint32_t dur = durMs ? durMs : HALF_CYC_HALF_MS;
     if (dur < 100) dur = 100; if (dur > RELAY_MAX_PULSE_MS) dur = RELAY_MAX_PULSE_MS;
@@ -503,8 +506,17 @@ void onBD1Trip() {
         markActivity();
     }
 #endif
-    if (shotState != SHOT_IDLE) return;
-    shot.bd1At = millis();
+    uint32_t trigAt = lastBD1Trig ? lastBD1Trig : millis();
+    if (shotState != SHOT_IDLE) {
+        // Если BD1 сработал повторно спустя >1500мс в режиме ожидания BD2 — первый импульс был помехой, перезапускаем окно!
+        if (shotState == SHOT_BD2_WIN && (trigAt - shot.bd1At) > 1500) {
+            shot.bd1At = trigAt;
+            queueUdp("BD1_TRIP");
+            markActivity();
+        }
+        return;
+    }
+    shot.bd1At = trigAt;
     shot.bd2At = shot.t12Ms = shot.speedCms = shot.toPinsMs = shot.snapshotAt = 0;
     shotState = SHOT_BD2_WIN;
     // v6.5.4: Restored v6.5.1 format (no :lane= suffix)
@@ -536,7 +548,9 @@ void onBD2Trip() {
         shotState = SHOT_TIMING; broadcastShot(); markActivity(); return;
     }
     if (shotState != SHOT_BD2_WIN) return;
-    shot.bd2At = millis(); shot.t12Ms = shot.bd2At - shot.bd1At;
+    uint32_t trig2At = lastBD2Trig ? lastBD2Trig : millis();
+    shot.bd2At = (trig2At >= shot.bd1At) ? trig2At : millis();
+    shot.t12Ms = shot.bd2At - shot.bd1At;
     bool speedValid = (shot.t12Ms >= _minDtMs && shot.t12Ms <= MAX_DT_MS);
     if (speedValid && _bdFaultActive) { _bdFaultActive = false; queueUdp("SENSOR_OK"); }
     if (speedValid) {
@@ -646,7 +660,7 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     long param = -1; char* colon = strchr(buf, ':');
     if (colon) { *colon = 0; param = strtol(colon + 1, nullptr, 10); }
 
-    if (strcmp(buf, "POWER_ON") == 0) { if (relaySet(0, true, 0)) { broadcastRelayState(0); _wasSleeping = false; queueUdp("PWR_ON"); markActivity(); } }
+    if (strcmp(buf, "POWER_ON") == 0) { if (isRelayOn(PIN_PWR)) { _wasSleeping = false; markActivity(); queueUdp("PWR_ON"); } else if (relaySet(0, true, 0)) { broadcastRelayState(0); _wasSleeping = false; queueUdp("PWR_ON"); markActivity(); } }
     else if (strcmp(buf, "POWER_OFF") == 0) { relaySet(0, false, 0); broadcastRelayState(0); _wasSleeping = false; queueUdp("PWR_OFF"); }
     else if (strcmp(buf, "CYCLE") == 0) {
         if (_foulCycAt != 0 && (millis() - _foulCycAt) < _foulLockMs) return;
@@ -748,7 +762,9 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     else if (strcmp(buf, "SHOT_ACK") == 0) { if (shotState == SHOT_READY) { shotState = SHOT_IDLE; broadcastShot(); queueUdp("SHOT_ACKED"); } }
     else if (strcmp(buf, "RESET") == 0) {
         for (int i = 0; i < 3; i++) { relaySet(i, false, 0); broadcastRelayState(i); }
-        pinWrite(PIN_LAMP, false); _seq.active = false; _seq.stage = 0; queueUdp("RESET_DONE"); markActivity();
+        pinWrite(PIN_LAMP, false); _lampOffAt = 0; _mod12OffAt = 0;
+        _seq.active = false; _seq.stage = 0; shotState = SHOT_IDLE; broadcastShot();
+        queueUdp("RESET_DONE"); markActivity();
     }
     else if (strcmp(buf, "GET_PINS") == 0) {
         char pkt[256];
@@ -828,7 +844,7 @@ String htmlEscape(const String & s) { String r = s; r.replace("&", "&amp;"); r.r
 const char CONFIG_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMF F-Box Setup</title><style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;margin:20px}h2{color:#569cd6}h3{color:#4ec9b0;margin-top:24px}label{display:block;margin:10px 0 4px}input{width:280px;padding:8px;background:#2d2d2d;color:#fff;border:1px solid #444;border-radius:3px}button{background:#0e639c;color:#fff;border:none;padding:8px 18px;margin-top:12px;cursor:pointer;font-family:inherit;border-radius:3px}.msg{margin-top:12px;color:#4ec9b0}.warn{color:#ce9178;font-size:12px}code{color:#ce9178}table{border-collapse:collapse}td{padding:3px 10px;font-size:12px}</style></head><body>
-<h2>AMF F-Box v6.5.7 - Configuration</h2>
+<h2>AMF F-Box v6.5.9 - Configuration</h2>
 <h3>Lane</h3><form action="/save_lane" method="POST"><label>Lane ID:</label><input type="text" name="lane_id" value="%LANE_ID%" placeholder="lane1" required maxlength="23"><button type="submit">Save &amp; Reboot</button></form>
 <h3>Server</h3><form action="/save" method="POST"><label>Server IP:</label><input type="text" name="ip" value="%SERVER_IP%" placeholder="192.168.1.100" required><button type="submit">Save &amp; Reboot</button></form>
 <h3>Static IP (optional)</h3><form action="/save_static" method="POST"><label>Board IP:</label> <input type="text" name="static_ip" value="%STATIC_IP%" placeholder="192.168.1.101"><label>Gateway:</label> <input type="text" name="gateway" value="%GATEWAY%" placeholder="192.168.1.1"><label>Subnet:</label> <input type="text" name="subnet" value="%SUBNET%" placeholder="255.255.255.0"><button type="submit">Save &amp; Reboot</button></form>
@@ -878,7 +894,9 @@ void setupHttpServer() {
 
 void setup() {
     Serial.begin(115200); delay(200);
-    Serial.printf("[BOOT] === AMF F-Box v%s ===\n", FW_VERSION);
+    esp_reset_reason_t rr = esp_reset_reason();
+    const char* rrStr = (rr == ESP_RST_BROWNOUT) ? "BROWNOUT" : (rr == ESP_RST_WDT || rr == ESP_RST_TASK_WDT) ? "WDT" : (rr == ESP_RST_SW) ? "SW" : (rr == ESP_RST_POWERON) ? "POWERON" : "OTHER";
+    Serial.printf("[BOOT] === AMF F-Box v%s (reset=%s) ===\n", FW_VERSION, rrStr);
     uint64_t _m = ESP.getEfuseMac() & 0xFFFFULL;
     snprintf(otaHost, sizeof(otaHost), "amf-fbox-%04X", (unsigned)_m);
 
@@ -962,7 +980,7 @@ void loop() {
     handleDiscovery();
     int pktSize = udpCmd.parsePacket();
     if (pktSize > 0) {
-        char buf[64]; int len = udpCmd.read(buf, sizeof(buf) - 1);
+        char buf[160]; int len = udpCmd.read(buf, sizeof(buf) - 1);
         if (len > 0) {
             buf[len] = 0;
             while (len > 0 && (buf[len-1] == '\r' || buf[len-1] == '\n')) buf[--len] = 0;

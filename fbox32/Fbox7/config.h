@@ -7,7 +7,7 @@
 // ИДЕНТИФИКАЦИЯ УСТРОЙСТВА
 // =============================================================================
 #define LANE_ID_DEFAULT     "unbound"   
-#define FW_VERSION          "6.5.7"    
+#define FW_VERSION          "6.5.9"    
 #define OTA_HOST            "amf-fbox-04"
 #define AP_SSID             "AMF-FBox-04"
 #define AP_PASS             "bowling123"
@@ -54,8 +54,8 @@
 // ВАЛИДАЦИЯ СКОРОСТИ
 // =============================================================================
 #define MIN_DT_MS           12
-#define MAX_DT_MS           2500
-#define MAX_TO_PINS_MS      3000
+#define MAX_DT_MS           6000
+#define MAX_TO_PINS_MS      25000
 #define DEF_TO_PINS_MS      250
 
 // =============================================================================
@@ -100,14 +100,14 @@
 #define NOISE_MIN_PULSE_US_BD    500
 #define NOISE_MIN_PULSE_US_FOL   2000
 #define NOISE_MIN_PULSE_US_2ND   500
-#define NOISE_MAX_PULSE_US_BD    60000
+#define NOISE_MAX_PULSE_US_BD    2500000
 #define NOISE_MAX_PULSE_US_FOL   300000
 #define NOISE_MAX_PULSE_US_2ND     60000
 
 // =============================================================================
 // ЗАЩИТНЫЕ ТАЙМЕРЫ
 // =============================================================================
-#define SAFE_BD2_WAIT_MS    4600
+#define SAFE_BD2_WAIT_MS    6500
 #define SAFE_TO_PINS_MS     3500
 #define SAFE_GUARD_MS       2500
 #define FOUL_CYC_LOCK_MS    800
@@ -138,7 +138,7 @@
 // ОЧЕРЕДЬ UDP И WiFi
 // =============================================================================
 #define UDP_QUEUE_MAX       32
-#define WIFI_TX_POWER       WIFI_POWER_11dBm
+#define WIFI_TX_POWER       WIFI_POWER_8_5dBm
 
 // =============================================================================
 // DISCOVERY

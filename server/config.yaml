@@ -30,7 +30,7 @@ camera:
       username: bow
       verify_ssl: false
   mock_showcase: false
-  mode: mock
+  mode: classic
   password: '2404'
   timeout_ms: 1000
   username: bow

@@ -40,11 +40,9 @@ logger = logging.getLogger("BoWSys.FastAPI")
 # v6.0.18: per-lane locks — сериализация manual_shot/start/stop по дорожке
 import asyncio as _asyncio
 
-# === ORDER_RATING_V1 ===
+# === ORDER_RATING_V2_INCLUDE_LIVE ===
 def _or_aggregate_order_rating(_lane):
-    """Sum of all COMPLETED партии in current order.
-    Order-scoped: order_history resets on start_game.
-    In-progress game NOT included (only complete партии count)."""
+    """Sum of all completed партии in current order PLUS current in-progress game (if active and has throws)."""
     _history = _lane.get("order_history") or []
     _order_id = _lane.get("order_id") or ""
     _agg = {}
@@ -55,18 +53,48 @@ def _or_aggregate_order_rating(_lane):
         _agg[_n]["games"] += 1
         _agg[_n]["total"] += int(_sc or 0)
         _agg[_n]["wins"] += int(_win)
+
     for _g in _history:
         _res = _g.get("results") if isinstance(_g, dict) else _g
-        if not isinstance(_res, list): continue
+        if not isinstance(_res, list):
+            continue
         _sr = sorted(_res, key=lambda x: -(int(x.get("score") or 0)))
         for _i, _pl in enumerate(_sr):
             _add(_pl.get("name") or "Игрок", _pl.get("score") or 0, 1 if _i == 0 else 0)
+
+    _games_cnt = len(_history)
+
+    # Учитываем текущую незавершённую партию, если игра активна и сделан хотя бы 1 бросок
+    if _lane.get("status") in ("busy", "paused", "time_expired") and not _lane.get("game_over"):
+        _cur_players = _lane.get("players") or []
+        _live_res = []
+        _any_rolls = False
+        for _idx, _p in enumerate(_cur_players):
+            if isinstance(_p, dict):
+                _nm = str(_p.get("name") or f"Игрок {_idx + 1}")
+                _rolls = [r for r in (_p.get("rolls") or []) if isinstance(r, (int, float))]
+                if _rolls:
+                    _any_rolls = True
+                _sc = _p.get("total_score")
+                if _sc is None:
+                    _sc = BowlingScorer.calculate_total_score(_rolls)
+                _live_res.append({"name": _nm, "score": int(_sc or 0)})
+            elif _p is not None:
+                _live_res.append({"name": str(_p), "score": 0})
+        if _live_res and _any_rolls:
+            _sr_live = sorted(_live_res, key=lambda x: -x["score"])
+            _top_sc = next(iter(_sr_live), {}).get("score", 0)
+            for _i, _pl in enumerate(_sr_live):
+                _is_win = 1 if (_i == 0 and _top_sc > 0) else 0
+                _add(_pl["name"], _pl["score"], _is_win)
+            _games_cnt += 1
+
     _rows = sorted(_agg.values(), key=lambda x: -x["total"])
     for _i, _r in enumerate(_rows):
         _r["avg"] = round(_r["total"] / _r["games"]) if _r["games"] else 0
         _r["place"] = _i + 1
-    return {"gamesCount": len(_history), "orderId": _order_id, "rows": _rows}
-# === /ORDER_RATING_V1 ===
+    return {"gamesCount": _games_cnt, "orderId": _order_id, "rows": _rows}
+# === /ORDER_RATING_V2_INCLUDE_LIVE ===
 
 
 

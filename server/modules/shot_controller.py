@@ -694,12 +694,12 @@ class ShotController:
         if lane.get("status") == "busy":
             device = self.registry_mgr.get_device(f"fbox_lane{lane_id}")
             pwr_on = device.get("relays", {}).get("PWR", 0) if device else 0
+            # Прошивка уже включила PWR при проходе BD1 — не шлём повторный POWER_ON вдогонку шару,
+            # чтобы не заблокировать вход BD2 маской _inputMaskUntil!
             if not pwr_on:
-                logger.warning(
-                    "Lane %d: BD1 on sleeping machine — Waking shot counts as attempt: frame %s, ball %s, standing %s (preserved)",
-                    lane_id, lane.get("current_frame"), lane.get("ball_in_frame"), lane.get("standing_pins"))
-                if fbox_ip:
-                    self.udp_sender.power_on(fbox_ip)
+                logger.info(
+                    "Lane %d: BD1 woke machine (frame %s, ball %s) — skipping duplicate POWER_ON",
+                    lane_id, lane.get("current_frame"), lane.get("ball_in_frame"))
 
         await self._notify("SHOT_EVENT", {"lane_id": lane_id, "state": "BD1_WAIT"})
 

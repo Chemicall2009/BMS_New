@@ -7,7 +7,7 @@
 // ИДЕНТИФИКАЦИЯ УСТРОЙСТВА
 // =============================================================================
 #define LANE_ID_DEFAULT     "unbound"   
-#define FW_VERSION          "6.5.9"    
+#define FW_VERSION          "6.5.11"    
 #define OTA_HOST            "amf-fbox-04"
 #define AP_SSID             "AMF-FBox-04"
 #define AP_PASS             "bowling123"
@@ -100,7 +100,7 @@
 #define NOISE_MIN_PULSE_US_BD    500
 #define NOISE_MIN_PULSE_US_FOL   2000
 #define NOISE_MIN_PULSE_US_2ND   500
-#define NOISE_MAX_PULSE_US_BD    2500000
+#define NOISE_MAX_PULSE_US_BD    800000
 #define NOISE_MAX_PULSE_US_FOL   300000
 #define NOISE_MAX_PULSE_US_2ND     60000
 
@@ -157,6 +157,11 @@
 // ЗАЩИТА ВХОДОВ ПРИ СТАРТЕ
 // =============================================================================
 #define INPUT_BOOT_BLANK_MS      2500
+
+// ═══ BEAM_GUARD_V1: детектор предмета в луче датчика ═══
+// Порог 4000мс: медленный детский шар 0.5км/ч перекрывает луч ~1.6с — НЕ триггер.
+// Срабатывает только в SHOT_IDLE и только если луч сначала был свободен.
+#define BEAM_BLOCKED_MS     4000
 #define INPUT_BLANK_AFTER_RELAY_MS 350   // Маскирование BD1/BD2 на 350мс при переключении реле
 
 // =============================================================================

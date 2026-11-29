@@ -608,7 +608,7 @@ function IconTrophy({ className }: { className?: string }) {
   );
 }
 
-function IconPause({ className }: { className?: string }) {
+function IconPause({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="currentColor">
       <rect x="6" y="4" width="4.5" height="16" rx="1.5" />
@@ -616,7 +616,7 @@ function IconPause({ className }: { className?: string }) {
     </svg>
   );
 }
-function IconReceipt({ className }: { className?: string }) {
+function IconReceipt({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 3h12v18l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6L6 21V3Z" />
@@ -1855,168 +1855,170 @@ function Shatter() {
 
 
 // ─── Idle characters: персонажи при простое (30 тем) ───
-const IDLE_CHARACTERS: Record<string, { emoji: string; anim: string; text: string }[]> = {
-  "modern-dark":   [{ emoji: "🎳", anim: "roll", text: "Ждём игрока" }, { emoji: "👤", anim: "wave", text: "" }],
-  "classic-wood":  [{ emoji: "🍺", anim: "sway", text: "По пиву?" }, { emoji: "🎳", anim: "roll", text: "" }],
-  "neon-night":    [{ emoji: "⚡", anim: "pulse", text: "ZOOM" }, { emoji: "🎸", anim: "shake", text: "" }],
-  "minimal-light": [{ emoji: "⚪", anim: "pulse", text: "" }],
-  "lego-classic":  [{ emoji: "🧱", anim: "bounce", text: "BUILD!" }, { emoji: "🧑", anim: "wave", text: "" }],
-  "new-year":      [{ emoji: "🎅", anim: "walk", text: "Хо-хо!" }, { emoji: "🦌", anim: "walk", text: "" }],
-  "pro-league":    [{ emoji: "🏆", anim: "pulse", text: "PRO" }],
-  "cosmic":        [{ emoji: "🚀", anim: "float", text: "..." }, { emoji: "👽", anim: "bob", text: "Привет" }],
-  "ocean":         [{ emoji: "🐠", anim: "swim", text: "" }, { emoji: "🐙", anim: "wave", text: "" }],
-  "cyber-neon":    [{ emoji: "🤖", anim: "pulse", text: "SYSTEM" }, { emoji: "⚡", anim: "flash", text: "" }],
-  "royal-gold":    [{ emoji: "👑", anim: "pulse", text: "Ждём-с" }, { emoji: "💰", anim: "fall", text: "" }],
-  "kids-pop":      [{ emoji: "🦄", anim: "bounce", text: "Ура!" }, { emoji: "🌈", anim: "pulse", text: "" }],
-  "matrix-green":  [{ emoji: "💊", anim: "pulse", text: "Wake up" }, { emoji: "🟢", anim: "fall", text: "" }],
-  "cartoon-modern":[{ emoji: "🎭", anim: "wobble", text: "Хм" }, { emoji: "😎", anim: "wave", text: "Hey" }],
-  "kids-cartoon":  [{ emoji: "🐻", anim: "walk", text: "Мишка" }, { emoji: "🦁", anim: "roar", text: "" }],
-  "minecraft":     [{ emoji: "⛏️", anim: "mine", text: "Dig" }, { emoji: "💎", anim: "pulse", text: "" }],
-  "handoff":       [{ emoji: "⚽", anim: "roll", text: "Goal!" }, { emoji: "🏃", anim: "run", text: "" }],
-  "russia":        [{ emoji: "🪆", anim: "wobble", text: "Ждём" }, { emoji: "❄️", anim: "fall", text: "" }],
-  "labubu":        [{ emoji: "🧸", anim: "bounce", text: "Come on" }, { emoji: "💖", anim: "pulse", text: "" }],
-  "popit":         [{ emoji: "🫧", anim: "float", text: "Pop!" }, { emoji: "🎈", anim: "float", text: "" }],
-  "leather":       [{ emoji: "🥃", anim: "sway", text: "Relax" }, { emoji: "🚬", anim: "smoke", text: "" }],
-  "paper":         [{ emoji: "📜", anim: "pulse", text: "..." }, { emoji: "✒️", anim: "write", text: "" }],
-  "circuit":       [{ emoji: "🔌", anim: "flash", text: "OK" }, { emoji: "⚡", anim: "pulse", text: "" }],
-  "mechanism":     [{ emoji: "⚙️", anim: "spin", text: "" }, { emoji: "🔩", anim: "spin", text: "" }],
-  "fixies":        [{ emoji: "🔧", anim: "wobble", text: "Починим" }, { emoji: "🛠️", anim: "shake", text: "" }],
-  "military":      [{ emoji: "🎖️", anim: "pulse", text: "Ждём" }, { emoji: "🪖", anim: "pulse", text: "" }],
-  "kolobok":       [{ emoji: "🥯", anim: "roll", text: "Катится" }],
-  "avatar":        [{ emoji: "🌿", anim: "glow", text: "..." }, { emoji: "💫", anim: "pulse", text: "" }],
-  "football":      [{ emoji: "⚽", anim: "roll", text: "Гол?" }, { emoji: "🥅", anim: "pulse", text: "" }],
-  "kuban":         [{ emoji: "🌾", anim: "sway", text: "Кубань" }, { emoji: "☀️", anim: "pulse", text: "" }],
+const IDLE_CHARACTERS: Record<string, { emoji: string; anim: string; text: string; quotes: string[] }[]> = {
+  "modern-dark": Array.of(
+    { emoji: "🎳", anim: "patrol", text: "", quotes: Array.of("Эй, шар остывает!", "Кто выбьет страйк?", "Дорожка ждёт героя!") },
+    { emoji: "🕶️", anim: "dance", text: "", quotes: Array.of("Время бить рекорды!", "Пора сделать красивый бросок!") }
+  ),
+  "classic-wood": Array.of(
+    { emoji: "🍺", anim: "sway", text: "", quotes: Array.of("За отличный бросок!", "Сделаем паузу или страйк?", "Кегли уже заждались!") },
+    { emoji: "🎳", anim: "roll", text: "", quotes: Array.of("Классика боулинга в деле!", "Твой ход, чемпион!") }
+  ),
+  "neon-night": Array.of(
+    { emoji: "⚡", anim: "pulse", text: "", quotes: Array.of("Зажги этот трек!", "Неон требует страйка!", "Врубай ночной драйв!") },
+    { emoji: "🎸", anim: "dance", text: "", quotes: Array.of("Рок-н-ролл на дорожке!", "Покажи мастер-класс!") }
+  ),
+  "minimal-light": Array.of(
+    { emoji: "⚪", anim: "float", text: "", quotes: Array.of("Спокойствие и точность", "Идеальная траектория ждёт") },
+    { emoji: "🎳", anim: "pulse", text: "", quotes: Array.of("Ваш ход на дорожке") }
+  ),
+  "lego-classic": Array.of(
+    { emoji: "🧱", anim: "bounce", text: "", quotes: Array.of("Строим серию страйков!", "Блок за блоком к победе!") },
+    { emoji: "👷", anim: "salute", text: "", quotes: Array.of("Всё по инструкции: целься в центр!", "Готов к сборке очков!") }
+  ),
+  "new-year": Array.of(
+    { emoji: "🎅", anim: "patrol", text: "", quotes: Array.of("Хо-хо-хо! Где мой подарок-страйк?", "С Новым годом и новым броском!") },
+    { emoji: "🦌", anim: "bounce", text: "", quotes: Array.of("Мчимся к 300 очкам!", "Ёлочка гори, кегли падай!") }
+  ),
+  "pro-league": Array.of(
+    { emoji: "🏆", anim: "pulse", text: "", quotes: Array.of("Кубок ждёт победителя!", "Время показать класс профи!") },
+    { emoji: "🎯", anim: "salute", text: "", quotes: Array.of("Точность решает исход матча!") }
+  ),
+  "cosmic": Array.of(
+    { emoji: "🚀", anim: "float", text: "", quotes: Array.of("Поехали! Обратный отсчёт…", "Запуск шара на орбиту!") },
+    { emoji: "👽", anim: "dance", text: "", quotes: Array.of("Мы прилетели посмотреть на страйк!", "Земляне, ваш ход!") }
+  ),
+  "ocean": Array.of(
+    { emoji: "🐠", anim: "swim", text: "", quotes: Array.of("Буль-буль! Пора пустить волну!", "Плывём прямо к страйку!") },
+    { emoji: "🐙", anim: "dance", text: "", quotes: Array.of("Все 8 щупалец за твой успех!", "Ныряй в игру!") }
+  ),
+  "cyber-neon": Array.of(
+    { emoji: "🤖", anim: "pulse", text: "", quotes: Array.of("СИСТЕМА: ОЖИДАНИЕ БРОСКА…", "ТРАЕКТОРИЯ РАССЧИТАНА: 100% СТРАЙК") },
+    { emoji: "⚡", anim: "flash", text: "", quotes: Array.of("Загружаю протокол победы!", "Активируй кибер-удар!") }
+  ),
+  "royal-gold": Array.of(
+    { emoji: "👑", anim: "pulse", text: "", quotes: Array.of("Королевский бросок в студию!", "Ваше Величество, ваш выход!") },
+    { emoji: "💎", anim: "float", text: "", quotes: Array.of("Блестящая партия ждёт продолжения!") }
+  ),
+  "kids-pop": Array.of(
+    { emoji: "🦄", anim: "jump-spin", text: "", quotes: Array.of("Ура! Давай сбивать кегли!", "Волшебный бросок уже близко!") },
+    { emoji: "🌈", anim: "dance", text: "", quotes: Array.of("Кто тут самый меткий?", "Погнали играть!") }
+  ),
+  "matrix-green": Array.of(
+    { emoji: "💊", anim: "float", text: "", quotes: Array.of("Проснись… кегли ждут тебя", "Ложки нет, есть только шар!") },
+    { emoji: "🕶️", anim: "patrol", text: "", quotes: Array.of("Ты Избранный для этого страйка!", "Следуй за белым шаром…") }
+  ),
+  "cartoon-modern": Array.of(
+    { emoji: "🎭", anim: "wobble", text: "", quotes: Array.of("Ой-ой, кто-то задумался!", "Время устроить мультяшный разгром!") },
+    { emoji: "😎", anim: "dance", text: "", quotes: Array.of("Крутой бросок на подходе!") }
+  ),
+  "kids-cartoon": Array.of(
+    { emoji: "🐻", anim: "patrol", text: "", quotes: Array.of("Мишка ждёт супер-бросок!", "Давай собьём все-все кегли!") },
+    { emoji: "🦁", anim: "roar", text: "", quotes: Array.of("Р-р-р! Покажи силу чемпиона!", "Твоя очередь катить шар!") }
+  ),
+  "minecraft": Array.of(
+    { emoji: "⛏️", anim: "mine", text: "", quotes: Array.of("Добываем алмазный страйк!", "Крипер не ждёт — бросай шар!") },
+    { emoji: "💎", anim: "bounce", text: "", quotes: Array.of("+100 к опыту за точный бросок!") }
+  ),
+  "handoff": Array.of(
+    { emoji: "⚽", anim: "roll", text: "", quotes: Array.of("Мяч в игре! Бей по воротам!", "Ждём победный гол-страйк!") },
+    { emoji: "🏃", anim: "patrol", text: "", quotes: Array.of("Выход один на один с кеглями!") }
+  ),
+  "russia": Array.of(
+    { emoji: "🪆", anim: "wobble", text: "", quotes: Array.of("Эх, раз, да ещё раз!", "Покажем богатырский бросок!") },
+    { emoji: "🐻", anim: "salute", text: "", quotes: Array.of("Вперёд к победе!", "Дорожка ждёт чемпиона!") }
+  ),
+  "labubu": Array.of(
+    { emoji: "🧸", anim: "jump-spin", text: "", quotes: Array.of("Лабубу болеет за тебя!", "Давай выбьем плюшевый страйк!") },
+    { emoji: "💖", anim: "dance", text: "", quotes: Array.of("Ты справишься, кати шар!") }
+  ),
+  "popit": Array.of(
+    { emoji: "🫧", anim: "bounce", text: "", quotes: Array.of("Лопни все 10 кегль разом!", "Чпок! Время для нового броска!") },
+    { emoji: "🎈", anim: "float", text: "", quotes: Array.of("Яркий страйк на подходе!") }
+  ),
+  "leather": Array.of(
+    { emoji: "🥃", anim: "sway", text: "", quotes: Array.of("Не спешите, сэр, но кегли ждут", "Благородный бросок украсит вечер") },
+    { emoji: "🎩", anim: "salute", text: "", quotes: Array.of("Ваш выход, джентльмены!") }
+  ),
+  "paper": Array.of(
+    { emoji: "📜", anim: "pulse", text: "", quotes: Array.of("Запишем новый рекорд в протокол?", "Перо готово вписать страйк!") },
+    { emoji: "✒️", anim: "write", text: "", quotes: Array.of("Ожидаем следующий ход…") }
+  ),
+  "circuit": Array.of(
+    { emoji: "🔌", anim: "flash", text: "", quotes: Array.of("Сигнал на дорожку подан!", "Замыкаем цепь на страйк!") },
+    { emoji: "⚡", anim: "pulse", text: "", quotes: Array.of("Напряжение растёт — пора бросать!") }
+  ),
+  "mechanism": Array.of(
+    { emoji: "⚙️", anim: "spin", text: "", quotes: Array.of("Шестерёнки крутятся, ждём шар!", "Давление пара в норме — огонь!") },
+    { emoji: "🔩", anim: "wobble", text: "", quotes: Array.of("Точный расчёт принесёт страйк!") }
+  ),
+  "fixies": Array.of(
+    { emoji: "🔧", anim: "wobble", text: "", quotes: Array.of("Тыдыщ! Пора чинить счёт страйком!", "А кто такие Фиксики? Большой-большой секрет!") },
+    { emoji: "💡", anim: "bounce", text: "", quotes: Array.of("Есть идея: выбить все 10!") }
+  ),
+  "military": Array.of(
+    { emoji: "🎖️", anim: "salute", text: "", quotes: Array.of("Боец, цель перед тобой!", "Огонь по кеглям по готовности!") },
+    { emoji: "🪖", anim: "patrol", text: "", quotes: Array.of("Ни шагу назад — только страйк!") }
+  ),
+  "kolobok": Array.of(
+    { emoji: "🥯", anim: "roll", text: "", quotes: Array.of("Я от бабушки ушёл и к страйку пришёл!", "Качусь прямо в десятку!") },
+    { emoji: "🦊", anim: "peek", text: "", quotes: Array.of("Колобок-колобок, выбей-ка страйк!") }
+  ),
+  "avatar": Array.of(
+    { emoji: "🌿", anim: "glow", text: "", quotes: Array.of("Эйва направит твой шар…", "Я тебя вижу — время броска!") },
+    { emoji: "🐉", anim: "float", text: "", quotes: Array.of("Полёт над дорожкой начинается!") }
+  ),
+  "football": Array.of(
+    { emoji: "⚽", anim: "roll", text: "", quotes: Array.of("Судья смотрит на часы — пора бить!", "Десятка ждёт твоего пенальти!") },
+    { emoji: "🥅", anim: "patrol", text: "", quotes: Array.of("Удар в девятку принесёт страйк!") }
+  ),
+  "kuban": Array.of(
+    { emoji: "🌻", anim: "sway", text: "", quotes: Array.of("Солнце Кубани светит чемпионам!", "Казачий размах на дорожке!") },
+    { emoji: "🌾", anim: "dance", text: "", quotes: Array.of("Собираем богатый урожай очков!") }
+  ),
+  "gta6": Array.of(
+    { emoji: "🌴", anim: "sway", text: "", quotes: Array.of("Вайс-Сити не спит — кати шар!", "Пора поднять уровень розыска!") },
+    { emoji: "🦩", anim: "dance", text: "", quotes: Array.of("Миссия сама себя не пройдёт!", "+Уважение за красивый страйк!") }
+  ),
+  "kill-bill": Array.of(
+    { emoji: "⚔️", anim: "patrol", text: "", quotes: Array.of("Клинок Хаттори Ханзо ждёт удара!", "Хладнокровие и точный разрез!") },
+    { emoji: "🐉", anim: "pulse", text: "", quotes: Array.of("Десять целей — один решающий бросок!") }
+  ),
+  "jdm": Array.of(
+    { emoji: "🏎️", anim: "patrol", text: "", quotes: Array.of("Турбина прогрета! Жми на газ!", "Закладывай шар в идеальный дрифт!") },
+    { emoji: "💨", anim: "float", text: "", quotes: Array.of("Ночной Токио ждёт новый рекорд!") }
+  ),
+  "japan": Array.of(
+    { emoji: "🌸", anim: "fall", text: "", quotes: Array.of("Лепестки сакуры шепчут: «Страйк!»", "Путь самурая — точность и покой") },
+    { emoji: "⛩️", anim: "pulse", text: "", quotes: Array.of("Духи Фудзи благословляют бросок!") }
+  ),
+  "wot": Array.of(
+    { emoji: "🪖", anim: "salute", text: "", quotes: Array.of("Орудие заряжено! Ждём выстрел!", "Танки грязи не боятся — бей в центр!") },
+    { emoji: "🎯", anim: "pulse", text: "", quotes: Array.of("Сведение полное — пора пробивать!") }
+  ),
+  "prince-of-persia": Array.of(
+    { emoji: "⏳", anim: "spin", text: "", quotes: Array.of("Пески времени утекают — бросай!", "Если что — перемотаем время назад!") },
+    { emoji: "🗡️", anim: "float", text: "", quotes: Array.of("Кинжал Времени указывает на страйк!") }
+  ),
+  "mario": Array.of(
+    { emoji: "🍄", anim: "jump-spin", text: "", quotes: Array.of("Мамма миа! Пора прыгать за страйком!", "Время собрать все золотые монетки!") },
+    { emoji: "⭐", anim: "dance", text: "", quotes: Array.of("Супер-звезда активирована — вперёд!") }
+  ),
+  "mortal-kombat": Array.of(
+    { emoji: "🐉", anim: "pulse", text: "", quotes: Array.of("Иди сюда! Кегли ждут фаталити!", "Испытай свою силу в этом броске!") },
+    { emoji: "🔥", anim: "dance", text: "", quotes: Array.of("Битва за страйк продолжается!") }
+  ),
+  "pacman": Array.of(
+    { emoji: "🟡", anim: "roll", text: "", quotes: Array.of("Вака-вака! Пора съесть все кегли!", "Энерджайзер заряжен — в атаку!") },
+    { emoji: "👻", anim: "patrol", text: "", quotes: Array.of("Призраки уже рядом — кати шар!") }
+  )
 };
-
-// ── Idle show: анимированная заставка свободной дорожки (15 c, 5 фаз) ──
-function PinSVG({ className, style }: { className?: string; style?: React.CSSProperties }) {
-  const uid = React.useId().replace(/:/g, "");
-  const body = "M20 4 C24.5 4 27.5 7.5 27.5 12.5 C27.5 17 25 20 23 24 C21 28 20.5 31.5 21 35.5 C22 41 27 44 30 50 C33 56 34.5 64 34.5 73 C34.5 88 30 101 20 101 C10 101 5.5 88 5.5 73 C5.5 64 7 56 10 50 C13 44 18 41 19 35.5 C19.5 31.5 19 28 17 24 C15 20 12.5 17 12.5 12.5 C12.5 7.5 15.5 4 20 4 Z";
+function PinSVG() {
   return (
-    <svg viewBox="0 0 40 110" className={className} style={style} aria-hidden="true">
-      <defs>
-        <linearGradient id={`pinBody${uid}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#c6d0dd" />
-          <stop offset="0.22" stopColor="#ffffff" />
-          <stop offset="0.5" stopColor="#f7fafc" />
-          <stop offset="0.78" stopColor="#e2e8f0" />
-          <stop offset="1" stopColor="#aeb9c9" />
-        </linearGradient>
-        <linearGradient id={`pinShade${uid}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="rgba(15,23,42,0)" />
-          <stop offset="1" stopColor="rgba(15,23,42,0.28)" />
-        </linearGradient>
-        <clipPath id={`pinClip${uid}`}><path d={body} /></clipPath>
-      </defs>
-      <ellipse cx="20" cy="102.5" rx="12" ry="3" fill="rgba(0,0,0,0.45)" />
-      <path d={body} fill={`url(#pinBody${uid})`} stroke="rgba(255,255,255,0.65)" strokeWidth="0.7" />
-      <g clipPath={`url(#pinClip${uid})`}>
-        <rect x="8.5" y="61.5" width="23" height="6" fill="#e11d48" />
-        <rect x="8" y="72" width="24" height="6" fill="#e11d48" />
-      </g>
-      <path d={body} fill={`url(#pinShade${uid})`} opacity="0.55" />
-      <ellipse cx="15" cy="54" rx="2.6" ry="10" fill="rgba(255,255,255,0.42)" />
-      <ellipse cx="20" cy="12" rx="5" ry="3.2" fill="rgba(255,255,255,0.7)" />
-    </svg>
-  );
-}
-
-function ConfettiBurst({ count = 26 }: { count?: number }) {
-  const colors = ["#fbbf24", "#f43f5e", "#22d3ee", "#a78bfa", "#34d399", "#fff"];
-  return (
-    <div className="tv-idle-confetti">
-      {Array.from({ length: count }).map((_, i) => (
-        <span key={i}
-          style={{
-            left: `${(i * 3.9) % 100}%`,
-            background: colors[i % colors.length],
-            animationDelay: `${(i % 8) * 0.08}s`,
-            animationDuration: `${1.6 + (i % 5) * 0.25}s`,
-          }} />
-      ))}
-    </div>
-  );
-}
-
-function IdlePins({ small = false, variant = 0 }: { small?: boolean; variant?: number }) {
-  const rows = variant === 1 ? [1] : [4, 3, 2, 1];
-  const big = variant === 1;
-  return (
-    <div className={cn("flex flex-col items-center gap-2", small && "scale-75", big && "scale-150 mb-8")}>
-      {rows.map((count, r) => (
-        <div key={r} className="flex gap-2 justify-center">
-          {Array.from({ length: count }).map((_, i) => (
-            <div key={i} className="w-6 h-16 bg-gradient-to-b from-white via-slate-300 to-slate-500 rounded-full relative overflow-hidden shadow-md">
-              <div className="absolute top-4 w-full h-1.5 bg-red-500" />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function IdlePinSvg({ className, style }: { className?: string; style?: React.CSSProperties }) {
-  const uid = React.useId().replace(/:/g, "");
-  return (
-    <svg
-      viewBox="0 0 100 260"
-      className={cn("w-10 h-32 drop-shadow-[0_0_15px_rgba(255,255,255,0.35)]", className)}
-      style={style}
-    >
-      <defs>
-        {/* Основной градиент для белого пластика */}
-        <linearGradient id={`pinBody-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#9ca3af" />
-          <stop offset="20%" stopColor="#f3f4f6" />
-          <stop offset="50%" stopColor="#ffffff" />
-          <stop offset="80%" stopColor="#e5e7eb" />
-          <stop offset="100%" stopColor="#6b7280" />
-        </linearGradient>
-        {/* Градиент для красных полосок */}
-        <linearGradient id={`pinStripe-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#7f1d1d" />
-          <stop offset="40%" stopColor="#ef4444" />
-          <stop offset="100%" stopColor="#991b1b" />
-        </linearGradient>
-      </defs>
-
-      {/* Тень под кеглей */}
-      <ellipse cx="50" cy="256" rx="20" ry="4" fill="rgba(0,0,0,0.6)" />
-
-      {/* Основной силуэт с правильными пропорциями */}
-      <path
-        d="M 50 10
-           C 63 10, 66 25, 64 40
-           C 62 55, 58 65, 58 78
-           L 58 100
-           C 58 120, 85 140, 85 190
-           C 85 230, 65 250, 55 255
-           L 45 255
-           C 35 250, 15 230, 15 190
-           C 15 140, 42 120, 42 100
-           L 42 78
-           C 42 65, 38 55, 36 40
-           C 34 25, 37 10, 50 10 Z"
-        fill={`url(#pinBody-${uid})`}
-        stroke="#4b5563"
-        strokeWidth="1"
-        strokeLinejoin="round"
-      />
-
-      {/* Красные полоски (с изгибом под шею) */}
-      <path d="M 42 82 C 47 84, 53 84, 58 82 L 58 88 C 53 90, 47 90, 42 88 Z" fill={`url(#pinStripe-${uid})`} />
-      <path d="M 42 92 C 47 94, 53 94, 58 92 L 58 98 C 53 100, 47 100, 42 98 Z" fill={`url(#pinStripe-${uid})`} />
-
-      {/* Глянцевый блик на животе (как на фото) */}
-      <ellipse cx="35" cy="180" rx="4" ry="30" fill="white" opacity="0.5" transform="rotate(-5 35 180)" />
-      
-      {/* Глянцевый блик на голове */}
-      <ellipse cx="42" cy="22" rx="3" ry="8" fill="white" opacity="0.8" transform="rotate(-10 42 22)" />
-      
-      {/* Блик на пояске */}
-      <path d="M 44 83 L 47 83 L 47 87 L 44 87 Z" fill="white" opacity="0.6" />
-      <path d="M 44 93 L 47 93 L 47 97 L 44 97 Z" fill="white" opacity="0.6" />
+    <svg viewBox="0 0 64 160" className="w-10 h-24 md:w-12 md:h-28 drop-shadow">
+      <path d="M32 6 C22 6 18 16 18 28 C18 38 22 46 22 54 C22 64 12 78 12 108 C12 136 18 154 32 154 C46 154 52 136 52 108 C52 78 42 64 42 54 C42 46 46 38 46 28 C46 16 42 6 32 6 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
+      <rect x="21" y="45" width="22" height="5" rx="2" fill="#ef4444" />
+      <rect x="21" y="54" width="22" height="5" rx="2" fill="#ef4444" />
     </svg>
   );
 }
@@ -2303,8 +2305,8 @@ function IdleShow({ laneId, clubName, clubLogo, tone = "standard", activeThemeId
                  <motion.p animate={{ opacity: [0.5, 1, 0.5] }} transition={{ repeat: Infinity, duration: 1 }} className="text-3xl font-black text-white mt-2 bg-black/60 inline-block px-6 py-2 rounded-xl">{ctaText}</motion.p>
               </div>
               <div className="absolute bottom-[20%] flex flex-col items-center gap-1 drop-shadow-[0_10px_20px_rgba(0,0,0,1)]">
-                <div className="flex gap-4"><IdlePinSvg /><IdlePinSvg /><IdlePinSvg /></div>
-                <div className="flex gap-8 -mt-4"><IdlePinSvg /><IdlePinSvg /></div>
+                <div className="flex gap-4"><PinSVG /><PinSVG /><PinSVG /></div>
+                <div className="flex gap-8 -mt-4"><PinSVG /><PinSVG /></div>
               </div>
               <motion.div animate={{ scale: [1, 1.2, 1], y: [0, -50, 0] }} transition={{ repeat: Infinity, duration: 2 }} className="absolute bottom-[10%] text-7xl z-20">
                 {conf.emoji}
@@ -3261,8 +3263,8 @@ React.useEffect(() => {
         const j = await r.json();
         const l = j?.lane;
         // Тихо проверяем — лог только при смене статуса
-        if (window.__lastWelcomeStatus !== l?.status) {
-          window.__lastWelcomeStatus = l?.status;
+        if ((window as any).__lastWelcomeStatus !== l?.status) {
+          (window as any).__lastWelcomeStatus = l?.status;
           console.log("[WELCOME-POLL] status →", l?.status);
         }
         // WELCOME_STATUS_CHECK_V1: показываем только в активной игре
@@ -3407,7 +3409,7 @@ React.useEffect(() => {
       if (!p.frames) continue;
       for (let i = 0; i < p.frames.length; i++) {
         const f = p.frames[i];
-        if (f?.completed && f?.cumulative_score === 67) {
+        if ((f as any)?.completed && (f as any)?.cumulative_score === 67) {
           const key = `${p.name}-${i}`;
           if (!shown67Ref.current.has(key)) {
             shown67Ref.current.add(key);
@@ -4398,33 +4400,54 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
   const [now, setNow] = React.useState(() => Date.now() / 1000);
   const [dismissing, setDismissing] = React.useState(false);
   const [mountKey, setMountKey] = React.useState(0);
+  const [hasModal, setHasModal] = React.useState(false);
   const prevShouldShow = React.useRef(false);
+  const lastActivityRef = React.useRef(Date.now() / 1000);
+
+  const activitySig = React.useMemo(() => {
+    const pSig = Array.isArray(lane && lane.players)
+      ? lane.players.map((p: any) => (p && p.name) + ":" + (p && p.totalScore) + ":" + (p && Array.isArray(p.rolls) ? p.rolls.length : 0)).join("|")
+      : "";
+    return lane + "|" + (lane && lane.id) + "|" + (lane && lane.status) + "|" + (lane && lane.currentPlayerIndex) + "|" + (lane && lane.currentFrame) + "|" + pSig + "|" + ((lane && (lane as any).last_event_time) || (lane && (lane as any).lastEventTime) || "");
+  }, [
+    lane && lane.id, lane && lane.status, lane && lane.currentPlayerIndex, lane && lane.currentFrame,
+    lane && lane.players,
+    lane && (lane as any).last_event_time, lane && (lane as any).lastEventTime,
+  ]);
+
+  React.useEffect(() => { lastActivityRef.current = Date.now() / 1000; }, [activitySig]);
 
   React.useEffect(() => {
     const t = setInterval(() => setNow(Date.now() / 1000), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const enabled = settings?.tvSettings?.idleCharactersEnabled !== false;
-  const delaySec = Number(settings?.tvSettings?.idleCharactersDelaySec ?? 30);
-  const intensity = settings?.tvSettings?.idleCharactersIntensity || "normal";
+  React.useEffect(() => {
+    if (typeof document === "undefined") return;
+    const check = () => {
+      const found = document.querySelector(".tv-welcome-card, .tv-ad-player, .tv-postgame, [data-tv-modal='true']");
+      setHasModal(!!found);
+    };
+    const t = setInterval(check, 400);
+    return () => clearInterval(t);
+  }, []);
 
-  const _lastRaw = Number(lane?.last_event_time || lane?.last_activity_at || 0);
-  const lastAction = _lastRaw > 0 ? _lastRaw : (now - delaySec - 1);
-  const idleSec = Math.max(0, Math.floor(now - lastAction));
+  const enabled = !(settings && settings.tvSettings && settings.tvSettings.idleCharactersEnabled === false);
+  const delaySec = Math.max(5, Number((settings && settings.tvSettings && settings.tvSettings.idleCharactersDelaySec) || 30));
+  const intensity = (settings && settings.tvSettings && settings.tvSettings.idleCharactersIntensity) || "normal";
+  const idleSec = Math.max(0, Math.floor(now - lastActivityRef.current));
+  const themeKey = activeThemeId || "modern-dark";
+  const chars: any[] = (IDLE_CHARACTERS[themeKey] || IDLE_CHARACTERS["modern-dark"] || []);
+  const statusOk = !!lane && (lane.status === "free" || lane.status === "busy" || lane.status === "time_expired");
+  const noActiveShot = lane && !lane._shot_processing && !lane._shot_now_processing && !lane.gameOver;
+  const shouldShow = enabled && idleSec >= delaySec && chars.length > 0 && statusOk && noActiveShot && !hasModal;
 
-  const chars = IDLE_CHARACTERS[activeThemeId || "modern-dark"] || IDLE_CHARACTERS["modern-dark"];
-  const statusOk = lane && (lane.status === "free" || lane.status === "busy" || lane.status === "time_expired");
-  const noActiveShot = !lane?._shot_processing && !lane?._shot_now_processing;
-  const shouldShow = enabled && idleSec >= delaySec && chars && chars.length > 0 && statusOk && noActiveShot;
-
-  // ─── Exit-FX: при переходе true → false играем «взрыв» 600 мс ───
   React.useEffect(() => {
     if (prevShouldShow.current && !shouldShow) {
       setDismissing(true);
       const t = setTimeout(() => {
         setDismissing(false);
-        setMountKey(k => k + 1);  // при следующем показе — новая анимация появления
+        setMountKey((k) => k + 1);
       }, 600);
       return () => clearTimeout(t);
     }
@@ -4433,31 +4456,61 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
 
   if (!shouldShow && !dismissing) return null;
 
-  const intensityCls = intensity === "subtle" ? "opacity-40 scale-75" :
-                       intensity === "active" ? "opacity-100 scale-110" : "opacity-75 scale-95";
+  const intensityCls =
+    intensity === "subtle" ? "tv-idle-characters--subtle"
+    : intensity === "active" ? "tv-idle-characters--active"
+    : "";
+
+  const quoteStep = Math.floor(idleSec / 5);
+  const curIdx = (lane && typeof lane.currentPlayerIndex === "number") ? lane.currentPlayerIndex : 0;
+  const curPlayer = (lane && lane.status === "busy" && Array.isArray(lane.players)) ? lane.players[curIdx] : null;
+  const curPlayerName = curPlayer && curPlayer.name ? curPlayer.name : "";
 
   const card = (
-    <div key={mountKey} className={`tv-idle-characters ${intensityCls} ${dismissing ? "tv-idle-characters--dismissing" : "tv-idle-characters--appearing"}`} aria-hidden="true">
-      {/* Flash взрыв */}
-      <div className="tv-idle-char-flash" />
-      {/* Волна */}
-      <div className="tv-idle-char-wave-ring" />
-      {/* Частицы при dismiss */}
-      {dismissing && Array.from({ length: 8 }).map((_, i) => (
-        <span key={`p-${i}`} className="tv-idle-char-particle" style={{
-          left: `${50 + Math.cos(i * Math.PI / 4) * 30}%`,
-          top: `${50 + Math.sin(i * Math.PI / 4) * 30}%`,
-          animationDelay: `${i * 0.04}s`,
-        }}>✨</span>
-      ))}
-      {chars.map((c, i) => (
-        <div key={i} className={`tv-idle-char tv-idle-char--anim-${c.anim}`} style={{ animationDelay: `${i * 0.4}s` }}>
-          <span className="tv-idle-char-emoji">{c.emoji}</span>
-          {c.text && <span className="tv-idle-char-text">{c.text}</span>}
-        </div>
-      ))}
-      <div className="tv-idle-char-hint">
-        {dismissing ? "🎳 Бросок!" : `Нет действий ${idleSec}с · ${lane?.status === "free" ? "ждём игроков" : "ждём бросок"}`}
+    <div
+      key={mountKey}
+      className={`tv-idle-characters ${intensityCls} ${dismissing ? "tv-idle-characters--dismissing" : "tv-idle-characters--appearing"}`}
+      aria-hidden="true"
+    >
+      {dismissing && Array.from({ length: 8 }).map((_, i) => {
+        const angle = (i * Math.PI) / 4;
+        return (
+          <span
+            key={`p-${i}`}
+            className="tv-idle-char-particle"
+            style={{
+              left: `${50 + Math.cos(angle) * 30}%`,
+              top: `${50 + Math.sin(angle) * 30}%`,
+              animationDelay: `${i * 0.04}s`,
+            }}
+          >
+            ✨
+          </span>
+        );
+      })}
+
+      {chars.map((c, i) => {
+        const list = Array.isArray(c.quotes) ? c.quotes : (c.text ? [c.text] : []);
+        const rawQuote = list.length > 0 ? list[(quoteStep + i) % list.length] : "";
+        const quote = i === 0 && curPlayerName && quoteStep % 2 === 1
+          ? `${curPlayerName}, твой выход!`
+          : rawQuote;
+        return (
+          <div
+            key={i}
+            className={`tv-idle-char tv-idle-char--anim-${c.anim}`}
+            style={{ animationDelay: `${i * 0.35}s` }}
+          >
+            {quote && <div className="tv-idle-char-bubble">{quote}</div>}
+            <span className="tv-idle-char-emoji">{c.emoji}</span>
+          </div>
+        );
+      })}
+
+      <div className="tv-idle-char-status">
+        {dismissing
+          ? "🎳 Отличный бросок!"
+          : `Пауза ${idleSec} с · ${(lane && lane.status === "free") ? "дорожка свободна" : "ждём бросок"}`}
       </div>
     </div>
   );
@@ -4467,4 +4520,3 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
   }
   return card;
 }
-

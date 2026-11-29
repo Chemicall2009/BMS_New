@@ -21440,3 +21440,1401 @@ td[data-active-frame="true"]::after {
     transition: none !important;
   }
 }
+
+/* ═══════════ NINE_THEMES_CSS_V1: 9 новых тем ═══════════ */
+.tv-fx-gta6-sun {
+  width: 420px; height: 420px;
+  background: linear-gradient(180deg, #ff2a85 0%, #ff8a00 55%, #00f0ff 100%);
+  box-shadow: 0 0 120px rgba(255,42,133,0.85);
+  animation: gta6SunPulse 1.8s ease-out forwards;
+}
+.tv-fx-gta6-bars { background: repeating-linear-gradient(0deg, transparent 0 18px, rgba(0,0,0,0.45) 18px 24px); }
+@keyframes gta6SunPulse {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.05); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
+}
+.tv-fx-katana-line {
+  position: absolute; left: -10%; width: 120%; height: 8px;
+  background: linear-gradient(90deg, transparent, #ffffff, #dc2626, transparent);
+  box-shadow: 0 0 25px #fff, 0 0 45px #dc2626;
+}
+.tv-fx-katana-1 { top: 42%; transform: rotate(-18deg); animation: katanaSlash 0.65s cubic-bezier(.16,1,.3,1) forwards; }
+.tv-fx-katana-2 { top: 58%; transform: rotate(15deg); animation: katanaSlash 0.65s 0.14s cubic-bezier(.16,1,.3,1) forwards; }
+.tv-fx-katana-flash { background: rgba(250,204,21,0.22); animation: katanaFlash 0.8s ease-out forwards; }
+@keyframes katanaSlash {
+  0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  50% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 100%); opacity: 0; }
+}
+@keyframes katanaFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.tv-fx-jdm-skid {
+  position: absolute; left: -10%; width: 120%; height: 14px;
+  background: repeating-linear-gradient(90deg, #ef4444 0 40px, transparent 40px 65px);
+  filter: blur(2px);
+}
+.tv-fx-jdm-skid-1 { top: 36%; animation: jdmDrift 1.2s ease-out forwards; }
+.tv-fx-jdm-skid-2 { top: 64%; animation: jdmDrift 1.2s 0.1s ease-out forwards; }
+.tv-fx-jdm-turbo { background: radial-gradient(circle, rgba(239,68,68,0.35), transparent 70%); animation: katanaFlash 1.2s ease-out forwards; }
+@keyframes jdmDrift {
+  0% { transform: translateX(-60%) rotate(-8deg); opacity: 0; }
+  35% { opacity: 0.9; }
+  100% { transform: translateX(40%) rotate(-8deg); opacity: 0; }
+}
+.tv-fx-sakura-petal { top: -10%; animation: sakuraFall 2.4s ease-in forwards; }
+@keyframes sakuraFall {
+  0% { transform: translateY(0) rotate(0deg) translateX(0); opacity: 1; }
+  100% { transform: translateY(115vh) rotate(360deg) translateX(60px); opacity: 0; }
+}
+.tv-fx-wot-tracer {
+  position: absolute; width: 90%; height: 6px;
+  background: linear-gradient(90deg, transparent, #f97316, #fef08a);
+  box-shadow: 0 0 24px #f97316;
+  animation: wotTracer 0.55s ease-out forwards;
+}
+.tv-fx-wot-badge {
+  position: relative; z-index: 2; padding: 10px 28px;
+  background: rgba(28,36,25,0.92); border: 3px solid #f97316; border-radius: 12px;
+  color: #fb923c; font-family: monospace; font-weight: 900; font-size: 2rem; letter-spacing: 0.15em;
+  animation: wotBadge 1.6s ease-out forwards;
+}
+@keyframes wotTracer { 0% { transform: translateX(-100%); opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+@keyframes wotBadge { 0% { transform: scale(0.5); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+.tv-fx-sand-ring {
+  width: 460px; height: 460px; border-radius: 50%;
+  border: 10px dashed #f59e0b;
+  box-shadow: 0 0 60px rgba(45,212,191,0.6), inset 0 0 60px rgba(245,158,11,0.5);
+  animation: sandSpin 2s linear forwards;
+}
+.tv-fx-sand-glow { background: radial-gradient(circle, rgba(245,158,11,0.25), transparent 70%); }
+@keyframes sandSpin {
+  0% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: scale(1.4) rotate(-360deg); opacity: 0; }
+}
+.tv-fx-mario-coin { bottom: 20%; font-size: 42px; animation: marioCoinJump 1.2s cubic-bezier(.2,.9,.3,1) forwards; }
+@keyframes marioCoinJump {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  35% { transform: translateY(-240px) scale(1.2); opacity: 1; }
+  100% { transform: translateY(-120px) scale(0.8); opacity: 0; }
+}
+.tv-fx-mk-ring {
+  position: absolute; width: 440px; height: 440px; border-radius: 50%;
+  border: 8px solid #dc2626;
+  box-shadow: 0 0 80px #dc2626, inset 0 0 50px #f59e0b;
+  animation: mkRing 1.8s ease-out forwards;
+}
+.tv-fx-mk-emblem { font-size: 130px; filter: drop-shadow(0 0 35px #dc2626); animation: mkDragon 1.8s ease-out forwards; }
+@keyframes mkRing { 0% { transform: scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes mkDragon { 0% { transform: scale(0.5); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.tv-fx-pacman-dots {
+  position: absolute; left: 0; right: 0; height: 14px;
+  background: radial-gradient(circle, #fde047 5px, transparent 6px) 0 0 / 48px 14px repeat-x;
+}
+.tv-fx-pacman-actor { position: absolute; left: -10%; font-size: 64px; animation: pacmanRun 2s linear forwards; }
+.tv-fx-pacman-ghost { position: absolute; left: -22%; font-size: 58px; animation: pacmanRun 2s 0.15s linear forwards; }
+@keyframes pacmanRun { 0% { transform: translateX(0); } 100% { transform: translateX(125vw); } }
+.tv-theme-gta6 { --tv-accent: #ff2a85; }
+.tv-theme-kill-bill { --tv-accent: #dc2626; }
+.tv-theme-jdm { --tv-accent: #ef4444; }
+.tv-theme-japan { --tv-accent: #f472b6; }
+.tv-theme-wot { --tv-accent: #f97316; }
+.tv-theme-prince-of-persia { --tv-accent: #f59e0b; }
+.tv-theme-mario { --tv-accent: #facc15; }
+.tv-theme-mortal-kombat { --tv-accent: #dc2626; }
+.tv-theme-pacman { --tv-accent: #facc15; }
+
+/* ═══════════ TV_QUALITY_5L_CSS_V1: 5 уровней графики ═══════════ */
+.tv-q1 .tv-theme-fx, .tv-q1 .tv-ambient { display: none !important; }
+.tv-q1 .tv-event-banner-text { filter: none !important; }
+.tv-q2 .tv-theme-fx { opacity: 0.35; }
+.tv-q3 .tv-theme-fx { opacity: 0.65; }
+.tv-q4 .tv-theme-fx { opacity: 0.9; }
+.tv-q4 .tv-event-banner-text { transform: scale(1.04); }
+.tv-q5 .tv-theme-fx { opacity: 1; }
+.tv-q5 .tv-event-banner-text {
+  transform: scale(1.08);
+  animation: tvUltraPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes tvUltraPulse {
+  from { filter: brightness(1) drop-shadow(0 0 18px currentColor); }
+  to   { filter: brightness(1.25) drop-shadow(0 0 42px currentColor); }
+}
+
+/* Shockwave (используется в gta6 q>=4 и др.) */
+.tv-fx-shockwave {
+  border-width: 4px;
+  animation: tvShockwave 1.1s ease-out forwards;
+}
+@keyframes tvShockwave {
+  0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+
+/* Ambient-слои тем (рендерятся при quality >= 3) */
+.tv-theme-fx--gta6 {
+  background: radial-gradient(circle at 20% 80%, rgba(255,42,133,0.28), transparent 45%),
+              radial-gradient(circle at 80% 20%, rgba(0,240,255,0.25), transparent 45%);
+  animation: tvAmbientShift 8s ease-in-out infinite alternate;
+}
+.tv-theme-fx--kill-bill { background: repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 24px, transparent 24px 64px); }
+.tv-theme-fx--jdm {
+  background: linear-gradient(125deg, rgba(239,68,68,0.18) 0%, transparent 45%, rgba(168,85,247,0.22) 100%);
+  animation: tvAmbientShift 6s ease-in-out infinite alternate;
+}
+.tv-theme-fx--japan { background: radial-gradient(circle at 75% 25%, rgba(244,114,182,0.26), transparent 50%); }
+.tv-theme-fx--wot { background: radial-gradient(circle at 50% 100%, rgba(249,115,22,0.22), transparent 55%); }
+.tv-theme-fx--prince-of-persia {
+  background: radial-gradient(circle at 50% 30%, rgba(245,158,11,0.25), transparent 55%),
+              radial-gradient(circle at 80% 80%, rgba(45,212,191,0.2), transparent 50%);
+}
+.tv-theme-fx--mario {
+  background: radial-gradient(circle at 15% 20%, rgba(255,255,255,0.35) 0 40px, transparent 42px),
+              radial-gradient(circle at 82% 28%, rgba(255,255,255,0.3) 0 55px, transparent 57px);
+}
+.tv-theme-fx--mortal-kombat {
+  background: radial-gradient(ellipse at bottom, rgba(220,38,38,0.38), transparent 65%);
+  animation: tvMkFire 3s ease-in-out infinite alternate;
+}
+.tv-theme-fx--pacman {
+  background: linear-gradient(rgba(37,99,235,0.14) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(37,99,235,0.14) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+@keyframes tvAmbientShift {
+  0%   { transform: scale(1) translate(0, 0); }
+  100% { transform: scale(1.06) translate(-1.5%, 1.5%); }
+}
+@keyframes tvMkFire { 0% { opacity: 0.55; } 100% { opacity: 1; } }
+
+/* ═══════════ ULTRA_AMBIENT_9THEMES_V3 ═══════════ */
+
+/* Quality-gate: работает и по data-quality, и по классам tv-q из прошлого патча */
+.tv-root[data-quality="3"] .tv-ambient, .tv-q3 .tv-ambient { opacity: 0.72; }
+.tv-root[data-quality="4"] .tv-ambient, .tv-q4 .tv-ambient { opacity: 0.92; }
+.tv-root[data-quality="5"] .tv-ambient, .tv-q5 .tv-ambient { opacity: 1; }
+.tv-root[data-quality="5"] .tv-ambient__layer--b, .tv-q5 .tv-ambient__layer--b { filter: blur(26px) saturate(1.4); }
+.tv-q1 .tv-ambient, .tv-q2 .tv-ambient { display: none !important; }
+
+/* Базовые keyframes (если ещё не определены — дубли безопасны, переопределятся) */
+@keyframes tvAmbientTwinkle { 0% { opacity: 0.45; } 100% { opacity: 1; } }
+@keyframes tvAmbientDrift { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(-2%,2%) scale(1.08); } }
+@keyframes tvAmbientSweep { 0% { background-position: 200% 0; } 50% { background-position: -100% 0; } 100% { background-position: -100% 0; } }
+@keyframes tvAmbientPulse { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+/* 1. GTA 6 — Vice City Neon Sunset + Laser Sweep */
+.tv-ambient--gta6 .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(2px 2px at 14% 22%, #00f0ff, transparent 60%),
+    radial-gradient(2px 2px at 42% 16%, #ff2a85, transparent 60%),
+    radial-gradient(2px 2px at 76% 28%, #fde047, transparent 60%),
+    radial-gradient(2px 2px at 26% 74%, #00f0ff, transparent 60%),
+    radial-gradient(2px 2px at 84% 66%, #ff2a85, transparent 60%);
+  background-size: 360px 360px;
+  animation: tvAmbientTwinkle 4s ease-in-out infinite alternate;
+}
+.tv-ambient--gta6 .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 25% 35%, rgba(255,42,133,0.45), transparent 58%),
+    radial-gradient(ellipse at 75% 65%, rgba(0,240,255,0.38), transparent 58%),
+    radial-gradient(ellipse at 50% 95%, rgba(251,146,60,0.38), transparent 60%);
+  animation: tvAmbientDrift 22s ease-in-out infinite alternate;
+  filter: blur(30px);
+}
+.tv-ambient--gta6 .tv-ambient__layer--c {
+  background: linear-gradient(115deg, transparent 0%, rgba(0,240,255,0.85) 48%, rgba(255,42,133,0.85) 52%, transparent 100%);
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 9s ease-in-out infinite;
+  opacity: 0.32;
+}
+.tv-theme-gta6 :is([class*="-banner"],[class*="Banner"]) {
+  border: 2px solid #00f0ff;
+  box-shadow: 0 0 55px rgba(255,42,133,0.65), 0 0 95px rgba(0,240,255,0.45);
+}
+
+/* 2. KILL BILL — Yellow Stripes + Katana Steel Glint */
+.tv-ambient--kill-bill .tv-ambient__layer--a {
+  background: repeating-linear-gradient(90deg, rgba(9,9,11,0.14) 0 18px, transparent 18px 96px);
+}
+.tv-ambient--kill-bill .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 20% 25%, rgba(220,38,38,0.35), transparent 55%),
+    radial-gradient(ellipse at 80% 75%, rgba(220,38,38,0.30), transparent 55%);
+  animation: tvAmbientPulse 5s ease-in-out infinite;
+  filter: blur(26px);
+}
+.tv-ambient--kill-bill .tv-ambient__layer--c {
+  background: linear-gradient(125deg, transparent 0%, rgba(255,255,255,0.95) 49%, rgba(220,38,38,0.85) 51%, transparent 100%);
+  background-size: 320% 320%;
+  animation: tvAmbientSweep 7s ease-in-out infinite;
+  opacity: 0.38;
+}
+.tv-theme-kill-bill :is([class*="-banner"],[class*="Banner"]) {
+  border: 4px solid #09090b;
+  box-shadow: 10px 10px 0 #09090b, 0 0 45px rgba(220,38,38,0.55);
+}
+
+/* 3. JDM — Tokyo Night Highway + Turbo Glow */
+.tv-ambient--jdm .tv-ambient__layer--a {
+  background-image: repeating-linear-gradient(90deg, transparent 0 46%, rgba(239,68,68,0.28) 46% 48%, transparent 48% 52%, rgba(239,68,68,0.28) 52% 54%, transparent 54% 100%);
+  background-size: 100% 120px;
+  animation: jdmHighwayFlow 3s linear infinite;
+}
+@keyframes jdmHighwayFlow { 0% { background-position: 0 0; } 100% { background-position: 0 240px; } }
+.tv-ambient--jdm .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 30% 75%, rgba(239,68,68,0.42), transparent 55%),
+    radial-gradient(ellipse at 70% 25%, rgba(168,85,247,0.36), transparent 55%);
+  animation: tvAmbientDrift 18s ease-in-out infinite alternate;
+  filter: blur(30px);
+}
+.tv-ambient--jdm .tv-ambient__layer--c {
+  background: linear-gradient(105deg, transparent 0%, rgba(239,68,68,0.85) 48%, rgba(56,189,248,0.85) 52%, transparent 100%);
+  background-size: 280% 280%;
+  animation: tvAmbientSweep 6s ease-in-out infinite;
+  opacity: 0.34;
+}
+.tv-theme-jdm :is([class*="-banner"],[class*="Banner"]) {
+  border: 2px solid #ef4444;
+  box-shadow: 0 0 50px rgba(239,68,68,0.55), 0 0 90px rgba(168,85,247,0.35);
+}
+
+/* 4. JAPAN — Falling Sakura Petals + Silk Light */
+.tv-ambient--japan .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(5px 3px at 12% 18%, rgba(244,114,182,0.9), transparent 70%),
+    radial-gradient(6px 4px at 38% 42%, rgba(251,207,232,0.9), transparent 70%),
+    radial-gradient(5px 3px at 66% 22%, rgba(244,114,182,0.85), transparent 70%),
+    radial-gradient(6px 4px at 84% 64%, rgba(251,207,232,0.9), transparent 70%),
+    radial-gradient(5px 3px at 24% 82%, rgba(244,114,182,0.85), transparent 70%);
+  background-size: 320px 320px;
+  animation: sakuraSkyFall 14s linear infinite;
+}
+@keyframes sakuraSkyFall { 0% { background-position: 0 0; } 100% { background-position: 160px 640px; } }
+.tv-ambient--japan .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 50% 25%, rgba(244,114,182,0.4), transparent 60%),
+    radial-gradient(ellipse at 50% 85%, rgba(217,70,239,0.24), transparent 60%);
+  animation: tvAmbientPulse 8s ease-in-out infinite;
+  filter: blur(28px);
+}
+.tv-ambient--japan .tv-ambient__layer--c {
+  background: linear-gradient(120deg, transparent 0%, rgba(251,207,232,0.8) 50%, transparent 100%);
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 11s ease-in-out infinite;
+  opacity: 0.28;
+}
+.tv-theme-japan :is([class*="-banner"],[class*="Banner"]) {
+  border: 2px solid rgba(244,114,182,0.75);
+  box-shadow: 0 0 55px rgba(244,114,182,0.55);
+}
+
+/* 5. WORLD OF TANKS — Battlefield Embers + Radar Sweep */
+.tv-ambient--wot .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(2px 2px at 20% 80%, #fb923c, transparent 60%),
+    radial-gradient(2px 2px at 55% 65%, #facc15, transparent 60%),
+    radial-gradient(2px 2px at 80% 85%, #f97316, transparent 60%);
+  background-size: 280px 280px;
+  animation: netherSparksUp 9s linear infinite;
+}
+.tv-ambient--wot .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 50% 95%, rgba(249,115,22,0.38), transparent 60%),
+    radial-gradient(ellipse at 30% 30%, rgba(101,163,13,0.28), transparent 60%);
+  animation: tvAmbientDrift 24s ease-in-out infinite alternate;
+  filter: blur(28px);
+}
+.tv-ambient--wot .tv-ambient__layer--c {
+  background: linear-gradient(110deg, transparent 0%, rgba(249,115,22,0.75) 50%, transparent 100%);
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 10s ease-in-out infinite;
+  opacity: 0.26;
+}
+.tv-theme-wot :is([class*="-banner"],[class*="Banner"]) {
+  border: 3px solid #f97316;
+  box-shadow: 0 0 45px rgba(249,115,22,0.55), inset 0 0 20px rgba(101,163,13,0.35);
+}
+
+/* 6. PRINCE OF PERSIA — Sands of Time & Turquoise Dagger */
+.tv-ambient--prince-of-persia .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(2px 2px at 18% 30%, #fcd34d, transparent 60%),
+    radial-gradient(2px 2px at 52% 60%, #2dd4bf, transparent 60%),
+    radial-gradient(2px 2px at 82% 35%, #f59e0b, transparent 60%);
+  background-size: 300px 300px;
+  animation: tvAmbientTwinkle 4.5s ease-in-out infinite alternate;
+}
+.tv-ambient--prince-of-persia .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 35% 40%, rgba(245,158,11,0.42), transparent 60%),
+    radial-gradient(ellipse at 70% 70%, rgba(45,212,191,0.34), transparent 60%);
+  animation: tvAmbientDrift 20s ease-in-out infinite alternate;
+  filter: blur(30px);
+}
+.tv-ambient--prince-of-persia .tv-ambient__layer--c {
+  background: linear-gradient(115deg, transparent 0%, rgba(45,212,191,0.85) 48%, rgba(252,211,77,0.85) 52%, transparent 100%);
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 9s ease-in-out infinite;
+  opacity: 0.3;
+}
+.tv-theme-prince-of-persia :is([class*="-banner"],[class*="Banner"]) {
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 55px rgba(245,158,11,0.6), 0 0 90px rgba(45,212,191,0.38);
+}
+
+/* 7. MARIO BROS — Drifting Clouds + Super Star Shine */
+.tv-ambient--mario .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(ellipse 65px 28px at 20% 22%, rgba(255,255,255,0.6), transparent 70%),
+    radial-gradient(ellipse 85px 34px at 72% 18%, rgba(255,255,255,0.55), transparent 70%),
+    radial-gradient(ellipse 55px 24px at 48% 35%, rgba(255,255,255,0.45), transparent 70%);
+  background-size: 600px 300px;
+  animation: marioSkyClouds 26s linear infinite;
+}
+@keyframes marioSkyClouds { 0% { background-position: 0 0; } 100% { background-position: 600px 0; } }
+.tv-ambient--mario .tv-ambient__layer--b {
+  background: radial-gradient(circle at 50% 15%, rgba(250,204,21,0.42), transparent 60%);
+  animation: tvAmbientPulse 6s ease-in-out infinite;
+  filter: blur(24px);
+}
+.tv-ambient--mario .tv-ambient__layer--c {
+  background: linear-gradient(115deg, transparent 0%, rgba(250,204,21,0.9) 50%, transparent 100%);
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 8s ease-in-out infinite;
+  opacity: 0.32;
+}
+.tv-theme-mario :is([class*="-banner"],[class*="Banner"]) {
+  border: 4px solid #1e3a8a;
+  box-shadow: 6px 6px 0 #1e3a8a, 0 0 45px rgba(250,204,21,0.7);
+}
+
+/* 8. MORTAL KOMBAT — Netherrealm Sparks + Hellfire */
+.tv-ambient--mortal-kombat .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(2px 3px at 15% 90%, #f59e0b, transparent 60%),
+    radial-gradient(3px 3px at 40% 85%, #ef4444, transparent 60%),
+    radial-gradient(2px 3px at 68% 92%, #fde047, transparent 60%),
+    radial-gradient(3px 3px at 88% 88%, #dc2626, transparent 60%);
+  background-size: 260px 260px;
+  animation: netherSparksUp 6s linear infinite;
+}
+@keyframes netherSparksUp { 0% { background-position: 0 0; } 100% { background-position: 60px -520px; } }
+.tv-ambient--mortal-kombat .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(220,38,38,0.58), transparent 62%),
+    radial-gradient(ellipse at 50% 20%, rgba(245,158,11,0.25), transparent 55%);
+  animation: tvAmbientDrift 16s ease-in-out infinite alternate;
+  filter: blur(26px);
+}
+.tv-ambient--mortal-kombat .tv-ambient__layer--c {
+  background: linear-gradient(115deg, transparent 0%, rgba(245,158,11,0.9) 48%, rgba(220,38,38,0.9) 52%, transparent 100%);
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 7s ease-in-out infinite;
+  opacity: 0.36;
+}
+.tv-theme-mortal-kombat :is([class*="-banner"],[class*="Banner"]) {
+  border: 3px solid #f59e0b;
+  box-shadow: 0 0 60px rgba(220,38,38,0.8), 0 0 100px rgba(245,158,11,0.5);
+}
+
+/* 9. 8-BIT PAC-MAN — Arcade Maze Dots & CRT Beam */
+.tv-ambient--pacman .tv-ambient__layer--a {
+  background-image: radial-gradient(circle, rgba(250,204,21,0.5) 2.5px, transparent 3.5px);
+  background-size: 48px 48px;
+  animation: tvAmbientTwinkle 3.5s ease-in-out infinite alternate;
+}
+.tv-ambient--pacman .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 30% 40%, rgba(37,99,235,0.38), transparent 60%),
+    radial-gradient(ellipse at 70% 60%, rgba(250,204,21,0.22), transparent 60%);
+  animation: tvAmbientPulse 6s ease-in-out infinite;
+  filter: blur(26px);
+}
+.tv-ambient--pacman .tv-ambient__layer--c {
+  background: linear-gradient(180deg, transparent 0%, rgba(250,204,21,0.6) 50%, transparent 100%);
+  background-size: 100% 260%;
+  animation: tvAmbientSweep 8s linear infinite;
+  opacity: 0.24;
+}
+.tv-theme-pacman :is([class*="-banner"],[class*="Banner"]) {
+  border: 4px solid #2563eb;
+  box-shadow: 0 0 45px rgba(37,99,235,0.8), 0 0 75px rgba(250,204,21,0.5);
+}
+
+/* ═══════════ DIVERSIFY_3_THEMES_CSS_V1: PoP vs Mechanism vs Royal Gold ═══════════ */
+
+/* Базовый rotate (для шестерён mechanism) */
+@keyframes tvAmbientRotate { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+/* 1. PRINCE OF PERSIA — Бирюзовый Кинжал Времени + обратный поток песков */
+.tv-theme-prince-of-persia { --tv-accent: #2dd4bf; --tv-lens: rgba(45,212,191,0.35); --tv-lens-ring: #5eead4; }
+.tv-ambient--prince-of-persia .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(2.5px 2.5px at 16% 80%, #5eead4, transparent 60%),
+    radial-gradient(2px 2px at 48% 65%, #fde68a, transparent 60%),
+    radial-gradient(3px 3px at 78% 85%, #2dd4bf, transparent 60%),
+    radial-gradient(2px 2px at 32% 40%, #99f6e4, transparent 60%);
+  background-size: 280px 280px;
+  animation: popTimeRewind 7s linear infinite !important;
+}
+@keyframes popTimeRewind {
+  0%   { background-position: 0 0; opacity: 0.4; }
+  50%  { opacity: 1; }
+  100% { background-position: -80px -560px; opacity: 0.4; }
+}
+.tv-ambient--prince-of-persia .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 30% 35%, rgba(45,212,191,0.45), transparent 58%),
+    radial-gradient(ellipse at 75% 70%, rgba(99,102,241,0.35), transparent 58%) !important;
+  animation: tvAmbientDrift 18s ease-in-out infinite alternate !important;
+  filter: blur(28px);
+}
+.tv-ambient--prince-of-persia .tv-ambient__layer--c {
+  background: linear-gradient(115deg, transparent 0%, rgba(94,234,212,0.85) 49%, rgba(253,230,138,0.75) 51%, transparent 100%) !important;
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 8s ease-in-out infinite !important;
+  opacity: 0.32;
+}
+.tv-theme-prince-of-persia .tv-score-table {
+  border: 2px solid rgba(45,212,191,0.45) !important;
+  box-shadow: 0 0 36px rgba(45,212,191,0.22), inset 0 0 24px rgba(13,148,136,0.2) !important;
+}
+
+/* 2. MECHANISM — холодная сталь + поднимающийся пар + медные шестерни */
+.tv-theme-mechanism {
+  --tv-accent: #38bdf8;
+  --tv-lens: rgba(56,189,248,0.35);
+  --tv-lens-ring: #ea580c;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(56,189,248,0.16) 0%, transparent 55%),
+    repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 2px, transparent 2px 48px),
+    linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #090d16 100%) !important;
+}
+.tv-theme-mechanism header {
+  background: #0b1120 !important;
+  border-bottom: 3px solid #ea580c !important;
+  box-shadow: 0 4px 20px rgba(56,189,248,0.22) !important;
+}
+.tv-theme-mechanism header h1,
+.tv-theme-mechanism header .text-3xl,
+.tv-theme-mechanism header .text-2xl {
+  color: #38bdf8 !important;
+  text-shadow: 0 0 18px rgba(56,189,248,0.6) !important;
+}
+.tv-theme-mechanism .tv-score-table {
+  background: rgba(15,23,42,0.88) !important;
+  border: 2px solid #64748b !important;
+  box-shadow: inset 0 0 0 2px #ea580c, 0 10px 30px rgba(0,0,0,0.6) !important;
+}
+.tv-theme-mechanism thead th {
+  background: rgba(56,189,248,0.14) !important;
+  color: #7dd3fc !important;
+  border-bottom: 2px solid #ea580c !important;
+}
+.tv-ambient--mechanism .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(circle 42px at 14% 24%, transparent 34px, rgba(148,163,184,0.16) 35px 40px, transparent 41px),
+    radial-gradient(circle 64px at 86% 74%, transparent 54px, rgba(234,88,12,0.16) 55px 62px, transparent 63px);
+  background-size: 320px 320px;
+  animation: tvAmbientRotate 45s linear infinite !important;
+}
+.tv-ambient--mechanism .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 25% 95%, rgba(226,232,240,0.26), transparent 55%),
+    radial-gradient(ellipse at 75% 95%, rgba(56,189,248,0.28), transparent 55%) !important;
+  animation: mechSteamRise 7s ease-in-out infinite alternate !important;
+  filter: blur(26px);
+}
+@keyframes mechSteamRise {
+  0%   { transform: translateY(8%) scale(0.95); opacity: 0.45; }
+  100% { transform: translateY(-12%) scale(1.08); opacity: 0.9; }
+}
+.tv-ambient--mechanism .tv-ambient__layer--c {
+  background: linear-gradient(105deg, transparent 0%, rgba(56,189,248,0.8) 49%, rgba(234,88,12,0.8) 51%, transparent 100%) !important;
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 6.5s ease-in-out infinite !important;
+  opacity: 0.28;
+}
+
+/* 3. ROYAL GOLD — пурпурно-бордовый бархат + сусальное золото + рубины */
+.tv-theme-royal-gold {
+  --tv-accent: #fde047;
+  --tv-lens: rgba(253,224,71,0.35);
+  --tv-lens-ring: #fb7185;
+}
+.tv-theme-royal-gold header {
+  background: linear-gradient(90deg, #1a0310 0%, #3b0722 50%, #1a0310 100%) !important;
+  border-bottom: 3px solid #eab308 !important;
+}
+.tv-theme-royal-gold .tv-score-table {
+  background: rgba(38,5,22,0.85) !important;
+  border: 2px solid #eab308 !important;
+  box-shadow: 0 0 40px rgba(234,179,8,0.32), inset 0 0 30px rgba(225,29,72,0.22) !important;
+}
+.tv-ambient--royal-gold .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(2.5px 2.5px at 20% 20%, #fde047, transparent 60%),
+    radial-gradient(3px 3px at 50% 45%, #fb7185, transparent 60%),
+    radial-gradient(2.5px 2.5px at 80% 30%, #facc15, transparent 60%),
+    radial-gradient(2px 2px at 35% 75%, #fde047, transparent 60%);
+  background-size: 300px 300px;
+  animation: tvAmbientTwinkle 4s ease-in-out infinite alternate !important;
+}
+.tv-ambient--royal-gold .tv-ambient__layer--b {
+  background:
+    radial-gradient(ellipse at 25% 30%, rgba(225,29,72,0.42), transparent 58%),
+    radial-gradient(ellipse at 75% 70%, rgba(234,179,8,0.32), transparent 58%) !important;
+  animation: tvAmbientDrift 22s ease-in-out infinite alternate !important;
+  filter: blur(30px);
+}
+.tv-ambient--royal-gold .tv-ambient__layer--c {
+  background: linear-gradient(115deg, transparent 0%, rgba(253,224,71,0.85) 49%, rgba(251,113,133,0.75) 51%, transparent 100%) !important;
+  background-size: 300% 300%;
+  animation: tvAmbientSweep 9s ease-in-out infinite !important;
+  opacity: 0.3;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ACTIVE_FRAME_ALL_THEMES_V3 — Уникальные анимации активного фрейма
+   для ВСЕХ 38 тем ТВ-панели (td[data-active-frame="true"]::after)
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 1. GTA 6 — Неоновый градиент Vice City (розовый <-> бирюза) */
+@keyframes af-gta6 {
+  0%, 100% { border-color: #ff2a85; box-shadow: 0 0 18px rgba(255,42,133,0.85), inset 0 0 12px rgba(255,42,133,0.3); transform: scale(0.98); }
+  50%      { border-color: #00f0ff; box-shadow: 0 0 24px rgba(0,240,255,0.9), inset 0 0 14px rgba(0,240,255,0.35); transform: scale(1.02); }
+}
+.tv-theme-gta6 td[data-active-frame="true"]::after {
+  border: 3px solid #ff2a85 !important;
+  animation: af-gta6 1.4s ease-in-out infinite !important;
+}
+
+/* 2. KILL BILL — Стальной блик катаны и чёрно-красный удар */
+@keyframes af-killbill {
+  0%, 100% { border-color: #09090b; box-shadow: 3px 3px 0 #dc2626, inset 0 0 10px rgba(220,38,38,0.25); transform: scale(0.99); }
+  50%      { border-color: #dc2626; box-shadow: 4px 4px 0 #09090b, inset 0 0 18px rgba(255,255,255,0.65); transform: scale(1.02); }
+}
+.tv-theme-kill-bill td[data-active-frame="true"]::after {
+  border: 3px solid #09090b !important;
+  border-radius: 2px !important;
+  animation: af-killbill 1.1s steps(2, end) infinite !important;
+}
+
+/* 3. JDM — Турбо-отсечка спидометра */
+@keyframes af-jdm {
+  0%, 100% { border-color: #ef4444; box-shadow: 0 0 14px rgba(239,68,68,0.8); transform: translateX(0); }
+  25%      { transform: translateX(-1.5px); }
+  50%      { border-color: #a855f7; box-shadow: 0 0 24px rgba(168,85,247,0.9), inset 0 0 12px rgba(239,68,68,0.4); transform: translateX(1.5px); }
+  75%      { transform: translateX(-1px); }
+}
+.tv-theme-jdm td[data-active-frame="true"]::after {
+  border: 2.5px solid #ef4444 !important;
+  animation: af-jdm 0.9s ease-in-out infinite !important;
+}
+
+/* 4. JAPAN — Мягкое дыхание лепестка сакуры */
+@keyframes af-japan {
+  0%, 100% { border-color: #f472b6; box-shadow: 0 0 14px rgba(244,114,182,0.55); background: rgba(244,114,182,0.08); }
+  50%      { border-color: #fbcfe8; box-shadow: 0 0 26px rgba(251,207,232,0.85), inset 0 0 14px rgba(244,114,182,0.25); background: rgba(244,114,182,0.18); }
+}
+.tv-theme-japan td[data-active-frame="true"]::after {
+  border: 2px solid #f472b6 !important;
+  border-radius: 10px !important;
+  animation: af-japan 2.2s ease-in-out infinite !important;
+}
+
+/* 5. WORLD OF TANKS — Танковый прицел наведения */
+@keyframes af-wot {
+  0%, 100% { border-color: #f97316; box-shadow: 0 0 12px rgba(249,115,22,0.7), inset 0 0 8px rgba(101,163,13,0.4); transform: scale(1.03); }
+  50%      { border-color: #bef264; box-shadow: 0 0 22px rgba(249,115,22,0.95), inset 0 0 14px rgba(249,115,22,0.3); transform: scale(0.97); }
+}
+.tv-theme-wot td[data-active-frame="true"]::after {
+  border: 2.5px dashed #f97316 !important;
+  border-radius: 2px !important;
+  animation: af-wot 1.2s cubic-bezier(.2,.8,.3,1) infinite !important;
+}
+
+/* 6. PRINCE OF PERSIA — Бирюзовый пульс Кинжала Времени */
+@keyframes af-pop {
+  0%, 100% { border-color: #2dd4bf; box-shadow: 0 0 16px rgba(45,212,191,0.75), inset 0 0 10px rgba(45,212,191,0.25); transform: scale(0.98); }
+  50%      { border-color: #fde68a; box-shadow: 0 0 28px rgba(94,234,212,0.95), inset 0 0 16px rgba(253,230,138,0.35); transform: scale(1.02); }
+}
+.tv-theme-prince-of-persia td[data-active-frame="true"]::after {
+  border: 2.5px solid #2dd4bf !important;
+  animation: af-pop 1.6s ease-in-out infinite !important;
+}
+
+/* 7. MARIO BROS — Подпрыгивающий блок вопроса */
+@keyframes af-mario {
+  0%, 100% { transform: translateY(0); border-color: #facc15; box-shadow: 3px 3px 0 #1e3a8a, inset 0 0 10px rgba(250,204,21,0.4); }
+  45%      { transform: translateY(-3px); border-color: #ef4444; box-shadow: 3px 6px 0 #1e3a8a, inset 0 0 14px rgba(250,204,21,0.65); }
+}
+.tv-theme-mario td[data-active-frame="true"]::after {
+  border: 3px solid #facc15 !important;
+  border-radius: 4px !important;
+  animation: af-mario 0.9s ease-in-out infinite !important;
+}
+
+/* 8. MORTAL KOMBAT — Огненная руна Преисподней */
+@keyframes af-mk {
+  0%, 100% { border-color: #dc2626; box-shadow: 0 0 18px rgba(220,38,38,0.9), inset 0 0 12px rgba(220,38,38,0.4); }
+  50%      { border-color: #f59e0b; box-shadow: 0 0 30px rgba(245,158,11,0.95), 0 0 45px rgba(220,38,38,0.8), inset 0 0 18px rgba(245,158,11,0.45); }
+}
+.tv-theme-mortal-kombat td[data-active-frame="true"]::after {
+  border: 3px solid #dc2626 !important;
+  animation: af-mk 1.1s ease-in-out infinite !important;
+}
+
+/* 9. 8-BIT PAC-MAN — Мигающий аркадный лабиринт */
+@keyframes af-pacman {
+  0%, 100% { border-color: #facc15; box-shadow: 0 0 14px rgba(250,204,21,0.85); }
+  50%      { border-color: #2563eb; box-shadow: 0 0 20px rgba(37,99,235,0.95), inset 0 0 10px rgba(250,204,21,0.3); }
+}
+.tv-theme-pacman td[data-active-frame="true"]::after {
+  border: 3px solid #facc15 !important;
+  border-radius: 0 !important;
+  animation: af-pacman 0.7s steps(2, end) infinite !important;
+}
+
+/* 10. ROYAL GOLD — Императорский рубин и сусальное золото */
+@keyframes af-royalgold {
+  0%, 100% { border-color: #fde047; box-shadow: 0 0 18px rgba(253,224,71,0.8), inset 0 0 10px rgba(225,29,72,0.35); }
+  50%      { border-color: #fb7185; box-shadow: 0 0 28px rgba(225,29,72,0.9), 0 0 40px rgba(253,224,71,0.6); }
+}
+.tv-theme-royal-gold td[data-active-frame="true"]::after {
+  border: 2.5px solid #fde047 !important;
+  animation: af-royalgold 1.8s ease-in-out infinite !important;
+}
+
+/* 11. MECHANISM — Индустриальная сталь и медный разряд */
+@keyframes af-mech {
+  0%, 100% { border-color: #38bdf8; box-shadow: 0 0 16px rgba(56,189,248,0.8), inset 0 0 10px rgba(56,189,248,0.25); }
+  50%      { border-color: #ea580c; box-shadow: 0 0 24px rgba(234,88,12,0.9), inset 0 0 14px rgba(56,189,248,0.4); }
+}
+.tv-theme-mechanism td[data-active-frame="true"]::after {
+  border: 2.5px solid #38bdf8 !important;
+  border-radius: 3px !important;
+  animation: af-mech 1.4s ease-in-out infinite !important;
+}
+
+/* 12. LEGO CLASSIC — Кирпичик LEGO с объёмной тенью */
+@keyframes af-lego {
+  0%, 100% { border-color: #E3000B; box-shadow: 3px 3px 0 #1A1A1A, inset 0 0 8px rgba(255,213,0,0.45); transform: scale(0.99); }
+  50%      { border-color: #0057A8; box-shadow: 4px 4px 0 #1A1A1A, inset 0 0 14px rgba(255,213,0,0.7); transform: scale(1.02); }
+}
+.tv-theme-lego-classic td[data-active-frame="true"]::after {
+  border: 3px solid #E3000B !important;
+  border-radius: 4px !important;
+  animation: af-lego 1.2s ease-in-out infinite !important;
+}
+
+/* 13. COSMIC — Орбитальная туманность */
+@keyframes af-cosmic {
+  0%, 100% { border-color: #a78bfa; box-shadow: 0 0 18px rgba(167,139,250,0.85), inset 0 0 12px rgba(99,102,241,0.3); }
+  50%      { border-color: #f472b6; box-shadow: 0 0 28px rgba(244,114,182,0.9), inset 0 0 16px rgba(167,139,250,0.4); }
+}
+.tv-theme-cosmic td[data-active-frame="true"]::after {
+  border: 2px solid #a78bfa !important;
+  animation: af-cosmic 1.7s ease-in-out infinite !important;
+}
+
+/* 14. MATRIX GREEN — Зелёный терминальный курсор */
+@keyframes af-matrix {
+  0%, 49%  { border-color: #22c55e; box-shadow: 0 0 16px rgba(34,197,94,0.9); opacity: 1; }
+  50%, 100%{ border-color: #86efac; box-shadow: 0 0 6px rgba(34,197,94,0.4); opacity: 0.55; }
+}
+.tv-theme-matrix-green td[data-active-frame="true"]::after {
+  border: 2px solid #22c55e !important;
+  border-radius: 0 !important;
+  animation: af-matrix 0.9s steps(1, end) infinite !important;
+}
+
+/* ═══════════ DIVERSIFY_4_THEMES_CSS_V1: Кубань/Футбол/Лабубу/Попит ═══════════ */
+
+/* База для псевдоэлементов (если ещё не задана глобально) */
+.tv-theme-kuban, .tv-theme-football, .tv-theme-labubu, .tv-theme-popit { position: relative; }
+.tv-theme-kuban::after, .tv-theme-labubu::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  pointer-events: none; display: block;
+}
+.tv-theme-labubu::before { top: 0; }
+
+/* 1. КУБАНЬ — лазурное небо + золотое поле + казачий малиновый */
+.tv-theme-kuban {
+  --tv-accent: #fbbf24;
+  --tv-lens: rgba(251, 191, 36, 0.35);
+  --tv-lens-ring: #be123c;
+  background:
+    radial-gradient(circle at 86% 14%, rgba(253, 224, 71, 0.45) 0%, rgba(245, 158, 11, 0.15) 28%, transparent 55%),
+    linear-gradient(180deg, #075985 0%, #0284c7 48%, #b45309 86%, #78350f 100%) !important;
+}
+.tv-theme-kuban header {
+  background: linear-gradient(90deg, #0c4a6e 0%, #be123c 50%, #0c4a6e 100%) !important;
+  border-bottom: 3px solid #fbbf24 !important;
+}
+.tv-theme-kuban .tv-score-table {
+  background: rgba(12, 74, 110, 0.84) !important;
+  border: 2px solid #fbbf24 !important;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.45), inset 0 0 24px rgba(245,158,11,0.18) !important;
+}
+.tv-theme-kuban thead th {
+  background: linear-gradient(180deg, rgba(190,18,60,0.65), rgba(190,18,60,0.35)) !important;
+  color: #fde047 !important;
+  border-bottom: 2px solid #fbbf24 !important;
+}
+.tv-theme-kuban .tv-row-current {
+  background: linear-gradient(90deg, rgba(245,158,11,0.35), rgba(190,18,60,0.25)) !important;
+  border-left: 5px solid #fbbf24 !important;
+}
+.tv-theme-kuban::after {
+  height: 92px;
+  background-image:
+    repeating-linear-gradient(82deg, transparent 0 14px, rgba(253, 224, 71, 0.55) 14px 17px, transparent 17px 32px),
+    linear-gradient(0deg, rgba(245, 158, 11, 0.45) 0%, transparent 100%);
+}
+.tv-ambient--kuban .tv-ambient__layer--a {
+  background-image:
+    radial-gradient(3px 3px at 20% 78%, #fde047, transparent 60%),
+    radial-gradient(2.5px 2.5px at 52% 82%, #fbbf24, transparent 60%),
+    radial-gradient(3px 3px at 80% 75%, #fef08a, transparent 60%);
+  background-size: 260px 260px;
+  animation: tvAmbientTwinkle 4s ease-in-out infinite alternate;
+}
+.tv-ambient--kuban .tv-ambient__layer--b {
+  background: radial-gradient(ellipse at 50% 100%, rgba(245, 158, 11, 0.45), transparent 60%);
+  filter: blur(24px);
+}
+.tv-theme-kuban td[data-active-frame="true"]::after {
+  border: 3px solid #fbbf24 !important;
+  box-shadow: 0 0 20px rgba(251,191,36,0.9), inset 0 0 12px rgba(190,18,60,0.45) !important;
+}
+
+/* 2. ФУТБОЛ — ночной стадион ЛЧ */
+.tv-theme-football {
+  --tv-accent: #ffffff;
+  --tv-lens: rgba(34, 197, 94, 0.35);
+  --tv-lens-ring: #ffffff;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 64px, rgba(0,0,0,0.08) 64px 128px),
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.22) 0%, transparent 55%),
+    linear-gradient(180deg, #041f0e 0%, #0b3b1e 50%, #052e16 100%) !important;
+}
+.tv-theme-football header {
+  background: #03170a !important;
+  border-bottom: 3px solid #ffffff !important;
+  box-shadow: 0 4px 24px rgba(255,255,255,0.2) !important;
+}
+.tv-theme-football thead th {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+}
+.tv-theme-football .tv-row-current {
+  background: linear-gradient(90deg, rgba(34,197,94,0.35), rgba(255,255,255,0.12)) !important;
+  border-left: 5px solid #ffffff !important;
+}
+.tv-ambient--football .tv-ambient__layer--a {
+  background:
+    conic-gradient(from 155deg at 15% 0%, transparent 0deg, rgba(255,255,255,0.16) 15deg, transparent 30deg),
+    conic-gradient(from 185deg at 85% 0%, transparent 0deg, rgba(255,255,255,0.16) 15deg, transparent 30deg);
+  animation: tvAmbientPulse 5s ease-in-out infinite;
+}
+.tv-theme-football td[data-active-frame="true"]::after {
+  border: 3px solid #ffffff !important;
+  box-shadow: 0 0 22px rgba(255,255,255,0.9), inset 0 0 12px rgba(34,197,94,0.5) !important;
+}
+
+/* 3. ЛАБУБУ — карамельно-шоколадный плюш + мята */
+.tv-theme-labubu {
+  --tv-accent: #34d399;
+  --tv-lens: rgba(52, 211, 153, 0.35);
+  --tv-lens-ring: #fef3c7;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(230, 184, 138, 0.22), transparent 50%),
+    radial-gradient(circle at 80% 75%, rgba(52, 211, 153, 0.18), transparent 50%),
+    linear-gradient(135deg, #2b1810 0%, #4a2c1d 55%, #1f130d 100%) !important;
+  color: #fef3c7 !important;
+}
+.tv-theme-labubu::before {
+  background-image:
+    radial-gradient(circle 50px at 12% 22%, rgba(230, 184, 138, 0.16), transparent 70%),
+    radial-gradient(circle 65px at 86% 28%, rgba(52, 211, 153, 0.15), transparent 70%),
+    radial-gradient(circle 55px at 22% 80%, rgba(230, 184, 138, 0.14), transparent 70%);
+}
+.tv-theme-labubu .tv-root > main > div,
+.tv-theme-labubu .tv-footer > div {
+  background: rgba(59, 34, 22, 0.86) !important;
+  border: 3px solid rgba(230, 184, 138, 0.45) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 10px 0 rgba(20, 10, 5, 0.55), 0 18px 36px rgba(0, 0, 0, 0.45) !important;
+}
+.tv-theme-labubu .tv-row-current {
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.28), rgba(230, 184, 138, 0.18)) !important;
+}
+.tv-theme-labubu .tv-row-current .tv-avatar {
+  background: linear-gradient(135deg, #34d399, #059669) !important;
+  box-shadow: 0 0 0 3px #fef3c7, 0 0 24px rgba(52, 211, 153, 0.75) !important;
+}
+.tv-theme-labubu .tv-row-current .tv-player-name { color: #6ee7b7 !important; }
+.tv-theme-labubu .tv-postgame {
+  background: rgba(35, 18, 11, 0.96) !important;
+  color: #fef3c7 !important;
+}
+.tv-theme-labubu .tv-postgame .tv-result-card,
+.tv-theme-labubu .tv-postgame .tv-result-card td,
+.tv-theme-labubu .tv-postgame .tv-result-card th,
+.tv-theme-labubu .tv-postgame .tv-result-card h3 {
+  color: #fef3c7 !important;
+  background: rgba(59, 34, 22, 0.85) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+}
+.tv-theme-labubu td[data-active-frame="true"]::after {
+  border: 3px dotted #34d399 !important;
+  background: rgba(52, 211, 153, 0.14) !important;
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.7) !important;
+}
+
+/* 4. ПОПИТ — ультрамарин + 3D-пупырки */
+.tv-theme-popit {
+  --tv-accent: #f43f5e;
+  --tv-lens: rgba(244, 63, 94, 0.38);
+  --tv-lens-ring: #facc15;
+  background:
+    radial-gradient(circle at 22px 22px, rgba(244, 63, 94, 0.24) 11px, rgba(0,0,0,0.35) 13px, transparent 14px),
+    radial-gradient(circle at 66px 66px, rgba(56, 189, 248, 0.24) 11px, rgba(0,0,0,0.35) 13px, transparent 14px),
+    linear-gradient(135deg, #1e1b4b 0%, #311042 50%, #0f172a 100%) !important;
+  background-size: 88px 88px, 88px 88px, 100% 100% !important;
+  color: #ffffff !important;
+}
+.tv-theme-popit .tv-root > main > div,
+.tv-theme-popit .tv-footer > div {
+  background: rgba(30, 27, 75, 0.88) !important;
+  border: 3px solid #38bdf8 !important;
+  border-radius: 32px !important;
+  box-shadow: 0 8px 0 #0f172a, 0 0 32px rgba(56, 189, 248, 0.35) !important;
+}
+.tv-theme-popit .tv-row-current {
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.35), rgba(250, 204, 21, 0.25), rgba(16, 185, 129, 0.28)) !important;
+}
+.tv-theme-popit .tv-row-current .tv-avatar {
+  background: radial-gradient(circle at 30% 30%, #fde047, #f43f5e) !important;
+  box-shadow: inset 0 -3px 6px rgba(0,0,0,0.4), 0 0 0 3px #38bdf8, 0 0 24px rgba(244, 63, 94, 0.85) !important;
+}
+.tv-theme-popit .tv-postgame {
+  background: rgba(23, 20, 59, 0.96) !important;
+  color: #ffffff !important;
+}
+.tv-theme-popit .tv-postgame .tv-result-card,
+.tv-theme-popit .tv-postgame .tv-result-card td,
+.tv-theme-popit .tv-postgame .tv-result-card th,
+.tv-theme-popit .tv-postgame .tv-result-card h3 {
+  color: #ffffff !important;
+  background: rgba(37, 33, 89, 0.9) !important;
+  border-color: #f43f5e !important;
+}
+@keyframes af-popit-press {
+  0%, 100% { transform: scale(1); border-color: #f43f5e; box-shadow: inset 0 3px 8px rgba(255,255,255,0.4), 0 0 18px rgba(244,63,94,0.85); }
+  50%      { transform: scale(0.92); border-color: #facc15; box-shadow: inset 0 5px 12px rgba(0,0,0,0.7), 0 0 14px rgba(250,204,21,0.9); }
+}
+.tv-theme-popit td[data-active-frame="true"]::after {
+  border: 3px solid #f43f5e !important;
+  border-radius: 999px !important;
+  animation: af-popit-press 1.1s ease-in-out infinite !important;
+}
+
+/* ═══════════ ADPLAYER_SMOOTH_GPU_V1: плавное воспроизведение рекламы без дёрганий ═══════════ */
+.tv-ad-overlay {
+  transform: translateZ(0);
+  will-change: opacity;
+  contain: layout paint;
+}
+.tv-ad-html-frame,
+.tv-ad-video,
+.tv-ad-image {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.tv-ad-label {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(2, 6, 23, 0.78) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   POSTGAME_AND_RATING_ALL_THEMES_V4 — Индивидуальные экраны итогов
+   и оверлеи рейтинга заказа для всех тем из WELCOME_THEME_STYLES
+   ═══════════════════════════════════════════════════════════════════ */
+
+.tv-theme-gta6 .tv-postgame {
+  background: radial-gradient(circle at 25% 25%, rgba(255,42,133,0.32), transparent 55%),
+              radial-gradient(circle at 80% 80%, rgba(0,240,255,0.28), transparent 55%),
+              #140520 !important;
+}
+.tv-theme-gta6 .tv-result-card,
+.tv-theme-gta6 .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(16, 4, 26, 0.92);
+  --or-card-bg: rgba(36, 10, 54, 0.95);
+  --or-card-border: #00f0ff;
+  --or-accent-text: #00f0ff;
+  --or-glow: rgba(255, 42, 133, 0.65);
+  border-color: #00f0ff !important;
+  box-shadow: 0 0 40px rgba(255,42,133,0.45) !important;
+}
+
+.tv-theme-kill-bill .tv-postgame {
+  background: repeating-linear-gradient(90deg, #facc15 0 92%, #09090b 92% 100%) !important;
+  color: #09090b !important;
+}
+.tv-theme-kill-bill .tv-postgame .tv-result-card,
+.tv-theme-kill-bill .tv-postgame .tv-result-card td,
+.tv-theme-kill-bill .tv-postgame .tv-result-card th,
+.tv-theme-kill-bill .tv-postgame .tv-result-card h3 {
+  background: #fef08a !important;
+  color: #09090b !important;
+  border: 3px solid #09090b !important;
+  box-shadow: 6px 6px 0 #dc2626 !important;
+}
+.tv-theme-kill-bill .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(9, 9, 11, 0.92);
+  --or-card-bg: #facc15;
+  --or-card-border: #09090b;
+  --or-accent-text: #dc2626;
+  --or-glow: rgba(220, 38, 38, 0.6);
+  --or-text: #09090b;
+  --or-text-muted: #27272a;
+}
+
+.tv-theme-jdm .tv-postgame {
+  background: radial-gradient(circle at bottom, rgba(239,68,68,0.28), transparent 60%), #090d16 !important;
+}
+.tv-theme-jdm .tv-result-card,
+.tv-theme-jdm .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(5, 8, 15, 0.94);
+  --or-card-bg: rgba(17, 24, 39, 0.95);
+  --or-card-border: #ef4444;
+  --or-accent-text: #f87171;
+  --or-glow: rgba(239, 68, 68, 0.6);
+  border-color: #ef4444 !important;
+}
+
+.tv-theme-japan .tv-postgame {
+  background: radial-gradient(circle at top, rgba(244,114,182,0.28), transparent 60%), #1e1024 !important;
+}
+.tv-theme-japan .tv-result-card,
+.tv-theme-japan .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(20, 8, 26, 0.93);
+  --or-card-bg: rgba(45, 20, 54, 0.95);
+  --or-card-border: #f472b6;
+  --or-accent-text: #fbcfe8;
+  --or-glow: rgba(244, 114, 182, 0.55);
+  border-color: #f472b6 !important;
+}
+
+.tv-theme-wot .tv-postgame {
+  background: radial-gradient(circle at bottom, rgba(249,115,22,0.25), transparent 60%), #141a11 !important;
+}
+.tv-theme-wot .tv-result-card,
+.tv-theme-wot .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(12, 16, 10, 0.94);
+  --or-card-bg: rgba(31, 40, 26, 0.95);
+  --or-card-border: #f97316;
+  --or-accent-text: #fb923c;
+  --or-glow: rgba(249, 115, 22, 0.55);
+  border-color: #f97316 !important;
+  font-family: ui-monospace, monospace !important;
+}
+
+.tv-theme-prince-of-persia .tv-postgame {
+  background: radial-gradient(circle at center, rgba(45,212,191,0.25), transparent 65%), #042f2e !important;
+}
+.tv-theme-prince-of-persia .tv-result-card,
+.tv-theme-prince-of-persia .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(2, 24, 22, 0.93);
+  --or-card-bg: rgba(6, 78, 59, 0.92);
+  --or-card-border: #2dd4bf;
+  --or-accent-text: #5eead4;
+  --or-glow: rgba(45, 212, 191, 0.6);
+  border-color: #2dd4bf !important;
+}
+
+.tv-theme-mario .tv-postgame {
+  background: linear-gradient(180deg, #2563eb 0%, #3b82f6 85%, #b45309 85%, #92400e 100%) !important;
+}
+.tv-theme-mario .tv-postgame .tv-result-card,
+.tv-theme-mario .tv-postgame .tv-result-card td,
+.tv-theme-mario .tv-postgame .tv-result-card th,
+.tv-theme-mario .tv-postgame .tv-result-card h3 {
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 4px solid #1e3a8a !important;
+  box-shadow: 6px 6px 0 #1e3a8a !important;
+}
+.tv-theme-mario .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(29, 78, 216, 0.92);
+  --or-card-bg: #ffffff;
+  --or-card-border: #facc15;
+  --or-accent-text: #dc2626;
+  --or-glow: rgba(250, 204, 21, 0.7);
+  --or-text: #1e293b;
+  --or-text-muted: #475569;
+}
+
+.tv-theme-mortal-kombat .tv-postgame {
+  background: radial-gradient(ellipse at bottom, rgba(220,38,38,0.42), transparent 65%), #090505 !important;
+}
+.tv-theme-mortal-kombat .tv-result-card,
+.tv-theme-mortal-kombat .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(5, 2, 2, 0.95);
+  --or-card-bg: rgba(28, 6, 6, 0.95);
+  --or-card-border: #dc2626;
+  --or-accent-text: #f59e0b;
+  --or-glow: rgba(220, 38, 38, 0.75);
+  border-color: #dc2626 !important;
+}
+
+.tv-theme-pacman .tv-postgame {
+  background: #000000 !important;
+}
+.tv-theme-pacman .tv-result-card,
+.tv-theme-pacman .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(0, 0, 0, 0.95);
+  --or-card-bg: #05081c;
+  --or-card-border: #2563eb;
+  --or-accent-text: #facc15;
+  --or-glow: rgba(37, 99, 235, 0.75);
+  border: 3px solid #2563eb !important;
+  font-family: ui-monospace, monospace !important;
+}
+
+.tv-theme-kuban .tv-postgame {
+  background: radial-gradient(circle at top, rgba(251,191,36,0.28), transparent 60%),
+              linear-gradient(180deg, #075985 0%, #0369a1 60%, #92400e 100%) !important;
+}
+.tv-theme-kuban .tv-result-card,
+.tv-theme-kuban .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(7, 45, 70, 0.93);
+  --or-card-bg: rgba(12, 74, 110, 0.95);
+  --or-card-border: #fbbf24;
+  --or-accent-text: #fde047;
+  --or-glow: rgba(251, 191, 36, 0.65);
+  border-color: #fbbf24 !important;
+}
+
+.tv-theme-football .tv-postgame {
+  background: radial-gradient(circle at center, rgba(34,197,94,0.28), transparent 65%), #052e16 !important;
+}
+.tv-theme-football .tv-result-card,
+.tv-theme-football .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(3, 20, 10, 0.94);
+  --or-card-bg: rgba(6, 41, 20, 0.95);
+  --or-card-border: #ffffff;
+  --or-accent-text: #4ade80;
+  --or-glow: rgba(34, 197, 94, 0.65);
+  border-color: #ffffff !important;
+}
+
+.tv-theme-labubu .tv-postgame {
+  background: radial-gradient(circle at bottom, rgba(52,211,153,0.25), transparent 60%), #2a1810 !important;
+}
+.tv-theme-labubu .tv-result-card,
+.tv-theme-labubu .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(25, 12, 7, 0.93);
+  --or-card-bg: rgba(59, 34, 22, 0.95);
+  --or-card-border: #34d399;
+  --or-accent-text: #6ee7b7;
+  --or-glow: rgba(52, 211, 153, 0.55);
+  border-color: #34d399 !important;
+}
+
+.tv-theme-popit .tv-postgame {
+  background: radial-gradient(circle at top left, rgba(244,63,94,0.3), transparent 55%),
+              radial-gradient(circle at bottom right, rgba(56,189,248,0.3), transparent 55%),
+              #0f0d28 !important;
+}
+.tv-theme-popit .tv-result-card,
+.tv-theme-popit .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(15, 13, 40, 0.93);
+  --or-card-bg: rgba(30, 27, 75, 0.95);
+  --or-card-border: #f43f5e;
+  --or-accent-text: #facc15;
+  --or-glow: rgba(244, 63, 94, 0.6);
+  border-color: #f43f5e !important;
+}
+
+.tv-theme-royal-gold .tv-postgame {
+  background: radial-gradient(circle at center, rgba(234,179,8,0.28), transparent 65%), #16030c !important;
+}
+.tv-theme-royal-gold .tv-result-card,
+.tv-theme-royal-gold .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(22, 3, 12, 0.93);
+  --or-card-bg: rgba(59, 7, 34, 0.95);
+  --or-card-border: #eab308;
+  --or-accent-text: #fde047;
+  --or-glow: rgba(234, 179, 8, 0.65);
+  border-color: #eab308 !important;
+}
+
+.tv-theme-mechanism .tv-postgame {
+  background: radial-gradient(circle at bottom, rgba(56,189,248,0.25), transparent 60%), #090d16 !important;
+}
+.tv-theme-mechanism .tv-result-card,
+.tv-theme-mechanism .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(9, 13, 22, 0.93);
+  --or-card-bg: rgba(30, 41, 59, 0.95);
+  --or-card-border: #ea580c;
+  --or-accent-text: #38bdf8;
+  --or-glow: rgba(56, 189, 248, 0.55);
+  border-color: #ea580c !important;
+  font-family: ui-monospace, monospace !important;
+}
+
+.tv-theme-new-year .tv-postgame {
+  background: radial-gradient(circle at top, rgba(251,191,36,0.3), transparent 60%), #0f172a !important;
+}
+.tv-theme-new-year .tv-result-card,
+.tv-theme-new-year .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(8, 15, 32, 0.93);
+  --or-card-bg: rgba(30, 27, 75, 0.95);
+  --or-card-border: #fbbf24;
+  --or-accent-text: #fbbf24;
+  --or-glow: rgba(251, 191, 36, 0.65);
+  border-color: #fbbf24 !important;
+}
+
+.tv-theme-minecraft .tv-postgame {
+  background: #1c1c1c !important;
+}
+.tv-theme-minecraft .tv-result-card,
+.tv-theme-minecraft .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(18, 18, 18, 0.94);
+  --or-card-bg: #27272a;
+  --or-card-border: #7cb342;
+  --or-accent-text: #aeea00;
+  --or-glow: rgba(124, 179, 66, 0.55);
+  border: 4px solid #7cb342 !important;
+  box-shadow: 6px 6px 0 #18181b, 0 0 40px rgba(124,179,66,0.4) !important;
+  font-family: ui-monospace, monospace !important;
+}
+
+.tv-theme-cosmic .tv-postgame {
+  background: radial-gradient(circle at top right, rgba(99,102,241,0.35), transparent 55%),
+              radial-gradient(circle at bottom left, rgba(236,72,153,0.28), transparent 55%),
+              #020617 !important;
+}
+.tv-theme-cosmic .tv-result-card,
+.tv-theme-cosmic .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(2, 6, 23, 0.93);
+  --or-card-bg: rgba(30, 27, 75, 0.95);
+  --or-card-border: #818cf8;
+  --or-accent-text: #a5b4fc;
+  --or-glow: rgba(99, 102, 241, 0.65);
+  border-color: #818cf8 !important;
+}
+
+.tv-theme-ocean .tv-postgame {
+  background: radial-gradient(circle at bottom, rgba(6,182,212,0.3), transparent 60%), #083344 !important;
+}
+.tv-theme-ocean .tv-result-card,
+.tv-theme-ocean .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(4, 28, 38, 0.93);
+  --or-card-bg: rgba(21, 94, 117, 0.95);
+  --or-card-border: #22d3ee;
+  --or-accent-text: #67e8f9;
+  --or-glow: rgba(6, 182, 212, 0.65);
+  border-color: #22d3ee !important;
+}
+
+.tv-theme-matrix-green .tv-postgame {
+  background: radial-gradient(circle at center, rgba(34,197,94,0.25), transparent 65%), #04170a !important;
+}
+.tv-theme-matrix-green .tv-result-card,
+.tv-theme-matrix-green .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(0, 8, 2, 0.95);
+  --or-card-bg: #04170a;
+  --or-card-border: #22c55e;
+  --or-accent-text: #4ade80;
+  --or-glow: rgba(34, 197, 94, 0.65);
+  border-color: #22c55e !important;
+  font-family: ui-monospace, monospace !important;
+}
+
+.tv-theme-russia .tv-postgame {
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 33%, #fef2f2 66%, #fee2e2 100%) !important;
+  color: #0f172a !important;
+}
+.tv-theme-russia .tv-result-card,
+.tv-theme-russia .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(10, 20, 45, 0.92);
+  --or-card-bg: #ffffff;
+  --or-card-border: #0039a6;
+  --or-accent-text: #d52b1e;
+  --or-glow: rgba(0, 57, 166, 0.45);
+  --or-text: #0f172a;
+  --or-text-muted: #0039a6;
+  border-color: #0039a6 !important;
+}
+
+.tv-theme-paper .tv-postgame {
+  background: #f5f1e8 !important;
+  color: #1c1917 !important;
+}
+.tv-theme-paper .tv-result-card,
+.tv-theme-paper .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(28, 25, 23, 0.88);
+  --or-card-bg: #fefcf7;
+  --or-card-border: #a16207;
+  --or-accent-text: #a16207;
+  --or-glow: rgba(161, 98, 7, 0.35);
+  --or-text: #1c1917;
+  --or-text-muted: #57534e;
+  border: 3px dashed #a16207 !important;
+  font-family: Georgia, serif !important;
+}
+
+.tv-theme-minimal-light .tv-postgame {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+.tv-theme-minimal-light .tv-result-card,
+.tv-theme-minimal-light .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(15, 23, 42, 0.85);
+  --or-card-bg: #ffffff;
+  --or-card-border: #cbd5e1;
+  --or-accent-text: #0f172a;
+  --or-glow: rgba(15, 23, 42, 0.25);
+  --or-text: #0f172a;
+  --or-text-muted: #64748b;
+  border: 2px solid #cbd5e1 !important;
+}
+
+.tv-theme-classic-wood .tv-postgame {
+  background: radial-gradient(circle at top, rgba(217,119,6,0.25), transparent 60%),
+              linear-gradient(180deg, #3d2b1f 0%, #2a1b0a 100%) !important;
+}
+.tv-theme-classic-wood .tv-result-card,
+.tv-theme-classic-wood .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(20, 12, 4, 0.92);
+  --or-card-bg: rgba(61, 43, 31, 0.95);
+  --or-card-border: #d97706;
+  --or-accent-text: #fbbf24;
+  --or-glow: rgba(217, 119, 6, 0.55);
+  border-color: #d97706 !important;
+  font-family: Georgia, serif !important;
+}
+
+.tv-theme-avatar .tv-postgame {
+  background: radial-gradient(circle at bottom, rgba(34,211,238,0.3), transparent 60%), #020617 !important;
+}
+.tv-theme-avatar .tv-result-card,
+.tv-theme-avatar .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(2, 6, 23, 0.93);
+  --or-card-bg: rgba(8, 47, 73, 0.95);
+  --or-card-border: #22d3ee;
+  --or-accent-text: #67e8f9;
+  --or-glow: rgba(34, 211, 238, 0.65);
+  border-color: #22d3ee !important;
+}
+
+.tv-theme-military .tv-postgame {
+  background: radial-gradient(circle at center, rgba(101,163,13,0.25), transparent 65%), #1c1917 !important;
+}
+.tv-theme-military .tv-result-card,
+.tv-theme-military .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(15, 14, 12, 0.93);
+  --or-card-bg: #1c1917;
+  --or-card-border: #65a30d;
+  --or-accent-text: #a3e635;
+  --or-glow: rgba(101, 163, 13, 0.5);
+  border-color: #65a30d !important;
+  font-family: ui-monospace, monospace !important;
+}
+
+.tv-theme-fixies .tv-postgame {
+  background: #fffbeb !important;
+  color: #431407 !important;
+}
+.tv-theme-fixies .tv-result-card,
+.tv-theme-fixies .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(30, 15, 5, 0.88);
+  --or-card-bg: #fffbeb;
+  --or-card-border: #ea580c;
+  --or-accent-text: #ea580c;
+  --or-glow: rgba(234, 88, 12, 0.5);
+  --or-text: #431407;
+  --or-text-muted: #9a3412;
+  border-color: #ea580c !important;
+}
+
+.tv-theme-kolobok .tv-postgame {
+  background: #fef08a !important;
+  color: #451a03 !important;
+}
+.tv-theme-kolobok .tv-result-card,
+.tv-theme-kolobok .tv-order-rating-overlay {
+  --or-overlay-bg: rgba(30, 18, 4, 0.88);
+  --or-card-bg: #fef08a;
+  --or-card-border: #d97706;
+  --or-accent-text: #b45309;
+  --or-glow: rgba(217, 119, 6, 0.5);
+  --or-text: #451a03;
+  --or-text-muted: #78350f;
+  border-color: #d97706 !important;
+  font-family: Georgia, serif !important;
+}
+
+/* IDLE_CHARACTERS_LINEBASED — облачка, статус, анимации поведения */
+.tv-idle-characters { z-index: 120 !important; bottom: 118px !important; gap: 36px !important; transition: opacity .4s, transform .4s; }
+.tv-idle-characters--subtle  { opacity: .55; transform: scale(.88); }
+.tv-idle-characters--active  { opacity: 1;   transform: scale(1.05); }
+.tv-idle-characters--appearing  { animation: tvIdleAppear  .6s ease-out both; }
+.tv-idle-characters--dismissing { animation: tvIdleDismiss .6s ease-in  both; pointer-events: none; }
+@keyframes tvIdleAppear  { from { opacity:0; transform: translateY(28px) scale(.85);} to { opacity:.95; transform: translateY(0) scale(1);} }
+@keyframes tvIdleDismiss { 0% { opacity:.95; transform: scale(1);} 100% { opacity:0; transform: scale(1.35); filter: blur(6px);} }
+.tv-idle-char { display: flex; flex-direction: column; align-items: center; position: relative; }
+.tv-idle-char-emoji { display: inline-block; font-size: clamp(40px, 6vw, 80px); line-height: 1; filter: drop-shadow(0 6px 16px rgba(0,0,0,.55)); animation: tv-char-float 3.2s ease-in-out infinite; }
+.tv-idle-char-bubble { position: relative; margin-bottom: 6px; padding: 6px 14px; border-radius: 16px; background: rgba(15,23,42,.88); border: 2px solid rgba(255,255,255,.25); color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 8px 24px rgba(0,0,0,.55); animation: tvBubblePop .45s cubic-bezier(.34,1.56,.64,1) both; }
+.tv-idle-char-bubble::after { content:""; position:absolute; left:50%; bottom:-7px; transform: translateX(-50%); border-width: 7px 7px 0; border-style: solid; border-color: rgba(15,23,42,.88) transparent transparent; }
+@keyframes tvBubblePop { 0% { opacity:0; transform: translateY(8px) scale(.8);} 100% { opacity:1; transform: translateY(0) scale(1);} }
+.tv-idle-char-status { margin-top: 10px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: rgba(255,255,255,.75); text-shadow: 0 2px 6px rgba(0,0,0,.7); white-space: nowrap; }
+.tv-idle-char-particle { position:absolute; transform: translate(-50%, -50%); font-size: 22px; pointer-events:none; animation: tvIdleParticle .6s ease-out both; }
+@keyframes tvIdleParticle { 0% { opacity:1; transform: translate(-50%, -50%) scale(.4);} 100% { opacity:0; transform: translate(-50%, -200%) scale(1.4);} }
+.tv-idle-char--anim-patrol .tv-idle-char-emoji    { animation: tv-char-patrol    4.5s ease-in-out infinite; }
+.tv-idle-char--anim-jump-spin .tv-idle-char-emoji { animation: tv-char-jump-spin 2.2s ease-in-out infinite; }
+.tv-idle-char--anim-dance .tv-idle-char-emoji     { animation: tv-char-dance     1.4s ease-in-out infinite; }
+.tv-idle-char--anim-salute .tv-idle-char-emoji    { animation: tv-char-salute    2.4s ease-in-out infinite; }
+.tv-idle-char--anim-peek .tv-idle-char-emoji      { animation: tv-char-peek      2.8s ease-in-out infinite; }
+.tv-idle-char--anim-sway .tv-idle-char-emoji      { animation: tv-char-sway      3.0s ease-in-out infinite; }
+.tv-idle-char--anim-bounce .tv-idle-char-emoji    { animation: tv-char-bounce    1.6s ease-in-out infinite; }
+.tv-idle-char--anim-float .tv-idle-char-emoji     { animation: tv-char-float     3.2s ease-in-out infinite; }
+.tv-idle-char--anim-pulse .tv-idle-char-emoji     { animation: tv-char-pulse     1.8s ease-in-out infinite; }
+.tv-idle-char--anim-spin .tv-idle-char-emoji      { animation: tv-char-spin      3.5s linear     infinite; }
+.tv-idle-char--anim-wobble .tv-idle-char-emoji    { animation: tv-char-wobble    1.2s ease-in-out infinite; }
+.tv-idle-char--anim-swim .tv-idle-char-emoji      { animation: tv-char-swim      2.6s ease-in-out infinite; }
+.tv-idle-char--anim-roll .tv-idle-char-emoji      { animation: tv-char-roll      2.0s ease-in-out infinite; }
+.tv-idle-char--anim-roar .tv-idle-char-emoji      { animation: tv-char-roar      2.4s ease-in-out infinite; }
+.tv-idle-char--anim-glow .tv-idle-char-emoji      { animation: tv-char-glow      2.2s ease-in-out infinite; }
+.tv-idle-char--anim-flash .tv-idle-char-emoji     { animation: tv-char-flash     1.0s steps(2, end) infinite; }
+.tv-idle-char--anim-mine .tv-idle-char-emoji      { animation: tv-char-mine      1.2s ease-in-out infinite; }
+.tv-idle-char--anim-write .tv-idle-char-emoji     { animation: tv-char-write     2.0s ease-in-out infinite; }
+.tv-idle-char--anim-fall .tv-idle-char-emoji      { animation: tv-char-fall      3.5s ease-in-out infinite; }
+@keyframes tv-char-patrol    { 0%,100% { transform: translateX(-28px);} 50% { transform: translateX(28px) scaleX(-1);} }
+@keyframes tv-char-jump-spin { 0%,100% { transform: translateY(0) rotate(0deg) scale(1);} 35% { transform: translateY(-34px) rotate(180deg) scale(1.12);} 70% { transform: translateY(-12px) rotate(360deg) scale(1.04);} }
+@keyframes tv-char-dance     { 0%,100% { transform: rotate(-10deg) translateY(0) scale(1,1);} 25% { transform: rotate(0) translateY(-8px) scale(.95,1.06);} 50% { transform: rotate(10deg) translateY(0) scale(1,1);} 75% { transform: rotate(0) translateY(-8px) scale(1.06,.95);} }
+@keyframes tv-char-salute    { 0%,100% { transform: scale(1) rotate(0);} 30% { transform: scale(1.12) rotate(-8deg) translateY(-6px);} 60% { transform: scale(1.08) rotate(4deg) translateY(-4px);} }
+@keyframes tv-char-peek      { 0%,100% { transform: translateY(14px) rotate(-12deg) scale(.9); opacity:.75;} 50% { transform: translateY(-10px) rotate(8deg) scale(1.1); opacity:1;} }
+@keyframes tv-char-sway      { 0%,100% { transform: rotate(-6deg);} 50% { transform: rotate(6deg);} }
+@keyframes tv-char-bounce    { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-16px);} }
+@keyframes tv-char-float     { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-12px);} }
+@keyframes tv-char-pulse     { 0%,100% { transform: scale(1); filter: brightness(1);} 50% { transform: scale(1.12); filter: brightness(1.4);} }
+@keyframes tv-char-spin      { from { transform: rotate(0deg);} to { transform: rotate(360deg);} }
+@keyframes tv-char-wobble    { 0%,100% { transform: rotate(-12deg);} 50% { transform: rotate(12deg);} }
+@keyframes tv-char-swim      { 0%,100% { transform: translateX(-10px) rotate(-4deg);} 50% { transform: translateX(10px) rotate(4deg);} }
+@keyframes tv-char-roll      { 0% { transform: translateX(-30px) rotate(0);} 100% { transform: translateX(30px) rotate(360deg);} }
+@keyframes tv-char-roar      { 0%,100% { transform: scale(1);} 40% { transform: scale(1.25) rotate(-4deg);} 60% { transform: scale(1.25) rotate(4deg);} }
+@keyframes tv-char-glow      { 0%,100% { filter: drop-shadow(0 0 6px rgba(34,211,238,.7));} 50% { filter: drop-shadow(0 0 22px rgba(34,211,238,1));} }
+@keyframes tv-char-flash     { 0%,49% { opacity:1;} 50%,100% { opacity:.3;} }
+@keyframes tv-char-mine      { 0%,100% { transform: rotate(0) translateY(0);} 40% { transform: rotate(-25deg) translateY(-8px);} 70% { transform: rotate(15deg) translateY(0);} }
+@keyframes tv-char-write     { 0%,100% { transform: rotate(0);} 25% { transform: rotate(-8deg);} 75% { transform: rotate(8deg);} }
+@keyframes tv-char-fall      { 0% { transform: translateY(-40px) rotate(0); opacity:.4;} 100% { transform: translateY(40px) rotate(360deg); opacity:.4;} }

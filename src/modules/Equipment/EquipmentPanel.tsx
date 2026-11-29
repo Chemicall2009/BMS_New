@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback } from "react";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { EquipmentState, ESP32Cam, BCM, SystemSettings, DiscoveredDevice, NetworkSettings, Lane } from "../../types";
 import { CameraCalibrationModal } from "./CameraCalibrationModal";
+import { SensorCalibrationWizard } from "./SensorCalibrationWizard";
 import { AndroidTVPanel } from "./AndroidTVPanel";
 import { CalibrationWizard } from "./CalibrationWizard";
 import { CameraBindingModal } from "./CameraBindingModal";
@@ -1320,7 +1321,7 @@ function WizardPanel({ settings, onUpdateSettings, cameraConfig, bcms, onOpenCal
     return m < 60 ? `${m} мин назад` : `${Math.floor(m / 60)} ч назад`;
   };
 
-  const WarnItem = ({ children }: { children: React.ReactNode }) => (
+  const WarnItem: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
       <span className="shrink-0">⚠️</span>
       <span>{children}</span>
@@ -1759,7 +1760,7 @@ export const EquipmentPanel = ({
   const bcmsSafe: BCM[] = ((equipment as any)?.bcms as BCM[]) || [];
   // ──────────────────────────────────────────────────────────────────
 
-  const [activeSubTab, setActiveSubTab] = useState<"overview" | "cameras" | "bcms" | "discovery" | "network" | "timers" | "wizard" | "firmware" | "android-tv">("overview");
+  const [activeSubTab, setActiveSubTab] = useState<"overview" | "cameras" | "bcms" | "discovery" | "network" | "timers" | "wizard" | "firmware" | "android-tv" | "sensors">("overview");
   const [wizardOpen, setWizardOpen] = React.useState(false);
   const [wizardLane, setWizardLane] = React.useState<number>(1);
   const [profileOpen, setProfileOpen] = React.useState(false);
@@ -2290,6 +2291,7 @@ export const EquipmentPanel = ({
             <span className="px-2 text-[9px] font-black uppercase tracking-widest text-slate-400 select-none">Настройка</span>
             {[
               { id: "discovery", icon: "radar", label: "Автопоиск" },
+                { id: "sensors", icon: "sensors", label: "Датчики BD1/BD2" },
               { id: "timers", icon: "timer", label: "Таймеры и EMI" },
               { id: "network", icon: "router", label: "Сеть" },
             ].map(tab => (
@@ -2351,6 +2353,9 @@ export const EquipmentPanel = ({
             <AndroidTVPanel />
           )}
 
+          {activeSubTab === "sensors" && (
+            <SensorCalibrationWizard laneList={laneList} settings={settings as any} onUpdateSettings={onUpdateSettings} />
+          )}
           {activeSubTab === "timers" && (
           <TimersPanel settings={settings as any} onUpdateSettings={onUpdateSettings} />
         )}

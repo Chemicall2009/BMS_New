@@ -106,6 +106,10 @@ volatile uint32_t _foulCycAt = 0;
 volatile uint32_t _foulMaskUntil = 0;
 volatile uint32_t _inputMaskUntil = 0;
 bool _bdFaultActive = false;
+// ─── BEAM_GUARD_V1: предмет в луче датчика ───
+uint32_t _bd1BlockedSince = 0, _bd2BlockedSince = 0;
+bool _bd1BlockedReported = false, _bd2BlockedReported = false;
+bool _bd1SeenFree = false, _bd2SeenFree = false;  // guard: луч должен быть свободен хоть раз
 bool _folStuckReported = false;
 uint32_t _folStuckSince = 0;
 uint32_t _idleTimeoutMs = PWR_TIMEOUT_MS;
@@ -139,6 +143,10 @@ volatile uint32_t lastBD1Trig = 0, lastBD2Trig = 0, lastFOLTrig = 0, last2NDTrig
 
 // NOISE_FILTER_V3: счётчики отсечённых помех (для диагностики)
 volatile uint16_t _noiseBd1 = 0, _noiseBd2 = 0, _noiseFol = 0, _noise2nd = 0;
+
+// ─── SENSOR_WIZARD_FW_V1: телеметрия ширины импульсов + raw-режим ───
+volatile uint32_t _lastWidthBd1Us = 0, _lastWidthBd2Us = 0;
+bool _calibRawMode = false;
 volatile uint32_t bd1ActiveUs = 0, bd1ActiveMs = 0;
 volatile uint32_t bd2ActiveUs = 0, bd2ActiveMs = 0;
 volatile uint32_t folActiveUs = 0, folActiveMs = 0;
@@ -199,7 +207,8 @@ void IRAM_ATTR isrBD1() {
     } else if (bd1ActiveUs != 0) {
         uint32_t width = nowUs - bd1ActiveUs;
         bd1ActiveUs = 0;
-        if (width >= _noiseMinBdUs && width <= NOISE_MAX_PULSE_US_BD) {
+        if (width >= 80) _lastWidthBd1Us = width;  // SENSOR_WIZARD_FW_V1
+        if (_calibRawMode || (width >= _noiseMinBdUs && width <= NOISE_MAX_PULSE_US_BD)) {
             if (nowMs >= _inputMaskUntil && nowMs - lastBD1Trig > DEBOUNCE_BD_MS) {
                 lastBD1Trig = bd1ActiveMs;
                 flagBD1 = true;
@@ -220,7 +229,8 @@ void IRAM_ATTR isrBD2() {
     } else if (bd2ActiveUs != 0) {
         uint32_t width = nowUs - bd2ActiveUs;
         bd2ActiveUs = 0;
-        if (width >= _noiseMinBdUs && width <= NOISE_MAX_PULSE_US_BD) {
+        if (width >= 80) _lastWidthBd2Us = width;  // SENSOR_WIZARD_FW_V1
+        if (_calibRawMode || (width >= _noiseMinBdUs && width <= NOISE_MAX_PULSE_US_BD)) {
             if (nowMs >= _inputMaskUntil && nowMs - lastBD2Trig > DEBOUNCE_BD_MS) {
                 lastBD2Trig = bd2ActiveMs;
                 flagBD2 = true;
@@ -615,7 +625,8 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
             if (newIpStr != server_ip) {
                 saveServerIP(newIpStr);
                 sendServerSetTo(remote_ip, remote_port);
-                scheduleReboot(300);
+                lastHeartbeatMs = 0;
+                Serial.printf("[NVS] server_ip switched live -> %s\n", server_ip.c_str());
             } else {
                 sendServerSetTo(remote_ip, remote_port);
             }
@@ -656,6 +667,13 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
         return;
     }
 
+    // SENSOR_WIZARD_FW_V1: прозрачный режим замера (до обрезки buf!)
+    if (strncmp(cmd, "CALIB_MODE:", 11) == 0) {
+        _calibRawMode = (atoi(cmd + 11) != 0);
+        Serial.printf("[CALIB] raw mode = %d\n", _calibRawMode ? 1 : 0);
+        queueUdp(_calibRawMode ? "CALIB_MODE_ON" : "CALIB_MODE_OFF");
+        return;
+    }
     char buf[48]; strncpy(buf, cmd, sizeof(buf)-1); buf[sizeof(buf)-1] = 0;
     long param = -1; char* colon = strchr(buf, ':');
     if (colon) { *colon = 0; param = strtol(colon + 1, nullptr, 10); }
@@ -768,7 +786,7 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
     }
     else if (strcmp(buf, "GET_PINS") == 0) {
         char pkt[256];
-        snprintf(pkt, sizeof(pkt), "PINS:bd1=%d:bd2=%d:fol=%d:2nd=%d:pwr=%d:cyc=%d:1_2=%d:lamp=%d:shot=%d:uptime=%lu:ver=%s:raw_bd1=%d:raw_bd2=%d:raw_fol=%d:raw_2nd=%d",
+        snprintf(pkt, sizeof(pkt), "PINS:bd1=%d:bd2=%d:fol=%d:2nd=%d:pwr=%d:cyc=%d:1_2=%d:lamp=%d:shot=%d:uptime=%lu:ver=%s:raw_bd1=%d:raw_bd2=%d:raw_fol=%d:raw_2nd=%d:w_bd1=%lu:w_bd2=%lu:w_t12=%lu",
             digitalRead(PIN_BD1) == _polBD1 ? 1 : 0, digitalRead(PIN_BD2) == _polBD2 ? 1 : 0,
 #if PIN_FOL >= 0
             digitalRead(PIN_FOL) == _polFOL ? 1 : 0,
@@ -784,7 +802,8 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
 #else
             0,
 #endif
-            digitalRead(PIN_2ND) ? 1 : 0);
+            digitalRead(PIN_2ND) ? 1 : 0,
+                 (unsigned long)_lastWidthBd1Us, (unsigned long)_lastWidthBd2Us, (unsigned long)shot.t12Ms);
         udpCmd.beginPacket(remote_ip, remote_port); udpCmd.write((const uint8_t*)pkt, strlen(pkt)); udpCmd.endPacket();
     }
     else if (strcmp(buf, "PING") == 0) {
@@ -844,7 +863,7 @@ String htmlEscape(const String & s) { String r = s; r.replace("&", "&amp;"); r.r
 const char CONFIG_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMF F-Box Setup</title><style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;margin:20px}h2{color:#569cd6}h3{color:#4ec9b0;margin-top:24px}label{display:block;margin:10px 0 4px}input{width:280px;padding:8px;background:#2d2d2d;color:#fff;border:1px solid #444;border-radius:3px}button{background:#0e639c;color:#fff;border:none;padding:8px 18px;margin-top:12px;cursor:pointer;font-family:inherit;border-radius:3px}.msg{margin-top:12px;color:#4ec9b0}.warn{color:#ce9178;font-size:12px}code{color:#ce9178}table{border-collapse:collapse}td{padding:3px 10px;font-size:12px}</style></head><body>
-<h2>AMF F-Box v6.5.9 - Configuration</h2>
+<h2>AMF F-Box v6.5.11 - Configuration</h2>
 <h3>Lane</h3><form action="/save_lane" method="POST"><label>Lane ID:</label><input type="text" name="lane_id" value="%LANE_ID%" placeholder="lane1" required maxlength="23"><button type="submit">Save &amp; Reboot</button></form>
 <h3>Server</h3><form action="/save" method="POST"><label>Server IP:</label><input type="text" name="ip" value="%SERVER_IP%" placeholder="192.168.1.100" required><button type="submit">Save &amp; Reboot</button></form>
 <h3>Static IP (optional)</h3><form action="/save_static" method="POST"><label>Board IP:</label> <input type="text" name="static_ip" value="%STATIC_IP%" placeholder="192.168.1.101"><label>Gateway:</label> <input type="text" name="gateway" value="%GATEWAY%" placeholder="192.168.1.1"><label>Subnet:</label> <input type="text" name="subnet" value="%SUBNET%" placeholder="255.255.255.0"><button type="submit">Save &amp; Reboot</button></form>
@@ -1013,6 +1032,32 @@ void loop() {
         queueUdp("BD2_TIMEOUT"); shotState = SHOT_IDLE; broadcastShot();
     }
 
+// ---- BEAM_GUARD_V1: кегля/предмет в луче (> BEAM_BLOCKED_MS, только IDLE) ----
+{
+    bool b1 = (digitalRead(PIN_BD1) == _polBD1);
+    bool b2 = (digitalRead(PIN_BD2) == _polBD2);
+    uint32_t nowB = millis();
+    if (!b1) { _bd1SeenFree = true; _bd1BlockedSince = 0;
+        if (_bd1BlockedReported) { _bd1BlockedReported = false; queueUdp("BEAM_CLEAR:sensor=BD1"); } }
+    else if (_bd1SeenFree && shotState == SHOT_IDLE) {
+        if (_bd1BlockedSince == 0) _bd1BlockedSince = nowB;
+        else if (!_bd1BlockedReported && (nowB - _bd1BlockedSince > BEAM_BLOCKED_MS)) {
+            _bd1BlockedReported = true;
+            queueUdp("BEAM_BLOCKED:sensor=BD1");
+            Serial.println("[BEAM] BD1 blocked >4s in IDLE — object on lane");
+        }
+    }
+    if (!b2) { _bd2SeenFree = true; _bd2BlockedSince = 0;
+        if (_bd2BlockedReported) { _bd2BlockedReported = false; queueUdp("BEAM_CLEAR:sensor=BD2"); } }
+    else if (_bd2SeenFree && shotState == SHOT_IDLE) {
+        if (_bd2BlockedSince == 0) _bd2BlockedSince = nowB;
+        else if (!_bd2BlockedReported && (nowB - _bd2BlockedSince > BEAM_BLOCKED_MS)) {
+            _bd2BlockedReported = true;
+            queueUdp("BEAM_BLOCKED:sensor=BD2");
+            Serial.println("[BEAM] BD2 blocked >4s in IDLE — object on lane");
+        }
+    }
+}
 #if PIN_FOL >= 0
     {
         bool folRaw = (digitalRead(PIN_FOL) == _polFOL);

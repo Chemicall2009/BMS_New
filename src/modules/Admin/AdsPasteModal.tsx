@@ -1,68 +1,175 @@
+// AD_BUILDER_FX_V1: 8 пресетов, 6 переходов, 6 GPU-friendly FX, live preview 16:9
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 type Ad = {
   id: string; name: string; ad_type: string;
   url?: string | null; raw_url?: string | null;
   duration_sec: number; enabled: boolean;
-  target: "idle" | "sleep" | "both"; kind?: string;
-};
-type AdsSettings = {
-  enabled: boolean; showOnIdle: boolean; showOnSleep: boolean;
-  idleIntervalSec: number; sleepIntervalSec: number; volume: number;
+  target: "idle" | "sleep" | "both"; kind?: string; size?: number;
 };
 
-const EXAMPLES = [
-  { label: "Text Fade", emoji: "✨", html: `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#F26C00;color:#fff;font-family:'Arial Black',sans-serif;
-display:flex;flex-direction:column;align-items:center;justify-content:center;
-height:100vh;overflow:hidden;text-align:center;padding:5vh 8vw}
-h1{font-size:clamp(80px,16vw,240px);letter-spacing:-0.02em;
-animation:fade 1.2s ease-out both;text-shadow:0 4px 20px rgba(0,0,0,0.3)}
-p{font-size:clamp(24px,4vw,52px);margin-top:2vh;font-weight:700;
-animation:fade 1.2s ease-out 0.3s both}
-@keyframes fade{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
-</style></head><body>
-<h1>ДомRu</h1><p>Интернет до 1 Гбит/с · +7 918 940-40-09</p>
-</body></html>` },
-  { label: "Countdown", emoji: "⏱️", html: `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0a0a;color:#ff3a1a;font-family:'Arial Black',sans-serif;
-display:flex;flex-direction:column;align-items:center;justify-content:center;
-height:100vh;overflow:hidden;text-align:center}
-#n{font-size:clamp(180px,32vw,520px);line-height:1;font-variant-numeric:tabular-nums;
-animation:pulse 1s ease-in-out infinite}
-p{font-size:clamp(24px,3.5vw,56px);color:#fff;font-weight:700;margin-top:2vh}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-</style></head><body>
-<div id="n">10</div><p>До конца акции · +7 918 940-40-09</p>
-<script>let n=10;const el=document.getElementById('n');
-setInterval(()=>{n=(n>0?n-1:10);el.textContent=n;},1000);</script>
-</body></html>` },
-  { label: "QR", emoji: "📱", html: `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#fff;color:#2c2c2c;font-family:'Arial Black',sans-serif;
-display:flex;flex-direction:column;align-items:center;justify-content:center;
-height:100vh;overflow:hidden;gap:3vh}
-img{height:44vh;border:8px solid #F26C00;border-radius:24px;padding:16px;background:#fff}
-h1{font-size:clamp(32px,5vw,72px)}
-p{font-size:clamp(24px,3.5vw,48px);color:#F26C00;font-weight:900}
-</style></head><body>
-<img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=tel:79189404009" alt="QR">
-<h1>Сканируй — звони</h1><p>+7 918 940-40-09</p></body></html>` },
+const QR_API = "https://api.qrserver.com/v1/create-qr-code/?size=340x340&data=";
+
+const BUILDER_THEMES = [
+  { id: "neon", label: "Неон Майами", bg: "linear-gradient(135deg, #190826 0%, #7928ca 50%, #ff2a85 100%)", accent: "#00f0ff", text: "#ffffff" },
+  { id: "gold", label: "VIP Золото", bg: "radial-gradient(circle at top, #291c06 0%, #090704 100%)", accent: "#fbbf24", text: "#fef3c7" },
+  { id: "fire", label: "Горячая акция", bg: "linear-gradient(135deg, #7f1d1d 0%, #ea580c 100%)", accent: "#fde047", text: "#ffffff" },
+  { id: "sport", label: "Спорт / Кубань", bg: "linear-gradient(135deg, #064e3b 0%, #15803d 100%)", accent: "#facc15", text: "#ffffff" },
+  { id: "cyber", label: "Киберпанк", bg: "linear-gradient(135deg, #020617 0%, #0f172a 100%)", accent: "#22d3ee", text: "#f8fafc" },
+  { id: "party", label: "День рождения", bg: "linear-gradient(135deg, #4c0519 0%, #be185d 50%, #7e22ce 100%)", accent: "#fde047", text: "#ffffff" },
+  { id: "kids", label: "Детский праздник", bg: "linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #facc15 100%)", accent: "#fef08a", text: "#0f172a" },
+  { id: "clean", label: "Светлый минимал", bg: "linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%)", accent: "#2563eb", text: "#0f172a" },
 ];
 
-export function AdsPasteModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<"paste" | "list" | "settings" | "validate">("paste");
-  const [ads, setAds] = useState<Ad[]>([]);
+const TRANSITIONS = [
+  { id: "slideUp", label: "Выезд снизу" },
+  { id: "zoomIn", label: "Зум камеры" },
+  { id: "slideSide", label: "Вылет сбоку" },
+  { id: "flipIn", label: "3D-разворот" },
+  { id: "bounceIn", label: "Упругий отскок" },
+  { id: "fadeIn", label: "Мягкий фейд" },
+];
 
-  // ADS_VALIDATE_V1
+const FX_MODES = [
+  { id: "particles", label: "✨ Частицы" },
+  { id: "rays", label: "🌟 Лучи" },
+  { id: "confetti", label: "🎉 Конфетти" },
+  { id: "rings", label: "💫 Кольца" },
+  { id: "sweep", label: "⚡ Световой блик" },
+  { id: "none", label: "🚀 Без FX (60 FPS)" },
+];
+
+const QUICK_PRESETS = [
+  { label: "🔥 2-й час в подарок", badge: "Акция клуба", title: "2-й ЧАС ИГРЫ В ПОДАРОК!", sub: "При бронировании дорожки от 2 часов в будние дни", footer: "Промокод: STRIKE · Подробности на ресепшн", qr: "", theme: "neon", transition: "zoomIn", fx: "particles" },
+  { label: "🍕 Комбо на баре", badge: "Вкусно и быстро", title: "ПИЦЦА + НАПИТКИ К ДОРОЖКЕ", sub: "Большая пепперони и 2 литра лимонада со скидкой 25%", footer: "Закажите у официанта или по QR-меню", qr: "", theme: "fire", transition: "bounceIn", fx: "sweep" },
+  { label: "🎂 День рождения", badge: "Праздник в клубе", title: "СКИДКА 20% ИМЕНИННИКАМ!", sub: "Поздравление на большом экране ТВ и десерт в подарок", footer: "Действует 3 дня до и после дня рождения", qr: "", theme: "party", transition: "flipIn", fx: "confetti" },
+  { label: "🏆 Ночной турнир", badge: "Каждую пятницу", title: "ОТКРЫТЫЙ ТУРНИР ПО БОУЛИНГУ", sub: "Главный приз — сертификат на 5 часов игры и кубок клуба", footer: "Старт в 21:00 · Запись у администратора", qr: "", theme: "gold", transition: "slideSide", fx: "rays" },
+  { label: "👶 Семейный день", badge: "Для всей семьи", title: "ДЕТСКИЕ БОРТИКИ БЕСПЛАТНО!", sub: "Лёгкие шары от 6 фунтов и специальный детский тариф до 17:00", footer: "Идеально для отдыха с детьми", qr: "", theme: "kids", transition: "bounceIn", fx: "confetti" },
+  { label: "📱 QR-меню бара", badge: "Онлайн-заказ", title: "СКАНИРУЙ QR — ЗАКАЗЫВАЙ К ДОРОЖКЕ", sub: "Напитки, закуски и горячие блюда без очереди на баре", footer: "Наведите камеру смартфона на код", qr: "https://bowsys.local", theme: "cyber", transition: "slideUp", fx: "rings" },
+  { label: "⚡ Счастливые часы", badge: "Спецтариф", title: "СЧАСТЛИВЫЕ ЧАСЫ: -30% НА ИГРУ", sub: "С понедельника по четверг с 12:00 до 16:00", footer: "Успейте забронировать свободную дорожку", qr: "", theme: "sport", transition: "zoomIn", fx: "sweep" },
+  { label: "💎 VIP-карта гостя", badge: "Программа лояльности", title: "КЭШБЭК 15% НА КАЖДУЮ ИГРУ", sub: "Оформите карту клуба за 1 минуту и копите бонусные часы", footer: "Спросите карту у администратора", qr: "", theme: "clean", transition: "fadeIn", fx: "particles" },
+];
+
+const EXAMPLES = [
+  {
+    label: "Таймер акции", emoji: "⏱️",
+    html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#ff3a1a;font-family:'Arial Black',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden;text-align:center}
+#n{font-size:clamp(160px,28vw,460px);line-height:1;font-variant-numeric:tabular-nums;animation:pulse 1s ease-in-out infinite}
+p{font-size:clamp(24px,3.5vw,56px);color:#fff;font-weight:700;margin-top:2vh}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+</style></head><body><div id="n">10</div><p>Счастливые часы на баре · Скидка 20%</p>
+<script>let n=10;const el=document.getElementById('n');setInterval(()=>{n=(n>0?n-1:10);el.textContent=n;},1000);<\/script></body></html>`,
+  },
+  {
+    label: "Неон Страйк", emoji: "🎳",
+    html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle,#1e1b4b,#020617);color:#fff;font-family:'Arial Black',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden;text-align:center}
+h1{font-size:clamp(64px,12vw,190px);color:#38bdf8;text-shadow:0 0 30px rgba(56,189,248,0.8);animation:zoom .9s ease-out both}
+p{font-size:clamp(24px,3.5vw,52px);margin-top:2vh;color:#fde047}
+@keyframes zoom{from{opacity:0;transform:scale(0.8)}to{opacity:1;transform:none}}
+</style></head><body><h1>ВЫБЕЙ 3 СТРАЙКА!</h1><p>Получи фирменный коктейль от бармена</p></body></html>`,
+  },
+];
+
+function buildBannerHtml(opts: {
+  badge: string; title: string; subtitle: string; footer: string;
+  qrUrl: string; themeId: string; transition: string; fx: string;
+}): string {
+  const th = BUILDER_THEMES.find((x) => x.id === opts.themeId) || BUILDER_THEMES[0];
+  const esc = (s: string) =>
+    String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const isLight = th.id === "clean" || th.id === "kids";
+  const badgeBg = th.id === "kids" ? "#0f172a" : th.accent;
+  const badgeColor = th.id === "kids" ? "#fde047" : isLight ? "#fff" : "#090d16";
+
+  const qrImg = opts.qrUrl.trim()
+    ? `<div class="qr-box"><img src="${QR_API}${encodeURIComponent(opts.qrUrl.trim())}" alt="QR"/><span>Сканируй</span></div>`
+    : "";
+
+  let fxHtml = "";
+  let fxCss = "";
+  if (opts.fx === "particles") {
+    const dots = Array.from({ length: 18 }).map((_, i) =>
+      `<span class="pt" style="left:${(i * 19) % 96 + 2}%;top:${(i * 29) % 90 + 5}%;animation-delay:${(i % 6) * 0.4}s;width:${8 + (i % 3) * 6}px;height:${8 + (i % 3) * 6}px"></span>`
+    ).join("");
+    fxHtml = `<div class="fx-layer">${dots}</div>`;
+    fxCss = `.pt{position:absolute;border-radius:50%;background:${th.accent};opacity:0.45;animation:ptFloat 4s ease-in-out infinite alternate}
+@keyframes ptFloat{0%{transform:translateY(0) scale(0.8)}100%{transform:translateY(-35px) scale(1.25)}}`;
+  } else if (opts.fx === "rays") {
+    fxHtml = `<div class="fx-rays"></div>`;
+    fxCss = `.fx-rays{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:conic-gradient(from 0deg,transparent 0 12deg,${th.accent}22 12deg 18deg,transparent 18deg 36deg);animation:raysSpin 22s linear infinite;pointer-events:none}
+@keyframes raysSpin{to{transform:rotate(360deg)}}`;
+  } else if (opts.fx === "confetti") {
+    const colors = ["#fbbf24", "#f43f5e", "#38bdf8", "#34d399", "#a855f7"];
+    const pieces = Array.from({ length: 24 }).map((_, i) =>
+      `<i class="cf" style="left:${(i * 4.2) % 98}%;background:${colors[i % colors.length]};animation-delay:${(i % 8) * 0.25}s;animation-duration:${2.6 + (i % 4) * 0.4}s"></i>`
+    ).join("");
+    fxHtml = `<div class="fx-layer">${pieces}</div>`;
+    fxCss = `.cf{position:absolute;top:-5%;width:12px;height:20px;border-radius:3px;animation:cfFall linear infinite}
+@keyframes cfFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(112vh) rotate(540deg);opacity:0.2}}`;
+  } else if (opts.fx === "rings") {
+    fxHtml = `<div class="fx-ring r1"></div><div class="fx-ring r2"></div>`;
+    fxCss = `.fx-ring{position:absolute;left:50%;top:50%;width:44vmin;height:44vmin;margin:-22vmin 0 0 -22vmin;border-radius:50%;border:3px solid ${th.accent}55;animation:ringPulse 3.6s ease-out infinite;pointer-events:none}
+.fx-ring.r2{animation-delay:1.8s}
+@keyframes ringPulse{0%{transform:scale(0.4);opacity:0.9}100%{transform:scale(2.6);opacity:0}}`;
+  } else if (opts.fx === "sweep") {
+    fxHtml = `<div class="fx-sweep"></div>`;
+    fxCss = `.fx-sweep{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,0.22) 50%,transparent 65%);animation:sweepMove 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes sweepMove{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}`;
+  }
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:${th.bg};color:${th.text};font-family:'Segoe UI',Roboto,'Arial Black',sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden;padding:6vh 7vw;position:relative}
+.fx-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+${fxCss}
+.wrap{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:5vw;width:100%;max-width:1620px;animation:tr-${opts.transition} 0.85s cubic-bezier(.2,1.25,.4,1) both}
+.main{flex:1;min-width:0;text-align:${opts.qrUrl.trim() ? "left" : "center"}}
+.badge{display:inline-block;padding:1vh 2.2vw;border-radius:999px;background:${badgeBg};color:${badgeColor};font-weight:900;font-size:clamp(16px,2vw,30px);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:3vh}
+h1{font-size:clamp(54px,8.2vw,144px);font-weight:900;line-height:0.98;letter-spacing:-0.02em;text-transform:uppercase}
+.sub{font-size:clamp(24px,3.1vw,46px);font-weight:700;margin-top:3vh;opacity:0.92;line-height:1.25}
+.foot{margin-top:4vh;font-size:clamp(20px,2.4vw,38px);font-weight:900;color:${th.id === "kids" ? "#0f172a" : th.accent};letter-spacing:0.04em}
+.qr-box{flex-shrink:0;background:#fff;padding:20px;border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,0.4);display:flex;flex-direction:column;align-items:center;gap:12px}
+.qr-box img{width:clamp(180px,22vw,340px);height:clamp(180px,22vw,340px);display:block}
+.qr-box span{color:#0f172a;font-size:18px;font-weight:900;text-transform:uppercase;letter-spacing:0.1em}
+@keyframes tr-slideUp{from{opacity:0;transform:translateY(48px)}to{opacity:1;transform:none}}
+@keyframes tr-zoomIn{from{opacity:0;transform:scale(0.78)}to{opacity:1;transform:none}}
+@keyframes tr-slideSide{from{opacity:0;transform:translateX(-70px)}to{opacity:1;transform:none}}
+@keyframes tr-flipIn{from{opacity:0;transform:perspective(900px) rotateY(-35deg) scale(0.9)}to{opacity:1;transform:none}}
+@keyframes tr-bounceIn{0%{opacity:0;transform:scale(0.5)}65%{opacity:1;transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes tr-fadeIn{from{opacity:0}to{opacity:1}}
+</style></head><body>
+${fxHtml}
+<div class="wrap"><div class="main">
+${opts.badge.trim() ? `<div class="badge">${esc(opts.badge)}</div>` : ""}
+<h1>${esc(opts.title || "ДОБРО ПОЖАЛОВАТЬ!")}</h1>
+${opts.subtitle.trim() ? `<div class="sub">${esc(opts.subtitle)}</div>` : ""}
+${opts.footer.trim() ? `<div class="foot">${esc(opts.footer)}</div>` : ""}
+</div>${qrImg}</div>
+</body></html>`;
+}
+
+export function AdsPasteModal({
+  onClose, initialTab = "builder",
+}: {
+  onClose: () => void;
+  initialTab?: "builder" | "paste" | "list" | "validate" | "settings";
+}) {
+  const [tab, setTab] = useState<"builder" | "paste" | "list" | "validate" | "settings">(initialTab);
+  const [ads, setAds] = useState<Ad[]>([]);
   const [validationMap, setValidationMap] = useState<Record<string, { errors: number; warnings: number; issues: any[]; loading?: boolean }>>({});
   const [playNowLane, setPlayNowLane] = useState<Record<string, number | null>>({});
-  const [settings, setSettings] = useState<AdsSettings>({
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewReplayKey, setPreviewReplayKey] = useState(0);
+  const [settings, setSettings] = useState({
     enabled: true, showOnIdle: true, showOnSleep: true,
     idleIntervalSec: 30, sleepIntervalSec: 15, volume: 0,
   });
@@ -73,49 +180,81 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
   const [html, setHtml] = useState("");
   const [duration, setDuration] = useState(10);
   const [target, setTarget] = useState<"idle" | "sleep" | "both">("both");
-  // ADS_FILE_UPLOAD_V1
+  const [bBadge, setBBadge] = useState("Акция клуба");
+  const [bTitle, setBTitle] = useState("2-й ЧАС ИГРЫ В ПОДАРОК!");
+  const [bSub, setBSub] = useState("При бронировании дорожки от 2 часов в будние дни");
+  const [bFooter, setBFooter] = useState("Промокод: STRIKE · Подробности на ресепшн");
+  const [bQr, setBQr] = useState("");
+  const [bTheme, setBTheme] = useState("neon");
+  const [bTransition, setBTransition] = useState("zoomIn");
+  const [bFx, setBFx] = useState("particles");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [fileError, setFileError] = useState<string>("");
+  const [fileError, setFileError] = useState("");
   const [bulkAds, setBulkAds] = useState<any[]>([]);
   const [bulkSaving, setBulkSaving] = useState(false);
-
   const taRef = useRef<HTMLTextAreaElement | null>(null);
 
   const reload = useCallback(async () => {
     try {
       const j = await (await fetch("/api/ads")).json();
       setAds(Array.isArray(j.ads) ? j.ads : []);
-      if (j.settings) setSettings(prev => ({ ...prev, ...j.settings }));
-    } catch (e: any) { setMsg("Ошибка: " + (e?.message || e)); }
+      if (j.settings) setSettings((prev) => ({ ...prev, ...j.settings }));
+    } catch (e: any) {
+      setMsg("Ошибка: " + (e?.message || e));
+    }
   }, []);
+
   useEffect(() => { reload(); }, [reload]);
 
-  function resetForm() { setEditingId(null); setName(""); setHtml(""); setDuration(10); setTarget("both"); }
+  function resetForm() {
+    setEditingId(null); setName(""); setHtml(""); setDuration(10); setTarget("both");
+  }
 
-  async function save() {
-    if (!html.trim()) { setMsg("Вставь HTML"); return; }
+  function applyPreset(pr: (typeof QUICK_PRESETS)[number]) {
+    setBBadge(pr.badge); setBTitle(pr.title); setBSub(pr.sub); setBFooter(pr.footer);
+    setBQr(pr.qr); setBTheme(pr.theme); setBTransition(pr.transition); setBFx(pr.fx);
+    setPreviewReplayKey((k) => k + 1);
+  }
+
+  async function saveHtmlPayload(payloadHtml: string, payloadName: string) {
+    if (!payloadHtml.trim()) { setMsg("Пустой контент баннера"); return; }
     setBusy(true); setMsg("");
     try {
       const r = await fetch("/api/ads/paste", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: editingId || undefined, name: name || "Реклама", html, duration_sec: duration, target }),
+        body: JSON.stringify({
+          id: editingId || undefined, name: payloadName || "Реклама",
+          html: payloadHtml, duration_sec: duration, target,
+        }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j?.detail || "save failed");
       setMsg(editingId ? "✅ Обновлено" : "✅ Сохранено — появится на TV в течение 15 сек");
-      resetForm(); await reload(); setTab("list");
-    } catch (e: any) { setMsg("❌ " + (e?.message || e)); }
-    finally { setBusy(false); }
+      window.dispatchEvent(new Event("bowsys:ads_update"));
+      resetForm();
+      await reload();
+      setTab("list");
+    } catch (e: any) {
+      setMsg("❌ " + (e?.message || e));
+    } finally { setBusy(false); }
   }
+
   async function del(id: string) {
-    if (!confirm("Удалить?")) return;
+    if (!confirm("Удалить ролик?")) return;
     await fetch(`/api/ads/${id}`, { method: "DELETE" });
+    window.dispatchEvent(new Event("bowsys:ads_update"));
     await reload();
   }
+
   async function toggle(ad: Ad) {
-    await fetch(`/api/ads/${ad.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: !ad.enabled }) });
+    await fetch(`/api/ads/${ad.id}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: !ad.enabled }),
+    });
+    window.dispatchEvent(new Event("bowsys:ads_update"));
     await reload();
   }
+
   async function edit(ad: Ad) {
     setEditingId(ad.id); setName(ad.name); setDuration(ad.duration_sec); setTarget(ad.target);
     try {
@@ -124,83 +263,76 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
     } catch { setHtml(""); }
     setTab("paste");
   }
+
   async function saveSettings() {
     setBusy(true); setMsg("");
     try {
-      const r = await fetch("/api/settings/ads", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings) });
+      const r = await fetch("/api/settings/ads", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
       if (!r.ok) throw new Error("save failed");
-      setMsg("✅ Сохранено");
-    } catch (e: any) { setMsg("❌ " + (e?.message || e)); }
-    finally { setBusy(false); }
+      window.dispatchEvent(new Event("bowsys:ads_update"));
+      setMsg("✅ Настройки рекламы сохранены");
+    } catch (e: any) {
+      setMsg("❌ " + (e?.message || e));
+    } finally { setBusy(false); }
   }
+
   function loadExample(i: number) {
     setHtml(EXAMPLES[i].html);
     if (!name) setName(EXAMPLES[i].label);
     setTimeout(() => taRef.current?.focus(), 50);
   }
-  // ADS_FILE_HANDLER_V1
+
   const handleAdFile = async (file: File) => {
-    setFileError("");
-    setBulkAds([]);
-    const maxBytes = 2 * 1024 * 1024; // 2 MB
+    setFileError(""); setBulkAds([]);
+    const maxBytes = 2 * 1024 * 1024;
     if (file.size > maxBytes) {
-      setFileError(`Файл слишком большой: ${(file.size/1024/1024).toFixed(2)} MB > 2 MB`);
+      setFileError(`Файл слишком большой: ${(file.size / 1024 / 1024).toFixed(2)} MB > 2 MB`);
       return;
     }
-    const name = file.name.toLowerCase();
-    const isJson = name.endsWith(".json");
-    const isHtml = name.endsWith(".html") || name.endsWith(".htm");
-    if (!isJson && !isHtml) {
-      setFileError("Поддерживаются только .html, .htm, .json");
+    const fname = file.name.toLowerCase();
+    const baseName = file.name.replace(/\.(html?|json|jpe?g|png|webp)$/i, "");
+
+    if (/\.(jpe?g|png|webp)$/i.test(fname)) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        const imgHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#000;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center}img{width:100%;height:100%;object-fit:contain;animation:kb 12s ease-in-out infinite alternate}@keyframes kb{0%{transform:scale(1)}100%{transform:scale(1.06)}}</style></head><body><img src="${dataUrl}" alt=""/></body></html>`;
+        setEditingId(null); setName(baseName); setHtml(imgHtml); setTarget("both"); setTab("paste");
+      };
+      reader.readAsDataURL(file);
       return;
     }
+
+    const isJson = fname.endsWith(".json");
+    const isHtml = fname.endsWith(".html") || fname.endsWith(".htm");
+    if (!isJson && !isHtml) { setFileError("Поддерживаются .html, .json, .jpg, .png, .webp"); return; }
     let text = "";
-    try {
-      text = await file.text();
-    } catch (e: any) {
-      setFileError(`Не удалось прочитать файл: ${e?.message || e}`);
-      return;
-    }
-    const baseName = file.name.replace(/\.(html?|json)$/i, "");
+    try { text = await file.text(); }
+    catch (e: any) { setFileError(`Не удалось прочитать файл: ${e?.message || e}`); return; }
 
-    if (isHtml) {
-      // Простой HTML → в content
-      setEditingId(null);
-      setName(baseName);
-      setHtml(text);
-      setTarget("both");
-      return;
-    }
-
-    // JSON — три варианта
+    if (isHtml) { setEditingId(null); setName(baseName); setHtml(text); setTarget("both"); return; }
     try {
       const parsed = JSON.parse(text);
-      const arr: any[] | null =
-        Array.isArray(parsed) ? parsed
-        : Array.isArray(parsed?.ads) ? parsed.ads
-        : null;
+      const arr: any[] | null = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.ads) ? parsed.ads : null;
       if (arr) {
-        // Bulk
         const clean = arr
           .filter((a: any) => a && (a.content || a.html))
           .map((a: any) => ({
-            name: a.name || `Ad ${Math.random().toString(36).slice(2,6)}`,
+            name: a.name || `Ad ${Math.random().toString(36).slice(2, 6)}`,
             ad_type: a.ad_type || (a.html ? "html" : "css_template"),
             content: a.content ?? a.html ?? "",
             target: a.target || "both",
             enabled: a.enabled !== false,
           }));
-        if (clean.length === 0) {
-          setFileError("В JSON нет ни одного объявления с полем content/html");
-          return;
-        }
+        if (clean.length === 0) { setFileError("В JSON нет ни одного объявления с полем content/html"); return; }
         setBulkAds(clean);
       } else if (parsed && typeof parsed === "object") {
-        // Single ad
-        setEditingId(null);
-        setName(parsed.name || baseName);
+        setEditingId(null); setName(parsed.name || baseName);
         setHtml(parsed.content ?? parsed.html ?? "");
-        setTarget((parsed.target || "both") as "idle" | "sleep" | "both");
+        setTarget((parsed.target || "both") as any);
         if (parsed.duration_sec) setDuration(Number(parsed.duration_sec));
       } else {
         setFileError("JSON должен быть объектом или массивом объявлений");
@@ -212,89 +344,55 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
 
   const saveBulkAds = async () => {
     if (bulkAds.length === 0 || bulkSaving) return;
-    setBulkSaving(true);
-    setFileError("");
+    setBulkSaving(true); setFileError("");
     const created: string[] = [];
-    const failed: {name: string; err: string}[] = [];
+    const failed: { name: string; err: string }[] = [];
     for (const ad of bulkAds) {
       try {
         const r = await fetch("/api/ads/paste", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: ad.name,
-            html: ad.content ?? ad.html ?? "",
-            duration_sec: 10,
-            target: ad.target || "both",
-          }),
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: ad.name, html: ad.content ?? ad.html ?? "", duration_sec: 10, target: ad.target || "both" }),
         });
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));
           failed.push({ name: ad.name, err: j?.detail || `HTTP ${r.status}` });
-        } else {
-          created.push(ad.name);
-        }
+        } else { created.push(ad.name); }
       } catch (e: any) {
         failed.push({ name: ad.name, err: e?.message || "сеть" });
       }
     }
-    setBulkSaving(false);
-    setBulkAds([]);
-    if (failed.length === 0) {
-      onClose();
-      window.dispatchEvent(new CustomEvent("bowsys:toast", {
-        detail: { text: `Добавлено ${created.length} объявл.`, kind: "success" }
-      }));
-    } else {
-      setFileError(
-        `Добавлено ${created.length}, ошибок ${failed.length}: ` +
-        failed.map(f => `${f.name} (${f.err})`).join("; ")
-      );
-    }
+    setBulkSaving(false); setBulkAds([]);
+    window.dispatchEvent(new Event("bowsys:ads_update"));
+    await reload();
+    if (failed.length === 0) { setMsg(`✅ Добавлено ${created.length} объявл.`); setTab("list"); }
+    else { setFileError(`Добавлено ${created.length}, ошибок ${failed.length}`); }
   };
 
-  const openFilePicker = () => fileInputRef.current?.click();
-
-  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) handleAdFile(f);
-    e.target.value = "";
-  };
-
-  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const f = e.dataTransfer.files?.[0];
-    if (f) handleAdFile(f);
-  };
-
-  // ADS_VALIDATE_V1: helpers
   const validateAd = async (adId: string) => {
-    setValidationMap(m => ({ ...m, [adId]: { errors: 0, warnings: 0, issues: [], loading: true } }));
+    setValidationMap((m) => ({ ...m, [adId]: { errors: 0, warnings: 0, issues: [], loading: true } }));
     try {
-      const raw = await fetch(`/api/ads/${adId}/raw`).then(r => r.text());
+      const raw = await fetch(`/api/ads/${adId}/raw`).then((r) => r.text());
       const r = await fetch("/api/ads/validate", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ html: raw }),
       });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
-      setValidationMap(m => ({ ...m, [adId]: { errors: j.errors, warnings: j.warnings, issues: j.issues || [] } }));
+      setValidationMap((m) => ({ ...m, [adId]: { errors: j.errors, warnings: j.warnings, issues: j.issues || [] } }));
     } catch (e: any) {
-      setValidationMap(m => ({ ...m, [adId]: { errors: 999, warnings: 0, issues: [{ level: "err", rule: 0, msg: String(e) }] } }));
+      setValidationMap((m) => ({ ...m, [adId]: { errors: 999, warnings: 0, issues: [{ level: "err", rule: 0, msg: String(e) }] } }));
     }
   };
 
   const validateAll = async () => {
-    for (const a of (ads || []).filter(x => x.ad_type === "html")) {
-      await validateAd(a.id);
-    }
+    for (const a of (ads || []).filter((x) => x.ad_type === "html")) { await validateAd(a.id); }
   };
 
   const makeTvSafe = async (adId: string) => {
-    const ad = (ads || []).find(a => a.id === adId);
+    const ad = (ads || []).find((a) => a.id === adId);
     if (!ad) return;
     try {
-      const raw = await fetch(`/api/ads/${adId}/raw`).then(r => r.text());
+      const raw = await fetch(`/api/ads/${adId}/raw`).then((r) => r.text());
       const r = await fetch("/api/ads/tv-safe-html", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ html: raw }),
@@ -304,20 +402,14 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
       if (!j.ok) throw new Error(j.detail || "transform failed");
       const save = await fetch("/api/ads/paste", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: adId, name: ad.name, html: j.html,
-          duration_sec: (ad as any).duration_sec || 10,
-          target: (ad as any).target || "both",
-        }),
+        body: JSON.stringify({ id: adId, name: ad.name, html: j.html, duration_sec: Number(ad.duration_sec || 10), target: ad.target || "both" }),
       });
       if (!save.ok) throw new Error("save failed");
-      window.dispatchEvent(new CustomEvent("bowsys:toast", {
-        detail: { text: `🚀 TV-safe: ${j.before?.errors ?? "?"} → ${j.after?.errors ?? "?"}`, kind: "success" }
-      }));
-      if (typeof (window as any).__bowsysAdsReload === "function") await (window as any).__bowsysAdsReload();
-      setValidationMap(m => ({ ...m, [adId]: { errors: j.after?.errors ?? 0, warnings: j.after?.warnings ?? 0, issues: [] } }));
+      await reload();
+      setValidationMap((m) => ({ ...m, [adId]: { errors: j.after?.errors ?? 0, warnings: j.after?.warnings ?? 0, issues: [] } }));
+      setMsg(`✅ Оптимизировано для TV: ошибок ${j.after?.errors ?? 0}`);
     } catch (e: any) {
-      window.dispatchEvent(new CustomEvent("bowsys:toast", { detail: { text: "Ошибка TV-safe: " + (e?.message || e), kind: "error" } }));
+      setMsg("❌ Ошибка TV-safe: " + (e?.message || e));
     }
   };
 
@@ -328,270 +420,397 @@ export function AdsPasteModal({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({ lane_id: laneId, duration_sec: Number(ad?.duration_sec || 10), name: ad?.name }),
       });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      window.dispatchEvent(new CustomEvent("bowsys:toast", {
-        detail: { text: laneId ? `▶ Показать на дорожке ${laneId}` : "▶ Показать на всех", kind: "success" }
-      }));
+      setMsg(laneId ? `▶ Запущено на дорожке ${laneId}` : "▶ Запущено на всех ТВ-панелях");
     } catch (e: any) {
-      window.dispatchEvent(new CustomEvent("bowsys:toast", { detail: { text: "Ошибка: " + (e?.message || e), kind: "error" } }));
+      setMsg("❌ Ошибка запуска: " + (e?.message || e));
     }
   };
 
-  const openPreview = (ad: any) => {
-    // Открыть в новой вкладке (без modal — упростим)
-    window.open(`/api/ads/${ad.id}/raw?t=${Date.now()}`, "_blank", "width=1280,height=720");
-  };
-
+  const builderPreviewHtml = buildBannerHtml({
+    badge: bBadge, title: bTitle, subtitle: bSub, footer: bFooter,
+    qrUrl: bQr, themeId: bTheme, transition: bTransition, fx: bFx,
+  });
 
   return (
-    <div className="fixed inset-0 z-[300] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !busy && onClose()}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] flex flex-col" onClick={e => e.stopPropagation()}>
-        <div className="px-6 py-4 border-b flex items-center justify-between shrink-0">
+    <div className="fixed inset-0 z-[300] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      onClick={() => !busy && onClose()}>
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
           <div>
-            <h2 className="text-lg font-black">📺 Реклама на TV</h2>
-            <p className="text-xs text-slate-500">Вставь готовый HTML-скрипт — он появится на TV в простое</p>
+            <h2 className="text-lg font-black uppercase italic tracking-tight text-slate-900">📺 Конструктор и управление рекламой ТВ</h2>
+            <p className="text-xs text-slate-500">Готовые шаблоны, спецэффекты, переходы и мгновенный показ на дорожках</p>
           </div>
-          <button onClick={onClose} className="size-9 rounded-lg hover:bg-slate-100">✕</button>
+          <button onClick={onClose} className="size-9 rounded-xl hover:bg-slate-100 text-slate-500 font-bold">✕</button>
         </div>
-        <div className="flex gap-1 px-6 py-2 border-b bg-slate-50 shrink-0">
-          <button onClick={() => setTab("paste")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${tab === "paste" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-200"}`}>
-            ✏️ {editingId ? "Редактировать" : "Вставить скрипт"}
-          </button>
-          <button onClick={() => setTab("list")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${tab === "list" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-200"}`}>
-            📋 Список ({ads.length})
-          </button>
-          <button onClick={() => setTab("validate")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${tab === "validate" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-200"}`}>🔍 Проверка TV</button>
-          <button onClick={() => setTab("settings")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${tab === "settings" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-200"}`}>
-            ⚙️ Настройки
-          </button>
+
+        {/* Tabs */}
+        <div className="flex flex-wrap gap-1 px-5 py-2.5 bg-slate-50 border-b border-slate-100 shrink-0">
+          {[
+            { id: "builder", label: "🎨 Конструктор" },
+            { id: "paste", label: editingId ? "✏️ Редактор HTML" : "📄 HTML / Фото" },
+            { id: "list", label: `📋 Список (${ads.length})` },
+            { id: "validate", label: "🔍 Проверка TV" },
+            { id: "settings", label: "⚙️ Настройки" },
+          ].map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id as any)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all ${tab === t.id ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-200"}`}>
+              {t.label}
+            </button>
+          ))}
           {editingId && (
-            <button onClick={resetForm} className="ml-auto px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Отменить</button>
+            <button onClick={resetForm} className="ml-auto px-3 py-2 rounded-xl bg-amber-100 text-amber-700 text-xs font-bold">Отменить правку</button>
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
-          {msg && <div className="mb-3 px-3 py-2 rounded-lg bg-blue-50 text-blue-800 text-xs font-bold">{msg}</div>}
+        {msg && <div className="mx-5 mt-3 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-800 text-xs font-bold shrink-0">{msg}</div>}
 
-          {tab === "paste" && (
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* 1. BUILDER */}
+          {tab === "builder" && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">Быстрый выбор готового шаблона (нажмите для заполнения)</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_PRESETS.map((pr, idx) => (
+                    <button key={idx} type="button" onClick={() => applyPreset(pr)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-800 text-xs font-bold transition-all">
+                      {pr.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Плашка сверху</label>
+                      <input value={bBadge} onChange={(e) => setBBadge(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Длительность (сек)</label>
+                      <input type="number" min={3} max={120} value={duration}
+                        onChange={(e) => setDuration(parseInt(e.target.value) || 10)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Главный заголовок</label>
+                    <input value={bTitle} onChange={(e) => setBTitle(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-black" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Описание акции / текст</label>
+                    <input value={bSub} onChange={(e) => setBSub(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Подпись снизу / телефон</label>
+                    <input value={bFooter} onChange={(e) => setBFooter(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">QR-ссылка (необяз.)</label>
+                    <input value={bQr} onChange={(e) => setBQr(e.target.value)} placeholder="https://..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Анимация появления</label>
+                      <select value={bTransition}
+                        onChange={(e) => { setBTransition(e.target.value); setPreviewReplayKey((k) => k + 1); }}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                        {TRANSITIONS.map((tr) => (<option key={tr.id} value={tr.id}>{tr.label}</option>))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Спецэффект фона</label>
+                      <select value={bFx}
+                        onChange={(e) => { setBFx(e.target.value); setPreviewReplayKey((k) => k + 1); }}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                        {FX_MODES.map((fx) => (<option key={fx.id} value={fx.id}>{fx.label}</option>))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1.5">Цветовая тема</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {BUILDER_THEMES.map((th) => (
+                        <button key={th.id} type="button" onClick={() => setBTheme(th.id)}
+                          className={`p-2 rounded-xl border-2 text-left transition-all ${bTheme === th.id ? "border-blue-600 ring-2 ring-blue-200" : "border-slate-200"}`}>
+                          <div className="h-4 rounded-md mb-1" style={{ background: th.bg }} />
+                          <span className="text-[9px] font-bold text-slate-700">{th.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <select value={target} onChange={(e) => setTarget(e.target.value as any)}
+                      className="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+                      <option value="both">Idle + Sleep</option>
+                      <option value="idle">Только Idle</option>
+                      <option value="sleep">Только Sleep</option>
+                    </select>
+                    <button type="button" disabled={busy || !bTitle.trim()}
+                      onClick={() => saveHtmlPayload(builderPreviewHtml, bTitle.slice(0, 32))}
+                      className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/20 disabled:opacity-50">
+                      {busy ? "Сохранение..." : "💾 Создать и добавить в ротацию"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Live preview 16:9 */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] font-bold text-slate-500 uppercase">Живое превью на ТВ (16:9)</p>
+                    <button type="button" onClick={() => setPreviewReplayKey((k) => k + 1)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-black text-slate-700">
+                      🔄 Повторить анимацию
+                    </button>
+                  </div>
+                  <div className="rounded-2xl overflow-hidden border-4 border-slate-900 shadow-xl bg-black" style={{ aspectRatio: "16/9" }}>
+                    <iframe key={previewReplayKey} srcDoc={builderPreviewHtml}
+                      className="w-full h-full border-0" sandbox="allow-scripts" title="builder-preview" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. PASTE / FILE */}
+          {tab === "paste" && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Название</label>
-                  <input value={name} onChange={e => setName(e.target.value)} placeholder="ДомRu — акция" className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Название</label>
+                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Акция клуба"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Длительность (сек)</label>
-                  <input type="number" min={3} max={120} value={duration} onChange={e => setDuration(parseInt(e.target.value) || 10)} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Длительность (сек)</label>
+                  <input type="number" min={3} max={120} value={duration}
+                    onChange={(e) => setDuration(parseInt(e.target.value) || 10)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Где показывать</label>
-                  <select value={target} onChange={e => setTarget(e.target.value as any)} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Где показывать</label>
+                  <select value={target} onChange={(e) => setTarget(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
                     <option value="both">Idle + Sleep</option>
                     <option value="idle">Только Idle</option>
                     <option value="sleep">Только Sleep</option>
                   </select>
                 </div>
               </div>
+
+              <div className="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/70"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleAdFile(f); }}>
+                <input ref={fileInputRef} type="file" accept=".html,.htm,.json,.jpg,.jpeg,.png,.webp" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAdFile(f); e.target.value = ""; }} />
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-slate-700">📎 Загрузить картинку (JPG/PNG/WebP), HTML или JSON</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Картинка автоматически оформляется в полноэкранный слайд с плавным движением (до 2 МБ)</p>
+                  </div>
+                  <button type="button" onClick={() => fileInputRef.current?.click()}
+                    className="shrink-0 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-black uppercase">
+                    Выбрать файл
+                  </button>
+                </div>
+                {fileError && <p className="mt-2 text-xs font-bold text-rose-600">⚠ {fileError}</p>}
+                {bulkAds.length > 0 && (
+                  <div className="mt-2 flex items-center justify-between gap-2 p-2 rounded-xl bg-blue-50 border border-blue-200">
+                    <span className="text-xs font-bold text-blue-800">📦 Найдено {bulkAds.length} объявл.</span>
+                    <button onClick={saveBulkAds} disabled={bulkSaving}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold disabled:opacity-50">
+                      {bulkSaving ? "..." : "Сохранить все"}
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-600">HTML-скрипт</label>
-                  <div className="flex gap-1">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">HTML-код баннера</label>
+                  <div className="flex gap-1.5">
                     {EXAMPLES.map((ex, i) => (
-                      <button key={i} onClick={() => loadExample(i)} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold">
+                      <button key={i} onClick={() => loadExample(i)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold">
                         {ex.emoji} {ex.label}
                       </button>
                     ))}
                   </div>
                 </div>
-{/* ADS_FILE_JSX_V1 */}
-          <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 mb-4 bg-slate-50/50"
-               onDragOver={(e) => e.preventDefault()}
-               onDrop={onDrop}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".html,.htm,.json,application/json,text/html"
-              className="hidden"
-              onChange={onFileChange}
-            />
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-700">
-                  📎 Прикрепить готовый файл <span className="text-slate-400 font-mono">(.html / .json)</span>
-                </p>
-                <p className="text-[10px] text-slate-400 mt-0.5">
-                  Перетащите файл сюда или нажмите — до 2 МБ.
-                  JSON может содержать массив объявлений.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={openFilePicker}
-                className="shrink-0 px-3 py-2 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-black uppercase tracking-wider transition-all"
-              >
-                Выбрать файл
-              </button>
-            </div>
-            {fileError && (
-              <div className="mt-2 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
-                ⚠ {fileError}
-              </div>
-            )}
-            {bulkAds.length > 0 && (
-              <div className="mt-3 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-blue-900">
-                    📦 Найдено <b>{bulkAds.length}</b> объявл. в файле
-                  </div>
-                  <div className="flex gap-1">
-                    <button
-                      type="button"
-                      onClick={saveBulkAds}
-                      disabled={bulkSaving}
-                      className="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[10px] font-black uppercase"
-                    >
-                      {bulkSaving ? "..." : "Сохранить все"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setBulkAds([]); setFileError(""); }}
-                      className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-600 text-[10px] font-black uppercase"
-                    >
-                      Отмена
-                    </button>
-                  </div>
-                </div>
-                <ul className="mt-2 max-h-24 overflow-y-auto text-[10px] text-slate-600">
-                  {bulkAds.map((a, i) => (
-                    <li key={i} className="truncate">
-                      • {a.name} <span className="text-slate-400">({a.ad_type}, {a.target})</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-          
-                <textarea ref={taRef} value={html} onChange={e => setHtml(e.target.value)} spellCheck={false} rows={18}
-                  placeholder="<!DOCTYPE html>... Вставь сюда полный HTML-файл"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono resize-y" />
-                <p className="text-[10px] text-slate-400 mt-1">
-                  Полный HTML (со &lt;style&gt; и &lt;script&gt;). Макс 500 KB. Рендерится в sandbox-iframe.
-                </p>
+                <textarea ref={taRef} value={html} onChange={(e) => setHtml(e.target.value)}
+                  spellCheck={false} rows={12} placeholder="<!DOCTYPE html>..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono resize-y" />
               </div>
               <div className="flex gap-2">
-                <button onClick={save} disabled={busy || !html.trim()} className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm disabled:opacity-50">
+                <button onClick={() => saveHtmlPayload(html, name)} disabled={busy || !html.trim()}
+                  className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider disabled:opacity-50">
                   {busy ? "..." : editingId ? "💾 Обновить" : "💾 Сохранить и показать"}
                 </button>
-                <button onClick={resetForm} disabled={busy} className="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-sm">Очистить</button>
+                {html.trim() && (
+                  <button type="button" onClick={() => setPreviewHtml(html)}
+                    className="px-4 py-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold text-xs">
+                    👁 Предпросмотр
+                  </button>
+                )}
+                <button type="button" onClick={() => setHtml("")}
+                  className="px-4 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Очистить</button>
               </div>
             </div>
           )}
 
+          {/* 3. LIST */}
           {tab === "list" && (
             <div className="space-y-2">
-              {ads.length === 0 && <p className="text-center text-slate-400 py-8 text-sm">Пока нет рекламы</p>}
-              {ads.map(ad => (
-                <div key={ad.id} className={`flex items-center gap-3 px-3 py-2 rounded-xl border ${ad.enabled ? "border-slate-200 bg-white" : "border-slate-100 bg-slate-50 opacity-60"}`}>
-                  <div className="size-10 rounded-lg bg-slate-100 flex items-center justify-center text-xl shrink-0">
-                    {ad.ad_type === "html" ? "📄" : ad.ad_type === "css_template" ? "✨" : ad.kind === "video" ? "🎬" : "🖼️"}
+              {ads.length === 0 && <p className="text-sm text-slate-400 text-center py-8">Пока нет сохранённых рекламных роликов</p>}
+              {ads.map((ad) => (
+                <div key={ad.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${ad.enabled ? "border-slate-200 bg-white shadow-sm" : "border-slate-100 bg-slate-50 opacity-60"}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xl shrink-0">
+                      {ad.ad_type === "html" ? "📄" : ad.ad_type === "css_template" ? "✨" : ad.kind === "video" ? "🎬" : "🖼️"}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-800 truncate">{ad.name}</p>
+                      <p className="text-[10px] text-slate-400">{ad.duration_sec} сек · режим: {ad.target}</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">{ad.name}</p>
-                    <p className="text-[10px] text-slate-500">{ad.ad_type} · {ad.duration_sec}с · {ad.target}</p>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {ad.ad_type === "html" && <button onClick={() => edit(ad)} className="size-7 rounded hover:bg-blue-100 text-blue-600 text-xs">✏️</button>}
-                    <button onClick={() => toggle(ad)} className={`px-2 py-1 rounded text-[10px] font-bold ${ad.enabled ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{ad.enabled ? "ON" : "OFF"}</button>
-                    <button onClick={() => del(ad.id)} className="size-7 rounded hover:bg-rose-100 text-rose-500 text-xs">🗑</button>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <select className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700"
+                      value={playNowLane[ad.id] ?? ""}
+                      onChange={(e) => setPlayNowLane((m) => ({ ...m, [ad.id]: e.target.value === "" ? null : Number(e.target.value) }))}>
+                      <option value="">Все ТВ</option>
+                      {[1, 2, 3, 4].map((n) => (<option key={n} value={n}>Дор. {n}</option>))}
+                    </select>
+                    <button onClick={() => playNow(ad.id, playNowLane[ad.id] ?? null, ad)}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black"
+                      title="Показать прямо сейчас на ТВ">📺 На TV</button>
+                    {ad.ad_type === "html" && (
+                      <button onClick={async () => {
+                        const raw = await fetch(ad.raw_url || `/api/ads/${ad.id}/raw`).then((r) => r.text());
+                        setPreviewHtml(raw);
+                      }} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 text-xs" title="Предпросмотр">👁</button>
+                    )}
+                    {ad.ad_type === "html" && (
+                      <button onClick={() => edit(ad)} className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 text-xs" title="Редактировать">✏️</button>
+                    )}
+                    <button onClick={() => toggle(ad)}
+                      className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black ${ad.enabled ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>
+                      {ad.enabled ? "ВКЛ" : "ВЫКЛ"}
+                    </button>
+                    <button onClick={() => del(ad.id)} className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500 text-xs" title="Удалить">🗑</button>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
+          {/* 4. VALIDATE */}
           {tab === "validate" && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-sm font-black uppercase text-slate-700">Проверка TV-совместимости</h4>
-                  <p className="text-xs text-slate-500">Найди проблемные ролики, дёргающиеся на TV</p>
+                  <h3 className="text-sm font-black text-slate-800">Проверка совместимости с ТВ-приставками</h3>
+                  <p className="text-[11px] text-slate-400">Автоматическая оптимизация тяжёлых теней, blur и внешних скриптов</p>
                 </div>
-                <button onClick={validateAll} className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">🔍 Проверить все</button>
+                <button onClick={validateAll}
+                  className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black">🔍 Проверить все</button>
               </div>
-              <div className="space-y-2">
-                {(ads || []).filter(a => a.ad_type === "html").map(ad => {
-                  const v = validationMap[ad.id];
-                  const vc = !v ? "bg-slate-100 text-slate-500" : v.loading ? "bg-slate-100 text-slate-500" : v.errors > 0 ? "bg-rose-100 text-rose-700" : v.warnings > 0 ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700";
-                  const vlabel = !v ? "не проверено" : v.loading ? "..." : v.errors > 0 ? `❌ ${v.errors}` : v.warnings > 0 ? `⚠️ ${v.warnings}` : "✅ TV-safe";
-                  return (
-                    <div key={ad.id} className="border border-slate-200 rounded-xl p-3 bg-white">
-                      <div className="flex items-center justify-between flex-wrap gap-2">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-slate-800">{ad.name}</span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${vc}`}>{vlabel}</span>
-                          <span className="text-[10px] text-slate-400">{ad.size ? Math.round(ad.size / 1024) : 0} KB</span>
-                        </div>
-                        <div className="flex gap-1 flex-wrap">
-                          <button onClick={() => openPreview(ad)} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">▶ Превью</button>
-                          <button onClick={() => validateAd(ad.id)} disabled={!!v?.loading} className="px-2 py-1 rounded bg-blue-100 hover:bg-blue-200 text-xs font-bold text-blue-700 disabled:opacity-50">🔍 Проверить</button>
-                          {v && v.errors > 0 && (
-                            <button onClick={() => makeTvSafe(ad.id)} className="px-2 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">🚀 TV-safe</button>
-                          )}
-                          <select className="px-2 py-1 rounded border border-slate-200 text-xs font-bold text-slate-700" value={playNowLane[ad.id] ?? ""} onChange={(e) => setPlayNowLane(m => ({ ...m, [ad.id]: e.target.value === "" ? null : Number(e.target.value) }))}>
-                            <option value="">Все</option>
-                            {[1, 2, 3, 4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
-                          </select>
-                          <button onClick={() => playNow(ad.id, playNowLane[ad.id] ?? null, ad)} className="px-2 py-1 rounded bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">📺 На TV</button>
-                        </div>
+              {(ads || []).filter((a) => a.ad_type === "html").map((ad) => {
+                const v = validationMap[ad.id];
+                const vc = !v ? "bg-slate-100 text-slate-500"
+                  : v.loading ? "bg-slate-100 text-slate-500"
+                  : v.errors > 0 ? "bg-rose-100 text-rose-700"
+                  : v.warnings > 0 ? "bg-amber-100 text-amber-700"
+                  : "bg-emerald-100 text-emerald-700";
+                const vlabel = !v ? "не проверено" : v.loading ? "..."
+                  : v.errors > 0 ? `❌ ${v.errors}` : v.warnings > 0 ? `⚠️ ${v.warnings}` : "✅ TV-safe";
+                return (
+                  <div key={ad.id} className="p-3 rounded-2xl border border-slate-200 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm font-bold text-slate-800 truncate">{ad.name}</span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${vc}`}>{vlabel}</span>
                       </div>
-                      {v && v.issues.length > 0 && (
-                        <ul className="mt-2 text-[11px] text-slate-600 space-y-0.5">
-                          {v.issues.slice(0, 5).map((it: any, i: number) => (
-                            <li key={i} className={it.level === "err" ? "text-rose-600" : "text-amber-600"}>
-                              {it.level === "err" ? "❌" : "⚠️"} [r{it.rule}] {it.msg}
-                            </li>
-                          ))}
-                          {v.issues.length > 5 && <li className="text-slate-400">...ещё {v.issues.length - 5}</li>}
-                        </ul>
-                      )}
+                      <div className="flex gap-1.5">
+                        <button onClick={() => validateAd(ad.id)} disabled={!!v?.loading}
+                          className="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-xs font-bold text-blue-700 disabled:opacity-50">🔍 Проверить</button>
+                        {v && v.errors > 0 && (
+                          <button onClick={() => makeTvSafe(ad.id)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">🚀 Исправить под TV</button>
+                        )}
+                      </div>
                     </div>
-                  );
-                })}
-                {(ads || []).filter(a => a.ad_type === "html").length === 0 && (
-                  <div className="text-center py-8 text-slate-400 text-xs">Нет HTML роликов</div>
-                )}
-              </div>
+                    {v && v.issues.length > 0 && (
+                      <div className="text-[10px] font-mono text-slate-500 space-y-0.5">
+                        {v.issues.slice(0, 5).map((it: any, i: number) => (
+                          <div key={i}>• {it.level === "err" ? "❌" : "⚠️"} [r{it.rule}] {it.msg}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 
+          {/* 5. SETTINGS */}
           {tab === "settings" && (
-            <div className="space-y-3 max-w-md">
-              <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50">
-                <span className="text-sm font-bold">Включить рекламу</span>
-                <input type="checkbox" checked={settings.enabled} onChange={e => setSettings({ ...settings, enabled: e.target.checked })} className="accent-blue-600 w-5 h-5" />
-              </label>
-              <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50">
-                <span className="text-sm font-bold">Показывать в idle</span>
-                <input type="checkbox" checked={settings.showOnIdle} onChange={e => setSettings({ ...settings, showOnIdle: e.target.checked })} className="accent-blue-600 w-5 h-5" />
-              </label>
-              <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50">
-                <span className="text-sm font-bold">Показывать в sleep</span>
-                <input type="checkbox" checked={settings.showOnSleep} onChange={e => setSettings({ ...settings, showOnSleep: e.target.checked })} className="accent-blue-600 w-5 h-5" />
-              </label>
+            <div className="space-y-4 max-w-md">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Интервал в idle (сек)</label>
-                <input type="number" min={10} max={300} value={settings.idleIntervalSec} onChange={e => setSettings({ ...settings, idleIntervalSec: Math.max(10, parseInt(e.target.value) || 30) })} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+                <label className="text-[10px] font-bold text-slate-500 uppercase">Интервал в Idle (сек)</label>
+                <input type="number" min={10} max={300} value={settings.idleIntervalSec}
+                  onChange={(e) => setSettings({ ...settings, idleIntervalSec: Math.max(10, parseInt(e.target.value) || 30) })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Интервал в sleep (сек)</label>
-                <input type="number" min={5} max={120} value={settings.sleepIntervalSec} onChange={e => setSettings({ ...settings, sleepIntervalSec: Math.max(5, parseInt(e.target.value) || 15) })} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+                <label className="text-[10px] font-bold text-slate-500 uppercase">Интервал в Sleep (сек)</label>
+                <input type="number" min={5} max={120} value={settings.sleepIntervalSec}
+                  onChange={(e) => setSettings({ ...settings, sleepIntervalSec: Math.max(5, parseInt(e.target.value) || 15) })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" />
               </div>
-              <button onClick={saveSettings} disabled={busy} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm disabled:opacity-50">
-                {busy ? "..." : "Сохранить"}
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Громкость видеороликов</label>
+                  <span className="text-xs font-mono font-black text-blue-600">{settings.volume ?? 0}%</span>
+                </div>
+                <input type="range" min={0} max={100} step={5} value={settings.volume ?? 0}
+                  onChange={(e) => setSettings({ ...settings, volume: parseInt(e.target.value) || 0 })}
+                  className="w-full accent-blue-600" />
+                <p className="text-[10px] text-slate-400 mt-1">0% = без звука. На ТВ-боксах может потребоваться клик по экрану для активации аудио.</p>
+              </div>
+              <button onClick={saveSettings} disabled={busy}
+                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider disabled:opacity-50">
+                {busy ? "..." : "💾 Сохранить настройки рекламы"}
               </button>
             </div>
           )}
         </div>
+
+        {/* Preview modal 16:9 */}
+        {previewHtml && (
+          <div className="fixed inset-0 z-[350] bg-black/85 flex items-center justify-center p-4" onClick={() => setPreviewHtml(null)}>
+            <div className="w-full max-w-4xl space-y-3" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between text-white">
+                <p className="text-sm font-bold">Предпросмотр на экране ТВ (16:9)</p>
+                <button onClick={() => setPreviewHtml(null)} className="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">Закрыть ✕</button>
+              </div>
+              <div className="rounded-2xl overflow-hidden border-4 border-white/20 bg-black" style={{ aspectRatio: "16/9" }}>
+                <iframe srcDoc={previewHtml} className="w-full h-full border-0" sandbox="allow-scripts" title="preview-full" />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

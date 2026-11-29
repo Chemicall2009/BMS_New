@@ -14,6 +14,12 @@ export interface Tariff {
 }
 
 export interface Lane {
+  rake_busy?: boolean;
+  rakeBusy?: boolean;
+  _force_rake_indicator?: boolean;
+  theme?: string;
+  startedAt?: string;
+  sensorFault?: { sensor: string; at?: string } | null;
   id: number;
   status: LaneStatus;
   players: Player[];
@@ -51,6 +57,10 @@ export interface ActivityLog {
 }
 
 export interface TVPanelSettings {
+  quality?: number;
+  soundQuality?: number;
+  welcomeScreenDurationSec?: number;
+  idleCharactersDelaySec?: number;
   themeId: string;
   resolution: string;
   scale: number;
@@ -143,6 +153,8 @@ export interface DiscoveredDevice {
 }
 
 export interface SystemSettings {
+  clubLogo?: string;
+  staffData?: any;
   clubName: string;
   laneCount: number;
   currency: string;
@@ -169,6 +181,7 @@ export interface RecognitionResult {
 }
 
 export interface ESP32Cam {
+  lane_id?: number;
   id: string;
   laneId: number;
   status: "online" | "offline";

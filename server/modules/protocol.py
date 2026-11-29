@@ -13,7 +13,7 @@ HTTP_CONFIG_PORT = 80
 
 # Geometry & Timing Constants
 BD1_TO_BD2_CM = 30.0
-BD2_TO_PINDECK_CM = 200.0
+BD2_TO_PINDECK_CM = 260.0  # SYNC_FW: == DIST_BD2_PINS_CM в config.h
 POST_IMPACT_MS = 2600
 
 # Event Names

@@ -310,12 +310,18 @@ class ShotController:
         if not lane:
             return
         try:
-            deadline = time.time() + timeout_s
+            # Ограничиваем максимальное время индикации цикла пинспоттера 9.5 секундами
+            eff_timeout = min(max(6.0, float(timeout_s or 9.5)), 9.5)
+            deadline = time.time() + eff_timeout
+            # Даём граблям 3.0 сек на опускание и сгребание перед первой проверкой возврата
+            await asyncio.sleep(3.0)
             while time.time() < deadline:
+                if lane.get("status") not in ("busy", "paused", "time_expired"):
+                    break
                 try:
-                    _thr = 60.0
+                    _thr = 95.0
                     try:
-                        _thr = float(self._get_gs().get("rakeThreshold", 60) or 60)
+                        _thr = max(95.0, float(self._get_gs().get("rakeThreshold", 95) or 95))
                     except Exception:
                         pass
                     st = await self.camera_client.get_rake_state(lane_id, threshold=_thr)
@@ -326,9 +332,10 @@ class ShotController:
                     break
                 await asyncio.sleep(1.0)
             else:
-                logger.warning("Lane %d: rake return timeout (%.0fs)", lane_id, timeout_s)
+                logger.info("Lane %d: rake cycle window elapsed (%.1fs) -> clearing rake_busy", lane_id, eff_timeout)
         finally:
             lane["rake_busy"] = False
+            lane.pop("_force_rake_indicator", None)
             self._rake_tasks.pop(lane_id, None)
             await self._notify("RAKE_STATE", {"lane_id": lane_id, "busy": False})
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
@@ -529,7 +536,34 @@ class ShotController:
             await self._handle_bd2_trip(lane, lane_id, event, fbox_ip)
         elif event.name == EVT_FOL_DETECTED:
             await self._handle_fol(lane, lane_id)
+        elif event.name == "BEAM_BLOCKED":  # PIN_FLYOUT_V2
+            sensor = str(event.params.get("sensor", "BD1"))
+            lane["beam_blocked"] = {
+                "sensor": sensor,
+                "at": time.time(),
+                "message": f"Кегля или предмет перекрывает датчик {sensor} — уберите с дорожки",
+            }
+            logger.warning("Lane %d: BEAM_BLOCKED (%s)", lane_id, sensor)
+            await self._notify("BEAM_BLOCKED", {"lane_id": lane_id, **lane["beam_blocked"]})
+            await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+            return
+        elif event.name == "BEAM_CLEAR":
+            if lane.pop("beam_blocked", None):
+                logger.info("Lane %d: BEAM_CLEAR", lane_id)
+                await self._notify("BEAM_CLEAR", {"lane_id": lane_id})
+                await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+            return
         elif event.name == EVT_SENSOR_FAULT:
+            # PIN_FLYOUT_V2: ложный fault сразу после броска = вылет кегли
+            _pf_sensor = str(event.params.get("sensor", "?"))
+            _pf_since = time.time() - float(lane.get("_last_shot_at") or lane.get("_shot_now_started_at") or 0)
+            if _pf_sensor == "BD1" and ((0 <= _pf_since < 8.5) or lane.get("rake_busy")):
+                logger.warning("Lane %d: pin flyout %.1fs after shot — ignored as throw", lane_id, _pf_since)
+                lane["event_banner"] = {"type": "PIN_FLYOUT", "triggered_at": time.time(),
+                                        "payload": {"message": "Кегля вылетела на дорожку — подождите"}}
+                await self._notify("PIN_FLYOUT", {"lane_id": lane_id, "sensor": "BD2"})
+                await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+                return
             sensor = str(event.params.get("sensor", "?"))
             lane["sensor_fault"] = {
                 "sensor": sensor,
@@ -730,6 +764,16 @@ class ShotController:
             or lane.get("_last_bd1_at")
             or 0
         )
+        # PIN_FLYOUT_V2: BD2 без BD1 сразу после броска/граблей = вылет кегли
+        if lane.get("shot_state") == ShotStatus.IDLE and (
+            (float(last_shot_at) > 0 and 0 <= (time.time() - float(last_shot_at)) < 8.5) or lane.get("rake_busy")
+        ):
+            logger.warning("Lane %d: BD2 without BD1 right after shot/rake — PIN FLYOUT ignored", lane_id)
+            lane["event_banner"] = {"type": "PIN_FLYOUT", "triggered_at": time.time(),
+                                    "payload": {"message": "Кегля вылетела из пин-дека — подождите"}}
+            await self._notify("PIN_FLYOUT", {"lane_id": lane_id, "sensor": "BD2"})
+            await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+            return
         bounce_win_s = self._bounce_window_ms() / 1000.0
         in_bounce_window = last_shot_at > 0 and (time.time() - last_shot_at) < bounce_win_s
         _reverse_reason = None

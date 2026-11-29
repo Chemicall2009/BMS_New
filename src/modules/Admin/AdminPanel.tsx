@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { AdsPasteModal } from "./AdsPasteModal";
+import { StaffManagementModule } from "./StaffManagementModule";
 import { motion, AnimatePresence } from "framer-motion";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -67,7 +68,7 @@ function LaneToneSelector({ laneId, currentTone }: {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
         Режим
       </span>
@@ -212,7 +213,7 @@ function fmtMoney(value: any, currency: string = "RUB"): string {
   return `${safe.toLocaleString("ru-RU")} ${CURRENCY_SYMBOL[currency] || currency}`;
 }
 
-export type AdminSection = "lanes" | "dashboard" | "stats" | "prices" | "settings" | "messages" | "system" | "tv-messages";
+export type AdminSection = "lanes" | "dashboard" | "stats" | "staff" | "prices" | "settings" | "messages" | "system" | "tv-messages";
 
 export const AdminPanel = ({ 
   lanes, 
@@ -269,6 +270,14 @@ export const AdminPanel = ({
 }) => {
   const [adminSubTab, setAdminSubTab] = useState<AdminSection>(subTab ?? "lanes");
   const [adsModalOpen, setAdsModalOpen] = useState(false);
+  const [adsModalTab, setAdsModalTab] = useState<"builder" | "list">("builder");
+
+  // RELEASE_V520_ADMIN_V1: открытие конструктора из боковой панели
+  React.useEffect(() => {
+    const fn = () => { setAdsModalTab("builder"); setAdsModalOpen(true); };
+    window.addEventListener("bowsys:openAdsBuilder", fn);
+    return () => window.removeEventListener("bowsys:openAdsBuilder", fn);
+  }, []);
   const [settingsSubTab, setSettingsSubTab] = useState<"club" | "tv" | "integrations">("club");
 
   // Debounce для слайдера scoreFontScale
@@ -1164,7 +1173,7 @@ export const AdminPanel = ({
                         <button
                           key={q}
                           type="button"
-                          onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, quality: q } })}
+                          onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, quality: q, soundQuality: q } })}
                           className={cn("py-2 rounded-lg text-[10px] font-black transition-all border",
                             cur === q ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-500 border-slate-200")}
                         >
@@ -1406,7 +1415,7 @@ export const AdminPanel = ({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <header className="admin-header px-3 sm:px-8 py-3 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0 space-y-3">
+      <header className="admin-header px-3 sm:px-8 py-2.5 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-black tracking-tight text-slate-900">
@@ -1418,6 +1427,18 @@ export const AdminPanel = ({
               {adminSubTab === "messages" && "Объявления и рекорды"}
               {adminSubTab === "system" && "Система, логи и бэкапы"}
               {adminSubTab === "tv-messages" && "Сообщения на ТВ-панели"}
+
+              {/* RELEASE_V520_ADMIN_V1 */}
+              <span className="ml-auto px-2.5 py-1 rounded-lg bg-slate-100 text-[10px] font-black text-slate-500 border border-slate-200">v5.20</span>
+              <button
+                onClick={() => { setAdminSubTab("staff"); onSubTabChange?.("staff"); }}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 text-xs font-bold text-slate-700 transition-all"
+                title="Перейти к сменам и сотрудникам">
+                <span className={`size-2 rounded-full ${(settings as any)?.staffData?.activeShift ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`} />
+                {(settings as any)?.staffData?.activeShift
+                  ? `Смена: ${(settings as any).staffData.activeShift.staffName}`
+                  : "Смена не назначена"}
+              </button>
             </h2>
             <p className="text-[11px] text-slate-500 font-medium">
               Всего {Object.keys(lanes).length} дорожек • {stats.activeLanes} занято • {Object.keys(lanes).length - stats.activeLanes} свободно
@@ -1463,75 +1484,6 @@ export const AdminPanel = ({
         </div>
         </div>
 
-        {/* Визуальная группировка разделов админ-панели */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Группа 1: Зал и биллинг */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
-            <span className="px-2 text-[9px] font-black uppercase tracking-widest text-slate-400 select-none">Зал</span>
-            {[
-              { id: "lanes", icon: "sports_score", label: "Дорожки" },
-              { id: "prices", icon: "payments", label: "Тарифы" },
-              { id: "dashboard", icon: "analytics", label: "Аналитика" },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => { setAdminSubTab(tab.id as AdminSection); onSubTabChange?.(tab.id as AdminSection); }}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
-                  adminSubTab === tab.id ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                )}
-              >
-                <MaterialIcon name={tab.icon} className="text-sm" /> {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Группа 2: Медиа и ТВ */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
-            <span className="px-2 text-[9px] font-black uppercase tracking-widest text-slate-400 select-none">ТВ и Медиа</span>
-            {[
-              { id: "messages", icon: "campaign", label: "Объявления" },
-              { id: "tv-messages", icon: "tv", label: "Сообщения ТВ" },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => { setAdminSubTab(tab.id as AdminSection); onSubTabChange?.(tab.id as AdminSection); }}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
-                  adminSubTab === tab.id ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                )}
-              >
-                <MaterialIcon name={tab.icon} className="text-sm" /> {tab.label}
-              </button>
-            ))}
-            <button
-              onClick={() => setAdsModalOpen(true)}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-indigo-600 hover:bg-white/70"
-            >
-              <MaterialIcon name="movie" className="text-sm" /> Реклама
-            </button>
-          </div>
-
-          {/* Группа 3: Система */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
-            <span className="px-2 text-[9px] font-black uppercase tracking-widest text-slate-400 select-none">Система</span>
-            {[
-              { id: "settings", icon: "settings", label: "Настройки" },
-              { id: "system", icon: "dns", label: "Сервер и Логи" },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => { setAdminSubTab(tab.id as AdminSection); onSubTabChange?.(tab.id as AdminSection); }}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
-                  adminSubTab === tab.id ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
-                )}
-              >
-                <MaterialIcon name={tab.icon} className="text-sm" /> {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </header>
       
       <div className="admin-content p-3 sm:p-8 flex-1 overflow-y-auto relative">
@@ -1906,6 +1858,12 @@ export const AdminPanel = ({
           )}
           {adminSubTab === "dashboard" && <motion.div key="dash" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderDashboardView()}</motion.div>}
           {adminSubTab === "stats" && <motion.div key="stats" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderDashboardView()}</motion.div>}
+          {/* RELEASE_V520_ADMIN_V1: StaffManagementModule в рабочей зоне */}
+          {adminSubTab === "staff" && (
+            <motion.div key="staff" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <StaffManagementModule settings={settings} onUpdateSettings={onUpdateSettings} />
+            </motion.div>
+          )}
           {adminSubTab === "prices" && <motion.div key="prices" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderPricesView()}</motion.div>}
           {adminSubTab === "settings" && <motion.div key="settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderSettingsView()}</motion.div>}
           {adminSubTab === "messages" && <motion.div key="messages" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderMessagesView()}</motion.div>}
@@ -2604,7 +2562,7 @@ export const AdminPanel = ({
                 avg: getPlayerTotalScore(p),
               }))
               .sort((a, b) => b.total - a.total);
-            if (_live.length > 0 && _live.total > 0) _live.wins = 1;
+            const _topLive = _live.at(0); if (_topLive && _topLive.total > 0) _topLive.wins = 1;
             return _live.map((r, i) => ({ ...r, rank: i + 1, place: i + 1 }));
           }
 

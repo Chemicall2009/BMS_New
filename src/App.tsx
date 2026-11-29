@@ -54,7 +54,7 @@ function normalizeLane(lane: any): any {
 }
 
 type AdminRouteSection = AdminSection;
-const ADMIN_SECTIONS: AdminRouteSection[] = ["lanes", "dashboard", "stats", "prices", "settings", "messages", "tv-messages", "system"];
+const ADMIN_SECTIONS: AdminRouteSection[] = ["lanes", "dashboard", "stats", "prices", "settings", "messages", "tv-messages", "system", "staff"];
 
 function parseRoute(): { tab: Tab; lane?: number; adminSection?: AdminRouteSection } {
   const p = window.location.pathname;
@@ -598,7 +598,7 @@ export default function App() {
           {(!sidebarCollapsed || isMobile) && (
             <div className="min-w-0 flex-1">
               <h1 className="font-bold text-base leading-tight tracking-tight truncate">{settings.clubName}</h1>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Strike Manager v3.0</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">BoWSys v5.20</p>
             </div>
           )}
           {isMobile && (
@@ -612,22 +612,18 @@ export default function App() {
           )}
         </div>
 
-        <nav className="flex-1 px-2 space-y-1 mt-2 overflow-y-auto">
-          <p className={cn("px-3 pt-2 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>Администрирование</p>
+        <nav className="flex-1 px-2.5 space-y-1 mt-2 overflow-y-auto pb-4">
+          <p className={cn("px-3 pt-2 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>Управление клубом</p>
           {[
-            { id: "lanes",      icon: "lan",        label: "Панель дорожек" },
-            { id: "dashboard",  icon: "dashboard",  label: "Дашборд и аналитика" },
-            { id: "prices",     icon: "payments",   label: "Цены и тарифы" },
-            { id: "settings",   icon: "settings",   label: "Настройки" },
-            { id: "messages",   icon: "campaign",   label: "Объявления" },
-            { id: "tv-messages",icon: "live_tv",    label: "ТВ-сообщения" },
-            { id: "system",     icon: "monitor",    label: "Система" },
+            { id: "lanes",     icon: "sports_score", label: "Панель дорожек" },
+            { id: "dashboard", icon: "analytics",    label: "Аналитика и касса" },
+            { id: "staff",     icon: "badge",        label: "Сотрудники и смены" },
+            { id: "prices",    icon: "payments",     label: "Тарифы и цены" },
           ].map(item => {
             const path = item.id === "lanes" ? "/admin" : `/admin/${item.id}`;
             const isActive = activeTab === "admin" && adminSection === item.id;
             return (
-              <button
-                key={item.id}
+              <button key={item.id}
                 onClick={() => {
                   if (window.location.pathname !== path) history.pushState({}, "", path);
                   setActiveTab("admin");
@@ -637,36 +633,103 @@ export default function App() {
                 title={!(!sidebarCollapsed || isMobile) ? item.label : undefined}
                 className={cn(
                   "w-full flex items-center rounded-xl transition-all",
-                  (!sidebarCollapsed || isMobile) ? "gap-3 px-4 py-2" : "justify-center px-2 py-2.5",
-                  isActive ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
-                )}
-              >
-                <MaterialIcon name={item.icon} className="text-[20px] shrink-0" />
-                {(!sidebarCollapsed || isMobile) && <span className="font-semibold text-[13px] truncate">{item.label}</span>}
+                  (!sidebarCollapsed || isMobile) ? "gap-3 px-3.5 py-2" : "justify-center px-2 py-2.5",
+                  isActive ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-blue-600"
+                )}>
+                <MaterialIcon name={item.icon} className="text-[19px] shrink-0" />
+                {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">{item.label}</span>}
               </button>
             );
           })}
 
-          <p className={cn("px-3 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>Оборудование и экраны</p>
+          <p className={cn("px-3 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>ТВ, Реклама и Медиа</p>
+          <button
+            onClick={() => {
+              if (window.location.pathname !== "/admin") history.pushState({}, "", "/admin");
+              setActiveTab("admin");
+              setAdminSection("lanes");
+              setTimeout(() => window.dispatchEvent(new CustomEvent("bowsys:openAdsBuilder")), 40);
+              if (isMobile) setSidebarMobileOpen(false);
+            }}
+            title={!(!sidebarCollapsed || isMobile) ? "Конструктор рекламы ТВ" : undefined}
+            className={cn(
+              "w-full flex items-center rounded-xl transition-all text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100/80",
+              (!sidebarCollapsed || isMobile) ? "gap-3 px-3.5 py-2" : "justify-center px-2 py-2.5"
+            )}>
+            <MaterialIcon name="auto_awesome" className="text-[19px] shrink-0" />
+            {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">Конструктор рекламы</span>}
+          </button>
           {[
-            { path: "/tv/1", icon: "tv", label: "ТВ Панель", tab: "tv" as Tab },
-            { path: "/server", icon: "terminal", label: "Логи сервера", tab: "server" as Tab },
-            { path: "/equipment", icon: "settings_input_component", label: "Оборудование", tab: "equipment" as Tab },
+            { id: "tv-messages", icon: "live_tv",  label: "Сообщения на ТВ" },
+            { id: "messages",    icon: "campaign", label: "Объявления и рекорды" },
           ].map(item => {
-            const isActive = activeTab === item.tab;
+            const path = `/admin/${item.id}`;
+            const isActive = activeTab === "admin" && adminSection === item.id;
             return (
-              <button
-                key={item.path}
-                onClick={() => { navigate(item.path); if (isMobile) setSidebarMobileOpen(false); }}
+              <button key={item.id}
+                onClick={() => {
+                  if (window.location.pathname !== path) history.pushState({}, "", path);
+                  setActiveTab("admin");
+                  setAdminSection(item.id as AdminSection);
+                  if (isMobile) setSidebarMobileOpen(false);
+                }}
                 title={!(!sidebarCollapsed || isMobile) ? item.label : undefined}
                 className={cn(
                   "w-full flex items-center rounded-xl transition-all",
-                  (!sidebarCollapsed || isMobile) ? "gap-3 px-4 py-2" : "justify-center px-2 py-2.5",
-                  isActive ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
-                )}
-              >
-                <MaterialIcon name={item.icon} className="text-[20px] shrink-0" />
-                {(!sidebarCollapsed || isMobile) && <span className="font-semibold text-[13px] truncate">{item.label}</span>}
+                  (!sidebarCollapsed || isMobile) ? "gap-3 px-3.5 py-2" : "justify-center px-2 py-2.5",
+                  isActive ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-blue-600"
+                )}>
+                <MaterialIcon name={item.icon} className="text-[19px] shrink-0" />
+                {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+          <button
+            onClick={() => { navigate("/tv/1"); if (isMobile) setSidebarMobileOpen(false); }}
+            title={!(!sidebarCollapsed || isMobile) ? "Экраны ТВ дорожек" : undefined}
+            className={cn(
+              "w-full flex items-center rounded-xl transition-all",
+              (!sidebarCollapsed || isMobile) ? "gap-3 px-3.5 py-2" : "justify-center px-2 py-2.5",
+              activeTab === "tv" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-blue-600"
+            )}>
+            <MaterialIcon name="tv" className="text-[19px] shrink-0" />
+            {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">Экраны ТВ дорожек</span>}
+          </button>
+
+          <p className={cn("px-3 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>Система и Оборудование</p>
+          <button
+            onClick={() => { navigate("/equipment"); if (isMobile) setSidebarMobileOpen(false); }}
+            title={!(!sidebarCollapsed || isMobile) ? "Оборудование и FBox" : undefined}
+            className={cn(
+              "w-full flex items-center rounded-xl transition-all",
+              (!sidebarCollapsed || isMobile) ? "gap-3 px-3.5 py-2" : "justify-center px-2 py-2.5",
+              activeTab === "equipment" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-blue-600"
+            )}>
+            <MaterialIcon name="settings_input_component" className="text-[19px] shrink-0" />
+            {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">Оборудование и FBox</span>}
+          </button>
+          {[
+            { id: "settings", icon: "settings", label: "Настройки клуба" },
+            { id: "system",   icon: "dns",      label: "Сервер, БД и логи" },
+          ].map(item => {
+            const path = `/admin/${item.id}`;
+            const isActive = activeTab === "admin" && adminSection === item.id;
+            return (
+              <button key={item.id}
+                onClick={() => {
+                  if (window.location.pathname !== path) history.pushState({}, "", path);
+                  setActiveTab("admin");
+                  setAdminSection(item.id as AdminSection);
+                  if (isMobile) setSidebarMobileOpen(false);
+                }}
+                title={!(!sidebarCollapsed || isMobile) ? item.label : undefined}
+                className={cn(
+                  "w-full flex items-center rounded-xl transition-all",
+                  (!sidebarCollapsed || isMobile) ? "gap-3 px-3.5 py-2" : "justify-center px-2 py-2.5",
+                  isActive ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-blue-600"
+                )}>
+                <MaterialIcon name={item.icon} className="text-[19px] shrink-0" />
+                {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">{item.label}</span>}
               </button>
             );
           })}

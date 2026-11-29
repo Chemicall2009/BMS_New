@@ -67,7 +67,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "noiseMinFolUs": 2000,
         "noiseMin2ndUs": 500,
         "inputBlankRelayMs": 350,
-        "minDtMs": 12,
+        "minDtMs": 20,
         "pwrAutoWake": True,
 
         # ---- misc ----

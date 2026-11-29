@@ -1,3 +1,4 @@
+// ADS_MODULE_V2: forceAd в корне + громкость видео из настроек
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -35,7 +36,7 @@ function CssTemplateAd({ ad, onFinish }: { ad: Ad; onFinish: () => void }) {
 
   useEffect(() => {
     setLeft(durSec);
-    const t = setInterval(() => setLeft(v => (v > 0 ? v - 1 : 0)), 1000);
+    const t = setInterval(() => setLeft((v) => (v > 0 ? v - 1 : 0)), 1000);
     const end = setTimeout(onFinish, durSec * 1000);
     return () => { clearInterval(t); clearTimeout(end); };
   }, [ad.id, durSec, onFinish]);
@@ -65,29 +66,6 @@ function CssTemplateAd({ ad, onFinish }: { ad: Ad; onFinish: () => void }) {
       </div>
     );
   }
-
-  // AD_TEST_V1: event listener (play-now)
-  React.useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail || {};
-      const rawUrl = detail.rawUrl as string | undefined;
-      if (!rawUrl) return;
-      const dur = Number(detail.durationMs || 10000);
-      const forced: any = {
-        id: "__force__" + Date.now(),
-        name: detail.name || "Ручной показ",
-        ad_type: "html",
-        raw_url: rawUrl,
-        target: "both",
-        enabled: true,
-      };
-      setPlaying(forced);
-      setTimeout(() => setPlaying((p: any) => (p?.id?.startsWith?.("__force__") ? null : p)), Math.max(3000, dur));
-    };
-    window.addEventListener("bowsys:forceAd", handler);
-    return () => window.removeEventListener("bowsys:forceAd", handler);
-  }, []);
-
   return (
     <div className={`tv-ad-css tv-ad-css--${tpl}`} style={{ background: bg, color: fg }}>
       <div className="tv-ad-css-text">{p.text || ""}</div>
@@ -106,7 +84,12 @@ function ImageTimer({ ms, onFire }: { ms: number; onFire: () => void }) {
 
 export function AdPlayer({
   lane, settings, activeThemeId, tvMode,
-}: { lane?: any; settings?: any; activeThemeId?: string; tvMode?: string; }) {
+}: {
+  lane?: any;
+  settings?: any;
+  activeThemeId?: string;
+  tvMode?: string;
+}) {
   const [ads, setAds] = useState<Ad[]>([]);
   const [adsSettings, setAdsSettings] = useState<AdsSettings>({
     enabled: true, showOnIdle: true, showOnSleep: true,
@@ -115,18 +98,43 @@ export function AdPlayer({
   const [playing, setPlaying] = useState<Ad | null>(null);
   const [adIndex, setAdIndex] = useState(0);
 
-  // Refs для таймера — не зависят от ре-рендера
-  const lastShownAtRef = useRef<number>(Date.now() / 1000);  // последний показ (или старт)
+  const lastShownAtRef = useRef<number>(Date.now() / 1000);
   const adsRef = useRef<Ad[]>([]);
   const settingsRef = useRef<AdsSettings>(adsSettings);
   const playingRef = useRef<Ad | null>(null);
   const adIndexRef = useRef(0);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Sync refs
   useEffect(() => { adsRef.current = ads; }, [ads]);
   useEffect(() => { settingsRef.current = adsSettings; }, [adsSettings]);
   useEffect(() => { playingRef.current = playing; }, [playing]);
   useEffect(() => { adIndexRef.current = adIndex; }, [adIndex]);
+
+  // Ручной показ по команде из админки (bowsys:forceAd) — в КОРНЕ компонента
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      const rawUrl = detail.rawUrl as string | undefined;
+      if (!rawUrl) return;
+      const durMs = Math.max(3000, Number(detail.durationMs || 10000));
+      const forcedId = "__force__" + Date.now();
+      const forced: any = {
+        id: forcedId,
+        name: detail.name || "Ручной показ",
+        ad_type: "html",
+        raw_url: rawUrl,
+        duration_sec: Math.round(durMs / 1000),
+        target: "both",
+        enabled: true,
+      };
+      setPlaying(forced);
+      setTimeout(() => {
+        setPlaying((cur: any) => (cur?.id === forcedId ? null : cur));
+      }, durMs);
+    };
+    window.addEventListener("bowsys:forceAd", handler);
+    return () => window.removeEventListener("bowsys:forceAd", handler);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -134,10 +142,13 @@ export function AdPlayer({
       const j = await r.json();
       const arr = Array.isArray(j.ads) ? j.ads : [];
       setAds(arr);
-      if (j.settings) setAdsSettings(prev => ({ ...prev, ...j.settings }));
-      if (!(window as any).__adPlayerLogged) { (window as any).__adPlayerLogged = true; console.log("[AdPlayer] loaded", arr.length, "ads"); }
+      if (j.settings) setAdsSettings((prev) => ({ ...prev, ...j.settings }));
+      if (!(window as any).__adPlayerLogged) {
+        (window as any).__adPlayerLogged = true;
+        console.log("[AdPlayer] loaded", arr.length, "ads");
+      }
     } catch (e: any) {
-      console.warn('[AdPlayer] load failed:', e?.message || e);
+      console.warn("[AdPlayer] load failed:", e?.message || e);
     }
   }, []);
 
@@ -155,70 +166,75 @@ export function AdPlayer({
   }, [load]);
 
   const mode: "idle" | "sleep" | null =
-    lane?.status === "free" ? "idle" :
-    (lane?.status === "time_expired" || lane?.status === "finished") ? "idle" :
-    tvMode === "sleep" ? "sleep" : null;
+    lane?.status === "free" ? "idle"
+    : lane?.status === "time_expired" || lane?.status === "finished" ? "idle"
+    : tvMode === "sleep" ? "sleep"
+    : null;
 
-  const canShow = adsSettings.enabled && mode !== null
-    && ((mode === "idle" && adsSettings.showOnIdle) || (mode === "sleep" && adsSettings.showOnSleep));
+  const isForced = Boolean(playing?.id?.startsWith("__force__"));
+  const canShow =
+    isForced ||
+    (adsSettings.enabled && mode !== null &&
+      ((mode === "idle" && adsSettings.showOnIdle) || (mode === "sleep" && adsSettings.showOnSleep)));
 
-  // Единственный setInterval на 1 сек — не сбрасывается ре-рендером
   useEffect(() => {
     const tick = setInterval(() => {
       const s = settingsRef.current;
       const a = adsRef.current;
       const nowSec = Date.now() / 1000;
+      if (playingRef.current?.id?.startsWith("__force__")) return;
 
-      // Считаем canShow внутри (актуальные lane/tvMode через замыкание)
       const curMode: "idle" | "sleep" | null =
-        lane?.status === "free" ? "idle" :
-        (lane?.status === "time_expired" || lane?.status === "finished") ? "idle" :
-        tvMode === "sleep" ? "sleep" : null;
-      const curCan = s.enabled && curMode !== null
-        && ((curMode === "idle" && s.showOnIdle) || (curMode === "sleep" && s.showOnSleep));
+        lane?.status === "free" ? "idle"
+        : lane?.status === "time_expired" || lane?.status === "finished" ? "idle"
+        : tvMode === "sleep" ? "sleep"
+        : null;
+      const curCan = s.enabled && curMode !== null &&
+        ((curMode === "idle" && s.showOnIdle) || (curMode === "sleep" && s.showOnSleep));
 
-      // Если игра идёт / режим не idle-sleep — остановить
       if (!curCan) {
         if (playingRef.current) setPlaying(null);
         return;
       }
-
-      // Если уже playing — не показываем следующую
       if (playingRef.current) return;
 
-      // Время показа?
-      const delay = curMode === "idle"
-        ? Math.max(5, s.idleIntervalSec)
-        : Math.max(3, s.sleepIntervalSec);
+      const delay = curMode === "idle" ? Math.max(5, s.idleIntervalSec) : Math.max(3, s.sleepIntervalSec);
+      if (nowSec - lastShownAtRef.current < delay) return;
 
-      const elapsed = nowSec - lastShownAtRef.current;
-      if (elapsed < delay) return;
-
-      // Фильтр ads для этого режима
-      const list = a.filter(x => x.enabled && (x.target === curMode || x.target === "both"));
+      const list = a.filter((x) => x.enabled && (x.target === curMode || x.target === "both"));
       if (list.length === 0) return;
-
       const idx = adIndexRef.current % list.length;
-      const ad = list[idx];
-      console.log('[AdPlayer] showing ad:', ad.name, '| elapsed:', Math.floor(elapsed), 's | mode:', curMode);
-      setPlaying(ad);
+      setPlaying(list[idx]);
     }, 1000);
-
     return () => clearInterval(tick);
-  }, [lane?.status, tvMode]);  // зависимости — только изменители режима
+  }, [lane?.status, tvMode]);
 
   const finish = useCallback(() => {
     lastShownAtRef.current = Date.now() / 1000;
     setPlaying(null);
-    setAdIndex(i => i + 1);
+    setAdIndex((i) => i + 1);
   }, []);
 
-  // Сброс при смене lane / tvMode
   useEffect(() => {
-    setPlaying(null);
+    setPlaying((cur) => (cur?.id?.startsWith("__force__") ? cur : null));
     setAdIndex(0);
-    lastShownAtRef.current = Date.now() / 1000 - 5;  // через 5 сек можно показать
+    lastShownAtRef.current = Date.now() / 1000 - 5;
   }, [lane?.id, tvMode]);
+
+  // Громкость видео из настроек
+  useEffect(() => {
+    if (videoRef.current) {
+      const vol = Math.max(0, Math.min(100, Number(adsSettings.volume || 0))) / 100;
+      videoRef.current.volume = vol;
+      videoRef.current.muted = vol === 0;
+    }
+  }, [playing, adsSettings.volume]);
+
+  const stableIframeSrc = React.useMemo(() => {
+    const rawUrl = (playing as any)?.raw_url;
+    if (!rawUrl || !playing?.id) return "";
+    return `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}play=${encodeURIComponent(playing.id)}_${Math.floor(Date.now() / 1000)}`;
+  }, [playing?.id, (playing as any)?.raw_url]);
 
   if (!playing || !canShow) return null;
 
@@ -229,20 +245,28 @@ export function AdPlayer({
   } else if (playing.ad_type === "html") {
     const rawUrl = (playing as any).raw_url;
     const durMs = Math.max(3000, (playing.duration_sec || 10) * 1000);
-    content = rawUrl ? (
+    content = stableIframeSrc ? (
       <>
-        <iframe key={playing.id} src={`${rawUrl}?t=${Date.now()}`}
-          className="tv-ad-html-frame" sandbox="allow-scripts"
-          title={playing.name} />
+        <iframe
+          key={playing.id}
+          src={stableIframeSrc}
+          className="tv-ad-html-frame"
+          sandbox="allow-scripts"
+          title={playing.name}
+        />
         <ImageTimer ms={durMs} onFire={finish} />
       </>
     ) : null;
   } else if (playing.kind === "video") {
+    const vol = Math.max(0, Math.min(100, Number(adsSettings.volume || 0))) / 100;
     content = (
       <video
+        ref={videoRef}
         key={playing.id}
         src={playing.url || ""}
-        autoPlay muted playsInline
+        autoPlay
+        muted={vol === 0}
+        playsInline
         onEnded={finish}
         onError={finish}
         className="tv-ad-video"
@@ -255,12 +279,11 @@ export function AdPlayer({
 
   const card = (
     <div className={`tv-ad-overlay tv-theme-${activeThemeId || "modern-dark"}`}>
-      <div className="tv-ad-label" aria-hidden="true">Реклама</div>
-      <div className="tv-ad-content">{content}</div>
+      <div className="tv-ad-label">{isForced ? `Показ: ${playing.name}` : "Реклама"}</div>
+      {content}
       {needTimer && <ImageTimer ms={Math.max(3000, (playing.duration_sec || 10) * 1000)} onFire={finish} />}
     </div>
   );
-
   if (typeof document !== "undefined" && document.body) {
     return createPortal(card, document.body);
   }

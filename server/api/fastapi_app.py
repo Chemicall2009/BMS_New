@@ -1024,7 +1024,7 @@ def create_app(
         fol_us = int(gs_now.get("noiseMinFolUs", 2000))
         snd_us = int(gs_now.get("noiseMin2ndUs", 500))
         blank_ms = int(gs_now.get("inputBlankRelayMs", 350))
-        min_dt = int(gs_now.get("minDtMs", 12))
+        min_dt = int(gs_now.get("minDtMs", 20))
         wake = 1 if bool(gs_now.get("pwrAutoWake", True)) else 0
         cmd = f"SET_NOISE:bd={bd_us}:fol={fol_us}:2nd={snd_us}:blank={blank_ms}:mindt={min_dt}:wake={wake}"
         cnt = 0
@@ -2083,17 +2083,18 @@ def create_app(
         mod_wait_ms = int(gs.get("strikeModifierWindowMs", 2600) or 2600)
         full_cycle_s = float(gs.get("preflightCycleWaitSec", 5.0) or 5.0)
 
-        async def _notify_tv_busy(busy: bool, text: str = "⚠️ ОБОРУДОВАНИЕ РАБОТАЕТ — НЕ БРОСАТЬ ШАР!", dur_ms: int = 8000):
+        async def _notify_tv_busy(busy: bool, text: str = "⚠️ ПОДГОТОВКА ДОРОЖКИ — НЕ БРОСАТЬ ШАР!", dur_ms: int = 9000):
             try:
                 if busy:
                     lane["equipment_busy"] = True
                     lane["_force_rake_indicator"] = True
+                    lane["rake_busy"] = True
                     lane["event_banner"] = {
                         "type": "EQUIPMENT_BUSY",
-                        "title": "ОБОРУДОВАНИЕ РАБОТАЕТ",
+                        "title": "ПОДГОТОВКА ДОРОЖКИ",
                         "message": text,
                         "triggered_at": time.time(),
-                        "payload": {"do_not_throw": True, "text": text},
+                        "payload": {"do_not_throw": True, "text": text, "dur_ms": dur_ms},
                     }
                     try:
                         from server.modules.tv_message_bus import tv_bus as _tvb
@@ -2111,6 +2112,7 @@ def create_app(
                 else:
                     lane.pop("equipment_busy", None)
                     lane.pop("_force_rake_indicator", None)
+                    lane["rake_busy"] = False
                     if (lane.get("event_banner") or {}).get("type") == "EQUIPMENT_BUSY":
                         lane.pop("event_banner", None)
                     await ws_hub.broadcast_to_lane(lane_id, "TV_MESSAGE_CLEAR", {
@@ -2201,11 +2203,17 @@ def create_app(
             try:
                 action = "none"
                 if is_2nd_before and cam_ok and is_10_before:
-                    # Правило 1: стоят 10 кеглей и сигнал 2ND -> цикл 1/2 (HALF_CYCLE)
-                    action = "half_cycle_2nd_with_10_pins"
-                    logger.info("[Preflight v6] lane=%d: 10 pins + 2ND=True -> HALF_CYCLE(%d)", lane_id, pulse_half)
-                    udp_sender.half_cycle(ip, pulse_half)
-                    await asyncio.sleep(full_cycle_s)
+                    # Правило 1: стоят 10 кеглей и сигнал 2ND -> CYCLE + окно модификатора (1500-2800мс) + MOD_1_2
+                    action = "cycle_plus_mod12_2nd_with_10_pins"
+                    win_ms = max(1500, min(2800, int(mod_wait_ms or 2400)))
+                    logger.info(
+                        "[Preflight v6] lane=%d: 10 pins + 2ND=True -> CYCLE(%d) + %dms + MOD_1_2(%d)",
+                        lane_id, pulse_cycle, win_ms, pulse_half
+                    )
+                    udp_sender.cycle(ip, pulse_cycle)
+                    await asyncio.sleep(win_ms / 1000.0)
+                    udp_sender.mod_1_2(ip, pulse_half)
+                    await asyncio.sleep(max(1.5, full_cycle_s - (win_ms / 1000.0)))
 
                 elif (not is_2nd_before) and ((not cam_ok) or (not is_10_before)):
                     # Правило 2: стоят НЕ 10 кеглей (или камера недоступна) и сигнал НЕ 2ND
@@ -2230,8 +2238,8 @@ def create_app(
                 _, is_2nd_after = await _refresh_2nd()
                 cam_ok_after, standing_after, is_10_after = await _check_10_pins()
 
-                # Если после первой попытки 2ND всё ещё True — добиваем полным CYCLE
-                if is_2nd_after:
+                # Если после первой попытки 2ND всё ещё True (кроме 10 кеглей + MOD_1_2) — добиваем полным CYCLE
+                if is_2nd_after and action != "cycle_plus_mod12_2nd_with_10_pins":
                     logger.warning("[Preflight v6] lane=%d: 2ND still True after %s — fallback full CYCLE", lane_id, action)
                     udp_sender.cycle(ip, pulse_cycle)
                     await asyncio.sleep(full_cycle_s)
@@ -2283,6 +2291,28 @@ def create_app(
                 "guardDownDelayMs": int(gs.get("guardDownDelayMs", 1300)),
                 "strikeModifierWindowMs": int(gs.get("strikeModifierWindowMs", 2600)),
             },
+        }
+
+    @app.post("/api/lanes/{lane_id}/sound")
+    async def lane_set_sound(lane_id: int, payload: Dict[str, Any] = Body(default={}),
+                             state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        if "enabled" in payload:
+            lane["sound_enabled"] = bool(payload["enabled"])
+        if "volume" in payload:
+            try:
+                lane["sound_volume"] = max(0, min(100, int(payload["volume"])))
+            except Exception:
+                pass
+        try: state_mgr._persist()
+        except Exception: pass
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {
+            "success": True,
+            "soundEnabled": lane.get("sound_enabled", True),
+            "soundVolume": lane.get("sound_volume", 60),
         }
 
     @app.post("/api/lanes/{lane_id}/tone")
@@ -2361,20 +2391,19 @@ def create_app(
         fbox_ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
         # POWER_ON_LOG_V1
         if fbox_ip:
-            _pwr_on = False
+            # Всегда отправляем POWER_ON при старте новой игры и сбрасываем кэш PWR,
+            # чтобы не попасть в окно после недавнего POWER_OFF
             try:
-                _dev = registry_mgr.get_device(f"fbox_lane{lane_id}") or {}
-                _r = _dev.get("relays") or {}
-                _pwr_on = bool(_r.get("PWR") or _r.get("pwr"))
+                _dev = registry_mgr.get_device(f"fbox_lane{lane_id}")
+                if isinstance(_dev, dict) and isinstance(_dev.get("relays"), dict):
+                    _dev["relays"]["PWR"] = 0
             except Exception:
                 pass
-            _pwr_skip = bool((settings_mgr.get().get("gameSettings") or {}).get("skipPowerOnIfAlreadyOn", True))
-            if _pwr_on and _pwr_skip:
-                logger.info("[start_game] lane=%d: pinsetter already ON — skip POWER_ON", lane_id)
-            else:
-                logger.info("[start_game] lane=%d: sending POWER_ON to %s (pwr_on=%s)", lane_id, fbox_ip, _pwr_on)
-                udp_sender.power_on(fbox_ip)
-        # Сразу показываем новый заказ/10 кегль на ТВ, не дожидаясь preflight.
+            logger.info("[start_game] lane=%d: sending unconditional POWER_ON to %s", lane_id, fbox_ip)
+            udp_sender.power_on(fbox_ip)
+            await asyncio.sleep(0.35)
+        # Помечаем дорожку как занятую и запускаем _run_preflight ДО показа приветственного экрана,
+        # чтобы баннер "ПОДГОТОВКА ДОРОЖКИ — НЕ БРОСАТЬ ШАР!" не перекрывался экраном "Добро пожаловать!"
         try:
             await ws_hub.broadcast("STATUS", _lane_payload(lane_id, state_mgr.lanes[lane_id]))
         except Exception:
@@ -2442,6 +2471,9 @@ def create_app(
                 _lane_stop.pop("_guard_early_sent", None)
                 _lane_stop.pop("_guard_sent_at", None)
                 _lane_stop.pop("_shot_now_started_at", None)
+                _lane_stop["rake_busy"] = False
+                _lane_stop.pop("_force_rake_indicator", None)
+                _lane_stop.pop("equipment_busy", None)
         except Exception:
             pass
 
@@ -3078,7 +3110,7 @@ def create_app(
         try:
             _s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             _s.connect(("192.168.2.1", 80))
-            local_ip = _s.getsockname()
+            local_ip = _s.getsockname()[0]
             _s.close()
         except Exception:
             local_ip = net.get("canonicalIp") or "192.168.2.20"
@@ -3262,7 +3294,30 @@ def create_app(
             pass
         registry_mgr.save_registry()
 
-        # 6) Передать lane_id в прошивку. Дублируем, чтобы UDP-команда не потерялась.
+        # 6) AUTO_SET_SERVER_ON_BIND_V1: определить актуальный IP сервера в подсети FBox и прописать SET_SERVER
+        import socket as _bind_sock
+        _srv_ip = ""
+        try:
+            _s = _bind_sock.socket(_bind_sock.AF_INET, _bind_sock.SOCK_DGRAM)
+            _s.connect((ip, 8890))
+            _srv_ip = _s.getsockname()[0]
+            _s.close()
+        except Exception:
+            _srv_ip = str((settings_mgr.get().get("networkSettings") or {}).get("canonicalIp") or "").strip()
+
+        if _srv_ip and not _srv_ip.startswith("127."):
+            _net_cur = dict((settings_mgr.get().get("networkSettings") or {}))
+            if _net_cur.get("canonicalIp") in (None, "", "192.168.2.20") and _srv_ip != "192.168.2.20":
+                _net_cur["canonicalIp"] = _srv_ip
+                settings_mgr.update({"networkSettings": _net_cur})
+                logger.info("[bind] updated canonicalIp -> %s", _srv_ip)
+            udp_sender.send_command(ip, f"SET_SERVER:{_srv_ip}", port=8890)
+            await asyncio.sleep(0.12)
+            udp_sender.send_command(ip, f"SET_SERVER:{_srv_ip}", port=8890)
+            await asyncio.sleep(0.15)
+            logger.info("[bind] sent SET_SERVER:%s -> %s", _srv_ip, ip)
+
+        # 7) Передать lane_id в прошивку. Дублируем, чтобы UDP-команда не потерялась.
         udp_sender.send_command(ip, f"SET_LANE:{lane_canonical}", port=8890)
         await asyncio.sleep(0.12)
         udp_sender.send_command(ip, f"SET_LANE:{lane_canonical}", port=8890)
@@ -4580,16 +4635,74 @@ def create_app(
         await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
         return {"success": True, "lane": _lane_camel(lane)}
 
+    # === ROSTER_API_V2 ===
     @app.post("/api/lanes/{lane_id}/players")
-    async def lane_add_player(lane_id: int, payload: Dict[str, Any] = Body(default={}),
-                              state_mgr: StateManager = Depends(get_state_mgr), ws_hub: WebSocketHub = Depends(get_ws_hub)):
+    async def lane_add_player_v2(lane_id: int, payload: Dict[str, Any] = Body(default={})):
         lane = state_mgr.lanes.get(lane_id)
         if not lane: raise HTTPException(404, "Lane not found")
         name = str(payload.get("name") or payload.get("playerName") or "").strip()[:32]
         if not name: raise HTTPException(400, "name required")
-        lane.setdefault("players", []).append({"name": name, "rolls": [], "frames": [], "total_score": 0, "stickers": []})
+        cur_frame = max(1, int(lane.get("current_frame", 1) or 1))
+        max_frames = 10
+        mode = str(lane.get("mode", ""))
+        if mode.startswith("mad_"):
+            try: max_frames = int(mode.split("_")[1])
+            except Exception: max_frames = 10
+        np = {"name": name, "rolls": [], "frames": [], "total_score": 0, "stickers": []}
+        if lane.get("status") in ("busy", "paused", "time_expired") and cur_frame > 1:
+            skipped = min(cur_frame - 1, max_frames - 1)
+            np["rolls"] = [0, 0] * skipped
+            try: BowlingScorer.recalculate_player(np, max_frames=max_frames)
+            except Exception: pass
+        lane.setdefault("players", []).append(np)
+        try: state_mgr._persist()
+        except Exception: pass
         await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
         return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/players/reorder")
+    async def lane_reorder_players(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Изменить порядок игроков с сохранением текущего хода."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        players = lane.get("players") or []
+        from_idx = int(payload.get("from_idx", -1))
+        to_idx = int(payload.get("to_idx", -1))
+        if not (0 <= from_idx < len(players) and 0 <= to_idx < len(players)):
+            raise HTTPException(400, "Invalid player indices")
+        if from_idx == to_idx:
+            return {"success": True, "lane": _lane_camel(lane)}
+        cur_idx = int(lane.get("current_player_idx", 0) or 0)
+        cur_obj = players[cur_idx] if 0 <= cur_idx < len(players) else None
+        moved = players.pop(from_idx)
+        players.insert(to_idx, moved)
+        if cur_obj is not None:
+            for i, pl in enumerate(players):
+                if pl is cur_obj:
+                    lane["current_player_idx"] = i; break
+        try: state_mgr._persist()
+        except Exception: pass
+        await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
+        return {"success": True, "lane": _lane_camel(lane)}
+
+    @app.post("/api/lanes/{lane_id}/split")
+    async def lane_split_roster(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Перенос выбранных игроков на свободную или занятую дорожку."""
+        to_id = int(payload.get("to_lane_id", 0))
+        indices = payload.get("player_indices") or []
+        if not to_id or not indices:
+            raise HTTPException(400, "to_lane_id and player_indices required")
+        sm = globals().get("session_mgr") or locals().get("session_mgr")
+        if sm is None:
+            raise HTTPException(500, "session_mgr not available")
+        ok = await sm.split_roster(lane_id, to_id, [int(i) for i in indices])
+        if not ok:
+            raise HTTPException(400, "Split failed (source empty onto busy target, or invalid lanes)")
+        for lid in (lane_id, to_id):
+            ln = state_mgr.lanes.get(lid)
+            if ln: await ws_hub.broadcast("STATUS", _lane_payload(lid, ln))
+        return {"success": True, "moved": len(indices), "from": lane_id, "to": to_id}
+    # === /ROSTER_API_V2 ===
 
     @app.delete("/api/lanes/{lane_id}/players/{player_idx}")
     async def lane_remove_player(lane_id: int, player_idx: int,
@@ -4599,9 +4712,21 @@ def create_app(
         players = lane.get("players", [])
         if player_idx < 0 or player_idx >= len(players):
             raise HTTPException(404, "Player not found")
+        cur_idx = int(lane.get("current_player_idx", 0) or 0)
         players.pop(player_idx)
-        if lane.get("current_player_idx", 0) >= len(players):
+        if not players:
             lane["current_player_idx"] = 0
+            lane["ball_in_frame"] = 1
+        elif player_idx < cur_idx:
+            lane["current_player_idx"] = max(0, cur_idx - 1)
+        elif player_idx == cur_idx:
+            lane["ball_in_frame"] = 1
+            lane["standing_pins"] = list(range(1, 11))
+            if cur_idx >= len(players):
+                lane["current_player_idx"] = 0
+                lane["current_frame"] = min(10, int(lane.get("current_frame", 1) or 1) + 1)
+        try: state_mgr._persist()
+        except Exception: pass
         await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
         return {"success": True, "lane": _lane_camel(lane)}
 
@@ -4829,6 +4954,102 @@ def create_app(
 
     # === /2ND_SYNC_V1_ENDPOINT ===
 
+
+    # === SENSOR_WIZARD_API_V1 ===
+    def _send_udp_cmd(ip: str, cmd: str):
+        for _meth in ("send_command", "send_raw", "send"):
+            _f = getattr(udp_sender, _meth, None)
+            if callable(_f):
+                try:
+                    _f(ip, cmd); return
+                except TypeError:
+                    _f(ip, cmd, port=8890); return
+        import socket as _sk
+        _s = _sk.socket(_sk.AF_INET, _sk.SOCK_DGRAM)
+        _s.sendto(cmd.encode("ascii"), (ip, 8890)); _s.close()
+
+    @app.post("/api/debug/lanes/{lane_id}/sensor-calib-mode")
+    async def sensor_calib_mode(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if not ip:
+            raise HTTPException(404, "FBox для этой дорожки не найден")
+        enable = 1 if bool(payload.get("enable", True)) else 0
+        _send_udp_cmd(ip, f"CALIB_MODE:{enable}")
+        return {"ok": True, "lane_id": lane_id, "calib_mode": bool(enable)}
+
+    @app.get("/api/debug/lanes/{lane_id}/sensor-live")
+    async def sensor_live_sample(lane_id: int):
+        """Прямой опрос FBox (GET_PINS по UDP 8890) для мастера BD1/BD2."""
+        import socket
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if not ip:
+            raise HTTPException(404, "FBox для этой дорожки не привязан")
+        lane = state_mgr.lanes.get(lane_id) or {}
+        raw = {}
+        resp_txt = ""
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.6)
+        try:
+            s.sendto(b"GET_PINS", (ip, 8890))
+            data, _ = s.recvfrom(1024)
+            resp_txt = data.decode("utf-8", errors="ignore").strip()
+            if "PINS:" in resp_txt:
+                for pair in resp_txt.split("PINS:")[1].split(":"):
+                    if "=" in pair:
+                        k, v = pair.split("=", 1)
+                        raw[k.strip()] = v.strip()
+        except Exception as e:
+            return {"ok": False, "error": f"Нет ответа от FBox ({ip}): {e}", "ip": ip}
+        finally:
+            s.close()
+        def _i(k):
+            try: return int(raw.get(k, 0) or 0)
+            except Exception: return 0
+        return {
+            "ok": True, "lane_id": lane_id, "ip": ip, "raw": resp_txt,
+            "bd1": _i("bd1"), "bd2": _i("bd2"),
+            "raw_bd1": _i("raw_bd1"), "raw_bd2": _i("raw_bd2"),
+            "w_bd1_us": _i("w_bd1"), "w_bd2_us": _i("w_bd2"),
+            "t12_ms": _i("w_t12") or _i("t12"),
+            "spd_cms": int(lane.get("spd_cms", 0) or 0),
+            "ver": raw.get("ver", "?"),
+        }
+
+    @app.post("/api/debug/lanes/{lane_id}/sensor-calib-apply")
+    async def sensor_calib_apply(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Сохраняет и применяет пороги BD1/BD2 + полярность на FBox."""
+        gs_patch = {}
+        if "noiseMinBdUs" in payload:
+            gs_patch["noiseMinBdUs"] = max(100, min(20000, int(payload["noiseMinBdUs"])))
+        if "minDtMs" in payload:
+            gs_patch["minDtMs"] = max(20, min(500, int(payload["minDtMs"])))
+        if "sensorFaultWaitMs" in payload:
+            gs_patch["sensorFaultWaitMs"] = max(1500, min(15000, int(payload["sensorFaultWaitMs"])))
+        if isinstance(payload.get("sensorPolarity"), dict):
+            cur_pol = dict((settings_mgr.get().get("gameSettings") or {}).get("sensorPolarity") or {})
+            for k in ("bd1", "bd2"):
+                if payload["sensorPolarity"].get(k) in ("high", "low"):
+                    cur_pol[k] = payload["sensorPolarity"][k]
+            gs_patch["sensorPolarity"] = cur_pol
+        if gs_patch:
+            settings_mgr.update({"gameSettings": gs_patch})
+        n_pol = registry_mgr.apply_sensor_polarity(udp_sender, settings_mgr) if hasattr(registry_mgr, "apply_sensor_polarity") else 0
+        n_noise = _apply_fbox_noise_settings()
+        gs_now = (settings_mgr.get().get("gameSettings") or {})
+        timers_cmd = "SET_TIMERS:bd2=%d:safety=%d:post=%d:foul=%d:guard=%d" % (
+            int(gs_now.get("sensorFaultWaitMs", 6500)),
+            int(gs_now.get("safetyToPinsMs", 900)),
+            int(gs_now.get("postImpactMs", 2600)),
+            int(gs_now.get("foulLockMs", 800)),
+            int(gs_now.get("safeGuardMs", 2500)),
+        )
+        ip = registry_mgr.get_fbox_ip_for_lane(lane_id)
+        if ip:
+            _send_udp_cmd(ip, "CALIB_MODE:0")
+            _send_udp_cmd(ip, timers_cmd)
+        logger.info("[SENSOR-WIZARD] lane=%d applied: %s (pol=%d, noise=%d)", lane_id, gs_patch, n_pol, n_noise)
+        return {"ok": True, "applied": gs_patch, "devices_updated": max(n_pol, n_noise)}
+    # === /SENSOR_WIZARD_API_V1 ===
 
     return app
 

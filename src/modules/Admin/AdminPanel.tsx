@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import React, { useState } from "react";
 import { AdsPasteModal } from "./AdsPasteModal";
 import { tvSounds } from "../TvPanel/tvSounds";
@@ -310,6 +311,9 @@ export const AdminPanel = ({
   const [showEquipmentFaults, setShowEquipmentFaults] = useState(false);
   const [expandedFboxTools, setExpandedFboxTools] = useState<Record<number, boolean>>({});
   const [expandedLaneAudio, setExpandedLaneAudio] = useState<Record<number, boolean>>({});
+  // AUDIO_FIX_ADMIN_V1: оптимистичный локальный state
+  const [localLaneAudio, setLocalLaneAudio] = useState<Record<string, any>>({});
+  const laneAudioTimerRef = useRef<Record<string, any>>({});
   const [tone, setTone] = useState<"standard" | "kids" | "adult">("standard");
   const [adultGate, setAdultGate] = useState(false);
   const [adultGateLane, setAdultGateLane] = useState<number | null>(null);
@@ -1865,117 +1869,119 @@ export const AdminPanel = ({
                         </>
                       )}
 
-                      {/* Патч C: Индивидуальные настройки звука ТВ на карточке дорожки */}
-                      {(() => {
-                        const laneAudioMap = (settings as any)?.laneAudio || {};
-                        const la = laneAudioMap[lane.id] || laneAudioMap[String(lane.id)] || {};
-                        const isMuted = la.muted === true;
-                        const vol = typeof la.volume === "number" ? la.volume : 65;
-                        const sq = Number(la.quality ?? (settings?.tvSettings as any)?.soundQuality ?? 3);
-                        const qNames: Record<number, string> = { 1: "8-Bit", 2: "Ретро", 3: "Полифония", 4: "Ультра" };
-                        const updateLaneAudio = (patch: Record<string, any>) => {
-                          const prevMap = (settings as any)?.laneAudio || {};
-                          const curItem = prevMap[lane.id] || prevMap[String(lane.id)] || { muted: false, volume: 65, quality: 3 };
-                          onUpdateSettings({
-                            ...settings,
-                            laneAudio: {
-                              ...prevMap,
-                              [lane.id]: { ...curItem, ...patch },
-                            },
-                          } as any);
-                        };
-                        return (
-                          <div className="col-span-2 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={() => setExpandedLaneAudio((prev) => ({ ...prev, [lane.id]: !prev[lane.id] }))}
-                              className="w-full py-2 px-3 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/70 text-indigo-800 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between border border-indigo-200/70 transition-colors"
-                            >
-                              <span className="inline-flex items-center gap-1.5">
-                                <MaterialIcon name={isMuted ? "volume_off" : "volume_up"} className="text-sm" />
-                                Звук ТВ · {isMuted ? "Выкл" : `${vol}%`} · {qNames[sq] || "Полифония"}
-                              </span>
-                              <MaterialIcon name={expandedLaneAudio[lane.id] ? "expand_less" : "expand_more"} className="text-sm shrink-0" />
-                            </button>
-                            {expandedLaneAudio[lane.id] && (
-                              <div className="mt-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                                <div className="flex items-center justify-between gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => updateLaneAudio({ muted: !isMuted })}
-                                    className={cn(
-                                      "px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all flex items-center gap-1 border",
-                                      isMuted
-                                        ? "bg-rose-100 text-rose-700 border-rose-200"
-                                        : "bg-emerald-100 text-emerald-700 border-emerald-200"
-                                    )}
-                                  >
-                                    <MaterialIcon name={isMuted ? "volume_off" : "volume_up"} className="text-xs" />
-                                    {isMuted ? "Звук выкл" : "Звук вкл"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      await tvSounds.unlock();
-                                      tvSounds.setEnabled(true);
-                                      tvSounds.setVolume(vol / 100);
-                                      tvSounds.setQuality(sq);
-                                      const th = (lane as any)?.theme || settings?.tvSettings?.themeId || "modern-dark";
-                                      tvSounds.welcome(th);
-                                    }}
-                                    className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase transition-all flex items-center gap-1"
-                                    title="Прослушать 4-секундную мелодию темы этой дорожки"
-                                  >
-                                    <MaterialIcon name="music_note" className="text-xs" /> Тест мелодии
-                                  </button>
-                                </div>
+                      {/* AUDIO_FIX_ADMIN_V1: безлаговый ползунок громкости */}
+                        {(() => {
+                          const serverMap = (settings as any)?.laneAudio || {};
+                          const srv = serverMap[lane.id] || serverMap[String(lane.id)] || {};
+                          const loc = localLaneAudio[String(lane.id)] || {};
+                          const la = { ...srv, ...loc };
+                          const isMuted = la.muted === true;
+                          const vol = typeof la.volume === "number" ? la.volume : 65;
+                          const sq = Number(la.quality ?? (settings?.tvSettings as any)?.soundQuality ?? 3);
+                          const qNames: Record<number, string> = { 1: "8-Bit", 2: "Ретро", 3: "Полифония", 4: "Ультра" };
 
-                                <div className="space-y-1">
-                                  <div className="flex justify-between text-[10px] font-bold text-slate-500">
-                                    <span>Громкость ТВ</span>
-                                    <span className="font-mono text-slate-800">{vol}%</span>
-                                  </div>
-                                  <input
-                                    type="range"
-                                    min={0}
-                                    max={100}
-                                    step={5}
-                                    value={vol}
-                                    onChange={(e) => updateLaneAudio({ volume: Number(e.target.value), muted: Number(e.target.value) === 0 })}
-                                    className="w-full accent-indigo-600 h-1.5"
-                                  />
-                                </div>
+                          const commitLaneAudio = (nextItem: Record<string, any>, immediate = false) => {
+                            const key = String(lane.id);
+                            setLocalLaneAudio((prev) => ({ ...prev, [key]: nextItem }));
+                            if (laneAudioTimerRef.current[key]) clearTimeout(laneAudioTimerRef.current[key]);
+                            const flush = () => {
+                              const latestMap = (settings as any)?.laneAudio || {};
+                              onUpdateSettings({
+                                ...settings,
+                                laneAudio: { ...latestMap, [lane.id]: nextItem },
+                              } as any);
+                            };
+                            if (immediate) flush();
+                            else laneAudioTimerRef.current[key] = setTimeout(flush, 250);
+                          };
 
-                                <div className="space-y-1">
-                                  <div className="text-[10px] font-bold text-slate-500">Качество синтеза (8-Bit → Ультра)</div>
-                                  <div className="grid grid-cols-4 gap-1">
-                                    {Array.of(
-                                      { q: 1, label: "8-Bit" },
-                                      { q: 2, label: "Ретро" },
-                                      { q: 3, label: "Полиф." },
-                                      { q: 4, label: "Ультра" }
-                                    ).map((item) => (
-                                      <button
-                                        key={item.q}
-                                        type="button"
-                                        onClick={() => updateLaneAudio({ quality: item.q })}
-                                        className={cn(
-                                          "py-1 px-1 rounded-md text-[10px] font-black transition-all border",
-                                          sq === item.q
-                                            ? "bg-indigo-600 text-white border-indigo-600"
-                                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
-                                        )}
-                                      >
-                                        {item.label}
-                                      </button>
-                                    ))}
+                          return (
+                            <div className="col-span-2 pt-0.5">
+                              <button type="button"
+                                onClick={() => setExpandedLaneAudio((prev) => ({ ...prev, [lane.id]: !prev[lane.id] }))}
+                                className="w-full py-2 px-3 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/70 text-indigo-800 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between border border-indigo-200/70 transition-colors">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <MaterialIcon name={isMuted ? "volume_off" : "volume_up"} className="text-sm" />
+                                  Звук ТВ · {isMuted ? "Выкл" : `${vol}%`} · {qNames[sq] || "Полифония"}
+                                </span>
+                                <MaterialIcon name={expandedLaneAudio[lane.id] ? "expand_less" : "expand_more"} className="text-sm shrink-0" />
+                              </button>
+                              {expandedLaneAudio[lane.id] && (
+                                <div className="mt-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <button type="button"
+                                      onClick={() => {
+                                        const nextMuted = !isMuted;
+                                        tvSounds.setEnabled(!nextMuted);
+                                        commitLaneAudio({ muted: nextMuted, volume: vol, quality: sq }, true);
+                                      }}
+                                      className={cn(
+                                        "px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all flex items-center gap-1 border",
+                                        isMuted ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-emerald-100 text-emerald-700 border-emerald-200"
+                                      )}>
+                                      <MaterialIcon name={isMuted ? "volume_off" : "volume_up"} className="text-xs" />
+                                      {isMuted ? "Звук выкл" : "Звук вкл"}
+                                    </button>
+                                    <button type="button"
+                                      onClick={async () => {
+                                        await tvSounds.unlock();
+                                        tvSounds.setEnabled(true);
+                                        tvSounds.setVolume(vol / 100);
+                                        if (typeof tvSounds.setQuality === "function") tvSounds.setQuality(sq);
+                                        const th = (lane as any)?.theme || settings?.tvSettings?.themeId || "modern-dark";
+                                        tvSounds.welcome(th);
+                                      }}
+                                      className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase transition-all flex items-center gap-1"
+                                      title="Прослушать 4-секундную мелодию темы этой дорожки">
+                                      <MaterialIcon name="music_note" className="text-xs" /> Тест мелодии
+                                    </button>
+                                  </div>
+
+                                  <div className="space-y-1">
+                                    <div className="flex justify-between text-[10px] font-bold text-slate-500">
+                                      <span>Громкость ТВ</span>
+                                      <span className="font-mono text-slate-800">{vol}%</span>
+                                    </div>
+                                    <input type="range" min={0} max={100} step={1} value={vol}
+                                      onChange={(e) => {
+                                        const nextVol = Number(e.target.value);
+                                        const nextMuted = nextVol === 0;
+                                        tvSounds.setVolume(nextVol / 100);
+                                        tvSounds.setEnabled(!nextMuted);
+                                        commitLaneAudio({ muted: nextMuted, volume: nextVol, quality: sq }, false);
+                                      }}
+                                      onPointerUp={() => commitLaneAudio({ muted: isMuted, volume: vol, quality: sq }, true)}
+                                      className="w-full accent-indigo-600 h-1.5 cursor-pointer" />
+                                  </div>
+
+                                  <div className="space-y-1">
+                                    <div className="text-[10px] font-bold text-slate-500">Качество синтеза (8-Bit → Ультра)</div>
+                                    <div className="grid grid-cols-4 gap-1">
+                                      {[
+                                        { q: 1, label: "8-Bit" },
+                                        { q: 2, label: "Ретро" },
+                                        { q: 3, label: "Полиф." },
+                                        { q: 4, label: "Ультра" },
+                                      ].map((item) => (
+                                        <button key={item.q} type="button"
+                                          onClick={() => {
+                                            if (typeof tvSounds.setQuality === "function") tvSounds.setQuality(item.q);
+                                            commitLaneAudio({ muted: isMuted, volume: vol, quality: item.q }, true);
+                                          }}
+                                          className={cn(
+                                            "py-1 px-1 rounded-md text-[10px] font-black transition-all border",
+                                            sq === item.q ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                                          )}>
+                                          {item.label}
+                                        </button>
+                                      ))}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
+                              )}
+                            </div>
+                            );
+                        })()}
                     </div>
                   </div>
                 );

@@ -24,6 +24,7 @@ const THEME_FAMILY: Record<string, SoundFamily> = {
 
 class TVSoundEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   private enabled = true;
   private _volume = 0.55;
   private unlocked = false;
@@ -59,7 +60,11 @@ class TVSoundEngine {
     this.enabled = v;
     try { localStorage.setItem("tv_sound_muted", v ? "0" : "1"); } catch {}
   }
-  setVolume(v: number) { this._volume = Math.max(0, Math.min(1, v)); }
+  setVolume(v: number) { this._volume = Math.max(0, Math.min(1, v));
+    if (this.ctx && this.masterGain) {
+      this.masterGain.gain.setTargetAtTime(
+        this.enabled ? this._volume : 0, this.ctx.currentTime, 0.015);
+    } }
   get quality() { return this._quality; }
   setQuality(q: number) {
     const clamped = Math.max(1, Math.min(4, Math.round(Number(q) || 3))) as 1 | 2 | 3 | 4;
@@ -94,7 +99,7 @@ class TVSoundEngine {
       g.gain.linearRampToValueAtTime(Math.max(0.001, this._volume * gain * 0.65), when + 0.005);
       g.gain.setValueAtTime(Math.max(0.001, this._volume * gain * 0.65), when + d * 0.8);
       g.gain.exponentialRampToValueAtTime(0.0001, when + d);
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(this.masterGain || ctx.destination);
       osc.start(when); osc.stop(when + d + 0.03);
       return;
     }
@@ -108,7 +113,7 @@ class TVSoundEngine {
       g.gain.setValueAtTime(0.0001, when);
       g.gain.exponentialRampToValueAtTime(Math.max(0.001, this._volume * gain * 0.85), when + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(this.masterGain || ctx.destination);
       osc.start(when); osc.stop(when + dur + 0.04);
       return;
     }
@@ -141,7 +146,7 @@ class TVSoundEngine {
       g.gain.setValueAtTime(0.0001, startAt);
       g.gain.exponentialRampToValueAtTime(Math.max(0.001, this._volume * gain * v.vol), startAt + 0.018);
       g.gain.exponentialRampToValueAtTime(0.0001, startAt + vDur);
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(this.masterGain || ctx.destination);
       osc.start(startAt); osc.stop(startAt + vDur + 0.06);
     }
   }
@@ -157,7 +162,7 @@ class TVSoundEngine {
     g.gain.setValueAtTime(0.0001, when);
     g.gain.exponentialRampToValueAtTime(Math.max(0.001, this._volume * gain), when + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-    osc.connect(g); g.connect(ctx.destination);
+    osc.connect(g); g.connect(this.masterGain || ctx.destination);
     osc.start(when); osc.stop(when + dur + 0.05);
   }
 

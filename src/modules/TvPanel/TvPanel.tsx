@@ -3206,20 +3206,20 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
 
 
 
-  // Синхронизация звука по дорожке (громкость, качество 1..4, mute)
+  // AUDIO_FIX_TV_V1: примитивные зависимости — нет лишних срабатываний
+  const _laEntry = lane?.id != null
+    ? (((settings as any)?.laneAudio || {})[lane.id] || ((settings as any)?.laneAudio || {})[String(lane.id)] || {})
+    : {};
+  const _laQ = Math.max(1, Math.min(4, Number(_laEntry.quality ?? (settings?.tvSettings as any)?.soundQuality ?? 3) || 3));
+  const _laVol = typeof _laEntry.volume === "number" ? _laEntry.volume : 65;
+  const _laMuted = typeof _laEntry.muted === "boolean" ? _laEntry.muted : undefined;
+
   React.useEffect(() => {
-    const laneId = lane?.id;
-    const laneAudioMap = (settings as any)?.laneAudio || {};
-    const la = laneId != null ? (laneAudioMap[laneId] || laneAudioMap[String(laneId)] || {}) : {};
-    const globalQuality = Number((settings?.tvSettings as any)?.soundQuality ?? 3);
-    const q = Math.max(1, Math.min(4, Number(la.quality ?? globalQuality) || 3));
-    const volPct = typeof la.volume === "number" ? la.volume : 65;
-    tvSounds.setQuality(q);
-    tvSounds.setVolume(Math.max(0, Math.min(1, volPct / 100)));
-    if (typeof la.muted === "boolean") {
-      tvSounds.setEnabled(!la.muted);
-    }
-  }, [lane?.id, (settings as any)?.laneAudio, (settings?.tvSettings as any)?.soundQuality]);
+    if (typeof tvSounds.setQuality === "function") tvSounds.setQuality(_laQ);
+    tvSounds.setVolume(Math.max(0, Math.min(1, _laVol / 100)));
+    if (typeof _laMuted === "boolean") tvSounds.setEnabled(!_laMuted);
+  }, [lane?.id, _laQ, _laVol, _laMuted]);
+
 
   // v4.1: multi-event unlock (autoplay policy)
   React.useEffect(() => {

@@ -3206,6 +3206,21 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
 
 
 
+  // Синхронизация звука по дорожке (громкость, качество 1..4, mute)
+  React.useEffect(() => {
+    const laneId = lane?.id;
+    const laneAudioMap = (settings as any)?.laneAudio || {};
+    const la = laneId != null ? (laneAudioMap[laneId] || laneAudioMap[String(laneId)] || {}) : {};
+    const globalQuality = Number((settings?.tvSettings as any)?.soundQuality ?? 3);
+    const q = Math.max(1, Math.min(4, Number(la.quality ?? globalQuality) || 3));
+    const volPct = typeof la.volume === "number" ? la.volume : 65;
+    tvSounds.setQuality(q);
+    tvSounds.setVolume(Math.max(0, Math.min(1, volPct / 100)));
+    if (typeof la.muted === "boolean") {
+      tvSounds.setEnabled(!la.muted);
+    }
+  }, [lane?.id, (settings as any)?.laneAudio, (settings?.tvSettings as any)?.soundQuality]);
+
   // v4.1: multi-event unlock (autoplay policy)
   React.useEffect(() => {
     tvSounds.init();

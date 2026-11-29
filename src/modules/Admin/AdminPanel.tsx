@@ -107,7 +107,9 @@ const LANE_THEMES = [
   "minecraft", "handoff", "russia", "labubu", "popit",
   "paper", "circuit", "mechanism",
   "fixies", "military", "kolobok", "avatar",
-  "football", "kuban"
+  "football", "kuban",
+  "gta6", "kill-bill", "jdm", "japan", "wot",
+  "prince-of-persia", "mario", "mortal-kombat", "pacman"
 ] as const;
 
 // ─── Превью для миниатюрок тем (CSS-градиенты + эмодзи) ───
@@ -130,8 +132,8 @@ const THEME_PREVIEWS: Record<string, { bg: string; emoji: string }> = {
   "minecraft":      { bg: "linear-gradient(135deg, #4d7c0f 0%, #713f12 100%)", emoji: "⛏️" },
   "handoff":        { bg: "linear-gradient(135deg, #0c7c3f 0%, #fbbf24 100%)", emoji: "⚽" },
   "russia":         { bg: "linear-gradient(135deg, #fff 0%, #0039a6 50%, #d52b1e 100%)", emoji: "🪆" },
-  "labubu":         { bg: "linear-gradient(135deg, #fce7f3 0%, #f9a8d4 100%)", emoji: "🧸" },
-  "popit":          { bg: "linear-gradient(135deg, #a78bfa 0%, #38bdf8 100%)", emoji: "🫧" },
+  "labubu":         { bg: "linear-gradient(135deg, #4a2c18 0%, #d9a066 60%, #34d399 100%)", emoji: "🧸" },
+  "popit":          { bg: "linear-gradient(135deg, #1e1b4b 0%, #ec4899 50%, #facc15 100%)", emoji: "🫧" },
   "paper":          { bg: "linear-gradient(135deg, #fafaf9 0%, #a8a29e 100%)", emoji: "📜" },
   "circuit":        { bg: "linear-gradient(135deg, #020617 0%, #16a34a 100%)", emoji: "🔌" },
   "mechanism":      { bg: "linear-gradient(135deg, #0b0f14 0%, #a16207 100%)", emoji: "⚙️" },
@@ -139,8 +141,17 @@ const THEME_PREVIEWS: Record<string, { bg: string; emoji: string }> = {
   "military":       { bg: "linear-gradient(135deg, #1c1917 0%, #4d7c0f 100%)", emoji: "🎖️" },
   "kolobok":        { bg: "linear-gradient(135deg, #fef08a 0%, #d97706 100%)", emoji: "🥯" },
   "avatar":         { bg: "linear-gradient(135deg, #0c4a6e 0%, #22d3ee 100%)", emoji: "🌿" },
-  "football":       { bg: "linear-gradient(135deg, #0a2810 0%, #00e676 100%)", emoji: "⚽" },
-  "kuban":          { bg: "linear-gradient(135deg, #0d3d1f 0%, #ffd700 100%)", emoji: "🌾" },
+  "football":       { bg: "linear-gradient(135deg, #052e16 0%, #16a34a 65%, #ffffff 100%)", emoji: "⚽" },
+  "kuban":            { bg: "linear-gradient(135deg, #0369a1 0%, #f59e0b 65%, #be123c 100%)", emoji: "🌻" },
+  "gta6":             { bg: "linear-gradient(135deg, #190826 0%, #ff2a85 55%, #00f0ff 100%)", emoji: "🌴" },
+  "kill-bill":        { bg: "linear-gradient(135deg, #facc15 0%, #eab308 75%, #09090b 100%)", emoji: "⚔️" },
+  "jdm":              { bg: "linear-gradient(135deg, #090d16 0%, #ef4444 60%, #a855f7 100%)", emoji: "🏎️" },
+  "japan":            { bg: "linear-gradient(135deg, #2d1436 0%, #f472b6 65%, #fbcfe8 100%)", emoji: "🌸" },
+  "wot":              { bg: "linear-gradient(135deg, #141a11 0%, #4d7c0f 60%, #f97316 100%)", emoji: "🪖" },
+  "prince-of-persia": { bg: "linear-gradient(135deg, #042f2e 0%, #0d9488 60%, #f59e0b 100%)", emoji: "⏳" },
+  "mario":            { bg: "linear-gradient(135deg, #2563eb 0%, #dc2626 55%, #facc15 100%)", emoji: "🍄" },
+  "mortal-kombat":    { bg: "linear-gradient(135deg, #090505 0%, #991b1b 60%, #f59e0b 100%)", emoji: "🐉" },
+  "pacman":           { bg: "linear-gradient(135deg, #000000 0%, #2563eb 55%, #facc15 100%)", emoji: "🟡" },
 };
 
 

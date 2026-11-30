@@ -5084,6 +5084,16 @@ def create_app(
 
 
     # === ANDROID TV APK INSTALLER V1 ===
+    @app.get("/downloads/{filename}")
+    async def api_download_file(filename: str):
+        if "/" in filename or ".." in filename or "\\" in filename:
+            raise HTTPException(status_code=400, detail="Invalid filename")
+        target = Path("dist/downloads") / filename
+        if not target.exists() or not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+        from fastapi.responses import FileResponse
+        return FileResponse(path=str(target), filename=filename, media_type="application/vnd.android.package-archive")
+
     @app.get("/api/android-tv/apk-info")
     async def api_android_tv_apk_info():
         apk = Path("dist/downloads/bowsys-kiosk.apk")

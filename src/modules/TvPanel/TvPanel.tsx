@@ -4557,24 +4557,38 @@ React.useEffect(() => {
         ))}
       </div>
     )}
-    <div className={`${
-      tvMsg.style === "celebration" ? "tv-msg-celebration" :
-      tvMsg.style === "warning"     ? "tv-msg-warning" :
-      tvMsg.style === "fun"         ? "tv-msg-fun" :
-                                      "tv-msg-default"
-    } animate-[popIn_0.3s_ease-out]`}>
-      {tvMsg.kind === "text" ? (
-        <div className={`tv-msg-text ${pickContentAnim(tvMsg.style || "default")}`}
-             style={{ fontSize: "clamp(28px, min(13vw, 18vh), 180px)" }}>{tvMsg.content}</div>
-      ) : tvMsg.kind === "animation" ? (
-        <div style={{ fontSize: "clamp(72px, min(26vw, 38vh), 340px)", lineHeight: 1 }}>✨</div>
-      ) : (
-        <div className="tv-emoji-badge">
-          <span className={pickContentAnim(tvMsg.style || "default")}
-                style={{ fontSize: "clamp(56px, min(15vw, 24vh), 250px)", lineHeight: 1 }}>{tvMsg.content}</span>
+    {tvMsg.kind === "equipment_busy" ? (
+      <div className="mx-auto max-w-[84vw] px-10 py-8 rounded-3xl bg-slate-950/95 border-4 border-amber-400 shadow-[0_0_80px_rgba(245,158,11,0.85)] text-center space-y-3 animate-[popIn_0.25s_ease-out]">
+        <div className="text-5xl md:text-6xl leading-none">⚠️ 🎳 🚫</div>
+        <div className="font-black uppercase tracking-tight text-amber-300 leading-tight"
+             style={{ fontSize: "clamp(26px, 3.6vw, 54px)" }}>
+          РАБОТАЕТ ОБОРУДОВАНИЕ
         </div>
-      )}
-    </div>
+        <div className="font-extrabold uppercase tracking-wider text-white leading-snug"
+             style={{ fontSize: "clamp(18px, 2.2vw, 34px)" }}>
+          Подготовка дорожки — не бросать шар!
+        </div>
+      </div>
+    ) : (
+      <div className={`${
+        tvMsg.style === "celebration" ? "tv-msg-celebration" :
+        tvMsg.style === "warning"     ? "tv-msg-warning" :
+        tvMsg.style === "fun"         ? "tv-msg-fun" :
+                                        "tv-msg-default"
+      } animate-[popIn_0.3s_ease-out]`}>
+        {tvMsg.kind === "text" ? (
+          <div className={`tv-msg-text max-w-[90vw] text-center break-words leading-tight px-6 ${pickContentAnim(tvMsg.style || "default")}`}
+               style={{ fontSize: tvMsg.content.length > 22 ? "clamp(24px, min(5.5vw, 8vh), 72px)" : "clamp(28px, min(12vw, 17vh), 160px)" }}>{tvMsg.content}</div>
+        ) : tvMsg.kind === "animation" ? (
+          <div style={{ fontSize: "clamp(72px, min(26vw, 38vh), 340px)", lineHeight: 1 }}>✨</div>
+        ) : (
+          <div className="tv-emoji-badge">
+            <span className={pickContentAnim(tvMsg.style || "default")}
+                  style={{ fontSize: "clamp(56px, min(15vw, 24vh), 250px)", lineHeight: 1 }}>{tvMsg.content}</span>
+          </div>
+        )}
+      </div>
+    )}
   </div>
 )}
 

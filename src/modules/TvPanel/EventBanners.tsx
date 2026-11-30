@@ -353,7 +353,7 @@ export function EventBanner({
 
   if (safeTone === "kids") {
     const k = KIDS_ICONS[type] || {
-      icons: ["🦄", "🎳"],
+      icons: ["🦄", "🚀", "🦖", "🦸‍♂️"],
       satellites: ["⭐", "✨", "🎈", "🌟", "💫", "🎉"],
       color: "#fbbf24",
       ring: "rgba(251,191,36,0.65)",
@@ -361,35 +361,43 @@ export function EventBanner({
     };
     const mascotPool = (themeId && KIDS_THEME_MASCOTS[themeId]) || k.icons;
     const heroEmoji = pickRandomLocal(mascotPool);
-    const sideLeft = k.icons !== heroEmoji ? k.icons : (k.icons || "🎳");
+    const sideLeft = k.icons[0] !== heroEmoji ? k.icons[0] : (k.icons[1] || "🎳");
     const sideRight = k.icons[k.icons.length - 1] !== heroEmoji ? k.icons[k.icons.length - 1] : "🌟";
 
     return (
-      <div className="fixed inset-x-0 bottom-[102px] z- pointer-events-none flex justify-center px-6 select-none">
+      <div className="fixed inset-x-0 bottom-[104px] z-50 pointer-events-none flex justify-center px-6 select-none">
         <div
-          className="tv-kids-stage relative flex items-center gap-5 px-8 py-3 rounded-full bg-slate-950/75 backdrop-blur-md border-2 shadow-[0_12px_40px_rgba(0,0,0,0.75)]"
+          className="tv-kids-stage relative flex items-center gap-5 px-9 py-3 rounded-full bg-slate-950/80 backdrop-blur-md border-2"
           style={{
             borderColor: k.color,
-            boxShadow: `0 0 36px ${k.ring}, 0 12px 36px rgba(0,0,0,0.75)`,
+            boxShadow: `0 0 36px ${k.ring}, 0 12px 36px rgba(0,0,0,0.80)`,
           }}
         >
-          <span className="tv-kids-orbit tv-kids-orbit-1 text-2xl">{k.satellites}</span>
-          <span className="tv-kids-orbit tv-kids-orbit-2 text-2xl">{k.satellites}</span>
-          <span className="tv-kids-orbit tv-kids-orbit-3 text-xl">{k.satellites}</span>
-          <span className="tv-kids-orbit tv-kids-orbit-4 text-2xl">{k.satellites}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-1 text-2xl">{k.satellites[0]}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-2 text-2xl">{k.satellites[1]}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-3 text-xl">{k.satellites[2]}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-4 text-2xl">{k.satellites[3]}</span>
 
-          <span className="tv-kids-side-left text-4xl md:text-5xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
+          <span className="tv-kids-side-left text-4xl md:text-5xl leading-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
             {sideLeft}
           </span>
 
-          <span
-            className="tv-kids-hero text-6xl md:text-7xl leading-none"
-            style={{ filter: `drop-shadow(0 0 18px ${k.ring})` }}
-          >
-            {heroEmoji}
-          </span>
+          <div className="flex flex-col items-center">
+            <span
+              className="tv-kids-hero text-6xl md:text-7xl leading-none"
+              style={{ filter: `drop-shadow(0 0 18px ${k.ring})` }}
+            >
+              {heroEmoji}
+            </span>
+            <span
+              className="mt-1 text-lg md:text-xl font-black uppercase tracking-wider leading-none"
+              style={{ color: k.color, textShadow: "0 2px 6px rgba(0,0,0,0.95)" }}
+            >
+              {k.label}
+            </span>
+          </div>
 
-          <span className="tv-kids-side-right text-4xl md:text-5xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
+          <span className="tv-kids-side-right text-4xl md:text-5xl leading-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
             {sideRight}
           </span>
         </div>

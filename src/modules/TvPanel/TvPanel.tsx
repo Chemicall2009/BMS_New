@@ -3223,17 +3223,24 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
   }, [lane?.id, _laQ, _laVol, _laMuted]);
 
 
-  // v4.1: multi-event unlock (autoplay policy)
+  // v4.2: постоянная разблокировка AudioContext на ТВ (autoplay policy)
   React.useEffect(() => {
     tvSounds.init();
     const unlock = async () => {
-      try { await tvSounds.unlock(); } catch {}
+      try {
+        await tvSounds.unlock();
+        const ctx = (tvSounds as any)?.ctx;
+        if (ctx && ctx.state === "suspended") {
+          await ctx.resume();
+        }
+      } catch {}
     };
-    const events = ["pointerdown", "keydown", "touchstart", "click", "mousedown"];
-    events.forEach(ev => window.addEventListener(ev, unlock, { once: true, passive: true }));
-    // Also try immediately (may work if page reloaded with prior gesture)
+    const events = ["pointerdown", "keydown", "touchstart", "click", "mousedown", "focus"];
+    events.forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
     unlock();
+    const retryUnlock = setInterval(unlock, 3000);
     return () => {
+      clearInterval(retryUnlock);
       events.forEach(ev => window.removeEventListener(ev, unlock));
     };
   }, []);
@@ -3382,6 +3389,22 @@ React.useEffect(() => {
       const j = await r.json();
       for (const m of j.messages || []) {
         tvLastTs.current = Math.max(tvLastTs.current, m.ts);
+        if (m.kind === "test_sound") {
+          const sid = String(m.id || `${m.ts}-test_sound`);
+          if (!tvSeenRef.current.has(sid) && (Date.now() / 1000 - Number(m.ts || 0)) < 15) {
+            tvSeenRef.current.add(sid);
+            try {
+              const cfg = typeof m.content === "string" ? JSON.parse(m.content) : (m.content || {});
+              tvSounds.unlock().then(() => {
+                tvSounds.setEnabled(true);
+                if (typeof cfg.volume === "number") tvSounds.setVolume(Math.max(0, Math.min(1, cfg.volume / 100)));
+                if (typeof cfg.quality === "number" && typeof tvSounds.setQuality === "function") tvSounds.setQuality(cfg.quality);
+                tvSounds.welcome(String(cfg.theme || activeThemeId || "modern-dark"));
+              }).catch(() => {});
+            } catch {}
+          }
+          continue;
+        }
         if (m.kind === "order_rating") {
           if (handleOrderRatingMsg(m)) continue;
           continue; // just in case

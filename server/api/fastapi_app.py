@@ -2106,6 +2106,7 @@ def create_app(
             try:
                 if busy:
                     lane["equipment_busy"] = True
+                    lane["equipment_busy_text"] = text
                     lane["_force_rake_indicator"] = True
                     lane["rake_busy"] = True
                     lane["event_banner"] = {
@@ -2130,6 +2131,7 @@ def create_app(
                     })
                 else:
                     lane.pop("equipment_busy", None)
+                    lane.pop("equipment_busy_text", None)
                     lane.pop("_force_rake_indicator", None)
                     lane["rake_busy"] = False
                     if (lane.get("event_banner") or {}).get("type") == "EQUIPMENT_BUSY":
@@ -2333,6 +2335,32 @@ def create_app(
             "soundEnabled": lane.get("sound_enabled", True),
             "soundVolume": lane.get("sound_volume", 60),
         }
+
+    @app.post("/api/lanes/{lane_id}/test_sound")
+    async def lane_test_sound(lane_id: int, payload: Dict[str, Any] = Body(default={}),
+                              state_mgr: StateManager = Depends(get_state_mgr),
+                              ws_hub: WebSocketHub = Depends(get_ws_hub)):
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(404, "Lane not found")
+        theme = str(payload.get("theme") or lane.get("theme") or (settings_mgr.get().get("tvSettings") or {}).get("themeId") or "modern-dark")
+        volume = int(payload.get("volume", 75) or 75)
+        quality = int(payload.get("quality", 3) or 3)
+        ev_payload = {
+            "lane_id": lane_id, "theme": theme,
+            "volume": max(0, min(100, volume)),
+            "quality": max(1, min(4, quality)),
+            "ts": time.time(),
+        }
+        try:
+            from server.modules.tv_message_bus import tv_bus as _tvb_snd
+            _tvb_snd.send(lane_id, "test_sound", json.dumps(ev_payload), duration_ms=4500, style="celebration")
+        except Exception:
+            pass
+        await ws_hub.broadcast_to_lane(lane_id, "TEST_SOUND", ev_payload)
+        await ws_hub.broadcast("TEST_SOUND", ev_payload)
+        logger.info("[SOUND] TEST_SOUND sent to TV lane %d (theme=%s vol=%d q=%d)", lane_id, theme, volume, quality)
+        return {"ok": True, "lane_id": lane_id, "theme": theme}
 
     @app.post("/api/lanes/{lane_id}/tone")
     async def set_lane_tone(lane_id: int, payload: Dict[str, Any] = Body(default={})):

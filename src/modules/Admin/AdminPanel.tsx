@@ -2030,16 +2030,31 @@ export const AdminPanel = ({
                                     </button>
                                     <button type="button"
                                       onClick={async () => {
-                                        await tvSounds.unlock();
-                                        tvSounds.setEnabled(true);
-                                        tvSounds.setVolume(vol / 100);
-                                        if (typeof tvSounds.setQuality === "function") tvSounds.setQuality(sq);
                                         const th = (lane as any)?.theme || settings?.tvSettings?.themeId || "modern-dark";
-                                        tvSounds.welcome(th);
+                                        try {
+                                          const r = await fetch(`/api/lanes/${lane.id}/test_sound`, {
+                                            method: "POST",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ theme: th, volume: vol, quality: sq }),
+                                          });
+                                          if (r.ok) {
+                                            window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                                              detail: { text: `🔊 Тест звука отправлен на ТВ дорожки ${lane.id}`, kind: "success" }
+                                            }));
+                                          } else {
+                                            window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                                              detail: { text: `Ошибка отправки теста звука на ТВ ${lane.id}`, kind: "error" }
+                                            }));
+                                          }
+                                        } catch {
+                                          window.dispatchEvent(new CustomEvent("bowsys:toast", {
+                                            detail: { text: "Нет связи с сервером", kind: "error" }
+                                          }));
+                                        }
                                       }}
                                       className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase transition-all flex items-center gap-1"
-                                      title="Прослушать 4-секундную мелодию темы этой дорожки">
-                                      <MaterialIcon name="music_note" className="text-xs" /> Тест мелодии
+                                      title="Воспроизвести тестовую мелодию на ТВ-панели этой дорожки">
+                                      <MaterialIcon name="volume_up" className="text-xs" /> Тест на ТВ
                                     </button>
                                   </div>
 

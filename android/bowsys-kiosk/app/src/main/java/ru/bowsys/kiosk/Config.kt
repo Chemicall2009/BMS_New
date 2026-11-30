@@ -18,6 +18,7 @@ object Config {
     const val KEY_LANE_ID = "lane_id"
     const val KEY_TV_ID = "tv_id"
     const val KEY_AUTO_START = "auto_start"
+    const val KEY_LAST_CRASH_LOG = "last_crash_log"
 
     const val DEFAULT_SERVER_URL = "http://192.168.2.134:3000"
     const val DEFAULT_LANE_ID = 1
@@ -25,25 +26,38 @@ object Config {
     const val MAX_LANE_ID = 12
 
     fun isConfigured(context: Context): Boolean {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val url = prefs.getString(KEY_SERVER_URL, "") ?: ""
-        return url.isNotBlank()
+        return try {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val url = prefs.getString(KEY_SERVER_URL, "") ?: ""
+            url.isNotBlank()
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     fun load(context: Context): KioskConfig {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val rawUrl = prefs.getString(KEY_SERVER_URL, "") ?: ""
-        val serverUrl = if (rawUrl.isBlank()) DEFAULT_SERVER_URL else normalizeServerUrl(rawUrl)
-        val laneId = prefs.getInt(KEY_LANE_ID, DEFAULT_LANE_ID).coerceIn(MIN_LANE_ID, MAX_LANE_ID)
-        val defaultTvId = "tv-$laneId"
-        val tvId = (prefs.getString(KEY_TV_ID, defaultTvId) ?: defaultTvId).ifBlank { defaultTvId }
-        val autoStart = prefs.getBoolean(KEY_AUTO_START, true)
-        return KioskConfig(
-            serverUrl = serverUrl,
-            laneId = laneId,
-            tvId = tvId,
-            autoStart = autoStart
-        )
+        return try {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val rawUrl = prefs.getString(KEY_SERVER_URL, "") ?: ""
+            val serverUrl = if (rawUrl.isBlank()) DEFAULT_SERVER_URL else normalizeServerUrl(rawUrl)
+            val laneId = prefs.getInt(KEY_LANE_ID, DEFAULT_LANE_ID).coerceIn(MIN_LANE_ID, MAX_LANE_ID)
+            val defaultTvId = "tv-$laneId"
+            val tvId = (prefs.getString(KEY_TV_ID, defaultTvId) ?: defaultTvId).ifBlank { defaultTvId }
+            val autoStart = prefs.getBoolean(KEY_AUTO_START, true)
+            KioskConfig(
+                serverUrl = serverUrl,
+                laneId = laneId,
+                tvId = tvId,
+                autoStart = autoStart
+            )
+        } catch (_: Throwable) {
+            KioskConfig(
+                serverUrl = DEFAULT_SERVER_URL,
+                laneId = DEFAULT_LANE_ID,
+                tvId = "tv-$DEFAULT_LANE_ID",
+                autoStart = true
+            )
+        }
     }
 
     fun save(
@@ -57,13 +71,16 @@ object Config {
         val safeLane = laneId.coerceIn(MIN_LANE_ID, MAX_LANE_ID)
         val safeTvId = tvId.trim().ifEmpty { "tv-$safeLane" }
 
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_SERVER_URL, normalizedUrl)
-            .putInt(KEY_LANE_ID, safeLane)
-            .putString(KEY_TV_ID, safeTvId)
-            .putBoolean(KEY_AUTO_START, autoStart)
-            .commit()
+        try {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_SERVER_URL, normalizedUrl)
+                .putInt(KEY_LANE_ID, safeLane)
+                .putString(KEY_TV_ID, safeTvId)
+                .putBoolean(KEY_AUTO_START, autoStart)
+                .apply()
+        } catch (_: Throwable) {
+        }
 
         return KioskConfig(
             serverUrl = normalizedUrl,
@@ -74,27 +91,66 @@ object Config {
     }
 
     fun updateLane(context: Context, laneId: Int) {
-        val safeLane = laneId.coerceIn(MIN_LANE_ID, MAX_LANE_ID)
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val currentLane = prefs.getInt(KEY_LANE_ID, DEFAULT_LANE_ID)
-        val currentTvId = prefs.getString(KEY_TV_ID, "") ?: ""
+        try {
+            val safeLane = laneId.coerceIn(MIN_LANE_ID, MAX_LANE_ID)
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val currentLane = prefs.getInt(KEY_LANE_ID, DEFAULT_LANE_ID)
+            val currentTvId = prefs.getString(KEY_TV_ID, "") ?: ""
 
-        val editor = prefs.edit().putInt(KEY_LANE_ID, safeLane)
-        if (currentTvId.isBlank() || currentTvId == "tv-$currentLane") {
-            editor.putString(KEY_TV_ID, "tv-$safeLane")
+            val editor = prefs.edit().putInt(KEY_LANE_ID, safeLane)
+            if (currentTvId.isBlank() || currentTvId == "tv-$currentLane") {
+                editor.putString(KEY_TV_ID, "tv-$safeLane")
+            }
+            editor.apply()
+        } catch (_: Throwable) {
         }
-        editor.commit()
+    }
+
+    fun saveCrashLog(context: Context, stackTrace: String) {
+        try {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_LAST_CRASH_LOG, stackTrace.take(8000))
+                .commit()
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun getCrashLog(context: Context): String? {
+        return try {
+            val log = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_LAST_CRASH_LOG, null)
+            if (log.isNullOrBlank()) null else log
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun clearCrashLog(context: Context) {
+        try {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_LAST_CRASH_LOG)
+                .apply()
+        } catch (_: Throwable) {
+        }
     }
 
     fun normalizeServerUrl(input: String): String {
-        var raw = input.trim()
-        if (raw.isEmpty()) {
-            raw = DEFAULT_SERVER_URL
+        return try {
+            var raw = input.trim()
+            if (raw.isEmpty()) {
+                raw = DEFAULT_SERVER_URL
+            }
+            if (!raw.startsWith("http://", ignoreCase = true) &&
+                !raw.startsWith("https://", ignoreCase = true)
+            ) {
+                raw = "http://$raw"
+            }
+            raw.trimEnd('/')
+        } catch (_: Throwable) {
+            DEFAULT_SERVER_URL
         }
-        if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
-            raw = "http://$raw"
-        }
-        return raw.trimEnd('/')
     }
 
     fun buildTargetUrl(serverUrl: String, laneId: Int): String {
@@ -104,13 +160,18 @@ object Config {
     }
 
     fun resolveWebUrl(serverUrl: String, rawUrl: String): String {
-        val trimmed = rawUrl.trim()
-        val base = normalizeServerUrl(serverUrl)
-        return when {
-            trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
-            trimmed.startsWith("/") -> "$base$trimmed"
-            trimmed.isNotEmpty() -> "$base/$trimmed"
-            else -> base
+        return try {
+            val trimmed = rawUrl.trim()
+            val base = normalizeServerUrl(serverUrl)
+            when {
+                trimmed.startsWith("http://", ignoreCase = true) ||
+                    trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+                trimmed.startsWith("/") -> "$base$trimmed"
+                trimmed.isNotEmpty() -> "$base/$trimmed"
+                else -> base
+            }
+        } catch (_: Throwable) {
+            normalizeServerUrl(serverUrl)
         }
     }
 }

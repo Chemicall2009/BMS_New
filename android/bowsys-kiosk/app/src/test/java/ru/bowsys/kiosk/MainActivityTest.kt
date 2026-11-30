@@ -74,6 +74,11 @@ class MainActivityTest {
         val btnLane4 = activity.findViewById<Button>(R.id.btnLane4)
         val etTvId = activity.findViewById<EditText>(R.id.etTvId)
         val btnSave = activity.findViewById<Button>(R.id.btnSaveAndRun)
+        val btnCancel = activity.findViewById<Button>(R.id.btnCancel)
+        val webViewContainer = activity.findViewById<android.widget.FrameLayout>(R.id.webViewContainer)
+
+        assertEquals(View.GONE, btnCancel.visibility)
+        assertEquals(0, webViewContainer.childCount)
 
         etUrl.setText("192.168.10.50:3000/")
         btnLane4.performClick()
@@ -81,6 +86,7 @@ class MainActivityTest {
 
         btnSave.performClick()
         assertEquals(View.GONE, setupOverlay.visibility)
+        assertEquals(1, webViewContainer.childCount)
 
         val loaded = Config.load(context)
         assertEquals("http://192.168.10.50:3000", loaded.serverUrl)
@@ -90,13 +96,33 @@ class MainActivityTest {
     }
 
     @Test
-    fun `five taps in top left opens setupOverlay`() {
+    fun `crash overlay displays saved crash log and clears on close`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Config.save(context, "http://192.168.2.134:3000", 1, "tv-1", true)
+        Config.saveCrashLog(context, "java.lang.RuntimeException: test crash")
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val crashOverlay = activity.findViewById<android.widget.LinearLayout>(R.id.crashOverlay)
+        val tvCrashLog = activity.findViewById<android.widget.TextView>(R.id.tvCrashLog)
+        val btnCloseCrash = activity.findViewById<Button>(R.id.btnCloseCrash)
+
+        assertEquals(View.VISIBLE, crashOverlay.visibility)
+        assertEquals("java.lang.RuntimeException: test crash", tvCrashLog.text.toString())
+
+        btnCloseCrash.performClick()
+        assertEquals(View.GONE, crashOverlay.visibility)
+        assertNull(Config.getCrashLog(context))
+    }
+
+    @Test
+    fun `five taps in top left opens setupOverlay with cancel button`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         Config.save(context, "http://192.168.2.134:3000", 2, "tv-2", true)
 
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val setupOverlay = activity.findViewById<ScrollView>(R.id.setupOverlay)
         val touchTopLeft = activity.findViewById<View>(R.id.touchTopLeft)
+        val btnCancel = activity.findViewById<Button>(R.id.btnCancel)
 
         assertEquals(View.GONE, setupOverlay.visibility)
         repeat(4) { touchTopLeft.performClick() }
@@ -104,6 +130,10 @@ class MainActivityTest {
 
         touchTopLeft.performClick()
         assertEquals(View.VISIBLE, setupOverlay.visibility)
+        assertEquals(View.VISIBLE, btnCancel.visibility)
+
+        btnCancel.performClick()
+        assertEquals(View.GONE, setupOverlay.visibility)
     }
 
     @Test

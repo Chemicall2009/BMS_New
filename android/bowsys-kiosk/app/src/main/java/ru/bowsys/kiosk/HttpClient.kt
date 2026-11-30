@@ -25,12 +25,14 @@ object HttpClient {
 
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.SECONDS)
-        .writeTimeout(5, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
-        .build()
+    private val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .writeTimeout(5, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
 
     suspend fun checkHealth(serverUrl: String): HealthResult = withContext(Dispatchers.IO) {
         try {
@@ -47,8 +49,8 @@ object HttpClient {
                     HealthResult.HttpError(response.code)
                 }
             }
-        } catch (e: Throwable) {
-            HealthResult.Failure(e.localizedMessage ?: e.javaClass.simpleName)
+        } catch (t: Throwable) {
+            HealthResult.Failure(t.localizedMessage ?: t.javaClass.simpleName)
         }
     }
 
@@ -56,15 +58,17 @@ object HttpClient {
         try {
             val baseUrl = Config.normalizeServerUrl(config.serverUrl)
             val heartbeatUrl = "$baseUrl/api/android-tv/heartbeat"
-            val userAgent = "BoWSysKiosk/1.4 (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+            val androidRelease = Build.VERSION.RELEASE ?: "unknown"
+            val deviceModel = Build.MODEL ?: "AndroidTV"
+            val userAgent = "BoWSysKiosk/1.4 (Android $androidRelease; $deviceModel)"
 
             val payload = JSONObject().apply {
                 put("tv_id", config.tvId)
                 put("lane_id", config.laneId)
                 put("url", config.targetUrl)
                 put("ua", userAgent)
-                put("model", Build.MODEL ?: "AndroidTV")
-                put("android", Build.VERSION.RELEASE ?: "unknown")
+                put("model", deviceModel)
+                put("android", androidRelease)
             }
 
             val body = payload.toString().toRequestBody(JSON_MEDIA_TYPE)
@@ -75,7 +79,7 @@ object HttpClient {
 
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
-                val rawBody = response.body?.string().orEmpty()
+                val rawBody = response.body?.string() ?: ""
                 if (rawBody.isBlank()) return@withContext null
                 parseHeartbeatResponse(rawBody)
             }
@@ -88,7 +92,8 @@ object HttpClient {
         return try {
             val root = JSONObject(responseBody)
             val commandObj = root.optJSONObject("command") ?: return null
-            when (commandObj.optString("cmd", "").trim().lowercase()) {
+            val cmd = commandObj.optString("cmd", "").trim().lowercase()
+            when (cmd) {
                 "reload" -> RemoteCommand.Reload
                 "open_url" -> {
                     val url = commandObj.optString("url", "").trim()

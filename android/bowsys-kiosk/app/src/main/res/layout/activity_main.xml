@@ -2,16 +2,27 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="#000000"
+    android:keepScreenOn="true">
 
-    <!-- Fullscreen WebView for Lane Display -->
-    <WebView
-        android:id="@+id/webView"
+    <!-- Dynamic container for programmatic WebView creation -->
+    <FrameLayout
+        android:id="@+id/webViewContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#000000"
-        android:focusable="true"
-        android:focusableInTouchMode="true" />
+        android:background="#000000" />
+
+    <!-- Subtle top loading indicator -->
+    <ProgressBar
+        android:id="@+id/progressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_gravity="top"
+        android:indeterminate="false"
+        android:max="100"
+        android:progressTint="#38BDF8"
+        android:visibility="gone" />
 
     <!-- Invisible 150x150 px touch zone in top-left corner for 5 quick taps -->
     <View
@@ -24,7 +35,7 @@
         android:contentDescription="@string/btn_settings"
         android:focusable="false" />
 
-    <!-- Offline / Error Overlay -->
+    <!-- Offline / Error / Missing WebView Overlay -->
     <LinearLayout
         android:id="@+id/errorOverlay"
         android:layout_width="match_parent"
@@ -44,15 +55,16 @@
             android:background="@drawable/bg_card_panel"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="32dp">
+            android:padding="28dp">
 
             <TextView
+                android:id="@+id/tvErrorTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="@string/error_title"
                 android:textColor="#FFFFFF"
-                android:textSize="26sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -63,7 +75,7 @@
                 android:gravity="center"
                 android:text="@string/error_default_details"
                 android:textColor="#CBD5E1"
-                android:textSize="16sp" />
+                android:textSize="15sp" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -76,9 +88,10 @@
                     android:id="@+id/btnRetry"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:layout_marginEnd="16dp"
+                    android:layout_marginEnd="12dp"
                     android:background="@drawable/bg_button_primary"
                     android:focusable="true"
+                    android:nextFocusDown="@id/btnOpenBrowser"
                     android:nextFocusRight="@id/btnErrorSettings"
                     android:paddingHorizontal="20dp"
                     android:text="@string/btn_retry"
@@ -93,6 +106,7 @@
                     android:layout_height="48dp"
                     android:background="@drawable/bg_button_neutral"
                     android:focusable="true"
+                    android:nextFocusDown="@id/btnOpenBrowser"
                     android:nextFocusLeft="@id/btnRetry"
                     android:paddingHorizontal="20dp"
                     android:text="@string/btn_settings"
@@ -100,6 +114,21 @@
                     android:textColor="#FFFFFF"
                     android:textSize="15sp" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btnOpenBrowser"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_button_secondary"
+                android:focusable="true"
+                android:nextFocusUp="@id/btnRetry"
+                android:paddingHorizontal="20dp"
+                android:text="@string/btn_open_browser"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvCountdown"
@@ -400,6 +429,7 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_button_secondary"
                     android:focusable="true"
+                    android:nextFocusDown="@id/btnCancel"
                     android:nextFocusRight="@id/btnSaveAndRun"
                     android:nextFocusUp="@id/cbAutoStart"
                     android:text="@string/btn_check_health"
@@ -415,6 +445,7 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_button_primary"
                     android:focusable="true"
+                    android:nextFocusDown="@id/btnCancel"
                     android:nextFocusLeft="@id/btnCheckHealth"
                     android:nextFocusUp="@id/cbAutoStart"
                     android:text="@string/btn_save_and_run"
@@ -424,7 +455,112 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <Button
+                android:id="@+id/btnCancel"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_button_neutral"
+                android:focusable="true"
+                android:nextFocusUp="@id/btnSaveAndRun"
+                android:text="@string/btn_cancel"
+                android:textAllCaps="false"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvDeviceInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:textColor="#64748B"
+                android:textSize="12sp" />
+
         </LinearLayout>
     </ScrollView>
+
+    <!-- Red Crash-Log Overlay (prevents silent exits & shows stack trace on screen) -->
+    <LinearLayout
+        android:id="@+id/crashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F23B0A0A"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#7F1D1D"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/crash_title"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginVertical="12dp"
+                android:layout_weight="1"
+                android:background="#450A0A"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/tvCrashLog"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:textColor="#FECACA"
+                    android:textIsSelectable="true"
+                    android:textSize="12sp" />
+            </ScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnCopyCrash"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/bg_button_secondary"
+                    android:focusable="true"
+                    android:nextFocusRight="@id/btnCloseCrash"
+                    android:paddingHorizontal="18dp"
+                    android:text="@string/btn_copy_crash"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btnCloseCrash"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_button_neutral"
+                    android:focusable="true"
+                    android:nextFocusLeft="@id/btnCopyCrash"
+                    android:paddingHorizontal="18dp"
+                    android:text="@string/btn_close_crash"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 
 </FrameLayout>

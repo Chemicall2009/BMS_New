@@ -12,10 +12,15 @@
     <string name="status_not_checked">Статус связи: не проверялась</string>
     <string name="btn_check_health">🔍 Проверить связь</string>
     <string name="btn_save_and_run">🚀 Сохранить и запустить</string>
+    <string name="btn_cancel">✕ Закрыть настройки</string>
     <string name="error_title">Нет связи с сервером</string>
     <string name="error_default_details">Проверьте сетевое подключение или адрес сервера в настройках.</string>
     <string name="btn_retry">🔄 Повторить</string>
     <string name="btn_settings">⚙️ Настройки</string>
+    <string name="btn_open_browser">🌐 Открыть в системном браузере</string>
+    <string name="crash_title">⚠️ Обнаружена ошибка приложения</string>
+    <string name="btn_copy_crash">📋 Скопировать</string>
+    <string name="btn_close_crash">✕ Закрыть</string>
     <string name="lane_1">Дор. 1</string>
     <string name="lane_2">Дор. 2</string>
     <string name="lane_3">Дор. 3</string>

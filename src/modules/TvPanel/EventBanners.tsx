@@ -509,6 +509,103 @@ export const ADULT_THEME_FLAVOR: Record<string, { good: string[]; bad: string[] 
   },
 };
 
+
+// По 4 уникальных визуальных оформления самого баннера для каждой темы
+export const THEME_VISUAL_VARIANTS: Record<string, Array<{
+  className: string;
+  style?: React.CSSProperties;
+}>> = {
+  zohan: [
+    { className: "rounded-full px-10 py-3.5 border-2 backdrop-blur-md", style: { background: "linear-gradient(135deg, rgba(2,132,199,0.92), rgba(190,24,93,0.90))", borderColor: "#fde047", boxShadow: "0 0 40px rgba(236,72,153,0.75), 0 12px 36px rgba(0,0,0,0.85)" } },
+    { className: "rounded-2xl -skew-x-6 px-10 py-3.5 border-y-2 border-x-[6px] backdrop-blur-md", style: { background: "repeating-linear-gradient(-45deg, rgba(8,47,73,0.94) 0px, rgba(8,47,73,0.94) 14px, rgba(131,24,67,0.92) 14px, rgba(131,24,67,0.92) 28px)", borderColor: "#06b6d4", boxShadow: "0 0 38px rgba(6,182,212,0.7), 0 12px 36px rgba(0,0,0,0.85)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent 0%, rgba(131,24,67,0.92) 22%, rgba(2,132,199,0.92) 78%, transparent 100%)", borderColor: "#f472b6", boxShadow: "0 0 35px rgba(244,114,182,0.65)" } },
+    { className: "rounded-3xl px-10 py-3.5 border-2 ring-4 ring-yellow-300/30 backdrop-blur-lg", style: { background: "radial-gradient(circle at top, rgba(236,72,153,0.88), rgba(8,47,73,0.95))", borderColor: "#fde047", boxShadow: "0 0 44px rgba(253,224,71,0.55), 0 14px 40px rgba(0,0,0,0.9)" } },
+  ],
+  "mortal-kombat": [
+    { className: "rounded-lg px-10 py-3.5 border-2 backdrop-blur-md", style: { background: "linear-gradient(180deg, rgba(127,29,29,0.95), rgba(9,5,5,0.96))", borderColor: "#f59e0b", boxShadow: "0 0 42px rgba(220,38,38,0.8), 0 14px 40px rgba(0,0,0,0.92)" } },
+    { className: "rounded-none -skew-x-12 px-11 py-3.5 border-y-2 border-x-[8px]", style: { background: "linear-gradient(135deg, rgba(9,5,5,0.96), rgba(153,27,27,0.92))", borderColor: "#dc2626", boxShadow: "0 0 40px rgba(245,158,11,0.65), 0 14px 40px rgba(0,0,0,0.9)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent 0%, rgba(127,29,29,0.95) 25%, rgba(127,29,29,0.95) 75%, transparent 100%)", borderColor: "#f59e0b", boxShadow: "0 0 38px rgba(220,38,38,0.75)" } },
+    { className: "rounded-2xl px-10 py-3.5 border-2 ring-4 ring-amber-500/25", style: { background: "radial-gradient(circle at center, rgba(185,28,28,0.9), rgba(9,5,5,0.97))", borderColor: "#fbbf24", boxShadow: "0 0 48px rgba(220,38,38,0.85)" } },
+  ],
+  gta6: [
+    { className: "rounded-full px-10 py-3.5 border-2 backdrop-blur-md", style: { background: "linear-gradient(135deg, rgba(59,13,76,0.94), rgba(8,47,73,0.94))", borderColor: "#00f0ff", boxShadow: "0 0 42px rgba(255,42,133,0.75), 0 12px 36px rgba(0,0,0,0.85)" } },
+    { className: "rounded-xl -skew-x-6 px-10 py-3.5 border-y-2 border-x-[6px]", style: { background: "linear-gradient(90deg, rgba(25,8,38,0.96), rgba(131,24,67,0.90))", borderColor: "#ff2a85", boxShadow: "0 0 40px rgba(0,240,255,0.65), 0 12px 36px rgba(0,0,0,0.88)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(59,13,76,0.94) 20%, rgba(14,116,144,0.92) 80%, transparent)", borderColor: "#00f0ff", boxShadow: "0 0 36px rgba(255,42,133,0.65)" } },
+    { className: "rounded-3xl px-10 py-3.5 border-2 ring-4 ring-pink-500/25", style: { background: "linear-gradient(180deg, rgba(25,8,38,0.95), rgba(76,5,25,0.94))", borderColor: "#f472b6", boxShadow: "0 0 45px rgba(255,42,133,0.75)" } },
+  ],
+  wot: [
+    { className: "rounded-md px-10 py-3.5 border-2", style: { background: "linear-gradient(180deg, rgba(36,46,30,0.96), rgba(18,23,16,0.97))", borderColor: "#f97316", boxShadow: "0 0 34px rgba(249,115,22,0.65), 0 12px 36px rgba(0,0,0,0.9)" } },
+    { className: "rounded-none -skew-x-6 px-10 py-3.5 border-y-2 border-x-[8px]", style: { background: "repeating-linear-gradient(45deg, rgba(26,34,22,0.96) 0px, rgba(26,34,22,0.96) 16px, rgba(45,58,36,0.95) 16px, rgba(45,58,36,0.95) 32px)", borderColor: "#84cc16", boxShadow: "0 0 32px rgba(132,204,22,0.55), 0 12px 36px rgba(0,0,0,0.9)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(20,26,17,0.96) 22%, rgba(20,26,17,0.96) 78%, transparent)", borderColor: "#fb923c", boxShadow: "0 0 36px rgba(249,115,22,0.6)" } },
+    { className: "rounded-xl px-10 py-3.5 border-2 ring-4 ring-lime-500/20", style: { background: "radial-gradient(circle at top, rgba(63,98,18,0.92), rgba(18,23,16,0.97))", borderColor: "#f97316", boxShadow: "0 0 40px rgba(249,115,22,0.65)" } },
+  ],
+  minecraft: [
+    { className: "rounded-none px-10 py-3.5 border-4", style: { background: "rgba(30,30,30,0.96)", borderColor: "#8bc34a", boxShadow: "6px 6px 0 #000, 0 0 32px rgba(124,179,66,0.65)" } },
+    { className: "rounded-none px-10 py-3.5 border-4", style: { background: "linear-gradient(180deg, rgba(63,63,70,0.96), rgba(24,24,27,0.97))", borderColor: "#22d3ee", boxShadow: "6px 6px 0 #000, 0 0 34px rgba(34,211,238,0.6)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-4 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(24,24,27,0.96) 20%, rgba(24,24,27,0.96) 80%, transparent)", borderColor: "#aeea00", boxShadow: "0 0 32px rgba(174,234,0,0.55)" } },
+    { className: "rounded-sm px-10 py-3.5 border-4 ring-4 ring-lime-400/20", style: { background: "rgba(20,83,45,0.94)", borderColor: "#fde047", boxShadow: "6px 6px 0 #000, 0 0 36px rgba(74,222,128,0.65)" } },
+  ],
+  football: [
+    { className: "rounded-full px-10 py-3.5 border-2", style: { background: "linear-gradient(135deg, rgba(10,40,16,0.95), rgba(26,77,38,0.94))", borderColor: "#00e676", boxShadow: "0 0 36px rgba(0,230,118,0.65), 0 12px 36px rgba(0,0,0,0.85)" } },
+    { className: "rounded-xl -skew-x-6 px-10 py-3.5 border-y-2 border-x-[6px]", style: { background: "linear-gradient(90deg, rgba(4,20,8,0.96), rgba(22,101,52,0.94))", borderColor: "#facc15", boxShadow: "0 0 36px rgba(250,204,21,0.55), 0 12px 36px rgba(0,0,0,0.85)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(10,40,16,0.96) 22%, rgba(10,40,16,0.96) 78%, transparent)", borderColor: "#00e676", boxShadow: "0 0 34px rgba(0,230,118,0.6)" } },
+    { className: "rounded-2xl px-10 py-3.5 border-2 ring-4 ring-emerald-400/20", style: { background: "radial-gradient(circle at top, rgba(21,128,61,0.92), rgba(4,20,8,0.96))", borderColor: "#ffffff", boxShadow: "0 0 38px rgba(0,230,118,0.65)" } },
+  ],
+  kuban: [
+    { className: "rounded-full px-10 py-3.5 border-2", style: { background: "linear-gradient(135deg, rgba(7,89,133,0.95), rgba(120,53,15,0.94))", borderColor: "#fde047", boxShadow: "0 0 38px rgba(251,191,36,0.65), 0 12px 36px rgba(0,0,0,0.85)" } },
+    { className: "rounded-xl -skew-x-6 px-10 py-3.5 border-y-2 border-x-[6px]", style: { background: "linear-gradient(90deg, rgba(12,74,110,0.96), rgba(190,18,60,0.90))", borderColor: "#fbbf24", boxShadow: "0 0 38px rgba(245,158,11,0.65)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(12,74,110,0.96) 20%, rgba(120,53,15,0.95) 80%, transparent)", borderColor: "#fde047", boxShadow: "0 0 34px rgba(253,224,71,0.55)" } },
+    { className: "rounded-3xl px-10 py-3.5 border-2 ring-4 ring-amber-300/25", style: { background: "radial-gradient(circle at center, rgba(3,105,161,0.94), rgba(120,53,15,0.96))", borderColor: "#f59e0b", boxShadow: "0 0 42px rgba(251,191,36,0.65)" } },
+  ],
+  russia: [
+    { className: "rounded-full px-10 py-3.5 border-2", style: { background: "linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(0,57,166,0.92) 55%, rgba(213,43,30,0.92) 100%)", borderColor: "#ffffff", boxShadow: "0 0 36px rgba(59,130,246,0.65), 0 12px 36px rgba(0,0,0,0.85)" } },
+    { className: "rounded-xl -skew-x-6 px-10 py-3.5 border-y-2 border-x-[6px]", style: { background: "linear-gradient(90deg, rgba(0,57,166,0.95), rgba(15,23,42,0.95), rgba(213,43,30,0.92))", borderColor: "#60a5fa", boxShadow: "0 0 36px rgba(239,68,68,0.55)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(0,57,166,0.94) 24%, rgba(0,57,166,0.94) 76%, transparent)", borderColor: "#f8fafc", boxShadow: "0 0 34px rgba(59,130,246,0.6)" } },
+    { className: "rounded-2xl px-10 py-3.5 border-2 ring-4 ring-blue-400/25", style: { background: "radial-gradient(circle at top, rgba(0,57,166,0.94), rgba(15,23,42,0.97))", borderColor: "#ef4444", boxShadow: "0 0 38px rgba(59,130,246,0.65)" } },
+  ],
+  "royal-gold": [
+    { className: "rounded-full px-10 py-3.5 border-2", style: { background: "linear-gradient(135deg, rgba(26,18,6,0.96), rgba(58,39,8,0.94))", borderColor: "#fbbf24", boxShadow: "0 0 42px rgba(251,191,36,0.75), 0 12px 36px rgba(0,0,0,0.9)" } },
+    { className: "rounded-xl -skew-x-6 px-10 py-3.5 border-y-2 border-x-[6px]", style: { background: "linear-gradient(90deg, rgba(11,8,5,0.97), rgba(69,45,10,0.94))", borderColor: "#f59e0b", boxShadow: "0 0 40px rgba(245,158,11,0.65)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(26,18,6,0.96) 20%, rgba(26,18,6,0.96) 80%, transparent)", borderColor: "#fde047", boxShadow: "0 0 38px rgba(253,224,71,0.6)" } },
+    { className: "rounded-3xl px-10 py-3.5 border-2 ring-4 ring-amber-400/30", style: { background: "radial-gradient(circle at center, rgba(69,45,10,0.94), rgba(11,8,5,0.98))", borderColor: "#fbbf24", boxShadow: "0 0 46px rgba(251,191,36,0.8)" } },
+  ],
+  "cyber-neon": [
+    { className: "rounded-full px-10 py-3.5 border-2", style: { background: "linear-gradient(135deg, rgba(5,8,24,0.96), rgba(49,16,66,0.94))", borderColor: "#22d3ee", boxShadow: "0 0 42px rgba(34,211,238,0.75), 0 12px 36px rgba(0,0,0,0.9)" } },
+    { className: "rounded-xl -skew-x-6 px-10 py-3.5 border-y-2 border-x-[6px]", style: { background: "linear-gradient(90deg, rgba(10,18,48,0.96), rgba(88,28,135,0.92))", borderColor: "#e879f9", boxShadow: "0 0 40px rgba(217,70,239,0.7)" } },
+    { className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 border-y-2 border-x-0", style: { background: "linear-gradient(90deg, transparent, rgba(10,18,48,0.96) 20%, rgba(10,18,48,0.96) 80%, transparent)", borderColor: "#22d3ee", boxShadow: "0 0 38px rgba(34,211,238,0.65)" } },
+    { className: "rounded-2xl px-10 py-3.5 border-2 ring-4 ring-cyan-400/25", style: { background: "radial-gradient(circle at center, rgba(21,94,117,0.92), rgba(5,8,24,0.97))", borderColor: "#d946ef", boxShadow: "0 0 44px rgba(217,70,239,0.75)" } },
+  ],
+};
+
+// Расширяем STANDARD_THEME_FLAVOR — добавляем по 8 вариантов good и 8 вариантов bad для ключевых тем
+Object.assign(STANDARD_THEME_FLAVOR, {
+  zohan: {
+    good: ["ШЁЛКОВО-ГЛАДКИЙ СТРАЙК, {NAME}!", "ДИСКО-УДАР В САМУЮ ДЕСЯТКУ!", "БЕЗУПРЕЧНАЯ УКЛАДКА КЕГЛЕЙ ОТ {NAME}!", "КЛАССИЧЕСКИЙ СТИЛЬ ЗОХАНА — ЧИСТАЯ РАБОТА!", "ИДЕАЛЬНАЯ ПРИЧЁСКА ДЛЯ ВСЕХ ДЕСЯТИ КЕГЛЕЙ!", "НАСТОЯЩИЙ МАСТЕР САЛОНА НА ДОРОЖКЕ, {NAME}!", "ЗАРЯД ФИЗЗИ-БУББЛЕХ В КАЖДОМ БРОСКЕ!", "ВЕСЬ ТАНЦПОЛ АПЛОДИРУЕТ БРОСКУ {NAME}!"],
+    bad: ["НУЖНА НОВАЯ УКЛАДКА БРОСКА, {NAME}", "СЛЕГКА СБИЛСЯ С РИТМА ДИСКО", "ПОЧТИ ШЁЛКОВО — ПОПРАВИМ В СЛЕДУЮЩЕМ!", "НЕ ТЕРЯЙ РИТМ, {NAME}!", "ВРЕМЯ ОСВЕЖИТЬ ПРИЦЕЛ ПЕРЕД СЛЕДУЮЩИМ ХОДОМ", "НЕБОЛЬШАЯ ПАУЗА НА ЧАШЕЧКУ ХУМУСА", "ПОПРАВЛЯЕМ ТРАЕКТОРИЮ В СЛЕДУЮЩЕМ ФРЕЙМЕ, {NAME}", "ДИСКО ПРОДОЛЖАЕТСЯ — УДАЧА ВПЕРЕДИ!"],
+  },
+  "mortal-kombat": {
+    good: ["БЕЗУПРЕЧНАЯ ПОБЕДА, {NAME}!", "СОКРУШИТЕЛЬНОЕ КОМБО ПО КЕГЛЯМ!", "ИСПЫТАНИЕ СИЛЫ ПРОЙДЕНО НА ОТЛИЧНО!", "ЧИСТЫЙ НОКАУТ ДЛЯ ВСЕХ ДЕСЯТИ!", "МАСТЕРСКИЙ УДАР ЧЕМПИОНА АРЕНЫ, {NAME}!", "АБСОЛЮТНОЕ ПРЕВОСХОДСТВО В ЭТОМ РАУНДЕ!", "МОЛНИЕНОСНАЯ АТАКА ПРЯМО В ЦЕНТР!", "РЕШАЮЩИЙ ПРИЁМ В ИСПОЛНЕНИИ {NAME}!"],
+    bad: ["РАУНД ЗА КЕГЛЯМИ — СОБЕРИСЬ, {NAME}!", "БЛОК НЕ ПРОБИТ — СЛЕДУЮЩИЙ УДАР РЕШАЮЩИЙ!", "ОСТРЫЙ МОМЕНТ НА АРЕНЕ", "НЕ СДАВАЙСЯ, {NAME} — РЕВАНШ ВПЕРЕДИ!", "ЗАЩИТА КЕГЛЕЙ ВЫДЕРЖАЛА ПЕРВЫЙ НАТИСК", "ГОТОВИМ НОВУЮ КОМБИНАЦИЮ НА СЛЕДУЮЩИЙ ХОД", "ТОЧНОСТЬ ВЕРНЁТСЯ В СЛЕДУЮЩЕМ РАУНДЕ, {NAME}", "АРЕНЕ НУЖЕН БОЛЕЕ ТОЧНЫЙ ВЫПАД!"],
+  },
+  gta6: {
+    good: ["МИССИЯ ВЫПОЛНЕНА, {NAME}!", "МАКСИМАЛЬНЫЙ УРОВЕНЬ ДРАЙВА НА ДОРОЖКЕ!", "ИДЕАЛЬНЫЙ ЗАЕЗД В СТИЛЕ ВАЙС-СИТИ!", "БЕЗУПРЕЧНЫЙ КОНТРОЛЬ ТРАЕКТОРИИ, {NAME}!", "ВЫСШИЙ БАЛЛ НА ПОБЕРЕЖЬЕ ОУШЕН-ДРАЙВ!", "ЧИСТОЕ ИСПОЛНЕНИЕ БЕЗ ЕДИНОЙ ОШИБКИ!", "КОРОЛЬ НОЧНОГО ПРОСПЕКТА НА ДОРОЖКЕ, {NAME}!", "МАКСИМАЛЬНЫЙ РЕСПЕКТ ЗА ТАКОЙ УДАР!"],
+    bad: ["МИССИЯ НА ПАУЗЕ — ПОВТОРИМ ПОПЫТКУ, {NAME}!", "РЕЗКИЙ ПОВОРОТ НЕ В ТУ СТОРОНУ", "СБРОС СКОРОСТИ — ВПЕРЕДИ НОВЫЙ ЗАЕЗД!", "НЕ СБАВЛЯЙ ОБОРОТЫ, {NAME}!", "СЛЕГКА УШЛИ С ТРАССЫ НА ВИРАЖЕ", "ПЕРЕЗАПУСК МАРШРУТА НА СЛЕДУЮЩИЙ ФРЕЙМ", "ПОЙМАЕМ НУЖНУЮ ВОЛНУ В СЛЕДУЮЩЕМ БРОСКЕ, {NAME}", "ВЕЧЕР В ВАЙС-СИТИ ТОЛЬКО НАЧИНАЕТСЯ!"],
+  },
+  wot: {
+    good: ["ПРЯМОЕ ПОПАДАНИЕ, {NAME}!", "ЦЕЛЬ ПОРАЖЕНА С ПЕРВОГО ВЫСТРЕЛА!", "ТОЧНЫЙ РАСЧЁТ — ПОЛНЫЙ РАЗГРОМ!", "ОРУДИЕ СРАБОТАЛО БЕЗУПРЕЧНО, {NAME}!", "ИДЕАЛЬНОЕ СВЕДЕНИЕ И ВЫСТРЕЛ В ДЕСЯТКУ!", "МАСТЕР ТАНКОВОГО ПРОРЫВА НА ДОРОЖКЕ!", "ВСЕ МИШЕНИ УНИЧТОЖЕНЫ ОДНИМ ЗАЛПОМ, {NAME}!", "ВЫСШАЯ НАГРАДА ЗА МЕТКОСТЬ В БОЮ!"],
+    bad: ["РИКОШЕТ — СКОРРЕКТИРУЙ ПРИЦЕЛ, {NAME}!", "СНАРЯД ПРОШЁЛ ПО КАСАТЕЛЬНОЙ", "ПЕРЕЗАРЯДКА — СЛЕДУЮЩИЙ ВЫСТРЕЛ В ЦЕЛЬ!", "НУЖНА ПОПРАВКА НА ВЕТЕР, {NAME}", "СВЕДЕНИЕ СБИЛОСЬ В ПОСЛЕДНИЙ МОМЕНТ", "МЕНЯЕМ ПОЗИЦИЮ ДЛЯ СЛЕДУЮЩЕГО ЗАЛПА", "ЭКИПАЖ ГОТОВ К НОВОМУ ВЫСТРЕЛУ, {NAME}!", "ПОЛНОЕ СВЕДЕНИЕ ПРИНЕСЁТ ПОБЕДУ!"],
+  },
+  jdm: {
+    good: ["ИДЕАЛЬНЫЙ ДРИФТ В КАРМАН, {NAME}!", "НА МАКСИМАЛЬНЫХ ОБОРОТАХ В ДЕСЯТКУ!", "ЧИСТАЯ ТРАЕКТОРИЯ НОЧНОГО ТОКИО!", "ТУРБО-УДАР ОТ {NAME}!", "БЕЗУПРЕЧНОЕ ВХОЖДЕНИЕ В ПОВОРОТ НА СКОРОСТИ!", "ЛУЧШЕЕ ВРЕМЯ КРУГА НА ЭТОЙ ДОРОЖКЕ, {NAME}!", "МОТОР НА ПИКЕ МОЩНОСТИ — ВСЕ ДЕСЯТЬ!", "МАСТЕР НОЧНЫХ ТРАСС В ДЕЛЕ!"],
+    bad: ["ЗАНОС НА ВХОДЕ В ПОВОРОТ, {NAME}", "СЛЕГКА ПЕРЕКРУТИЛ РУЛЬ НА ВИРАЖЕ", "ПРОГРЕВАЕМ РЕЗИНУ ПЕРЕД СЛЕДУЮЩИМ ЗАЕЗДОМ!", "ВЫРАВНИВАЕМ ТРАЕКТОРИЮ, {NAME}!", "СБРОС ГАЗА ПЕРЕД СЛЕДУЮЩИМ ПОВОРОТОМ", "НАСТРАИВАЕМ БАЛАНС НА НОВЫЙ КРУГ", "ТУРБИНА РАСКРУТИТСЯ В СЛЕДУЮЩЕМ ФРЕЙМЕ, {NAME}", "ДЕРЖИ ДУГУ ПОВОРОТА ПЛАВНЕЕ!"],
+  },
+  minecraft: {
+    good: ["АЛМАЗНАЯ ТОЧНОСТЬ БРОСКА, {NAME}!", "КРАФТ ИДЕАЛЬНОГО СТРАЙКА ЗАВЕРШЁН!", "НОВЫЙ УРОВЕНЬ ОПЫТА НА ДОРОЖКЕ!", "ВСЕ БЛОКИ РАЗБИТЫ С ОДНОГО УДАРА, {NAME}!", "ЗАЧАРОВАННЫЙ БРОСОК НА МАКСИМАЛЬНЫЙ УРОН!", "РЕДКАЯ НАХОДКА — ЧИСТАЯ ДЕСЯТКА, {NAME}!", "ИДЕАЛЬНАЯ ПОСТРОЙКА ПОБЕДНОЙ СЕРИИ!", "МАСТЕР ВЫЖИВАНИЯ НА БОУЛИНГ-АРЕНЕ!"],
+    bad: ["НУЖНО ПОДПРАВИТЬ ТРАЕКТОРИЮ БЛОКА, {NAME}", "ЧУТЬ В СТОРОНУ ОТ АЛМАЗНОЙ ЖИЛЫ", "СОБИРАЕМ РЕСУРСЫ НА СЛЕДУЮЩИЙ ХОД", "ПОСТРОИМ СЕРИЮ В СЛЕДУЮЩЕМ ФРЕЙМЕ, {NAME}!", "НЕБОЛЬШАЯ ОШИБКА В КООРДИНАТАХ БРОСКА", "ОБНОВЛЯЕМ СНАРЯЖЕНИЕ ПЕРЕД НОВЫМ РАУНДОМ", "СЛЕДУЮЩИЙ БРОСОК ПРИНЕСЁТ БОЛЬШЕ ОПЫТА, {NAME}", "ПРОДОЛЖАЕМ ИССЛЕДОВАТЬ ДОРОЖКУ!"],
+  },
+});
+
+
 export function formatPlayerInsult(template: string, playerName?: string): string {
   const raw = String(playerName || "").trim();
   const isDefault = !raw || /^игрок\s*\d+$/i.test(raw);

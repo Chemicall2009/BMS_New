@@ -8,18 +8,17 @@ object Config {
     private const val KEY_SERVER_URL = "server_url"
     private const val KEY_LANE_ID = "lane_id"
     private const val KEY_TV_ID = "tv_id"
+    const val DEFAULT_SERVER_URL = "http://192.168.2.134:3000"
 
-    private fun getPrefs(context: Context): SharedPreferences {
-        return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-    }
+    private fun getPrefs(context: Context): SharedPreferences =
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
     fun getServerUrl(context: Context): String {
-        return getPrefs(context).getString(KEY_SERVER_URL, "http://192.168.2.61:3000") ?: "http://192.168.2.61:3000"
+        val raw = getPrefs(context).getString(KEY_SERVER_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL
+        return if (raw.contains("192.168.2.61") || raw.contains("192.168.2.62")) DEFAULT_SERVER_URL else raw
     }
 
-    fun getLaneId(context: Context): Int {
-        return getPrefs(context).getInt(KEY_LANE_ID, 1)
-    }
+    fun getLaneId(context: Context): Int = getPrefs(context).getInt(KEY_LANE_ID, 1)
 
     fun getTvId(context: Context): String {
         val lane = getLaneId(context)

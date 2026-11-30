@@ -1,24 +1,17 @@
 """
-Android TV Manager — управление приставками (Generic Amlogic, 4 шт) в киоск-режиме.
-Методы:
-  - discovery через `adb mdns services` + fallback через arp
-  - ADB команды: reboot, open_url, wake, sleep, screen_off, screen_on, keyevent
-  - screencap → PNG
-  - heartbeat от приложения/страницы
+Android TV Manager — управление приставками в киоск-режиме (HTTP Heartbeat + ADB).
 """
 import asyncio
 import json
 import logging
-import os
-import subprocess
+import re
+import shutil
 import time
-import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 log = logging.getLogger(__name__)
 
-import shutil  # ANDROID_TV_FIX_V1
 
 def _resolve_adb() -> str:
     found = shutil.which("adb")
@@ -35,9 +28,11 @@ def _resolve_adb() -> str:
             return cand
     return "adb"
 
+
 ADB = _resolve_adb()
 TV_REGISTRY = Path("data/android_tvs.json")
-HEARTBEAT_TIMEOUT_SEC = 120  # 2 минуты
+HEARTBEAT_TIMEOUT_SEC = 90
+
 
 class AndroidTVManager:
     def __init__(self, registry_path: Path = TV_REGISTRY):
@@ -77,8 +72,7 @@ class AndroidTVManager:
     def upsert(self, tv_id: str, patch: Dict[str, Any]) -> Dict[str, Any]:
         if tv_id not in self._tvs:
             self._tvs[tv_id] = {
-                "id": tv_id, "name": tv_id, "ip": "", "lane": None,
-                "first_seen": time.time(),
+                "id": tv_id, "name": tv_id, "ip": "", "lane": None, "first_seen": time.time(),
             }
         self._tvs[tv_id].update(patch)
         self._tvs[tv_id]["updated_at"] = time.time()
@@ -92,24 +86,64 @@ class AndroidTVManager:
             return True
         return False
 
-    def heartbeat(self, tv_id: str, url: str = "", ua: str = "", ip: str = "") -> Dict[str, Any]:
+    def queue_command(self, tv_id: str, cmd_obj: Dict[str, Any]) -> None:
         if tv_id not in self._tvs:
-            self._tvs[tv_id] = {"id": tv_id, "name": tv_id, "ip": ip, "lane": None, "first_seen": time.time()}
-        self._tvs[tv_id].update({"last_seen": time.time()})
-        if url: self._tvs[tv_id]["last_url"] = url
-        if ua:  self._tvs[tv_id]["last_ua"] = ua[:200]
-        if ip:  self._tvs[tv_id]["ip"] = ip
-        # авто-привязка: если URL = /tv/N — привязать
-        if url:
-            import re
-            m = re.search(r'/tv/(\d+)', url)
-            if m and not self._tvs[tv_id].get("lane"):
-                self._tvs[tv_id]["lane"] = int(m.group(1))
+            self._tvs[tv_id] = {
+                "id": tv_id, "name": tv_id, "ip": "", "lane": None, "first_seen": time.time(),
+            }
+        self._tvs[tv_id]["pending_cmd"] = {**cmd_obj, "ts": time.time()}
         self._save()
-        return self._tvs[tv_id]
 
-    # ─── ADB ────────────────────────────────────────────────
-    async def _run(self, *args, timeout: int = 15, binary_out: bool = False) -> Dict[str, Any]:
+    def heartbeat(
+        self,
+        tv_id: str,
+        url: str = "",
+        ua: str = "",
+        ip: str = "",
+        lane: Optional[int] = None,
+        model: str = "",
+        android: str = "",
+    ) -> Dict[str, Any]:
+        if tv_id not in self._tvs:
+            self._tvs[tv_id] = {
+                "id": tv_id, "name": tv_id.upper(), "ip": ip, "lane": lane,
+                "first_seen": time.time(),
+            }
+        rec = self._tvs[tv_id]
+        rec["last_seen"] = time.time()
+        if url:
+            rec["last_url"] = url
+        if ua:
+            rec["last_ua"] = ua[:200]
+        if ip:
+            rec["ip"] = ip
+        if model:
+            rec["model"] = model
+        if android:
+            rec["android"] = android
+        if lane is not None:
+            rec["lane"] = int(lane)
+        elif url and not rec.get("lane"):
+            m = re.search(r"/tv/(\d+)", url)
+            if m:
+                rec["lane"] = int(m.group(1))
+
+        pending = rec.pop("pending_cmd", None)
+        if not pending and rec.get("lane") and url:
+            m = re.search(r"/tv/(\d+)", url)
+            if m and int(m.group(1)) != int(rec["lane"]):
+                new_url = re.sub(r"/tv/\d+", f"/tv/{int(rec['lane'])}", url)
+                pending = {"cmd": "open_url", "url": new_url, "lane": int(rec["lane"])}
+
+        self._save()
+        res = dict(rec)
+        res["ok"] = True
+        if pending:
+            res["command"] = pending
+        return res
+
+    # ─── ADB helpers ────────────────────────────────────────
+    async def _run(self, *args, timeout: int = 15) -> Dict[str, Any]:
         try:
             proc = await asyncio.create_subprocess_exec(
                 *args,
@@ -121,29 +155,22 @@ class AndroidTVManager:
         except asyncio.TimeoutError:
             return {"ok": False, "out": b"", "err": b"timeout", "rc": -1}
         except FileNotFoundError:
-            return {"ok": False, "out": b"", "err": b"adb not found", "rc": -2}
+            return {"ok": False, "out": b"", "err": b"adb not found on server", "rc": -2}
         except Exception as e:
             return {"ok": False, "out": b"", "err": str(e).encode(), "rc": -3}
 
     async def adb_connect(self, ip: str) -> Dict[str, Any]:
-        if not ip: return {"ok": False, "err": "no ip"}
+        if not ip:
+            return {"ok": False, "err": "no ip"}
         r = await self._run(ADB, "connect", f"{ip}:5555", timeout=8)
         out = r["out"].decode(errors="replace")
+        err = r["err"].decode(errors="replace")
         ok = ("connected to" in out or "already connected" in out) and "failed" not in out.lower()
-        return {"ok": ok, "out": out, "err": r["err"].decode(errors="replace")}
-
-    async def adb_devices(self) -> List[Dict[str, str]]:
-        r = await self._run(ADB, "devices", "-l", timeout=8)
-        lines = r["out"].decode(errors="replace").strip().split("\n")[1:]
-        out = []
-        for l in lines:
-            if not l.strip(): continue
-            parts = l.split()
-            out.append({"addr": parts[0], "state": parts[1] if len(parts) > 1 else "?"})
-        return out
+        return {"ok": ok, "out": out, "err": err}
 
     async def adb_shell(self, ip: str, *args: str, timeout: int = 15) -> str:
-        if not ip: return ""
+        if not ip:
+            return ""
         await self.adb_connect(ip)
         r = await self._run(ADB, "-s", f"{ip}:5555", "shell", *args, timeout=timeout)
         return r["out"].decode(errors="replace").strip()
@@ -152,42 +179,31 @@ class AndroidTVManager:
         return await self.adb_shell(ip, "getprop", prop, timeout=8)
 
     async def info(self, ip: str) -> Dict[str, Any]:
-        """Информация об устройстве через ADB."""
-        await self.adb_connect(ip)
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ip": ip, "error": c.get("err") or c.get("out") or "ADB unavailable"}
         model = await self.getprop(ip, "ro.product.model")
         android = await self.getprop(ip, "ro.build.version.release")
         sdk = await self.getprop(ip, "ro.build.version.sdk")
-        # uptime из /proc/uptime
         try:
             up_raw = await self.adb_shell(ip, "cat", "/proc/uptime", timeout=8)
             uptime_sec = float(up_raw.split()[0]) if up_raw else 0
         except Exception:
             uptime_sec = 0
-        # MAC (может отличаться по моделям)
-        mac = (await self.getprop(ip, "ro.boot.wifimacaddr")
-               or await self.getprop(ip, "ro.wifi.mac")
-               or await self.getprop(ip, "ro.orange.wifimac"))
-        # Заряд/питание
-        battery = ""
-        try:
-            d = await self.adb_shell(ip, "dumpsys", "battery", timeout=10)
-            for line in d.split("\n"):
-                if line.strip().startswith("level:") or line.strip().startswith("status:"):
-                    battery += line.strip() + "; "
-        except Exception:
-            pass
+        mac = (
+            await self.getprop(ip, "ro.boot.wifimacaddr")
+            or await self.getprop(ip, "ro.wifi.mac")
+            or await self.getprop(ip, "ro.orange.wifimac")
+        )
         return {
-            "ip": ip,
-            "model": model,
-            "android": android,
-            "sdk": sdk,
-            "uptime_sec": int(uptime_sec),
-            "mac": mac,
-            "battery": battery,
+            "ip": ip, "model": model, "android": android, "sdk": sdk,
+            "uptime_sec": int(uptime_sec), "mac": mac,
         }
 
     async def reboot(self, ip: str) -> Dict[str, Any]:
-        await self.adb_connect(ip)
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": c.get("err") or "ADB unavailable"}
         await self.adb_shell(ip, "reboot", timeout=5)
         return {"ok": True, "msg": f"reboot sent to {ip}"}
 
@@ -199,8 +215,9 @@ class AndroidTVManager:
         return {"ok": bool(out) and "Error" not in out, "out": out}
 
     async def keyevent(self, ip: str, key: str) -> Dict[str, Any]:
-        # key ∈ HOME | BACK | POWER | WAKEUP | SLEEP | MENU | DPAD_UP | ...
-        await self.adb_connect(ip)
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": c.get("err") or "ADB unavailable"}
         await self.adb_shell(ip, "input", "keyevent", key, timeout=8)
         return {"ok": True}
 
@@ -211,9 +228,7 @@ class AndroidTVManager:
         return await self.keyevent(ip, "SLEEP")
 
     async def screen_off(self, ip: str) -> Dict[str, Any]:
-        await self.adb_connect(ip)
-        await self.adb_shell(ip, "input", "keyevent", "26", timeout=8)  # KEYCODE_POWER
-        return {"ok": True}
+        return await self.keyevent(ip, "26")
 
     async def screen_on(self, ip: str) -> Dict[str, Any]:
         return await self.wake(ip)
@@ -229,35 +244,44 @@ class AndroidTVManager:
         return raw[idx:] if idx >= 0 else b""
 
     async def discover(self, subnet: str = "192.168.2.0/24") -> List[Dict[str, Any]]:
-        """Discovery: adb mdns services + arp-scan по подсети."""
         found: List[Dict[str, Any]] = []
-        # 1. adb mdns services (adb 30+)
+
+        for tv in self.list():
+            if tv.get("ip"):
+                found.append({
+                    "ip": tv["ip"],
+                    "model": tv.get("model", ""),
+                    "android": tv.get("android", ""),
+                    "source": "heartbeat",
+                    "adb_ok": False,
+                })
+
         try:
-            r = await self._run(ADB, "mdns", "services", timeout=10)
+            r = await self._run(ADB, "mdns", "services", timeout=8)
             for line in r["out"].decode(errors="replace").split("\n"):
                 if "_adb" in line or "_androidtvremote" in line:
-                    # формат: "adb-XXXXXX-YYYYY  _adb._tcp  <ip>:5555"
                     parts = line.split()
                     if parts:
                         addr = parts[-1]
-                        found.append({"ip": addr.split(":")[0], "source": "mdns", "raw": line.strip()})
+                        ip = addr.split(":")[0]
+                        if not any(x["ip"] == ip for x in found):
+                            found.append({"ip": ip, "source": "mdns"})
         except Exception:
             pass
-        # 2. arp scan
+
         try:
             r = await self._run("arp", "-an", timeout=5)
             for line in r["out"].decode(errors="replace").split("\n"):
-                if subnet.startswith("192.168") and "192.168.2." in line:
-                    import re
-                    m = re.search(r'\((\d+\.\d+\.\d+\.\d+)\)\s+at\s+([0-9a-f:]+)', line)
+                if "192.168." in line:
+                    m = re.search(r"(\d+\.\d+\.\d+\.\d+)\s+at\s+([0-9a-f:]+)", line)
                     if m:
                         ip = m.group(1)
                         if not any(x["ip"] == ip for x in found):
                             found.append({"ip": ip, "source": "arp"})
         except Exception:
             pass
-        # 3. Пробуем adb connect + getprop параллельно для всех кандидатов
-        async def _probe(item: Dict[str, Any]):
+
+        async def _probe(item: Dict[str, Any]) -> None:
             ip = item.get("ip", "")
             if not ip or ip.endswith(".255") or ip.endswith(".1"):
                 item["adb_ok"] = False
@@ -272,15 +296,7 @@ class AndroidTVManager:
                     pass
 
         await asyncio.gather(*[_probe(it) for it in found])
-        # Dedupe
-        seen = set()
-        unique = []
-        for x in found:
-            if x["ip"] in seen: continue
-            seen.add(x["ip"])
-            unique.append(x)
-        return unique
+        return found
 
 
-# Singleton
 android_tv_mgr = AndroidTVManager()

@@ -158,30 +158,118 @@ function GlassCard({ children, accent, className }: { children: React.ReactNode;
   );
 }
 
+// ═══════════════════════════════════════════════════════════════
+// REALISTIC_PIN — боулинг-кегля с реальным силуэтом (шейка + 2 полоски)
+// ═══════════════════════════════════════════════════════════════
+function RealisticPin({
+  uid, accent, isFalling, fallDir, fallLift,
+}: { uid: string; accent: ThemeAccent; isFalling: boolean; fallDir: number; fallLift: number }) {
+  return (
+    <svg viewBox="0 0 60 200" className="w-8 h-24 md:w-10 md:h-28 overflow-visible" aria-hidden="true">
+      <defs>
+        <linearGradient id={`pinBody-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="45%" stopColor="#f1f5f9" />
+          <stop offset="80%" stopColor="#cbd5e1" />
+          <stop offset="100%" stopColor="#94a3b8" />
+        </linearGradient>
+        <linearGradient id={`pinShine-${uid}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="rgba(255,255,255,0)" />
+          <stop offset="35%" stopColor="rgba(255,255,255,0.9)" />
+          <stop offset="65%" stopColor="rgba(255,255,255,0.35)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+        </linearGradient>
+        <radialGradient id={`pinShadow-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(0,0,0,0.55)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0)" />
+        </radialGradient>
+        <filter id={`pinGlow-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <ellipse cx="30" cy="196" rx="22" ry="4" fill={`url(#pinShadow-${uid})`} />
+      <motion.g
+        animate={
+          isFalling
+            ? {
+                rotate: [0, 0, fallDir * 0.9, 0],
+                x: [0, 0, fallDir * 0.6, 0],
+                y: [0, 0, fallLift, 0],
+                opacity: [1, 1, 0.7, 1],
+              }
+            : undefined
+        }
+        transition={{ repeat: Infinity, duration: 4.5, times: [0, 0.46, 0.7, 1], ease: "easeOut" }}
+        style={{ transformOrigin: "30px 195px", filter: `drop-shadow(0 0 12px rgba(${accent.rgb},0.35))` }}
+      >
+        <path
+          d="M30,4 C18,4 13,16 13,30 C13,42 17,52 23,64 C25,68 26,72 26,78 C26,88 24,98 22,112 C18,138 14,168 14,185 C14,193 20,198 30,198 C40,198 46,193 46,185 C46,168 42,138 38,112 C36,98 34,88 34,78 C34,72 35,68 37,64 C43,52 47,42 47,30 C47,16 42,4 30,4 Z"
+          fill={`url(#pinBody-${uid})`}
+          stroke="rgba(71,85,105,0.5)"
+          strokeWidth="1"
+        />
+        <path
+          d="M20,20 C17,26 17,36 20,44 C18,54 17,64 18,74 C16,80 15,90 14,102"
+          stroke={`url(#pinShine-${uid})`}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          fill="none"
+          opacity="0.85"
+        />
+        <path
+          d="M23.5,74 C28,76 32,76 36.5,74 L36.5,78 C32,80 28,80 23.5,78 Z"
+          fill="#dc2626"
+        />
+        <path
+          d="M23,84 C28,86 32,86 37,84 L37,88 C32,90 28,90 23,88 Z"
+          fill="#dc2626"
+        />
+        <ellipse cx="24" cy="20" rx="2.5" ry="5" fill="rgba(255,255,255,0.7)" transform="rotate(-8 24 20)" />
+        {isFalling && (
+          <motion.circle
+            cx="30"
+            cy="150"
+            r="8"
+            fill={`rgba(${accent.rgb},0.4)`}
+            animate={{ r: [6, 14, 6], opacity: [0, 0.6, 0] }}
+            transition={{ repeat: Infinity, duration: 4.5, times: [0.5, 0.72, 1] }}
+            filter={`url(#pinGlow-${uid})`}
+          />
+        )}
+      </motion.g>
+    </svg>
+  );
+}
+
 function PinTriangle3D({ animateStrike, accent }: { animateStrike: boolean; accent: ThemeAccent }) {
   const rows: number[][] = [[0], [1, 2], [3, 4, 5], [6, 7, 8, 9]];
   return (
-    <div className="flex flex-col items-center gap-1.5 select-none">
+    <div className="flex flex-col items-center gap-0.5 md:gap-1 select-none relative">
+      <div
+        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-[140%] h-6 rounded-[50%] pointer-events-none"
+        style={{
+          background: `radial-gradient(ellipse at center, rgba(${accent.rgb},0.35), transparent 70%)`,
+          filter: "blur(6px)",
+        }}
+      />
       {rows.map((row, rIdx) => (
-        <div key={rIdx} className="flex items-center justify-center gap-4">
+        <div key={rIdx} className="flex items-center justify-center gap-3 md:gap-4">
           {row.map((pinIdx) => {
             const dir = (pinIdx % 2 === 0 ? -1 : 1) * (18 + (pinIdx % 4) * 10);
             const lift = -18 - (pinIdx % 3) * 10;
             return (
-              <motion.div
+              <RealisticPin
                 key={pinIdx}
-                animate={
-                  animateStrike
-                    ? { rotate: [0, 0, dir * 1.8, 0], x: [0, 0, dir, 0], y: [0, 0, lift, 0], opacity: [1, 1, 0.75, 1] }
-                    : undefined
-                }
-                transition={{ repeat: Infinity, duration: 4.5, times: [0, 0.48, 0.72, 1], ease: "easeOut" }}
-                className="w-3.5 h-9 md:w-4 md:h-11 rounded-t-full rounded-b-md bg-gradient-to-b from-white via-slate-100 to-slate-300 border border-slate-400/60 relative"
-                style={{ boxShadow: `0 6px 14px rgba(0,0,0,0.85), 0 0 18px rgba(${accent.rgb},0.35)` }}
-              >
-                <span className="absolute top-2.5 inset-x-0 h-1 bg-rose-500" />
-                <span className="absolute top-4 inset-x-0 h-0.5 bg-rose-500" />
-              </motion.div>
+                uid={`r${rIdx}p${pinIdx}`}
+                accent={accent}
+                isFalling={animateStrike}
+                fallDir={dir}
+                fallLift={lift}
+              />
             );
           })}
         </div>
@@ -191,8 +279,47 @@ function PinTriangle3D({ animateStrike, accent }: { animateStrike: boolean; acce
 }
 
 // ═══════════════════════════════════════════════════════════════
-// STANDBY SHOW — 10 сцен с per-theme стилями
+// BOWLER_BALL — катящийся шар со вращением и блик
 // ═══════════════════════════════════════════════════════════════
+function BowlerBall({ accent, isRolling }: { accent: ThemeAccent; isRolling: boolean }) {
+  const safeId = accent.accent.replace("#", "");
+  return (
+    <motion.div
+      animate={
+        isRolling
+          ? {
+              y: [60, -50, 60],
+              scale: [1.4, 0.5, 1.4],
+              rotate: [0, 720, 1440],
+            }
+          : undefined
+      }
+      transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
+      className="relative select-none"
+    >
+      <svg viewBox="0 0 100 100" className="w-14 h-14 md:w-20 md:h-20">
+        <defs>
+          <radialGradient id={`ballGrad-${safeId}`} cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#38bdf8" />
+            <stop offset="45%" stopColor="#0369a1" />
+            <stop offset="100%" stopColor="#082f49" />
+          </radialGradient>
+          <radialGradient id={`ballShine-${safeId}`} cx="35%" cy="30%" r="40%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.9)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="50" cy="97" rx="35" ry="4" fill="rgba(0,0,0,0.5)" />
+        <circle cx="50" cy="50" r="44" fill={`url(#ballGrad-${safeId})`} />
+        <ellipse cx="36" cy="32" rx="14" ry="10" fill={`url(#ballShine-${safeId})`} />
+        <circle cx="44" cy="44" r="3.2" fill="#020617" opacity="0.9" />
+        <circle cx="54" cy="44" r="3.2" fill="#020617" opacity="0.9" />
+        <circle cx="49" cy="54" r="3.2" fill="#020617" opacity="0.9" />
+      </svg>
+    </motion.div>
+  );
+}
+
 export function StandbyShow({
   laneId, clubName, clubLogo, tone = "standard", activeThemeId = "modern-dark", quality = 3,
 }: {
@@ -324,14 +451,9 @@ export function StandbyShow({
               </div>
               <div className="relative z-10 flex flex-col items-center">
                 <PinTriangle3D animateStrike={isAnim} accent={accent} />
-                <motion.div
-                  animate={isAnim ? { y: [85, -35, 85], scale: [1.35, 0.55, 1.35], rotate: [0, 360, 720] } : undefined}
-                  transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
-                  className="text-7xl mt-2 select-none"
-                  style={{ filter: `drop-shadow(0 0 24px rgba(${accent.rgb},0.6))` }}
-                >
-                  {conf.emoji}
-                </motion.div>
+                <div className="mt-2 md:mt-3">
+                  <BowlerBall accent={accent} isRolling={isAnim} />
+                </div>
               </div>
             </motion.div>
           )}
@@ -470,37 +592,37 @@ export function StandbyShow({
               <p className="mt-2 text-sm md:text-base font-bold uppercase tracking-[0.3em] text-slate-500">{laneText} · 💤 ЭКО-РЕЖИМ ОЖИДАНИЯ</p>
             </motion.div>
           )}
-          {/* ЭКРАН 11: ПРАВИЛА ИГРЫ И ПОДСЧЁТА ОЧКОВ */}
+                    {/* ЭКРАН 11: ПРАВИЛА ИГРЫ И ПОДСЧЁТА ОЧКОВ */}
           {scene === 10 && (
             <motion.div
               key="s10"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="w-[92%] max-w-5xl px-4 text-center"
+              className="w-[94%] max-w-6xl px-4 text-center"
             >
-              <p className="text-xs md:text-base font-black uppercase tracking-[0.35em] text-amber-300 mb-2">
+              <p className="text-lg md:text-2xl font-black uppercase tracking-[0.35em] text-amber-300 mb-3">
                 {displayClub} · {laneText}
               </p>
-              <h2 className={`text-4xl md:text-6xl font-black uppercase mb-7 ${conf.textClass} drop-shadow`}>
+              <h2 className={`text-6xl md:text-8xl font-black uppercase mb-8 ${conf.textClass} drop-shadow leading-none`}>
                 🎳 КАК СЧИТАЮТСЯ ОЧКИ
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
                 {[
-                  { badge: "10 ФРЕЙМОВ", icon: "📋", title: "Структура партии", desc: "В каждом из 10 фреймов у игрока есть 2 броска. В 10-м фрейме при страйке или спэре даётся бонусный 3-й бросок." },
-                  { badge: "X · СТРАЙК", icon: "⚡", title: "Все 10 кегль первым шаром", desc: "Начисляется 10 очков плюс бонус за два следующих броска. Серия из 12 страйков даёт максимум — 300 очков!" },
-                  { badge: "/ · СПЭР", icon: "🎯", title: "Все 10 кегль за два броска", desc: "Начисляется 10 очков плюс очки за следующий первый бросок в новом фрейме." },
+                  { badge: "10 ФРЕЙМОВ", icon: "📋", title: "Структура партии", desc: "В каждом из 10 фреймов у игрока 2 броска. В 10-м фрейме при страйке или спэре даётся бонусный 3-й бросок." },
+                  { badge: "X · СТРАЙК", icon: "⚡", title: "Все 10 кегль первым шаром", desc: "10 очков плюс бонус за два следующих броска. Серия из 12 страйков даёт максимум — 300 очков!" },
+                  { badge: "/ · СПЭР", icon: "🎯", title: "Все 10 кегль за два броска", desc: "10 очков плюс очки за следующий первый бросок в новом фрейме." },
                   { badge: "F · ЗАСТУП", icon: "🚫", title: "Пересечение линии фола", desc: "Бросок засчитывается как 0 сбитых кегль. При заступе на первом броске кегли выставляются заново." },
                 ].map((rule) => (
-                  <div key={rule.badge} className="bg-black/70 border border-white/20 rounded-2xl p-5 shadow-xl">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-3xl">{rule.icon}</span>
-                      <span className="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 font-mono text-xs font-black">
+                  <div key={rule.badge} className="bg-black/70 border border-white/20 rounded-2xl p-6 md:p-7 shadow-xl">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-5xl md:text-6xl">{rule.icon}</span>
+                      <span className="px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 font-mono text-base md:text-lg font-black">
                         {rule.badge}
                       </span>
                     </div>
-                    <h3 className="text-lg md:text-xl font-black text-white uppercase mb-1">{rule.title}</h3>
-                    <p className="text-xs md:text-sm text-slate-300 leading-relaxed">{rule.desc}</p>
+                    <h3 className="text-2xl md:text-3xl font-black text-white uppercase mb-2 leading-tight">{rule.title}</h3>
+                    <p className="text-lg md:text-xl text-slate-200 leading-snug">{rule.desc}</p>
                   </div>
                 ))}
               </div>
@@ -514,26 +636,26 @@ export function StandbyShow({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.03 }}
-              className="w-[92%] max-w-5xl px-4 text-center"
+              className="w-[94%] max-w-6xl px-4 text-center"
             >
-              <p className="text-xs md:text-base font-black uppercase tracking-[0.35em] text-emerald-300 mb-2">
+              <p className="text-lg md:text-2xl font-black uppercase tracking-[0.35em] text-emerald-300 mb-3">
                 {displayClub} · {laneText}
               </p>
-              <h2 className={`text-4xl md:text-6xl font-black uppercase mb-7 ${conf.textClass} drop-shadow`}>
-                🛡️ ПРАВИЛА ПОВЕДЕНИЯ В ЗАЛЕ
+              <h2 className={`text-6xl md:text-8xl font-black uppercase mb-8 ${conf.textClass} drop-shadow leading-none`}>
+                🛡️ ПРАВИЛА ПОВЕДЕНИЯ
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
                 {[
                   { icon: "👟", title: "Только в сменной обуви", desc: "Выход в зону разбега разрешён строго в специальной обуви для боулинга со скользящей подошвой." },
                   { icon: "🤝", title: "Уступите игроку справа", desc: "Если вы и сосед на дорожке справа вышли на линию броска одновременно — первым бросает игрок справа." },
-                  { icon: "⚠️", title: "Не переступайте линию фола", desc: "Покрытие дорожки за линией натерто специальным маслом — выход на дорожку крайне травмоопасен." },
+                  { icon: "⚠️", title: "Не переступайте линию фола", desc: "Покрытие дорожки за линией натёрто маслом — выход на дорожку крайне травмоопасен." },
                   { icon: "🧹", title: "Дождитесь подъёма грабель", desc: "Не катите шар, пока пинсеттер не выставил кегли и не поднял защитные грабли." },
                 ].map((item) => (
-                  <div key={item.title} className="bg-black/70 border border-white/20 rounded-2xl p-5 shadow-xl flex items-start gap-4">
-                    <div className="text-4xl shrink-0 mt-0.5">{item.icon}</div>
+                  <div key={item.title} className="bg-black/70 border border-white/20 rounded-2xl p-6 md:p-7 shadow-xl flex items-start gap-5">
+                    <div className="text-6xl md:text-7xl shrink-0 leading-none">{item.icon}</div>
                     <div>
-                      <h3 className="text-lg md:text-xl font-black text-white uppercase mb-1">{item.title}</h3>
-                      <p className="text-xs md:text-sm text-slate-300 leading-relaxed">{item.desc}</p>
+                      <h3 className="text-2xl md:text-3xl font-black text-white uppercase mb-2 leading-tight">{item.title}</h3>
+                      <p className="text-lg md:text-xl text-slate-200 leading-snug">{item.desc}</p>
                     </div>
                   </div>
                 ))}
@@ -548,34 +670,34 @@ export function StandbyShow({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="w-[92%] max-w-5xl px-4 text-center"
+              className="w-[94%] max-w-6xl px-4 text-center"
             >
-              <p className="text-xs md:text-base font-black uppercase tracking-[0.35em] text-cyan-300 mb-2">
+              <p className="text-lg md:text-2xl font-black uppercase tracking-[0.35em] text-cyan-300 mb-3">
                 {displayClub} · {laneText}
               </p>
-              <h2 className={`text-4xl md:text-6xl font-black uppercase mb-7 ${conf.textClass} drop-shadow`}>
-                💡 КАК ВЫБИТЬ БОЛЬШЕ СТРАЙКОВ
+              <h2 className={`text-6xl md:text-8xl font-black uppercase mb-8 ${conf.textClass} drop-shadow leading-none`}>
+                💡 КАК ВЫБИТЬ СТРАЙК
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
                 {[
-                  { num: "6–16", unit: "фунтов", title: "Вес шара по силам", desc: "Оптимальный вес шара — около 10% от веса игрока. Слишком лёгкий шар отскакивает от кегль." },
-                  { num: "3", unit: "пальца", title: "Правильный хват", desc: "Большой палец входит в отверстие свободно до основания, средний и безымянный — до второй фаланги." },
-                  { num: "1–3", unit: "карман", title: "Цельтесь в «карман»", desc: "Для правши лучший удар — между 1-й и 3-й кеглей, для левши — между 1-й и 2-й. Ориентируйтесь по стрелкам на дорожке." },
+                  { num: "6–16", unit: "фунтов", title: "Вес шара по силам", desc: "Оптимальный вес — около 10% от веса игрока. Слишком лёгкий шар отскакивает от кегль." },
+                  { num: "3", unit: "пальца", title: "Правильный хват", desc: "Большой палец входит свободно до основания, средний и безымянный — до второй фаланги." },
+                  { num: "1–3", unit: "карман", title: "Цельтесь в «карман»", desc: "Для правши лучший удар — между 1-й и 3-й кеглей, для левши — между 1-й и 2-й." },
                 ].map((tip) => (
-                  <div key={tip.title} className="bg-black/70 border border-white/20 rounded-3xl p-6 shadow-xl">
-                    <div className="flex items-baseline gap-2 mb-3">
-                      <span className="font-mono text-3xl md:text-4xl font-black text-amber-300">{tip.num}</span>
-                      <span className="text-xs font-black uppercase tracking-widest text-slate-400">{tip.unit}</span>
+                  <div key={tip.title} className="bg-black/70 border border-white/20 rounded-3xl p-6 md:p-7 shadow-xl">
+                    <div className="flex items-baseline gap-3 mb-4">
+                      <span className="font-mono text-5xl md:text-6xl font-black text-amber-300 leading-none">{tip.num}</span>
+                      <span className="text-base md:text-lg font-black uppercase tracking-widest text-slate-400">{tip.unit}</span>
                     </div>
-                    <h3 className="text-xl font-black text-white uppercase mb-2">{tip.title}</h3>
-                    <p className="text-sm text-slate-300 leading-relaxed">{tip.desc}</p>
+                    <h3 className="text-2xl md:text-3xl font-black text-white uppercase mb-2 leading-tight">{tip.title}</h3>
+                    <p className="text-lg md:text-xl text-slate-200 leading-snug">{tip.desc}</p>
                   </div>
                 ))}
               </div>
             </motion.div>
           )}
 
-        </AnimatePresence>
+</AnimatePresence>
       </div>
 
       {/* Нижняя полоса */}

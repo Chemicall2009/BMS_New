@@ -18,45 +18,38 @@ class HeartbeatService : Service() {
 
     companion object {
         const val ACTION_RELOAD_WEBVIEW = "ru.bowsys.kiosk.ACTION_RELOAD_WEBVIEW"
+        const val ACTION_OPEN_URL = "ru.bowsys.kiosk.ACTION_OPEN_URL"
+        const val EXTRA_URL = "extra_url"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "bowsys_heartbeat_channel"
     }
 
     override fun onCreate() {
         super.onCreate()
-        Log.i(TAG, "HeartbeatService created.")
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
         startHeartbeatLoop()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return START_STICKY
-    }
-
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "BoWSys Heartbeat"
-            val descriptionText = "Keeps kiosk online and reports status to server"
-            val importance = NotificationManager.IMPORTANCE_LOW
-            val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
-                description = descriptionText
+            val channel = NotificationChannel(CHANNEL_ID, "BoWSys Heartbeat", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Keeps kiosk online"
             }
-            val notificationManager = getSystemService(NotificationManager::class.java)
-            notificationManager?.createNotificationChannel(channel)
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
 
-    private fun buildNotification(): Notification {
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.heartbeat_notification_title))
-            .setContentText(getString(R.string.heartbeat_notification_text))
+    private fun buildNotification(): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("BoWSys Kiosk")
+            .setContentText("Heartbeat active")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
-    }
 
     private fun startHeartbeatLoop() {
         serviceScope.launch {
@@ -64,37 +57,44 @@ class HeartbeatService : Service() {
             while (isActive) {
                 try {
                     val serverUrl = Config.getServerUrl(applicationContext)
+                    val laneId = Config.getLaneId(applicationContext)
                     val tvId = Config.getTvId(applicationContext)
-                    val url = MainActivity.currentWebViewUrl ?: "$serverUrl/tv/${Config.getLaneId(applicationContext)}"
-                    val ua = "BoWSysKiosk/1.0 (Android ${Build.VERSION.RELEASE})"
-
-                    val success = HttpClient.sendHeartbeat(serverUrl, tvId, url, ua)
-                    if (success) {
+                    val url = MainActivity.currentWebViewUrl ?: "$serverUrl/tv/$laneId"
+                    val ua = "BoWSysKiosk/1.1 (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+                    val res = HttpClient.sendHeartbeat(serverUrl, tvId, laneId, url, ua)
+                    if (res.ok) {
                         consecutiveFailures = 0
-                        Log.d(TAG, "Heartbeat sent successfully for $tvId -> $url")
+                        when (res.cmd) {
+                            "reload" -> sendBroadcast(Intent(ACTION_RELOAD_WEBVIEW))
+                            "open_url" -> {
+                                val newUrl = res.url
+                                if (!newUrl.isNullOrBlank()) {
+                                    val newLane = res.lane
+                                        ?: Regex("/tv/(\\d+)").find(newUrl)?.groupValues?.get(1)?.toIntOrNull()
+                                        ?: laneId
+                                    Config.save(applicationContext, serverUrl, newLane, tvId)
+                                    sendBroadcast(Intent(ACTION_OPEN_URL).apply { putExtra(EXTRA_URL, newUrl) })
+                                }
+                            }
+                        }
                     } else {
                         consecutiveFailures++
-                        Log.w(TAG, "Heartbeat failed. Consecutive failures: $consecutiveFailures")
                         if (consecutiveFailures >= 10) {
-                            Log.e(TAG, "10 consecutive heartbeat failures! Requesting WebView reload.")
-                            val broadcastIntent = Intent(ACTION_RELOAD_WEBVIEW)
-                            sendBroadcast(broadcastIntent)
+                            sendBroadcast(Intent(ACTION_RELOAD_WEBVIEW))
                             consecutiveFailures = 0
                         }
                     }
                 } catch (e: Exception) {
                     consecutiveFailures++
-                    Log.e(TAG, "Heartbeat loop exception: ${e.message}")
+                    Log.e(TAG, "Heartbeat loop: ${e.message}")
                 }
-
-                delay(30_000L) // 30 seconds interval
+                delay(10_000L)
             }
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        Log.i(TAG, "HeartbeatService destroyed.")
         serviceJob.cancel()
     }
 }

@@ -171,14 +171,14 @@ export function AndroidTVPanel() {
         <div className="bg-slate-50 rounded-xl p-3 flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-black uppercase text-slate-500 mr-1">Групповые:</span>
           <select value={groupLane} onChange={e => setGroupLane(parseInt(e.target.value))} className="px-2 py-1 rounded border border-slate-200 text-xs font-bold">
-            {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+            {[1,2,3,4,5,6,7,8,9,10,11,12].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
           </select>
           <button
-            onClick={() => groupCmd("open_url", { url: `http://192.168.2.62:3000/tv/${groupLane}` })}
+            onClick={() => groupCmd("open_url", { url: `${window.location.origin}/tv/${groupLane}` })}
             disabled={busy || onlineCount === 0}
             className="px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-bold disabled:opacity-40"
           >🌐 Все → /tv/{groupLane}</button>
-          <button onClick={() => groupCmd("open_url", { url: `http://192.168.2.62:3000/admin` })} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-slate-600 text-white text-[10px] font-bold disabled:opacity-40">🌐 Все → /admin</button>
+          <button onClick={() => groupCmd("open_url", { url: `${window.location.origin}/admin` })} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-slate-600 text-white text-[10px] font-bold disabled:opacity-40">🌐 Все → /admin</button>
           <button onClick={() => groupCmd("wake")} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-amber-600 text-white text-[10px] font-bold disabled:opacity-40">💡 Wake all</button>
           <button onClick={() => groupCmd("sleep")} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-slate-500 text-white text-[10px] font-bold disabled:opacity-40">🌙 Sleep all</button>
           <button onClick={() => groupCmd("reboot")} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-bold disabled:opacity-40">🔄 Reboot all</button>
@@ -225,7 +225,7 @@ export function AndroidTVPanel() {
               <div className="grid grid-cols-3 gap-1 mt-auto">
                 <button onClick={() => cmd(tv, "info")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40">ℹ</button>
                 <button onClick={() => cmd(tv, "reboot")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-[10px] font-bold disabled:opacity-40">🔄</button>
-                <button onClick={() => { setOpenUrlFor(tv); setUrl(`http://192.168.2.62:3000/tv/${tv.lane || 1}`); }} disabled={!tv.online} className="px-1 py-1.5 rounded bg-blue-100 hover:bg-blue-200 text-[10px] font-bold disabled:opacity-40">🌐</button>
+                <button onClick={() => { setOpenUrlFor(tv); setUrl(`${window.location.origin}/tv/${tv.lane || 1}`); }} disabled={!tv.online} className="px-1 py-1.5 rounded bg-blue-100 hover:bg-blue-200 text-[10px] font-bold disabled:opacity-40">🌐</button>
                 <button onClick={() => setScreenshotFor(tv.id)} disabled={!tv.online} className="px-1 py-1.5 rounded bg-emerald-100 hover:bg-emerald-200 text-[10px] font-bold disabled:opacity-40">📷</button>
                 <button onClick={() => cmd(tv, "wake")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40">💡</button>
                 <button onClick={() => cmd(tv, "sleep")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40">🌙</button>
@@ -275,7 +275,7 @@ export function AndroidTVPanel() {
             <div>
               <label className="text-xs font-bold text-slate-600">Дорожка</label>
               <select value={bindLane} onChange={e => setBindLane(parseInt(e.target.value))} className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm">
-                {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                {[1,2,3,4,5,6,7,8,9,10,11,12].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
               </select>
             </div>
             <div className="flex gap-2">
@@ -293,10 +293,10 @@ export function AndroidTVPanel() {
             <h3 className="text-base font-black">🌐 URL на {openUrlFor.name}</h3>
             <input value={url} onChange={e => setUrl(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono" />
             <div className="flex flex-wrap gap-1">
-              {[1,2,3,4].map(n => (
-                <button key={n} onClick={() => setUrl(`http://192.168.2.62:3000/tv/${n}`)} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/tv/{n}</button>
+              {[1,2,3,4,5,6,7,8,9,10,11,12].map(n => (
+                <button key={n} onClick={() => setUrl(`${window.location.origin}/tv/${n}`)} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/tv/{n}</button>
               ))}
-              <button onClick={() => setUrl(`http://192.168.2.62:3000/admin`)} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/admin</button>
+              <button onClick={() => setUrl(`${window.location.origin}/admin`)} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/admin</button>
             </div>
             <div className="flex gap-2">
               <button onClick={() => setOpenUrlFor(null)} className="flex-1 py-2 rounded-lg bg-slate-100 font-bold text-sm">Отмена</button>

@@ -22838,3 +22838,99 @@ td[data-active-frame="true"]::after {
 @keyframes tv-char-mine      { 0%,100% { transform: rotate(0) translateY(0);} 40% { transform: rotate(-25deg) translateY(-8px);} 70% { transform: rotate(15deg) translateY(0);} }
 @keyframes tv-char-write     { 0%,100% { transform: rotate(0);} 25% { transform: rotate(-8deg);} 75% { transform: rotate(8deg);} }
 @keyframes tv-char-fall      { 0% { transform: translateY(-40px) rotate(0); opacity:.4;} 100% { transform: translateY(40px) rotate(360deg); opacity:.4;} }
+
+/* ═══════════════════════════════════════════════════════════════════
+   STANDBY_SCREENS_MODERN — современные эффекты для standby-экранов
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes tv-standby-shine {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes tv-standby-pulse-glow {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%      { opacity: 0.9; transform: scale(1.05); }
+}
+@keyframes tv-standby-mesh {
+  0%   { transform: rotate(0deg)   scale(1); }
+  50%  { transform: rotate(180deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes tv-standby-scan {
+  0%   { transform: translateY(-100%); opacity: 0; }
+  20%  { opacity: 0.8; }
+  80%  { opacity: 0.8; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+@keyframes tv-standby-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%      { transform: translate(-8px, -12px) scale(1.04); }
+  66%      { transform: translate(8px, 8px) scale(0.96); }
+}
+
+.tv-standby-shine-text {
+  background-size: 200% auto;
+  animation: tv-standby-shine 4s linear infinite;
+}
+.tv-standby-pulse-glow { animation: tv-standby-pulse-glow 3s ease-in-out infinite; }
+.tv-standby-mesh        { animation: tv-standby-mesh 40s linear infinite; }
+.tv-standby-scan        { animation: tv-standby-scan 6s linear infinite; }
+.tv-standby-float       { animation: tv-standby-float 8s ease-in-out infinite; }
+
+/* Усиленное свечение для scene 9 (branding) */
+.tv-standby-brand-glow {
+  filter: drop-shadow(0 0 40px currentColor) drop-shadow(0 0 80px currentColor);
+}
+
+/* STANDBY_PINS_ANIM_V2 */
+@keyframes tv-shimmer-text {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes tv-sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  50%      { opacity: 1; transform: scale(1.4) rotate(180deg); }
+}
+@keyframes tv-pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(255,255,255,0.15); }
+  50%      { box-shadow: 0 0 40px rgba(255,255,255,0.45); }
+}
+@keyframes tv-rotate-border {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes tv-float-up {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+@keyframes tv-pin-bounce {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30%      { transform: translateY(-4px) rotate(-2deg); }
+  60%      { transform: translateY(-2px) rotate(2deg); }
+}
+.tv-shimmer-text {
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: tv-shimmer-text 3.5s linear infinite;
+}
+.tv-sparkle    { animation: tv-sparkle 2.5s ease-in-out infinite; }
+.tv-pulse-glow { animation: tv-pulse-glow 2.8s ease-in-out infinite; }
+.tv-float-up   { animation: tv-float-up 3s ease-in-out infinite; }
+.tv-pin-bounce { animation: tv-pin-bounce 2s ease-in-out infinite; }
+.tv-rotate-border { position: relative; display: inline-block; }
+.tv-rotate-border::before {
+  content: "";
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg,
+    transparent 0%,
+    rgba(255,255,255,0.25) 25%,
+    transparent 50%,
+    rgba(255,255,255,0.25) 75%,
+    transparent 100%);
+  animation: tv-rotate-border 6s linear infinite;
+  z-index: -1;
+  filter: blur(8px);
+}

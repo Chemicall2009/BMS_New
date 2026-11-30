@@ -1571,7 +1571,17 @@ def create_app(
 
     
 
-        return android_tv_mgr.heartbeat(tv_id, url=str((payload or {}).get("url") or ""), ua=str((payload or {}).get("ua") or ""), ip=ip)
+        _lane_raw = (payload or {}).get("lane_id") if (payload or {}).get("lane_id") is not None else (payload or {}).get("lane")
+                _lane_val = int(_lane_raw) if _lane_raw is not None and str(_lane_raw).isdigit() else None
+                return android_tv_mgr.heartbeat(
+                    tv_id,
+                    url=str((payload or {}).get("url") or ""),
+                    ua=str((payload or {}).get("ua") or ""),
+                    ip=ip,
+                    lane=_lane_val,
+                    model=str((payload or {}).get("model") or ""),
+                    android=str((payload or {}).get("android") or ""),
+                )
 
     
 
@@ -1655,7 +1665,14 @@ def create_app(
 
     
 
-            if cmd == "open_url":   return await android_tv_mgr.open_url(ip, str((payload or {}).get("url") or "http://192.168.2.62:3000/tv/1"))
+            if cmd == "reload":
+                android_tv_mgr.queue_command(tv_id, {"cmd": "reload"})
+                return {"ok": True, "queued": True, "msg": "reload queued for next heartbeat"}
+            if cmd == "open_url":
+                _target_url = str((payload or {}).get("url") or "http://192.168.2.134:3000/tv/1")
+                android_tv_mgr.queue_command(tv_id, {"cmd": "open_url", "url": _target_url})
+                _adb_res = await android_tv_mgr.open_url(ip, _target_url)
+                return {"ok": True, "queued": True, "adb": _adb_res}
 
     
 

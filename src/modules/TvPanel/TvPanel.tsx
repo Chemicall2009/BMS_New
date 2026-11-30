@@ -1332,7 +1332,7 @@ function OrderRatingOverlay({ data, onClose, themeId }: { data: any; onClose: ()
   const orderIdShort = String(data?.orderId || "").slice(-6) || "";
   const card = (
     <div className={`tv-theme-${themeId}`}>
-      <div className="tv-order-rating-overlay" onClick={onClose}>
+      <div className="tv-order-rating-overlay" style={{ zIndex: 1000000 }} onClick={onClose}>
         <div className="tv-order-rating-card" onClick={(e) => e.stopPropagation()}>
           <h2 className="tv-order-rating-title">
             🏆 Рейтинг за игру{gamesCount > 0 ? <span className="tv-order-rating-sub"> · {gamesCount} {gamesWord}{orderIdShort ? ` · #${orderIdShort}` : ''}</span> : null}
@@ -2242,6 +2242,7 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
                        || ((lane as any)?.event_banner?.triggered_at) || ""),
         playerIdx: Number(lane?.currentPlayerIndex ?? 0),
       };
+      console.log("[TV] order_rating opened:", { laneId: _lid, rows: (_or.rows || []).length, gamesCount: _or.gamesCount });
       setOrderRating({ data: _or, ts: Date.now(), laneId: _lid });
 
     } catch (e) {
@@ -2262,7 +2263,8 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
   // Shot-trigger close: while busy, close overlay on the next ball roll.
   React.useEffect(() => {
     if (!orderRating) return;
-    if (Number(orderRating.laneId) !== Number(lane?.id)) return;
+    if (Date.now() - orderRating.ts < 1200) return;
+    if (orderRating.laneId && Number(orderRating.laneId) !== Number(lane?.id)) return;
     const _isBusy = lane?.status === "busy" && (lane as any)?.gameOver !== true;
     if (!_isBusy) return;
     const snap = orderRatingSnapshotRef.current;
@@ -2516,14 +2518,23 @@ React.useEffect(() => {
           }
 
           if (d?.type === "TV_MESSAGE" && d?.data) {
-
             const m = d.data;
+            if (m.kind === "order_rating") {
+              if (tvLastTs.current < Number(m.ts || 0)) tvLastTs.current = Number(m.ts || 0);
+              let targetLane = m.lane_id;
+              if (targetLane == null) {
+                try {
+                  const parsed = typeof m.content === "string" ? JSON.parse(m.content) : m.content;
+                  targetLane = parsed?.laneId ?? parsed?.lane_id;
+                } catch {}
+              }
+              if (targetLane == null || Number(targetLane) === Number(lane.id)) {
+                handleOrderRatingMsg(m);
+              }
+              return;
+            }
             if (m.lane_id == null || Number(m.lane_id) === Number(lane.id)) {
               if (tvLastTs.current < Number(m.ts || 0)) tvLastTs.current = Number(m.ts || 0);
-              if (m.kind === "order_rating") {
-                if (handleOrderRatingMsg(m)) return;
-                return; // just in case
-              }
               showTvMsg(m);
             }
           }

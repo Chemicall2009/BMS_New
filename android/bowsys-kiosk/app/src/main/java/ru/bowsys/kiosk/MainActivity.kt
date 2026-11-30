@@ -50,7 +50,7 @@ class MainActivity : Activity() {
 
         hideSystemUi()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        KioskController.startLockTaskIfOwner(this)
+        try { KioskController.startLockTaskIfOwner(this) } catch (e: Exception) { Log.w(TAG, "LockTask skip: ${e.message}") }
 
         setContentView(R.layout.activity_main)
 
@@ -102,11 +102,15 @@ class MainActivity : Activity() {
         }
 
         // Foreground Service heartbeat
-        val serviceIntent = Intent(this, HeartbeatService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent)
-        } else {
-            startService(serviceIntent)
+        try {
+            val serviceIntent = Intent(this, HeartbeatService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start HeartbeatService: ${e.message}")
         }
 
         // Listener для ACTION_RELOAD_WEBVIEW

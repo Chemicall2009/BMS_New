@@ -256,6 +256,12 @@ export const THEME_EMOJI: Record<string, Record<string, string[]>> = {
   zohan: { STRIKE: ["✂️", "💇‍♂️", "🥤", "🥙"], SPARE: ["✂️", "🕺", "✨"], TURKEY: ["✂️", "🔥", "🥤", "🥙"], PERFECT: ["✂️", "👑", "🥤", "🏆"], FOUL: ["🥙", "🙈", "✂️"], _any: ["✂️", "🥤", "🕺"] },
 };
 
+function pickRandomLocal<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+const ENTRY_LIST = ["pop", "slide", "zoom", "drop", "bounce-in", "slam-in", "zoom-blur-in"];
+
 export function EventBanner({
   type,
   laneKey,
@@ -276,62 +282,83 @@ export function EventBanner({
 
   const safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard";
   const tonePool = safeTone === "standard" ? undefined : TONE_BANNER[safeTone]?.[type];
-  
+
   const toneText = React.useMemo(
-    () => (tonePool && tonePool.length ? formatPlayerInsult(pickRandom(tonePool), playerName) : ""),
+    () => (tonePool && tonePool.length ? formatPlayerInsult(pickRandomLocal(tonePool), playerName) : ""),
     [laneKey, type, safeTone, playerName]
   );
-  
+
   const title = safeTone === "adult" ? (toneText || cfg.text) : cfg.text;
-  
+
   const adultFlavor = React.useMemo(() => {
     if (safeTone !== "adult" || !themeId) return "";
     const fl = ADULT_THEME_FLAVOR[themeId];
     if (!fl) return "";
     const isBad = ["FOUL", "GUTTER", "MISS", "SPLIT"].includes(type);
     const pool = isBad ? fl.bad : fl.good;
-    return pool && pool.length ? formatPlayerInsult(pickRandom(pool), playerName) : "";
+    return pool && pool.length ? formatPlayerInsult(pickRandomLocal(pool), playerName) : "";
   }, [laneKey, type, safeTone, themeId, playerName]);
 
-  // Упрощённая логика эффектов для примера (можно расширить)
-  const variant = "shockwave"; 
+  const entry = React.useMemo(() => pickRandomLocal(ENTRY_LIST), [laneKey, type]);
+  const themeBanner = (themeId && THEME_BANNER_STYLE[themeId]) || {};
+  const themeEmojiMap = (themeId && THEME_EMOJI[themeId]) || THEME_EMOJI._default || {};
+  const emojiSet: string[] = themeEmojiMap[type] || themeEmojiMap._any || [];
 
   React.useEffect(() => {
     try {
       tvSounds.event(type, 0);
     } catch {}
-  }, [laneKey, type, variant]);
+  }, [laneKey, type]);
 
   if (safeTone === "kids") {
     const k = KIDS_ICONS[type] || { icon: "🎳", color: "#fbbf24", ring: "rgba(251,191,36,.55)" };
     return (
-      <div className="tv-kids-banner" style={{ ["--kids-color" as any]: k.color, ["--kids-ring" as any]: k.ring }}>
-        {k.icon}
+      <div className="fixed inset-x-0 bottom-[132px] z-[95] pointer-events-none flex justify-center px-6">
+        <div className="tv-kids-banner" style={{ ["--kids-color" as any]: k.color, ["--kids-ring" as any]: k.ring }}>
+          <span className="tv-kids-emoji">{k.icon}</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative tv-fx-enter-shockwave text-center">
-      <h1 
-        className={cn("tv-event-banner-text font-black italic uppercase tracking-tighter leading-none text-center", cfg.color, cfg.glow)}
-        style={{
-          fontSize: title.length > 26 ? "clamp(1.35rem, min(5.6vw, 9vh), 5.4rem)" : title.length > 17 ? "clamp(1.6rem, min(7.4vw, 11vh), 7rem)" : "clamp(1.9rem, min(9.4vw, 13vh), 9rem)",
-          maxWidth: "92vw",
-          overflowWrap: "anywhere",
-          wordBreak: "break-word",
-          lineHeight: 0.95,
-          paddingInline: "0.1em",
-        }}
-      >
-        {title}
-      </h1>
-      {safeTone === "adult" && adultFlavor && (
-        <div className="mt-4 inline-block px-6 py-2 rounded-2xl bg-black/85 border-2 border-rose-500/80 text-rose-300 font-black uppercase tracking-wider shadow-[0_0_30px_rgba(244,63,94,0.6)]"
-             style={{ fontSize: "clamp(1rem, min(2.6vw, 4vh), 2.4rem)" }}>
-          🔞 {adultFlavor}
-        </div>
-      )}
+    <div className="fixed inset-x-0 bottom-[126px] z-[95] pointer-events-none flex flex-col items-center justify-end px-6">
+      <div className={`relative tv-fx-enter-${entry} text-center max-w-[92vw] px-8 py-4 rounded-3xl bg-slate-950/80 backdrop-blur-md border border-white/15 shadow-[0_12px_48px_rgba(0,0,0,0.85)]`}>
+        {quality >= 2 && emojiSet.length > 0 && (
+          <div className="flex justify-center gap-3 mb-1 text-2xl md:text-3xl leading-none select-none">
+            {emojiSet.slice(0, 5).map((em, idx) => (
+              <span key={idx} className="animate-bounce" style={{ animationDelay: `${idx * 0.08}s` }}>{em}</span>
+            ))}
+          </div>
+        )}
+        <h1
+          className={cn("tv-event-banner-text font-black italic uppercase tracking-tighter leading-tight text-center", cfg.color, cfg.glow)}
+          style={{
+            fontSize: title.length > 32
+              ? "clamp(1.2rem, 2.5vw, 2.6rem)"
+              : title.length > 20
+                ? "clamp(1.45rem, 3.1vw, 3.2rem)"
+                : "clamp(1.8rem, 4.0vw, 4.2rem)",
+            overflowWrap: "anywhere",
+            wordBreak: "break-word",
+            textShadow: themeBanner.textShadow || "0 4px 20px rgba(0,0,0,.85)",
+            fontFamily: themeBanner.fontFamily,
+            letterSpacing: themeBanner.letterSpacing,
+            color: themeBanner.color,
+            WebkitTextStroke: themeBanner.WebkitTextStroke,
+          }}
+        >
+          {title}
+        </h1>
+        {safeTone === "adult" && adultFlavor && (
+          <div
+            className="mt-2 inline-block px-5 py-1.5 rounded-xl bg-rose-950/90 border border-rose-500/80 text-rose-200 font-black uppercase tracking-wider shadow-[0_0_24px_rgba(244,63,94,0.55)]"
+            style={{ fontSize: "clamp(0.85rem, 1.55vw, 1.45rem)" }}
+          >
+            🔞 {adultFlavor}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

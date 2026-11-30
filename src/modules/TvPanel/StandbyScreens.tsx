@@ -66,8 +66,8 @@ function BowlingPin({ index = 0, topple = false }: { index?: number; topple?: bo
           ? {
               rotate: [0, index % 2 ? 82 : -76, index % 2 ? 104 : -94],
               x: [0, index % 2 ? 38 : -32, index % 2 ? 60 : -50],
-              y:,
-              opacity:,
+              y: Array.of(0, 20, 55),
+              opacity: Array.of(0, 20, 55),
             }
           : { y: [0, -5, 0], rotate: [0, index % 2 ? 1.8 : -1.8, 0] }
       }
@@ -219,10 +219,10 @@ export function StandbyShow({
   const ctas = IDLE_CTAS[tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard"] || IDLE_CTAS.standard;
   
   const scenes = useMemo(() => {
-    if (standbyMode === "eco") return [0, 4];
-    if (standbyMode === "rules") return [3, 5, 6, 7];
-    if (standbyMode === "promo") return [1, 2];
-    return [0, 1, 2, 3, 4, 5, 6, 7];
+    if (standbyMode === "eco") return Array.of(4);
+    if (standbyMode === "rules") return Array.of(3, 5, 6, 7);
+    if (standbyMode === "promo") return Array.of(0, 1, 2);
+    return Array.of(0, 1, 2, 3, 4, 5, 6, 7);
   }, [standbyMode]);
 
   useEffect(() => {

@@ -7,6 +7,7 @@ import { twMerge } from "tailwind-merge";
 import { tvSounds } from "./tvSounds";
 import { TickerBar } from "./TickerBar";
 import { BallIndicator } from "./BallIndicator";
+import { IdleShow, SleepShow, IdleCharacters } from "./IdleAnimation";
 import { createPortal } from "react-dom";
 
 function cn(...inputs: ClassValue[]) {

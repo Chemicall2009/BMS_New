@@ -5,7 +5,7 @@ import { Lane, SystemSettings } from "../../types";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { tvSounds } from "./tvSounds";
-import { EventBanner, THEME_BANNER_STYLE, THEME_EMOJI } from "./EventBanners";
+import { EventBanner, THEME_BANNER_STYLE, THEME_EMOJI, THEME_ACCENT_META, KIDS_THEME_MASCOTS } from "./EventBanners";
 import { TickerBar } from "./TickerBar";
 import { BallIndicator } from "./BallIndicator";
 import { IdleCharacters } from "./IdleAnimation";
@@ -1374,8 +1374,8 @@ function OrderRatingOverlay({ data, onClose, themeId }: { data: any; onClose: ()
 // WELCOME_SCREEN_V1 — New game welcome overlay
 // ═══════════════════════════════════════════════════════════════════
 function NewGameWelcomeOverlay({
-  data, themeId, durationSec, onClose,
-}: { data: any; themeId: string; durationSec: number; onClose: () => void }) {
+  data, themeId, durationSec, onClose, tone = "standard",
+}: { data: any; themeId: string; durationSec: number; onClose: () => void; tone?: string }) {
   const players: string[] = Array.isArray(data?.players)
     ? data.players.map((p: any) => typeof p === "string" ? p : (p?.name || "Игрок"))
     : [];
@@ -1394,112 +1394,164 @@ function NewGameWelcomeOverlay({
     return () => clearTimeout(t);
   }, [durationSec]);
 
-  const overlayStyle: React.CSSProperties = {
-    position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-    width: "100vw", height: "100vh", zIndex: 999999,
-    display: "flex", alignItems: "center", justifyContent: "center",
-    background: "rgba(0, 0, 0, 0.92)", cursor: "pointer",
+  const safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard";
+  const tCfg = THEMES[themeId] || THEMES["modern-dark"];
+  const accentMeta = THEME_ACCENT_META[themeId] || {
+    border: "#38bdf8",
+    glow: "rgba(56,189,248,0.65)",
+    anim: "float" as const,
+    badge: "",
   };
-  const cardStyle: React.CSSProperties = {
-    position: "relative", maxWidth: "82vw", maxHeight: "88vh",
-    padding: "5vh 6vw", borderRadius: "32px",
-    background: "#1e293b", border: "3px solid #38bdf8",
-    boxShadow: "0 0 80px rgba(56,189,248,0.6), 0 24px 64px rgba(0,0,0,0.9)",
-    textAlign: "center", cursor: "default", color: "#fff", overflow: "auto",
-  };
-  const metaItemStyle: React.CSSProperties = { minWidth: 110 };
-  const metaLabelStyle: React.CSSProperties = {
-    fontSize: 10, textTransform: "uppercase", letterSpacing: "0.15em",
-    color: "#94a3b8", fontWeight: 700,
-  };
-  const metaValueStyle: React.CSSProperties = {
-    fontSize: "clamp(16px, 2vw, 32px)", fontWeight: 900, color: "#38bdf8",
-    fontVariantNumeric: "tabular-nums",
-  };
+  const bannerStyle = THEME_BANNER_STYLE[themeId] || {};
+  const emojiPool: string[] =
+    (safeTone === "kids" && KIDS_THEME_MASCOTS[themeId]) ||
+    THEME_EMOJI[themeId]?.STRIKE ||
+    THEME_EMOJI[themeId]?._any ||
+    ["🎳", "✨", "🔥", "🏆"];
+
+  const emLeft = emojiPool.at(0) || "🎳";
+  const emRight = emojiPool.at(1) || emojiPool.at(-1) || "✨";
+  const emTop1 = emojiPool.at(2) || emLeft;
+  const emTop2 = emojiPool.at(3) || emRight;
+
+  const welcomeTitle =
+    safeTone === "kids"
+      ? "УРА! НАЧИНАЕМ СУПЕР-ИГРУ!"
+      : safeTone === "adult"
+        ? "ПОГНАЛИ ЕБАШИТЬ КЕГЛИ!"
+        : "ДОБРО ПОЖАЛОВАТЬ В ИГРУ!";
+
+  const subHint =
+    safeTone === "kids"
+      ? "Кати шар и сбивай все кегли · Удачи!"
+      : safeTone === "adult"
+        ? "🔞 Режим 18+ активирован · Покажи кто тут батя!"
+        : "Удачной игры · Экран закроется автоматически";
 
   const costStr = tariffPrice > 0
     ? `${totalCost.toLocaleString("ru-RU")} ₽`
     : "—";
 
   const card = (
-    <div style={overlayStyle} onClick={() => onCloseRef.current()}>
-      <div style={cardStyle} onClick={(e) => e.stopPropagation()}>
-        <h1 style={{
-          fontSize: "clamp(28px, 4.5vw, 72px)", fontWeight: 900,
-          marginBottom: "3vh", color: "#fff",
-          textShadow: "0 0 24px rgba(56,189,248,0.9), 0 3px 6px rgba(0,0,0,0.9)",
-        }}>
-          🎉 ДОБРО ПОЖАЛОВАТЬ! 🎉
-        </h1>
+    <div
+      className={cn("fixed inset-0 z-[999999] flex items-center justify-center p-6 cursor-pointer backdrop-blur-xl", `tv-theme-${themeId}`)}
+      style={{ background: "rgba(2, 6, 23, 0.88)" }}
+      onClick={() => onCloseRef.current()}
+    >
+      <div
+        className="pointer-events-none absolute w-[68vw] h-[68vw] max-w-[900px] max-h-[900px] rounded-full blur-[140px] opacity-45"
+        style={{ background: accentMeta.glow }}
+      />
 
-        <div style={{
-          display: "flex", flexWrap: "wrap", justifyContent: "center",
-          gap: "2vw", marginBottom: "4vh",
-        }}>
-          {players.length === 0 ? (
-            <div style={{ fontSize: 18, color: "#94a3b8" }}>Ждём игроков…</div>
-          ) : players.map((name, i) => (
-            <div key={i} style={{
-              display: "flex", flexDirection: "column",
-              alignItems: "center", gap: "1vh", minWidth: 100,
-            }}>
-              <div style={{
-                width: "clamp(64px, 8vw, 120px)",
-                height: "clamp(64px, 8vw, 120px)",
-                borderRadius: "50%",
-                background: "linear-gradient(135deg, #38bdf8, #a855f7)",
-                color: "#fff",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: "clamp(22px, 3vw, 48px)", fontWeight: 900,
-                border: "3px solid #fff",
-                boxShadow: "0 0 24px rgba(56,189,248,0.8)",
-              }}>
-                {String(name || "?").trim().slice(0, 2).toUpperCase()}
-              </div>
-              <div style={{
-                fontSize: "clamp(11px, 1.1vw, 18px)", fontWeight: 800,
-                color: "#fff", textTransform: "uppercase",
-                maxWidth: 140, overflow: "hidden",
-                textOverflow: "ellipsis", whiteSpace: "nowrap",
-              }}>
-                {name}
-              </div>
+      <div
+        className={cn(
+          "tv-welcome-card relative w-full max-w-[84vw] max-h-[90vh] px-10 py-9 rounded-[34px] border-[3px] text-center cursor-default overflow-hidden shadow-2xl tv-kids-stage",
+          tCfg.bg,
+          tCfg.textPrimary,
+          tCfg.fontFamily
+        )}
+        style={{
+          borderColor: accentMeta.border,
+          boxShadow: `0 0 70px ${accentMeta.glow}, 0 24px 64px rgba(0,0,0,0.92)`,
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="absolute inset-0 bg-slate-950/72 backdrop-blur-md pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="flex items-center justify-center gap-4 mb-3">
+            <span className="tv-kids-side-left text-4xl md:text-5xl">{emLeft}</span>
+            {accentMeta.badge && (
+              <span
+                className="px-4 py-1 rounded-full text-xs md:text-sm font-black uppercase tracking-[0.2em] border text-white shadow-lg"
+                style={{
+                  borderColor: accentMeta.border,
+                  background: "rgba(15, 23, 42, 0.85)",
+                  boxShadow: `0 0 20px ${accentMeta.glow}`,
+                }}
+              >
+                {accentMeta.badge}
+              </span>
+            )}
+            <span className="tv-kids-side-right text-4xl md:text-5xl">{emRight}</span>
+          </div>
+
+          <h1
+            className="font-black uppercase tracking-tight leading-tight mb-6 text-white"
+            style={{
+              fontSize: "clamp(26px, 4.2vw, 68px)",
+              fontFamily: bannerStyle.fontFamily,
+              color: bannerStyle.color || "#ffffff",
+              textShadow: bannerStyle.textShadow || `0 0 26px ${accentMeta.glow}, 0 4px 10px rgba(0,0,0,0.95)`,
+              letterSpacing: bannerStyle.letterSpacing || "0.02em",
+              wordSpacing: "0.12em",
+            }}
+          >
+            {emTop1} {welcomeTitle} {emTop2}
+          </h1>
+
+          <div className="flex flex-wrap justify-center gap-6 md:gap-8 mb-7">
+            {players.length === 0 ? (
+              <div className="text-lg text-slate-300 font-bold">Ждём игроков…</div>
+            ) : players.map((name, i) => {
+              const pEmoji = emojiPool[i % emojiPool.length] || "🎳";
+              return (
+                <div key={i} className="flex flex-col items-center gap-2 min-w-[110px]">
+                  <div
+                    className="relative flex items-center justify-center rounded-full font-black text-white border-[3px]"
+                    style={{
+                      width: "clamp(68px, 7.6vw, 116px)",
+                      height: "clamp(68px, 7.6vw, 116px)",
+                      fontSize: "clamp(22px, 2.8vw, 44px)",
+                      borderColor: accentMeta.border,
+                      background: `radial-gradient(circle at 30% 30%, ${accentMeta.border}, #0f172a 85%)`,
+                      boxShadow: `0 0 28px ${accentMeta.glow}`,
+                    }}
+                  >
+                    {String(name || "?").trim().slice(0, 2).toUpperCase()}
+                    <span className="absolute -bottom-1 -right-1 text-2xl md:text-3xl drop-shadow">
+                      {pEmoji}
+                    </span>
+                  </div>
+                  <div
+                    className="font-black uppercase tracking-wide text-white truncate max-w-[160px]"
+                    style={{ fontSize: "clamp(12px, 1.15vw, 19px)" }}
+                  >
+                    {name}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            className="w-full max-w-4xl flex flex-wrap justify-center gap-8 md:gap-12 pt-5 border-t"
+            style={{ borderColor: "rgba(255,255,255,0.18)" }}
+          >
+            <div className="min-w-[110px]">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-bold">Тариф</div>
+              <div className="font-black" style={{ fontSize: "clamp(16px, 2vw, 30px)", color: accentMeta.border }}>{tariffName}</div>
             </div>
-          ))}
-        </div>
-
-        <div style={{
-          display: "flex", flexWrap: "wrap", justifyContent: "center",
-          gap: "3.5vw", marginBottom: "3vh", paddingTop: "3vh",
-          borderTop: "1px solid rgba(255,255,255,0.2)",
-        }}>
-          <div style={metaItemStyle}>
-            <div style={metaLabelStyle}>Тариф</div>
-            <div style={metaValueStyle}>{tariffName}</div>
-          </div>
-          {duration > 0 && (
-            <div style={metaItemStyle}>
-              <div style={metaLabelStyle}>Длительность</div>
-              <div style={metaValueStyle}>{duration} мин</div>
+            {duration > 0 && (
+              <div className="min-w-[110px]">
+                <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-bold">Длительность</div>
+                <div className="font-black tabular-nums" style={{ fontSize: "clamp(16px, 2vw, 30px)", color: accentMeta.border }}>{duration} мин</div>
+              </div>
+            )}
+            <div className="min-w-[110px]">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-bold">Стоимость</div>
+              <div className="font-black tabular-nums" style={{ fontSize: "clamp(16px, 2vw, 30px)", color: accentMeta.border }}>{costStr}</div>
             </div>
-          )}
-          <div style={metaItemStyle}>
-            <div style={metaLabelStyle}>Стоимость заказа</div>
-            <div style={metaValueStyle}>{costStr}</div>
+            <div className="min-w-[110px]">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-bold">Игроков</div>
+              <div className="font-black tabular-nums" style={{ fontSize: "clamp(16px, 2vw, 30px)", color: accentMeta.border }}>{players.length}</div>
+            </div>
           </div>
-          <div style={metaItemStyle}>
-            <div style={metaLabelStyle}>Игроков</div>
-            <div style={metaValueStyle}>{players.length}</div>
-          </div>
-        </div>
 
-        <p style={{
-          fontSize: 11, color: "#94a3b8",
-          textTransform: "uppercase", letterSpacing: "0.15em",
-          fontWeight: 700, marginTop: "2vh",
-        }}>
-          Удачной игры · Закроется автоматически
-        </p>
+          <p className="mt-5 text-xs uppercase tracking-[0.18em] font-bold text-slate-300/90">
+            {subHint}
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -2696,7 +2748,7 @@ React.useEffect(() => {
       {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
         <NewGameWelcomeOverlay
           data={welcomeData}
-          themeId={activeThemeId}
+          themeId={activeThemeId} tone={(lane as any)?.tone || "standard"}
           durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
           onClose={() => setWelcomeData(null)}
         />

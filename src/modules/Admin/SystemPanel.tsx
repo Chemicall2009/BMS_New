@@ -81,6 +81,84 @@ export const SystemPanel: React.FC = () => {
   const [newTz, setNewTz] = useState<string>("");
   const [ntpOn, setNtpOn] = useState<boolean>(true);
   const [backups, setBackups] = useState<string[]>([]);
+  const [wifiStatus, setWifiStatus] = useState<any>(null);
+  const [wifiNets, setWifiNets] = useState<any[]>([]);
+  const [wifiScanning, setWifiScanning] = useState(false);
+  const [wifiConnecting, setWifiConnecting] = useState(false);
+  const [wifiSsid, setWifiSsid] = useState("");
+  const [wifiPass, setWifiPass] = useState("");
+
+  const loadWifi = async () => {
+    try {
+      const r = await fetch(`${API}/wifi/status`);
+      if (r.ok) {
+        const j = await r.json();
+        setWifiStatus(j);
+        if (j?.ssid && !wifiSsid) setWifiSsid(j.ssid);
+      }
+    } catch {}
+  };
+
+  const scanWifi = async () => {
+    setWifiScanning(true);
+    try {
+      const r = await fetch(`${API}/wifi/scan`, { method: "POST" });
+      const j = await r.json();
+      if (j.ok) {
+        setWifiNets(j.networks || []);
+        setMsg("📶 Найдено Wi-Fi сетей: " + (j.networks || []).length);
+      } else {
+        setMsg("✗ Wi-Fi scan: " + (j.error || "ошибка"));
+      }
+    } catch (e: any) {
+      setMsg("✗ Wi-Fi scan: " + e.message);
+    } finally {
+      setWifiScanning(false);
+    }
+  };
+
+  const connectWifi = async (targetSsid?: string) => {
+    const ssidToUse = (targetSsid ?? wifiSsid).trim();
+    if (!ssidToUse) {
+      setMsg("✗ Укажите имя Wi-Fi сети (SSID)");
+      return;
+    }
+    setWifiConnecting(true);
+    setMsg("📶 Подключение к Wi-Fi «" + ssidToUse + "»...");
+    try {
+      const r = await fetch(`${API}/wifi/connect`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ssid: ssidToUse, password: wifiPass }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) {
+        setMsg("✗ Ошибка Wi-Fi: " + (j.detail || j.error || r.status));
+      } else {
+        setMsg("✓ Подключено к Wi-Fi «" + ssidToUse + "»" + (j.status?.ip ? " (IP: " + j.status.ip + ")" : ""));
+        setWifiPass("");
+        await loadWifi();
+      }
+    } catch (e: any) {
+      setMsg("✗ Ошибка Wi-Fi: " + e.message);
+    } finally {
+      setWifiConnecting(false);
+    }
+  };
+
+  const disconnectWifi = async () => {
+    setWifiConnecting(true);
+    try {
+      const r = await fetch(`${API}/wifi/disconnect`, { method: "POST" });
+      const j = await r.json();
+      setMsg(j.ok ? "✓ Wi-Fi отключён" : "✗ " + (j.detail || j.error || "ошибка"));
+      await loadWifi();
+    } catch (e: any) {
+      setMsg("✗ " + e.message);
+    } finally {
+      setWifiConnecting(false);
+    }
+  };
 
   // История для графиков
   const [histCpu, setHistCpu] = useState<number[]>([]);
@@ -153,7 +231,7 @@ export const SystemPanel: React.FC = () => {
       const r = await fetch("/api/backups/create", { method: "POST" });
       const j = await r.json();
       setMsg(j.success ? "✓ бэкап создан" : "✗ не удалось создать бэкап");
-      loadBackups();
+      loadBackups(); loadWifi();
     } catch (e: any) { setMsg(`✗ ${e.message}`); }
     setBusy("");
   };
@@ -246,6 +324,111 @@ export const SystemPanel: React.FC = () => {
       </div>
 
       {msg && <div className="p-3 bg-blue-500/15 border-2 border-blue-400/40 rounded-xl text-sm font-bold text-blue-200">{msg}</div>}
+
+      {/* Wi-Fi подключение сервера */}
+      <section className="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 space-y-4 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black uppercase tracking-widest text-emerald-400 flex items-center gap-2">
+              📶 Беспроводная сеть (Wi-Fi сервера)
+              {wifiStatus?.iface && (
+                <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">
+                  {wifiStatus.iface}
+                </span>
+              )}
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {wifiStatus?.connected
+                ? `Подключено к «${wifiStatus.ssid}» · IP: ${wifiStatus.ip || "получение..."}`
+                : wifiStatus?.available === false
+                ? `Модуль Wi-Fi недоступен: ${wifiStatus.error || ""}`
+                : "Wi-Fi не подключён (сервер работает по кабелю или ожидает настройки)"}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadWifi}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"
+            >
+              🔄 Статус
+            </button>
+            <button
+              type="button"
+              onClick={scanWifi}
+              disabled={wifiScanning}
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-black uppercase tracking-wider text-white"
+            >
+              {wifiScanning ? "⏳ Поиск..." : "🔍 Найти Wi-Fi сети"}
+            </button>
+            {wifiStatus?.connected && (
+              <button
+                type="button"
+                onClick={disconnectWifi}
+                disabled={wifiConnecting}
+                className="px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-xs font-bold text-white"
+              >
+                Отключить
+              </button>
+            )}
+          </div>
+        </div>
+
+        {wifiNets.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+            {wifiNets.map((net) => (
+              <button
+                key={net.ssid}
+                type="button"
+                onClick={() => setWifiSsid(net.ssid)}
+                className={`p-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
+                  wifiSsid === net.ssid
+                    ? "bg-emerald-500/20 border-emerald-400 text-white"
+                    : "bg-slate-800/70 border-slate-700 hover:border-slate-500 text-slate-200"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-black truncate flex items-center gap-1.5">
+                    {net.in_use && <span className="size-2 rounded-full bg-emerald-400 shrink-0" />}
+                    <span>{net.ssid}</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    {net.security} {net.freq ? `· ${net.freq}` : ""}
+                  </div>
+                </div>
+                <span className="text-xs font-mono font-black text-emerald-300 shrink-0">
+                  {net.signal}%
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+          <input
+            type="text"
+            value={wifiSsid}
+            onChange={(e) => setWifiSsid(e.target.value)}
+            placeholder="Имя сети (SSID)"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-400"
+          />
+          <input
+            type="password"
+            value={wifiPass}
+            onChange={(e) => setWifiPass(e.target.value)}
+            placeholder="Пароль Wi-Fi (если есть)"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-400"
+          />
+          <button
+            type="button"
+            onClick={() => connectWifi()}
+            disabled={wifiConnecting || !wifiSsid.trim()}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs font-black uppercase tracking-wider text-white"
+          >
+            {wifiConnecting ? "⏳ Подключение..." : "🔗 Подключить Wi-Fi"}
+          </button>
+        </div>
+      </section>
 
       {/* Графики нагрузки */}
       <section>

@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from ..modules.state_manager import StateManager
+from ..modules.wifi_manager import wifi_mgr
 from ..modules.ads_manager import ads_mgr
 from ..modules.registry_manager import RegistryManager, _normalize_lane_id, _normalize_mac
 from ..modules.udp_sender import UDPSender
@@ -5132,6 +5133,33 @@ def create_app(
         ok_cnt = sum(1 for x in results if x.get("ok"))
         return {"ok": True, "total": len(results), "installed": ok_cnt, "results": results}
     # === /ANDROID TV APK INSTALLER V1 ===
+
+
+    # === WIFI_ROUTES_V1 ===
+    @app.get("/api/system/wifi/status")
+    async def api_system_wifi_status():
+        return await wifi_mgr.status()
+
+    @app.post("/api/system/wifi/scan")
+    async def api_system_wifi_scan():
+        return await wifi_mgr.scan()
+
+    @app.post("/api/system/wifi/connect")
+    async def api_system_wifi_connect(payload: Dict[str, Any] = Body(default={})):
+        ssid = str((payload or {}).get("ssid") or "").strip()
+        password = str((payload or {}).get("password") or "")
+        res = await wifi_mgr.connect(ssid, password)
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error") or "Wi-Fi connect failed")
+        return res
+
+    @app.post("/api/system/wifi/disconnect")
+    async def api_system_wifi_disconnect():
+        res = await wifi_mgr.disconnect()
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error") or "Wi-Fi disconnect failed")
+        return res
+    # === /WIFI_ROUTES_V1 ===
 
     return app
 

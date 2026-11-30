@@ -22,6 +22,7 @@ export function FirmwarePanel() {
   const [msg, setMsg] = useState("");
   const [msgType, setMsgType] = useState<"ok" | "err" | "info">("info");
   const [showSettings, setShowSettings] = useState(false);
+  const [compiling, setCompiling] = useState(false);
 
   const showMsg = (t: string, type: "ok" | "err" | "info" = "info") => {
     setMsg(t); setMsgType(type);
@@ -149,6 +150,25 @@ export function FirmwarePanel() {
   if (!status) return <div className="p-8 text-slate-400">Загрузка…</div>;
   const anyFlash = Object.values(status.progress).some((p: any) => p.state === "running");
 
+  const compileFromSource = async () => {
+    setCompiling(true);
+    showMsg("🔨 Компиляция Fbox7.ino из исходников (30–90 сек)...", "info");
+    try {
+      const r = await fetch("/api/firmware/compile", { method: "POST" });
+      const j = await r.json();
+      if (!r.ok || !j.ok) {
+        showMsg("Ошибка сборки: " + (j.detail || j.error || r.status), "err");
+      } else {
+        showMsg("✅ Собрана прошивка " + j.filename + " (" + j.size_human + ")", "ok");
+        await refresh();
+      }
+    } catch (e: any) {
+      showMsg("Ошибка сети: " + (e?.message || e), "err");
+    } finally {
+      setCompiling(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
@@ -160,7 +180,13 @@ export function FirmwarePanel() {
             <h3 className="text-lg font-black uppercase italic tracking-tight text-slate-900">Прошивки FBox32</h3>
             <p className="text-[11px] text-slate-500">OTA-обновление · ArduinoOTA :3232 · SHA256</p>
           </div>
-          <button onClick={() => setShowSettings(s => !s)} className="ml-auto px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">
+          <button type="button" onClick={compileFromSource} disabled={compiling}
+              className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all"
+              title="Скомпилировать прошивку из fbox32/Fbox7/Fbox7.ino">
+              <MaterialIcon name={compiling ? "hourglass_top" : "build_circle"} className="text-base" />
+              {compiling ? "Сборка..." : "Собрать из исходников"}
+            </button>
+            <button onClick={() => setShowSettings(s => !s)} className="ml-auto px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">
             <MaterialIcon name="settings" className="text-base" />
           </button>
         </div>

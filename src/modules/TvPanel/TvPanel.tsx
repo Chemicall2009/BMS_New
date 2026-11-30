@@ -1867,12 +1867,12 @@ Object.assign(IDLE_CONFIGS, {
 
 Object.assign(THEME_BANNER_STYLE, {
   "gta6":             { fontFamily: "system-ui, sans-serif", textShadow: "0 0 28px #ff2a85, 0 0 55px #00f0ff, 0 4px 10px #000", letterSpacing: "0.04em" },
-  "kill-bill":        { fontFamily: "system-ui, sans-serif", color: "#facc15", WebkitTextStroke: "3px #09090b", textShadow: "6px 6px 0 #dc2626" },
+  "kill-bill":        { fontFamily: "system-ui, sans-serif", color: "#facc15", textShadow: "6px 6px 0 #dc2626" },
   "jdm":              { fontFamily: "ui-monospace, monospace", textShadow: "-3px 0 0 #ef4444, 3px 0 0 #a855f7, 0 0 30px rgba(239,68,68,0.8)", letterSpacing: "0.08em" },
   "japan":            { fontFamily: "Georgia, serif", textShadow: "0 0 25px rgba(244,114,182,0.9), 0 4px 10px rgba(0,0,0,0.6)" },
   "wot":              { fontFamily: "ui-monospace, monospace", textShadow: "0 4px 0 #000, 0 0 25px rgba(249,115,22,0.8)", letterSpacing: "0.08em" },
   "prince-of-persia": { fontFamily: "Georgia, serif", textShadow: "0 0 25px rgba(245,158,11,0.9), 0 0 45px rgba(45,212,191,0.5)" },
-  "mario":            { fontFamily: "system-ui, sans-serif", WebkitTextStroke: "3px #1e3a8a", textShadow: "4px 4px 0 #000" },
+  "mario":            { fontFamily: "system-ui, sans-serif", textShadow: "4px 4px 0 #000" },
   "mortal-kombat":    { fontFamily: "Georgia, serif", textShadow: "0 0 30px #dc2626, 0 0 60px #f59e0b, 0 4px 8px #000", letterSpacing: "0.06em" },
   "pacman":           { fontFamily: "ui-monospace, monospace", textShadow: "4px 4px 0 #1d4ed8, 0 0 25px rgba(250,204,21,0.8)", letterSpacing: "0.08em" },
 } as any);

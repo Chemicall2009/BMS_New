@@ -205,6 +205,20 @@ export const THEME_ACCENT_META: Record<string, {
 };
 
 // 18+ — по 6 вариантов на каждое событие (с адресным обращением {NAME} к игроку)
+
+Object.assign(THEME_ACCENT_META, {
+  "modern-dark":    { border: "#3b82f6", glow: "rgba(59,130,246,0.55)",  anim: "float", badge: "🎳 MODERN DARK" },
+  "classic-wood":   { border: "#f59e0b", glow: "rgba(217,119,6,0.55)",   anim: "float", badge: "🪵 CLASSIC WOOD" },
+  "minimal-light":  { border: "#0f172a", glow: "rgba(15,23,42,0.35)",    anim: "float", badge: "⚪ MINIMAL" },
+  "leather":        { border: "#c8944a", glow: "rgba(200,148,74,0.55)",  anim: "float", badge: "🥃 CLUB LEATHER" },
+  "paper":          { border: "#a16207", glow: "rgba(161,98,7,0.45)",    anim: "float", badge: "📜 VINTAGE PAPER" },
+  "circuit":        { border: "#10b981", glow: "rgba(16,185,129,0.65)",  anim: "spark", badge: "🔌 CIRCUIT" },
+  "mechanism":      { border: "#38bdf8", glow: "rgba(56,189,248,0.60)",  anim: "spark", badge: "⚙️ MECHANISM" },
+  "kids-pop":       { border: "#ec4899", glow: "rgba(236,72,153,0.65)",  anim: "pulse", badge: "🌈 KIDS POP" },
+  "kids-cartoon":   { border: "#f59e0b", glow: "rgba(245,158,11,0.65)",  anim: "pulse", badge: "🦄 МУЛЬТЯШКИ" },
+  "cartoon-modern": { border: "#ff3d7f", glow: "rgba(255,61,127,0.60)",  anim: "pulse", badge: "🎨 COMIC POP" },
+});
+
 export const TONE_BANNER: Record<string, Record<string, string[]>> = {
   kids: {},
   standard: {
@@ -917,7 +931,7 @@ export function EventBanner({
     const kidsLabel = pickRandomLocal(k.labels);
 
     return (
-      <div className="fixed inset-x-0 bottom-[104px] z-50 pointer-events-none flex justify-center px-6 select-none">
+      <div className="fixed inset-x-0 bottom-[104px] z-[150] pointer-events-none flex justify-center px-6 select-none">
         <div
           className="tv-kids-stage relative flex items-center gap-6 px-10 py-3.5 rounded-full bg-slate-950/80 backdrop-blur-md border-2"
           style={{
@@ -981,7 +995,7 @@ export function EventBanner({
   const activeVisual = themeVisualPool[visualVariant % themeVisualPool.length];
 
   return (
-    <div className="fixed inset-x-0 bottom-[104px] z-50 pointer-events-none flex flex-col items-center justify-end px-6 select-none">
+    <div className="fixed inset-x-0 bottom-[104px] z-[150] pointer-events-none flex flex-col items-center justify-end px-6 select-none">
       <div
         className={cn(
           `relative tv-fx-enter-${entry} text-center max-w-[88vw]`,

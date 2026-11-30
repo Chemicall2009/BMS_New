@@ -1588,6 +1588,9 @@ const POSTGAME_CONFIGS: Record<string, { bg?: string; trophy?: string; title: st
   "minimal-light": { bg: "bg-slate-50", trophy: "⚪",  title: "Игра завершена",          titleClass: "text-slate-900" },
   "lego-classic":  { bg: "bg-[#FFF8E7]", trophy: "🧱", title: "ИГРА ЗАВЕРШЕНА",          titleClass: "text-[#0057A8] font-sans" },
   "new-year":      { bg: "bg-[#0a0e1a]", trophy: "🎄", title: "С НОВЫМ ГОДОМ!",          titleClass: "text-amber-200 font-serif" },
+  "cartoon-modern":{ bg: "bg-gradient-to-br from-[#FFF5E1] via-[#FFE0F0] to-[#E0F7FF]", trophy: "🎨", title: "ОТЛИЧНАЯ ПАРТИЯ!", titleClass: "text-[#FF3D7F] font-black" },
+  "football":      { bg: "bg-[#0a2810]", trophy: "⚽", title: "МАТЧ ЗАВЕРШЁН!",          titleClass: "text-[#00e676] font-black uppercase" },
+  "kuban":         { bg: "bg-[#0d3d1f]", trophy: "🌾", title: "КУБАНЬ — ВПЕРЁД!",        titleClass: "text-[#ffd700] font-black uppercase" },
 };
 
 const CORNER_MEMES: Record<string, Record<string, { text: string; emoji: string }[]>> = {
@@ -3472,20 +3475,21 @@ React.useEffect(() => {
         />
       )}
       {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
-      {cornerPopup && (
+      {typeof document !== "undefined" && document.body && cornerPopup && createPortal(
         <motion.div
           key={cornerPopup.id}
           initial={{ x: 180, y: -40, scale: 0.7, opacity: 0 }}
           animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
           exit={{ x: 180, y: -40, scale: 0.7, opacity: 0 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          className="fixed top-20 right-6 z- flex items-center gap-3 bg-slate-950/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-white/25 shadow-[0_8px_30px_rgba(0,0,0,0.85)] pointer-events-none"
+          className="fixed top-20 right-6 z-[155] flex items-center gap-3 bg-slate-950/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-white/25 shadow-[0_8px_30px_rgba(0,0,0,0.85)] pointer-events-none"
         >
           <span className="text-4xl tv-corner-emoji animate-[tvMemeBounce_0.6s_ease-out]">{cornerPopup.emoji}</span>
           <span className="text-2xl font-black text-white italic tracking-tight uppercase drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
             {cornerPopup.text}
           </span>
-        </motion.div>
+        </motion.div>,
+        document.body
       )}
 
       {/* ==== v4: TV_MESSAGE overlay ==== */}

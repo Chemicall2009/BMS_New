@@ -22785,7 +22785,7 @@ td[data-active-frame="true"]::after {
 }
 
 /* IDLE_CHARACTERS_LINEBASED — облачка, статус, анимации поведения */
-.tv-idle-characters { z-index: 120 !important; bottom: 118px !important; gap: 36px !important; transition: opacity .4s, transform .4s; }
+.tv-idle-characters { z-index: 90 !important; bottom: 118px !important; gap: 36px !important; transition: opacity .4s, transform .4s; }
 .tv-idle-characters--subtle  { opacity: .55; transform: scale(.88); }
 .tv-idle-characters--active  { opacity: 1;   transform: scale(1.05); }
 .tv-idle-characters--appearing  { animation: tvIdleAppear  .6s ease-out both; }

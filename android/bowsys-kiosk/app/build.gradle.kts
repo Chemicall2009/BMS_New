@@ -12,8 +12,8 @@ android {
     applicationId = "ru.bowsys.kiosk"
     minSdk = 24
     targetSdk = 34
-    versionCode = 1
-    versionName = "1.4"
+    versionCode = 6
+    versionName = "1.6"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

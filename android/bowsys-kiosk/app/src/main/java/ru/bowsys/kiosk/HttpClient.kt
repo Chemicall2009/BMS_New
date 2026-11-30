@@ -1,40 +1,114 @@
 package ru.bowsys.kiosk
 
-import android.util.Log
+import android.os.Build
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import java.util.concurrent.TimeUnit
 
-data class HeartbeatResult(val ok: Boolean, val cmd: String? = null, val url: String? = null, val lane: Int? = null)
+sealed class HealthResult {
+    data class Ok(val code: Int) : HealthResult()
+    data class HttpError(val code: Int) : HealthResult()
+    data class Failure(val message: String) : HealthResult()
+}
+
+sealed class RemoteCommand {
+    data object Reload : RemoteCommand()
+    data class OpenUrl(val url: String, val lane: Int? = null) : RemoteCommand()
+}
 
 object HttpClient {
-    private const val TAG = "BoWSysHTTP"
-    private const val TIMEOUT_MS = 8000
 
-    fun checkHealth(serverUrl: String): Boolean {
-        return try {
-            val conn = (URL("$serverUrl/api/health").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"; connectTimeout = TIMEOUT_MS; readTimeout = TIMEOUT_MS
+    private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(5, TimeUnit.SECONDS)
+        .writeTimeout(5, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    suspend fun checkHealth(serverUrl: String): HealthResult = withContext(Dispatchers.IO) {
+        try {
+            val baseUrl = Config.normalizeServerUrl(serverUrl)
+            val request = Request.Builder()
+                .url("$baseUrl/api/health")
+                .get()
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    HealthResult.Ok(response.code)
+                } else {
+                    HealthResult.HttpError(response.code)
+                }
             }
-            val code = conn.responseCode; conn.disconnect(); code in 200..299
-        } catch (e: Exception) { Log.w(TAG, "Health failed: ${e.message}"); false }
+        } catch (e: Throwable) {
+            HealthResult.Failure(e.localizedMessage ?: e.javaClass.simpleName)
+        }
     }
 
-    fun sendHeartbeat(serverUrl: String, tvId: String, laneId: Int, currentUrl: String, ua: String): HeartbeatResult {
-        return try {
-            val conn = (URL("$serverUrl/api/tv/$tvId/heartbeat").openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"; connectTimeout = TIMEOUT_MS; readTimeout = TIMEOUT_MS
-                setRequestProperty("Content-Type", "application/json"); setRequestProperty("User-Agent", ua); doOutput = true
+    suspend fun sendHeartbeat(config: KioskConfig): RemoteCommand? = withContext(Dispatchers.IO) {
+        try {
+            val baseUrl = Config.normalizeServerUrl(config.serverUrl)
+            val heartbeatUrl = "$baseUrl/api/android-tv/heartbeat"
+            val userAgent = "BoWSysKiosk/1.4 (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+
+            val payload = JSONObject().apply {
+                put("tv_id", config.tvId)
+                put("lane_id", config.laneId)
+                put("url", config.targetUrl)
+                put("ua", userAgent)
+                put("model", Build.MODEL ?: "AndroidTV")
+                put("android", Build.VERSION.RELEASE ?: "unknown")
             }
-            val body = JSONObject().apply { put("lane_id", laneId); put("url", currentUrl) }.toString()
-            conn.outputStream.use { it.write(body.toByteArray()) }
-            val code = conn.responseCode
-            val resp = if (code in 200..299) conn.inputStream.bufferedReader().readText() else ""
-            conn.disconnect()
-            if (code !in 200..299) return HeartbeatResult(ok = false)
-            val json = try { JSONObject(resp) } catch (_: Exception) { JSONObject() }
-            HeartbeatResult(ok = true, cmd = json.optString("cmd", null),
-                url = json.optString("url", null), lane = if (json.has("lane")) json.optInt("lane") else null)
-        } catch (e: Exception) { Log.w(TAG, "Heartbeat failed: ${e.message}"); HeartbeatResult(ok = false) }
+
+            val body = payload.toString().toRequestBody(JSON_MEDIA_TYPE)
+            val request = Request.Builder()
+                .url(heartbeatUrl)
+                .post(body)
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val rawBody = response.body?.string().orEmpty()
+                if (rawBody.isBlank()) return@withContext null
+                parseHeartbeatResponse(rawBody)
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun parseHeartbeatResponse(responseBody: String): RemoteCommand? {
+        return try {
+            val root = JSONObject(responseBody)
+            val commandObj = root.optJSONObject("command") ?: return null
+            when (commandObj.optString("cmd", "").trim().lowercase()) {
+                "reload" -> RemoteCommand.Reload
+                "open_url" -> {
+                    val url = commandObj.optString("url", "").trim()
+                    if (url.isEmpty()) {
+                        null
+                    } else {
+                        val lane = if (commandObj.has("lane") && !commandObj.isNull("lane")) {
+                            commandObj.optInt("lane", -1).takeIf {
+                                it in Config.MIN_LANE_ID..Config.MAX_LANE_ID
+                            }
+                        } else {
+                            null
+                        }
+                        RemoteCommand.OpenUrl(url = url, lane = lane)
+                    }
+                }
+                else -> null
+            }
+        } catch (_: Throwable) {
+            null
+        }
     }
 }

@@ -8,43 +8,60 @@ import android.widget.EditText
 import android.widget.ScrollView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
+import org.robolectric.annotation.Config as RobolectricConfig
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@RobolectricConfig(sdk = [34])
 class MainActivityTest {
 
     @Test
     fun `normalizeServerUrl adds http and strips trailing slashes`() {
         assertEquals(
             "http://192.168.2.134:3000",
-            MainActivity.normalizeServerUrl("192.168.2.134:3000/")
+            Config.normalizeServerUrl("192.168.2.134:3000/")
         )
         assertEquals(
             "http://192.168.2.134:3000",
-            MainActivity.normalizeServerUrl("  http://192.168.2.134:3000///  ")
+            Config.normalizeServerUrl("  http://192.168.2.134:3000///  ")
         )
         assertEquals(
             "https://bowsys.local",
-            MainActivity.normalizeServerUrl("https://bowsys.local/")
+            Config.normalizeServerUrl("https://bowsys.local/")
         )
         assertEquals(
             "http://192.168.2.134:3000",
-            MainActivity.normalizeServerUrl("   ")
+            Config.normalizeServerUrl("   ")
         )
+    }
+
+    @Test
+    fun `parseHeartbeatResponse handles reload and open_url commands`() {
+        val reloadCmd = HttpClient.parseHeartbeatResponse("""{"ok":true,"command":{"cmd":"reload"}}""")
+        assertEquals(RemoteCommand.Reload, reloadCmd)
+
+        val openUrlCmd = HttpClient.parseHeartbeatResponse(
+            """{"command":{"cmd":"open_url","url":"http://192.168.2.134:3000/tv/7","lane":7}}"""
+        )
+        assertEquals(
+            RemoteCommand.OpenUrl(url = "http://192.168.2.134:3000/tv/7", lane = 7),
+            openUrlCmd
+        )
+
+        assertNull(HttpClient.parseHeartbeatResponse("""{"ok":true}"""))
+        assertNull(HttpClient.parseHeartbeatResponse("""invalid json"""))
     }
 
     @Test
     fun `first launch shows setupOverlay and saves settings`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
@@ -65,21 +82,17 @@ class MainActivityTest {
         btnSave.performClick()
         assertEquals(View.GONE, setupOverlay.visibility)
 
-        val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
-        assertEquals("http://192.168.10.50:3000", prefs.getString(MainActivity.KEY_SERVER_URL, ""))
-        assertEquals(4, prefs.getInt(MainActivity.KEY_LANE_ID, -1))
-        assertEquals("tv-4", prefs.getString(MainActivity.KEY_TV_ID, ""))
-        assertTrue(prefs.getBoolean(MainActivity.KEY_AUTO_START, false))
+        val loaded = Config.load(context)
+        assertEquals("http://192.168.10.50:3000", loaded.serverUrl)
+        assertEquals(4, loaded.laneId)
+        assertEquals("tv-4", loaded.tvId)
+        assertTrue(loaded.autoStart)
     }
 
     @Test
     fun `five taps in top left opens setupOverlay`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(MainActivity.KEY_SERVER_URL, "http://192.168.2.134:3000")
-            .putInt(MainActivity.KEY_LANE_ID, 2)
-            .commit()
+        Config.save(context, "http://192.168.2.134:3000", 2, "tv-2", true)
 
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val setupOverlay = activity.findViewById<ScrollView>(R.id.setupOverlay)
@@ -94,20 +107,28 @@ class MainActivityTest {
     }
 
     @Test
-    fun `boot receiver respects auto_start preference`() {
+    fun `boot receiver respects auto_start, configured check, and MY_PACKAGE_REPLACED`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
         val receiver = BootReceiver()
-        val bootIntent = Intent(Intent.ACTION_BOOT_COMPLETED)
-
-        prefs.edit().putBoolean(MainActivity.KEY_AUTO_START, false).commit()
-        receiver.onReceive(context, bootIntent)
         val shadowApp = Shadows.shadowOf(context as android.app.Application)
-        assertFalse(shadowApp.nextStartedActivity != null)
 
-        prefs.edit().putBoolean(MainActivity.KEY_AUTO_START, true).commit()
-        receiver.onReceive(context, bootIntent)
-        val started = shadowApp.nextStartedActivity
-        assertEquals(MainActivity::class.java.name, started?.component?.className)
+        // Unconfigured -> should not launch
+        prefs.edit().clear().commit()
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertNull(shadowApp.nextStartedActivity)
+
+        // Configured with autoStart = false -> should not launch
+        Config.save(context, "http://192.168.2.134:3000", 1, "tv-1", false)
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertNull(shadowApp.nextStartedActivity)
+
+        // Configured with autoStart = true -> launches on BOOT_COMPLETED and MY_PACKAGE_REPLACED
+        Config.save(context, "http://192.168.2.134:3000", 1, "tv-1", true)
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(MainActivity::class.java.name, shadowApp.nextStartedActivity?.component?.className)
+
+        receiver.onReceive(context, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
+        assertEquals(MainActivity::class.java.name, shadowApp.nextStartedActivity?.component?.className)
     }
 }

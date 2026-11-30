@@ -2686,12 +2686,17 @@ React.useEffect(() => {
       {
         const resolvedTone = eb?.payload?.tone || (lane as any)?.tone || "standard";
         const plList = Array.isArray(lane?.players) ? lane.players : [];
-        let throwerName = String(eb?.payload?.player_name || eb?.payload?.playerName || "").trim();
+        let throwerName = String(eb?.payload?.player_name || eb?.payload?.playerName || eb?.player_name || "").trim();
         if (!throwerName && plList.length > 0) {
-          const curI = typeof (lane as any)?.currentPlayerIndex === "number" ? (lane as any).currentPlayerIndex : 0;
-          const ballNow = Number((lane as any)?.ballInFrame ?? (lane as any)?.ball_in_frame ?? 1);
-          const throwerIdx = (ballNow === 1 && plList.length > 1) ? (curI - 1 + plList.length) % plList.length : curI;
-          throwerName = String(plList[throwerIdx]?.name || plList[curI]?.name || "").trim();
+          const payloadIdx = eb?.payload?.player_index ?? eb?.payload?.playerIndex;
+          if (typeof payloadIdx === "number" && plList[payloadIdx]) {
+            throwerName = String(plList[payloadIdx]?.name || "").trim();
+          } else {
+            const curI = typeof (lane as any)?.currentPlayerIndex === "number" ? (lane as any).currentPlayerIndex : 0;
+            const ballNow = Number((lane as any)?.ballInFrame ?? (lane as any)?.ball_in_frame ?? 1);
+            const throwerIdx = (ballNow === 1 && plList.length > 1) ? (curI - 1 + plList.length) % plList.length : curI;
+            throwerName = String(plList[throwerIdx]?.name || plList[curI]?.name || "").trim();
+          }
         }
         setActiveBanner({ type: eb.type, key: bannerKey, tone: resolvedTone, playerName: throwerName });
         

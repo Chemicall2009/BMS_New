@@ -207,6 +207,128 @@ export const THEME_ACCENT_META: Record<string, {
 // 18+ — по 6 вариантов на каждое событие (с адресным обращением {NAME} к игроку)
 export const TONE_BANNER: Record<string, Record<string, string[]>> = {
   kids: {},
+  standard: {
+    STRIKE: [
+      "СТРАЙК!",
+      "ЧИСТЫЙ СТРАЙК!",
+      "{NAME}, В ТОЧКУ! СТРАЙК!",
+      "ВСЕ ДЕСЯТЬ В ЦЕЛЬ!",
+      "ИДЕАЛЬНЫЙ БРОСОК, {NAME}!",
+      "МОЩНЫЙ УДАР — СТРАЙК!",
+      "БЕЗУПРЕЧНОЕ ПОПАДАНИЕ!",
+      "{NAME} СНОСИТ ВСЕ КЕГЛИ!",
+    ],
+    SPARE: [
+      "СПЭР!",
+      "ДОБИЛ ВСЕ КЕГЛИ!",
+      "{NAME}, ОТЛИЧНОЕ ДОБИВАНИЕ!",
+      "ТОЧНЫЙ ВТОРОЙ БРОСОК!",
+      "СПЭР ЗАСЧИТАН, {NAME}!",
+      "ЧИСТАЯ РАБОТА!",
+      "СОБРАЛ ОСТАТОК!",
+      "{NAME} ЗАКРЫВАЕТ ФРЕЙМ!",
+    ],
+    DOUBLE: [
+      "ДВА СТРАЙКА ПОДРЯД!",
+      "ДУБЛЬ ОТ {NAME}!",
+      "СЕРИЯ НАБИРАЕТ ОБОРОТЫ!",
+      "ВТОРОЙ СТРАЙК КРЯДУ!",
+      "{NAME} НА КУРАЖЕ — ДУБЛЬ!",
+      "ОТЛИЧНЫЙ ТЕМП — ДВА ПОДРЯД!",
+      "ДВОЙНОЙ УДАР В ЦЕЛЬ!",
+      "{NAME} ПРОДОЛЖАЕТ СЕРИЮ!",
+    ],
+    TRIPLE: [
+      "ТРИ СТРАЙКА ПОДРЯД!",
+      "ХЕТ-ТРИК ОТ {NAME}!",
+      "ТРОЙНОЙ УДАР!",
+      "{NAME} НЕ ОСТАНОВИТЬ!",
+      "ТРИ ИЗ ТРЁХ В ДЕСЯТКУ!",
+      "МОЩНАЯ СЕРИЯ — ТРИ СТРАЙКА!",
+      "БРАВО, {NAME} — ТРИ ПОДРЯД!",
+      "ФЕНОМЕНАЛЬНАЯ ТОЧНОСТЬ!",
+    ],
+    TURKEY: [
+      "ТУРКИ! ТРИ СТРАЙКА ПОДРЯД!",
+      "ТУРКИ В ИСПОЛНЕНИИ {NAME}!",
+      "ХЕТ-ТРИК НА ДОРОЖКЕ!",
+      "ТРИ СТРАЙКА КРЯДУ, {NAME}!",
+      "БЛЕСТЯЩАЯ СЕРИЯ — ТУРКИ!",
+      "{NAME} ОФОРМЛЯЕТ ТУРКИ!",
+      "МАСТЕРСКИЙ ХЕТ-ТРИК!",
+      "НЕУДЕРЖИМЫЙ {NAME} — ТУРКИ!",
+    ],
+    QUAD: [
+      "ЧЕТЫРЕ СТРАЙКА ПОДРЯД!",
+      "КВАДРО-СТРАЙК ОТ {NAME}!",
+      "ЧЕТЫРЕ В РЯД — ФАНТАСТИКА!",
+      "{NAME} ГРОМИТ ДОРОЖКУ!",
+      "НЕВЕРОЯТНАЯ СЕРИЯ ИЗ ЧЕТЫРЁХ!",
+      "ЧЕТВЁРТЫЙ СТРАЙК КРЯДУ!",
+      "ВЫСШИЙ ПИЛОТАЖ ОТ {NAME}!",
+      "ЧЕТЫРЕ ТОЧНЫХ ПОПАДАНИЯ!",
+    ],
+    FIVE_PLUS: [
+      "ПЯТЬ И БОЛЕЕ СТРАЙКОВ ПОДРЯД!",
+      "{NAME} ТВОРИТ ИСТОРИЮ НА ДОРОЖКЕ!",
+      "ЛЕГЕНДАРНАЯ СЕРИЯ СТРАЙКОВ!",
+      "АБСОЛЮТНОЕ ДОМИНИРОВАНИЕ {NAME}!",
+      "СЕРИЯ МЕЧТЫ — ОСТАНОВИТЬ НЕВОЗМОЖНО!",
+      "{NAME} В РЕЖИМЕ ЧЕМПИОНА!",
+      "ФАНТАСТИЧЕСКАЯ СЕРИЯ ПОПАДАНИЙ!",
+      "РЕКОРДНЫЙ ТЕМП ОТ {NAME}!",
+    ],
+    PERFECT: [
+      "ИДЕАЛЬНАЯ ИГРА — 300 БАЛЛОВ!",
+      "{NAME} ВЫБИВАЕТ МАКСИМУМ — 300!",
+      "АБСОЛЮТНЫЙ РЕКОРД БОУЛИНГА!",
+      "ДВЕНАДЦАТЬ СТРАЙКОВ ИЗ ДВЕНАДЦАТИ!",
+      "ВЕЛИЧАЙШАЯ ПАРТИЯ ОТ {NAME}!",
+      "300 ОЧКОВ — ИСТОРИЧЕСКИЙ ФИНАЛ!",
+      "БЕЗУПРЕЧНОЕ МАСТЕРСТВО {NAME}!",
+      "ЗОЛОТОЙ РЕЗУЛЬТАТ — 300 БАЛЛОВ!",
+    ],
+    FOUL: [
+      "ЗАСТУП ЗА ЛИНИЮ!",
+      "{NAME}, ЗАСТУП — БРОСОК НЕ ЗАСЧИТАН!",
+      "ВНИМАНИЕ НА ЛИНИЮ ФОЛА!",
+      "ФОЛ! НАСТУПИЛ ЗА ЧЕРТУ!",
+      "{NAME}, ШАГ ДО ЛИНИИ — ЗАСТУП!",
+      "ПЕРЕСЕЧЕНИЕ ЛИНИИ ФОЛА!",
+      "ЗАСТУП! ОЧКИ ЗА БРОСОК СГОРЕЛИ!",
+      "ОСТОРОЖНЕЕ У ЛИНИИ, {NAME}!",
+    ],
+    GUTTER: [
+      "ШАР В ЖЁЛОБЕ!",
+      "МИМО КЕГЛЕЙ — В ЖЁЛОБ!",
+      "{NAME}, ШАР УШЁЛ В ЖЁЛОБ!",
+      "УШЛО В СТОРОНУ!",
+      "БЛИЗКО, НО В ЖЁЛОБ, {NAME}!",
+      "СЛЕДУЮЩИЙ БРОСОК БУДЕТ ТОЧНЕЕ!",
+      "ШАР СОШЁЛ В ЖЁЛОБ!",
+      "НЕ ПОВЕЗЛО С ТРАЕКТОРИЕЙ, {NAME}!",
+    ],
+    MISS: [
+      "ПРОМАХ!",
+      "МИМО ЦЕЛИ!",
+      "{NAME}, В ЭТОТ РАЗ МИМО!",
+      "КЕГЛИ УСТОЯЛИ!",
+      "ЧУТЬ В СТОРОНУ, {NAME}!",
+      "СЛЕДУЮЩИЙ БРОСОК ЗА ТОБОЙ!",
+      "ОСТАЛИСЬ СТОЯТЬ!",
+      "ПРИЦЕЛЬСЯ ТОЧНЕЕ, {NAME}!",
+    ],
+    SPLIT: [
+      "СПЛИТ! СЛОЖНАЯ ПОЗИЦИЯ!",
+      "{NAME}, ВЫПАЛ СПЛИТ!",
+      "КЕГЛИ ПО КРАЯМ — СПЛИТ!",
+      "ПРОВЕРКА НА МАСТЕРСТВО — СПЛИТ!",
+      "НЕПРОСТАЯ ЗАДАЧА ДЛЯ {NAME}!",
+      "СПЛИТ НА ДОРОЖКЕ!",
+      "ХИТРАЯ РАССТАНОВКА — СПЛИТ!",
+      "{NAME}, ШАНС НА КРАСИВОЕ ДОБИВАНИЕ!",
+    ],
+  },
   adult: {
     STRIKE: [
       "{NAME}, ОХУЕТЬ, ВСЁ В ДРЕБЕЗГИ!",
@@ -605,14 +727,14 @@ export function EventBanner({
   if (!cfg) return null;
 
   const safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard";
-  const tonePool = safeTone === "standard" ? undefined : TONE_BANNER[safeTone]?.[type];
+  const tonePool = TONE_BANNER[safeTone]?.[type];
 
   const toneText = React.useMemo(
     () => (tonePool && tonePool.length ? formatPlayerInsult(pickRandomLocal(tonePool), playerName) : ""),
     [laneKey, type, safeTone, playerName]
   );
 
-  const title = safeTone === "adult" ? (toneText || cfg.text) : cfg.text;
+  const title = (safeTone === "adult" || safeTone === "standard") ? (toneText || cfg.text) : cfg.text;
 
   const adultFlavor = React.useMemo(() => {
     if (safeTone !== "adult" || !themeId) return "";
@@ -706,7 +828,7 @@ export function EventBanner({
   return (
     <div className="fixed inset-x-0 bottom-[104px] z-[95] pointer-events-none flex flex-col items-center justify-end px-6">
       <div className={`relative tv-fx-enter-${entry} text-center max-w-[92vw] px-8 py-4 rounded-3xl bg-slate-950/80 backdrop-blur-md border border-white/15 shadow-[0_12px_48px_rgba(0,0,0,0.85)]`}>
-        {quality >= 2 && emojiSet.length > 0 && (
+        {safeTone === "adult" && quality >= 2 && emojiSet.length > 0 && (
           <div className="flex justify-center gap-3 mb-1 text-2xl md:text-3xl leading-none select-none">
             {emojiSet.slice(0, 5).map((em, idx) => (
               <span key={idx} className="animate-bounce" style={{ animationDelay: `${idx * 0.08}s` }}>{em}</span>

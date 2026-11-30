@@ -5,7 +5,7 @@ import { Lane, SystemSettings } from "../../types";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { tvSounds } from "./tvSounds";
-import { EventBanner } from "./EventBanners";
+import { EventBanner, THEME_BANNER_STYLE, THEME_EMOJI } from "./EventBanners";
 import { TickerBar } from "./TickerBar";
 import { BallIndicator } from "./BallIndicator";
 import { IdleCharacters } from "./IdleAnimation";

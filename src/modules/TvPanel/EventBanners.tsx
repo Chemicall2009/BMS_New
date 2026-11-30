@@ -132,12 +132,76 @@ export const KIDS_THEME_MASCOTS: Record<string, string[]> = {
   "new-year": ["🎄", "🎅", "⛄", "🎁", "🦌", "❄️"],
   "kids-cartoon": ["🦄", "🐻", "🐰", "🐼", "🐶", "🦊"],
   "kids-pop": ["🌈", "🦄", "🍭", "🎈", "🧸", "⭐"],
+  "cartoon-modern": ["🎨", "🦄", "🚀", "🐶", "🌟", "🎈"],
   ocean: ["🐬", "🐳", "🐙", "🐠", "🐢", "🦀"],
   cosmic: ["🚀", "🛸", "👽", "🌟", "🪐", "☄️"],
   football: ["⚽", "🥅", "🏆", "🦁", "🐯", "🎉"],
+  handoff: ["🏈", "🏆", "🦅", "⚡", "🎉", "🌟"],
+  "pro-league": ["🏆", "🥇", "🎳", "⭐", "🔥", "👑"],
   "royal-gold": ["👑", "🦄", "🏰", "💎", "🐉", "✨"],
   "lego-classic": ["🧱", "🤖", "🚀", "🦖", "🦸‍♂️", "🏆"],
   zohan: ["✂️", "🥤", "🕺", "✨", "🌴", "🦩"],
+  "mortal-kombat": ["🐉", "⚡", "🔥", "🥷", "👑", "🏆"],
+  gta6: ["🌴", "🦩", "🏎️", "🌞", "🐬", "✨"],
+  wot: ["🪖", "🎯", "🚀", "⭐", "🏆", "🔥"],
+  jdm: ["🏎️", "💨", "🇯🇵", "⚡", "🔥", "🏁"],
+  japan: ["🌸", "⛩️", "🐼", "🐉", "🎋", "✨"],
+  "kill-bill": ["⚔️", "🐉", "⚡", "💛", "🐯", "🔥"],
+  "prince-of-persia": ["⏳", "🗡️", "🏜️", "🐪", "👑", "✨"],
+  pacman: ["🟡", "🍒", "👻", "🍓", "⭐", "🎮"],
+  russia: ["🪆", "🐻", "❄️", "🚀", "⭐", "🇷🇺"],
+  kuban: ["🌾", "🌻", "🐴", "🏆", "💛", "💚"],
+  "matrix-green": ["💊", "🤖", "🔋", "🟢", "⚡", "✨"],
+  "cyber-neon": ["🤖", "⚡", "🚀", "💫", "🔮", "🌟"],
+  "neon-night": ["🕺", "🎶", "🪩", "✨", "🌟", "🎈"],
+  "retro-8bit": ["👾", "🎮", "🕹️", "⭐", "🪙", "🚀"],
+  "classic-wood": ["🎳", "🐻", "🦊", "🏆", "⭐", "✨"],
+  "modern-dark": ["🎳", "🚀", "⭐", "🔥", "💎", "✨"],
+  "minimal-light": ["🎳", "⭐", "🌈", "✨", "🎈", "🌟"],
+  leather: ["🎩", "🦁", "🏆", "👑", "⭐", "✨"],
+  paper: ["✏️", "📚", "🎨", "🚀", "⭐", "✨"],
+  circuit: ["🔌", "🤖", "💡", "⚡", "🔋", "✨"],
+  mechanism: ["⚙️", "🔧", "🚂", "⏱️", "💡", "✨"],
+  military: ["🪖", "✈️", "🚁", "⭐", "🎖️", "🚀"],
+};
+
+export const THEME_ACCENT_META: Record<string, {
+  border: string;
+  glow: string;
+  anim: "disco" | "pulse" | "float" | "spark";
+  badge: string;
+}> = {
+  zohan:              { border: "#ec4899", glow: "rgba(236,72,153,0.65)", anim: "disco", badge: "✂️ ДИСКО-САЛОН" },
+  "mortal-kombat":    { border: "#f59e0b", glow: "rgba(220,38,38,0.70)",  anim: "spark", badge: "🐉 MORTAL KOMBAT" },
+  gta6:               { border: "#00f0ff", glow: "rgba(255,42,133,0.65)", anim: "disco", badge: "🌴 VICE CITY" },
+  wot:                { border: "#fb923c", glow: "rgba(249,115,22,0.65)", anim: "spark", badge: "🪖 ТАНКОВЫЙ БОЙ" },
+  jdm:                { border: "#ef4444", glow: "rgba(168,85,247,0.65)", anim: "spark", badge: "🏎️ JDM DRIFT" },
+  japan:              { border: "#f472b6", glow: "rgba(244,114,182,0.65)",anim: "float", badge: "🌸 САКУРА" },
+  "kill-bill":        { border: "#facc15", glow: "rgba(220,38,38,0.70)",  anim: "spark", badge: "⚔️ KILL BILL" },
+  "prince-of-persia": { border: "#fcd34d", glow: "rgba(245,158,11,0.65)", anim: "float", badge: "⏳ ПЕСКИ ВРЕМЕНИ" },
+  mario:              { border: "#facc15", glow: "rgba(59,130,246,0.65)", anim: "pulse", badge: "🍄 SUPER MARIO" },
+  pacman:             { border: "#facc15", glow: "rgba(29,78,216,0.65)",  anim: "pulse", badge: "🟡 PAC-MAN" },
+  minecraft:          { border: "#4ade80", glow: "rgba(34,197,94,0.65)",  anim: "pulse", badge: "⛏️ MINECRAFT" },
+  russia:             { border: "#3b82f6", glow: "rgba(239,68,68,0.60)",  anim: "float", badge: "🇷🇺 РОССИЯ" },
+  kuban:              { border: "#facc15", glow: "rgba(16,185,129,0.60)", anim: "float", badge: "🌾 КУБАНЬ" },
+  football:           { border: "#22c55e", glow: "rgba(34,197,94,0.65)",  anim: "pulse", badge: "⚽ ФУТБОЛ" },
+  handoff:            { border: "#f59e0b", glow: "rgba(245,158,11,0.65)", anim: "spark", badge: "🏈 HANDOFF" },
+  "pro-league":       { border: "#38bdf8", glow: "rgba(56,189,248,0.65)", anim: "spark", badge: "🏆 PRO LEAGUE" },
+  "royal-gold":       { border: "#fbbf24", glow: "rgba(251,191,36,0.75)", anim: "disco", badge: "👑 ROYAL GOLD" },
+  "cyber-neon":       { border: "#22d3ee", glow: "rgba(217,70,239,0.70)", anim: "disco", badge: "⚡ CYBER NEON" },
+  "neon-night":       { border: "#e879f9", glow: "rgba(232,121,249,0.65)",anim: "disco", badge: "🪩 NEON NIGHT" },
+  "matrix-green":     { border: "#22c55e", glow: "rgba(34,197,94,0.75)",  anim: "spark", badge: "💊 MATRIX" },
+  "retro-8bit":       { border: "#f43f5e", glow: "rgba(244,63,94,0.65)",  anim: "pulse", badge: "👾 8-BIT" },
+  "lego-classic":     { border: "#ef4444", glow: "rgba(250,204,21,0.65)", anim: "pulse", badge: "🧱 LEGO" },
+  "new-year":         { border: "#38bdf8", glow: "rgba(56,189,248,0.70)", anim: "float", badge: "🎄 НОВЫЙ ГОД" },
+  labubu:             { border: "#f472b6", glow: "rgba(236,72,153,0.65)", anim: "float", badge: "🧸 LABUBU" },
+  popit:              { border: "#a855f7", glow: "rgba(168,85,247,0.65)", anim: "pulse", badge: "🫧 POP IT" },
+  ocean:              { border: "#06b6d4", glow: "rgba(6,182,212,0.65)",  anim: "float", badge: "🌊 ОКЕАН" },
+  cosmic:             { border: "#818cf8", glow: "rgba(129,140,248,0.70)",anim: "float", badge: "🌌 КОСМОС" },
+  avatar:             { border: "#22d3ee", glow: "rgba(6,182,212,0.70)",  anim: "float", badge: "🌿 ПАНДОРА" },
+  fixies:             { border: "#f97316", glow: "rgba(249,115,22,0.65)", anim: "spark", badge: "🔧 ФИКСИКИ" },
+  kolobok:            { border: "#facc15", glow: "rgba(245,158,11,0.65)", anim: "float", badge: "🥯 КОЛОБОК" },
+  military:           { border: "#84cc16", glow: "rgba(132,204,22,0.60)", anim: "spark", badge: "🎖️ МИЛИТАРИ" },
 };
 
 // 18+ — по 6 вариантов на каждое событие (с адресным обращением {NAME} к игроку)
@@ -562,7 +626,15 @@ export function EventBanner({
   const entry = React.useMemo(() => pickRandomLocal(ENTRY_LIST), [laneKey, type]);
   const themeBanner = (themeId && THEME_BANNER_STYLE[themeId]) || {};
   const themeEmojiMap = (themeId && THEME_EMOJI[themeId]) || THEME_EMOJI._default || {};
-  const emojiSet: string[] = themeEmojiMap[type] || themeEmojiMap._any || [];
+  const emojiSet: string[] = themeEmojiMap[type] || themeEmojiMap._any || ["✨"];
+  const themeAccent = (themeId && THEME_ACCENT_META[themeId]) || {
+    border: "rgba(255,255,255,0.22)",
+    glow: "rgba(56,189,248,0.35)",
+    anim: "float" as const,
+    badge: "",
+  };
+  const leftThemeEmoji = emojiSet.at(0) || "✨";
+  const rightThemeEmoji = emojiSet.at(-1) || emojiSet.at(1) || "⭐";
 
   React.useEffect(() => {
     try {

@@ -315,3 +315,43 @@
 .tv-kids-orbit-2 { top: -22px; right: 14%; animation-delay: 0.25s; }
 .tv-kids-orbit-3 { bottom: -14px; left: 22%; animation-delay: 0.45s; }
 .tv-kids-orbit-4 { bottom: -16px; right: 20%; animation-delay: 0.65s; }
+
+/* ═══ Тематические акценты и анимации эмодзи на баннерах ═══ */
+@keyframes tvThemeTopFloat {
+  0%, 100% { transform: translateY(0) scale(1) rotate(-5deg); }
+  50%      { transform: translateY(-7px) scale(1.18) rotate(7deg); }
+}
+@keyframes tvThemeSidePulse {
+  0%, 100% { transform: translateY(-50%) scale(0.95) rotate(-8deg); }
+  50%      { transform: translateY(-58%) scale(1.22) rotate(10deg); }
+}
+@keyframes tvThemeDiscoBorder {
+  0%, 100% { filter: hue-rotate(0deg) brightness(1); }
+  50%      { filter: hue-rotate(28deg) brightness(1.12); }
+}
+@keyframes tvThemeSparkShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-2px) rotate(-0.4deg); }
+  40%      { transform: translateX(2px) rotate(0.4deg); }
+  60%      { transform: translateX(-1px); }
+}
+.tv-theme-top-emoji {
+  display: inline-block;
+  animation: tvThemeTopFloat 1.1s ease-in-out infinite;
+}
+.tv-theme-side-emoji {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+  animation: tvThemeSidePulse 1.05s ease-in-out infinite;
+}
+.tv-theme-side-left  { left: -22px; }
+.tv-theme-side-right { right: -22px; animation-delay: 0.25s; }
+.tv-theme-anim-disco {
+  animation: tvThemeDiscoBorder 1.8s ease-in-out infinite;
+}
+.tv-theme-anim-spark {
+  animation: tvThemeSparkShake 0.45s ease-out 1;
+}

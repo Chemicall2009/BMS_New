@@ -3225,16 +3225,11 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
 
   const [audioBlocked, setAudioBlocked] = React.useState(false);
 
-  // v4.3: авторазблокировка AudioContext + индикатор, если браузер ждёт жеста
+  // v4.4: разблокировка AudioContext по жесту пользователя без ошибок autoplay при загрузке
   React.useEffect(() => {
-    tvSounds.init();
     const syncAudioState = () => {
       const ctx = (tvSounds as any)?.ctx;
-      if (!ctx || ctx.state !== "running") {
-        setAudioBlocked(true);
-      } else {
-        setAudioBlocked(false);
-      }
+      setAudioBlocked(!ctx || ctx.state !== "running");
     };
     const unlock = async () => {
       try {
@@ -3246,9 +3241,9 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
       } catch {}
       syncAudioState();
     };
+    syncAudioState();
     const events = ["pointerdown", "keydown", "touchstart", "click", "mousedown"];
     events.forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
-    unlock();
     const retryUnlock = setInterval(syncAudioState, 1500);
     return () => {
       clearInterval(retryUnlock);

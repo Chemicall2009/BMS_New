@@ -176,7 +176,7 @@ class TVSoundEngine {
     this.tone(72, 0.16, when, "sine", gain * 0.5);
   }
 
-  private t() { return this.ensure()?.currentTime || 0; }
+  private t(): number | null { const c = this.ensure(); return c ? c.currentTime : null; }
 
   private nextVariant(themeId: string, eventType: string, hint = 0): number {
     const key = `${themeId}:${eventType}`;
@@ -195,7 +195,7 @@ class TVSoundEngine {
     const tid = themeId || this._theme || "modern-dark";
     this._theme = tid;
     const t = this.t();
-    if (!t) return;
+    if (t === null) return;
 
     const play4s = (
       notes: number[], step = 0.22, dur = 0.26,
@@ -407,7 +407,7 @@ class TVSoundEngine {
   event(type: string, variantIndex = 0, themeId?: string) {
     const tid = themeId || this._theme || "modern-dark";
     const t = this.t();
-    if (!t) return;
+    if (t === null) return;
     const fam = THEME_FAMILY[tid] || "warm";
     const v = this.nextVariant(tid, type, variantIndex);
     const neg = ["FOUL", "GUTTER", "MISS", "SPLIT", "CAMERA_FAILED", "PIN_FLYOUT", "BOUNCE"].includes(type);
@@ -667,7 +667,7 @@ class TVSoundEngine {
 
   tvMessage(style: string = "default") {
     const t = this.t();
-    if (!t) return;
+    if (t === null) return;
     if (style === "celebration") {
       [784, 1046, 1318].forEach((f, i) => this.tone(f, 0.12, t + i * 0.1, "triangle", 0.6));
     } else if (style === "warning") {
@@ -681,7 +681,7 @@ class TVSoundEngine {
     }
   }
 
-  button() { this.tone(880, 0.05, this.t(), "sine", 0.2); }
+  button() { const now = this.t(); if (now !== null) this.tone(880, 0.05, now, "sine", 0.2); }
 }
 
 export const tvSounds = new TVSoundEngine();

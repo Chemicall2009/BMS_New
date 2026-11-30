@@ -57,6 +57,7 @@ const accentFor = (id: string): Accent => ACCENTS[id] || ACCENTS["modern-dark"];
 function BowlingPin({ index = 0, topple = false }: { index?: number; topple?: boolean }) {
   const delay = index * 0.12;
   const uid = useId().replace(/:/g, "");
+  const pinPath = "M50 6 C35 6 31 19 33 35 C35 49 38 58 37 72 C36 86 29 102 22 124 C13 152 13 188 21 220 C26 239 33 250 38 253 C44 255 56 255 62 253 C67 250 74 239 79 220 C87 188 87 152 78 124 C71 102 64 86 63 72 C62 58 65 49 67 35 C69 19 65 6 50 6 Z";
   return (
     <motion.div
       className="relative"
@@ -65,10 +66,10 @@ function BowlingPin({ index = 0, topple = false }: { index?: number; topple?: bo
           ? {
               rotate: [0, index % 2 ? 82 : -76, index % 2 ? 104 : -94],
               x: [0, index % 2 ? 38 : -32, index % 2 ? 60 : -50],
-              y: [0, 10, 40],
-              opacity: [1, 1, 0],
+              y:,
+              opacity:,
             }
-          : { y: [0, -5, 0], rotate: [0, index % 2 ? 2 : -2, 0] }
+          : { y: [0, -5, 0], rotate: [0, index % 2 ? 1.8 : -1.8, 0] }
       }
       transition={
         topple
@@ -76,29 +77,31 @@ function BowlingPin({ index = 0, topple = false }: { index?: number; topple?: bo
           : { duration: 2.8 + index * 0.2, repeat: Infinity, delay, ease: "easeInOut" }
       }
     >
-      <svg viewBox="0 0 100 180" className="w-[clamp(34px,6.2vw,88px)] h-auto drop-shadow-[0_12px_18px_rgba(0,0,0,.45)]" aria-hidden="true">
+      <svg viewBox="0 0 100 262" className="w-[clamp(30px,5.4vw,76px)] h-auto drop-shadow-[0_14px_20px_rgba(0,0,0,.48)]" aria-hidden="true">
         <defs>
           <linearGradient id={`pinBody-${uid}`} x1="0" x2="1">
-            <stop offset="0" stopColor="#b8c5d5" />
-            <stop offset=".22" stopColor="#fff" />
-            <stop offset=".53" stopColor="#f8fbff" />
-            <stop offset=".82" stopColor="#c8d2df" />
-            <stop offset="1" stopColor="#7c8da3" />
+            <stop offset="0" stopColor="#b8c3d1" />
+            <stop offset=".20" stopColor="#f8fafc" />
+            <stop offset=".48" stopColor="#ffffff" />
+            <stop offset=".80" stopColor="#d5dde8" />
+            <stop offset="1" stopColor="#8d99aa" />
           </linearGradient>
           <clipPath id={`pinClip-${uid}`}>
-            <path d="M50 4 C37 4 35 18 38 31 C40 43 27 52 19 70 C8 94 8 121 18 143 C25 162 38 174 50 176 C62 174 75 162 82 143 C92 121 92 94 81 70 C73 52 60 43 62 31 C65 18 63 4 50 4Z" />
+            <path d={pinPath} />
           </clipPath>
         </defs>
+        <ellipse cx="50" cy="256" rx="18" ry="4" fill="rgba(0,0,0,0.45)" />
         <path
-          d="M50 4 C37 4 35 18 38 31 C40 43 27 52 19 70 C8 94 8 121 18 143 C25 162 38 174 50 176 C62 174 75 162 82 143 C92 121 92 94 81 70 C73 52 60 43 62 31 C65 18 63 4 50 4Z"
+          d={pinPath}
           fill={`url(#pinBody-${uid})`}
-          stroke="#eef6ff"
-          strokeWidth="1.5"
+          stroke="#e2e8f0"
+          strokeWidth="1.2"
         />
         <g clipPath={`url(#pinClip-${uid})`}>
-          <path d="M26 40 Q50 48 74 40 L79 50 Q50 59 21 50Z" fill="#df2544" />
-          <path d="M21 52 Q50 61 79 52 L82 60 Q50 68 18 60Z" fill="#df2544" />
-          <path d="M27 8 Q38 10 39 30 L31 50 Q17 82 20 130" fill="none" stroke="white" strokeWidth="7" opacity=".55" />
+          <path d="M33 61 Q50 65 67 61 L67 70 Q50 74 33 70 Z" fill="#dc2626" />
+          <path d="M33 77 Q50 81 67 77 L67 86 Q50 90 33 86 Z" fill="#dc2626" />
+          <rect x="25" y="245" width="50" height="12" fill="#d6cfc2" opacity="0.9" />
+          <path d="M40 16 Q37 45 36 85 Q24 140 28 215" fill="none" stroke="white" strokeWidth="6" strokeLinecap="round" opacity="0.58" />
         </g>
       </svg>
     </motion.div>
@@ -312,7 +315,7 @@ export function StandbyShow({
                 transition={{ duration: 0.6 }}
               >
                 <LogoInline settings={{ clubLogo }} />
-                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mt-4 opacity-70">WELCOME TO THE GAME</p>
+                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mt-4 opacity-70">ДОБРО ПОЖАЛОВАТЬ В ИГРУ</p>
                 <h1
                   className={`font-black leading-[.92] uppercase text-[clamp(44px,9vw,140px)] bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}
                 >
@@ -341,14 +344,14 @@ export function StandbyShow({
                   className="inline-flex px-5 py-2 rounded-full border text-xs md:text-lg tracking-[.35em] uppercase mb-6"
                   style={{ borderColor: `rgba(${accent.rgb},.45)`, background: `rgba(${accent.rgb},.08)`, color: accent.color }}
                 >
-                  Your next memory starts here
+                  Твоя лучшая партия начинается здесь
                 </div>
                 <h1 className={`text-[clamp(48px,10vw,160px)] font-black leading-none uppercase bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}>
                   {name}
                 </h1>
                 <div className="w-32 h-1 mx-auto my-6 rounded-full" style={{ background: accent.color }} />
                 <p className="text-xl md:text-3xl font-bold tracking-widest uppercase opacity-90">
-                  ROLL. PLAY. REPEAT.
+                  КАТИ. ИГРАЙ. ПОБЕЖДАЙ.
                 </p>
                 <p className="mt-8 text-sm md:text-base font-mono opacity-60">
                   {laneTag} — <span style={{ color: accent.color }}>СВОБОДНА</span>
@@ -372,7 +375,7 @@ export function StandbyShow({
                     clipPath: "polygon(18% 0,82% 0,100% 100%,0 100%)",
                   }}
                 />
-                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mb-2 opacity-70 z-30">READY FOR A PERFECT GAME?</p>
+                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mb-2 opacity-70 z-30">ГОТОВ К ИДЕАЛЬНОЙ ИГРЕ?</p>
                 <h2
                   className="font-black text-[clamp(44px,9vw,120px)] uppercase leading-none mt-3 z-30"
                   style={{ color: accent.color, textShadow: `0 0 40px rgba(${accent.rgb},.35)` }}
@@ -395,7 +398,7 @@ export function StandbyShow({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -50 }}
               >
-                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mb-1 opacity-70 text-center">PLAY LIKE A PRO</p>
+                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mb-1 opacity-70 text-center">ИГРАЙ КАК ЧЕМПИОН</p>
                 <h2 className="text-[clamp(32px,6vw,80px)] font-black uppercase leading-none text-center mb-8">
                   3 ШАГА <span style={{ color: accent.color }}>ДО СТРАЙКА</span>
                 </h2>
@@ -562,7 +565,7 @@ export function StandbyShow({
 
         {/* Нижняя строка */}
         <div className="flex items-end justify-between w-full mt-4 z-50">
-          <p className="text-[10px] md:text-xs font-bold tracking-[0.3em] uppercase opacity-40">BOWLING · FUN · FRIENDS</p>
+          <p className="text-[10px] md:text-xs font-bold tracking-[0.3em] uppercase opacity-40">БОУЛИНГ · ДРАЙВ · ДРУЗЬЯ</p>
           <div className="text-[clamp(14px,2vw,28px)] font-black uppercase" style={{ color: accent.color }}>
             {cta}
           </div>

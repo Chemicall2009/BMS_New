@@ -254,9 +254,9 @@ export const THEME_BANNER_STYLE: Record<string, {
   leather: { fontFamily: 'Georgia, "Times New Roman", serif', textShadow: '0 4px 10px rgba(0,0,0,0.60), 0 0 18px rgba(200,148,74,0.45)' },
   cosmic: { textShadow: '0 0 24px rgba(165,180,252,0.65), 0 4px 8px rgba(0,0,0,0.55)' },
   ocean: { textShadow: '0 0 24px rgba(34,211,238,0.55), 0 4px 8px rgba(0,0,0,0.45)' },
-  football: { fontFamily: "'Arial Black', 'Helvetica Neue', system-ui, sans-serif", color: "#ffffff", WebkitTextStroke: "2.5px rgba(0,0,0,0.92)", textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8)", letterSpacing: "0.08em" },
-  kuban: { fontFamily: "'Rubik', 'Arial Black', system-ui, sans-serif", color: "#ffffff", WebkitTextStroke: "2.5px rgba(0,0,0,0.92)", textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8)", letterSpacing: "0.10em" },
-  zohan: { fontFamily: "system-ui, sans-serif", color: "#fef08a", WebkitTextStroke: "2.5px #be185d", textShadow: "0 0 28px #ec4899, 0 0 55px #06b6d4, 0 5px 0 #083344", letterSpacing: "0.04em" },
+  football: { fontFamily: "'Arial Black', 'Helvetica Neue', system-ui, sans-serif", color: "#ffffff", textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8)", letterSpacing: "0.08em" },
+  kuban: { fontFamily: "'Rubik', 'Arial Black', system-ui, sans-serif", color: "#ffffff", textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8)", letterSpacing: "0.10em" },
+  zohan: { fontFamily: "system-ui, sans-serif", color: "#fef08a", textShadow: "-2px -2px 0 #be185d, 2px -2px 0 #be185d, -2px 2px 0 #be185d, 2px 2px 0 #be185d, 0 0 24px #ec4899, 0 4px 0 #083344", letterSpacing: "0.04em" },
 };
 
 export const THEME_EMOJI: Record<string, Record<string, string[]>> = {
@@ -341,7 +341,7 @@ export function EventBanner({
           </div>
         )}
         <h1
-          className={cn("tv-event-banner-text font-black italic uppercase tracking-tighter leading-tight text-center", cfg.color, cfg.glow)}
+          className={cn("font-black not-italic uppercase tracking-normal leading-tight text-center", cfg.color, cfg.glow)}
           style={{
             fontSize: title.length > 32
               ? "clamp(1.2rem, 2.5vw, 2.6rem)"
@@ -354,7 +354,9 @@ export function EventBanner({
             fontFamily: themeBanner.fontFamily,
             letterSpacing: themeBanner.letterSpacing,
             color: themeBanner.color,
-            WebkitTextStroke: themeBanner.WebkitTextStroke,
+            WebkitTextStroke: "0px transparent",
+            paintOrder: "stroke fill",
+            wordSpacing: "0.14em",
           }}
         >
           {title}

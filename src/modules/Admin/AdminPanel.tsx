@@ -1164,7 +1164,7 @@ export const AdminPanel = ({
                 </div>
                 <div>
                   <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">Параметры экрана ТВ</h4>
-                  <p className="text-[11px] text-slate-400">Графика, шрифты и элементы интерфейса</p>
+                  <p className="text-[11px] text-slate-400">Графика, звук, заставки ожидания и HUD</p>
                 </div>
               </div>
 
@@ -1173,8 +1173,8 @@ export const AdminPanel = ({
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Разрешение</label>
                   <select
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
-                    value={settings.tvSettings?.resolution ?? "1920x1080"}
-                    onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, resolution: e.target.value } })}
+                    value={(settings.tvSettings as any)?.resolution ?? "1920x1080"}
+                    onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, resolution: e.target.value } } as any)}
                   >
                     <option value="1920x1080">1920×1080 (FHD)</option>
                     <option value="2560x1440">2560×1440 (2K)</option>
@@ -1183,23 +1183,52 @@ export const AdminPanel = ({
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Качество графики</label>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Качество графики (GPU)</label>
                   <div className="grid grid-cols-5 gap-1">
                     {[1, 2, 3, 4, 5].map((q) => {
-                      const cur = Number(settings.tvSettings?.quality ?? 3);
+                      const cur = Number((settings.tvSettings as any)?.quality ?? 3);
                       return (
                         <button
                           key={q}
                           type="button"
-                          onClick={() => { tvSounds.setQuality(q); onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, quality: q, soundQuality: q } }); }}
-                          className={cn("py-2 rounded-lg text-[10px] font-black transition-all border",
-                            cur === q ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-500 border-slate-200")}
+                          onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, quality: q } } as any)}
+                          className={cn(
+                            "py-2 rounded-lg text-[10px] font-black transition-all border",
+                            cur === q ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-500 border-slate-200"
+                          )}
                         >
                           {q}
                         </button>
                       );
                     })}
                   </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Качество звука по умолчанию</label>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { q: 1, label: "8-Bit" },
+                    { q: 2, label: "Ретро" },
+                    { q: 3, label: "Полифония" },
+                    { q: 4, label: "Ультра" },
+                  ].map((item) => {
+                    const curSq = Number((settings.tvSettings as any)?.soundQuality ?? 3);
+                    return (
+                      <button
+                        key={item.q}
+                        type="button"
+                        onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, soundQuality: item.q } } as any)}
+                        className={cn(
+                          "py-2 px-1.5 rounded-lg text-[10px] font-black transition-all border",
+                          curSq === item.q ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 text-slate-600 border-slate-200"
+                        )}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1217,64 +1246,141 @@ export const AdminPanel = ({
                     if (_scoreScaleTimer.current) clearTimeout(_scoreScaleTimer.current);
                     _scoreScaleTimer.current = setTimeout(() => {
                       _scoreScaleTimer.current = null;
-                      onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
+                      onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } } as any);
                     }, 400);
                   }}
                   onMouseUp={(e) => {
-                    if (_scoreScaleTimer.current) { clearTimeout(_scoreScaleTimer.current); _scoreScaleTimer.current = null; }
+                    if (_scoreScaleTimer.current) {
+                      clearTimeout(_scoreScaleTimer.current);
+                      _scoreScaleTimer.current = null;
+                    }
                     const v = parseInt((e.target as HTMLInputElement).value) || 100;
-                    onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } });
+                    onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, scoreFontScale: v } } as any);
                   }}
                   className="w-full accent-blue-600 cursor-pointer"
                 />
               </div>
 
-              {/* HUD Toggles */}
-              <div className="space-y-1 pt-2 border-t border-slate-100">
-                {[
-                  { key: "showSpeed", label: "Показывать скорость шара (км/ч)", def: true },
-                  { key: "showAverage", label: "Показывать средний результат (AVG)", def: true },
-                  { key: "eventAnimations", label: "Анимации событий (Страйк / Спэр)", def: true },
-                  { key: "showLeader", label: "Подсвечивать лидера партии", def: true },
-                  { key: "welcomeScreenEnabled", label: "Приветственный экран при старте", def: true },
-                  { key: "idleCharactersEnabled", label: "Персонажи при простое дорожки", def: true },
-                ].map(item => (
-                  <label key={item.key} className="flex items-center justify-between gap-3 py-1.5 cursor-pointer">
-                    <span className="text-xs font-bold text-slate-700">{item.label}</span>
-                    <input
-                      type="checkbox"
-                      checked={Boolean((settings.tvSettings as any)?.[item.key] ?? item.def)}
-                      onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, [item.key]: e.target.checked } })}
-                      className="size-4 accent-blue-600"
-                    />
-                  </label>
-                ))}
+              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Экраны свободной дорожки</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase block mb-0.5">Режим</span>
+                    <select
+                      className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none"
+                      value={(settings.tvSettings as any)?.standbyMode ?? "all"}
+                      onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, standbyMode: e.target.value } } as any)}
+                    >
+                      <option value="all">Авто (все 13 сцен)</option>
+                      <option value="eco">Только Эко (OLED)</option>
+                      <option value="rules">Только правила</option>
+                      <option value="promo">Только промо</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase block mb-0.5">Смена слайдов</span>
+                    <select
+                      className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none"
+                      value={Number((settings.tvSettings as any)?.standbySlideSec ?? 9)}
+                      onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, standbySlideSec: parseInt(e.target.value) || 9 } } as any)}
+                    >
+                      <option value={5}>5 сек</option>
+                      <option value={9}>9 сек</option>
+                      <option value={15}>15 сек</option>
+                      <option value={25}>25 сек</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Приветствие (сек)</label>
-                  <input
-                    type="number" min={3} max={60}
-                    value={Number(settings.tvSettings?.welcomeScreenDurationSec ?? 12)}
-                    onChange={(e) => onUpdateSettings({
-                      ...settings,
-                      tvSettings: { ...settings.tvSettings, welcomeScreenDurationSec: Math.max(3, Math.min(60, parseInt(e.target.value) || 12)) }
-                    })}
-                    className="w-full mt-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold"
-                  />
+              <div className="space-y-1 pt-2 border-t border-slate-100">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Элементы на экране</label>
+                {[
+                  { key: "showSpeed", label: "Показывать скорость шара (км/ч)" },
+                  { key: "showAverage", label: "Показывать средний результат (AVG)" },
+                  { key: "eventAnimations", label: "Анимации событий (Страйк / Спэр)" },
+                  { key: "showLeader", label: "Подсвечивать лидера партии" },
+                  { key: "showTicker", label: "Показывать бегущую строку" },
+                  { key: "welcomeScreenEnabled", label: "Приветственный экран при старте" },
+                  { key: "idleCharactersEnabled", label: "Персонажи при простое дорожки" },
+                  { key: "oledBurnInProtection", label: "Защита OLED/LCD от выгорания" },
+                ].map((item) => {
+                  const val = (settings.tvSettings as any)?.[item.key] !== false;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, [item.key]: !val } } as any)}
+                      className={cn(
+                        "w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border text-[11px] font-bold text-left transition-colors",
+                        val ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-slate-50 border-slate-200 text-slate-600"
+                      )}
+                    >
+                      <span>{item.label}</span>
+                      <span className={cn("shrink-0 w-8 h-4 rounded-full relative transition-colors", val ? "bg-emerald-500" : "bg-slate-300")}>
+                        <span className={cn("absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all", val ? "left-4" : "left-0.5")} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Тайминги</label>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase block mb-0.5">Приветствие (с)</span>
+                    <input
+                      type="number" min={3} max={60}
+                      value={Number((settings.tvSettings as any)?.welcomeScreenDurationSec ?? 12)}
+                      onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, welcomeScreenDurationSec: Math.max(3, Math.min(60, parseInt(e.target.value) || 12)) } } as any)}
+                      className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase block mb-0.5">Итоги (с)</span>
+                    <input
+                      type="number" min={15} max={300} step={5}
+                      value={Number((settings.tvSettings as any)?.postGameDurationSec ?? 90)}
+                      onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, postGameDurationSec: Math.max(15, Math.min(300, parseInt(e.target.value) || 90)) } } as any)}
+                      className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase block mb-0.5">Персонажи (с)</span>
+                    <input
+                      type="number" min={10} max={300} step={5}
+                      value={Number((settings.tvSettings as any)?.idleCharactersDelaySec ?? 30)}
+                      onChange={(e) => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, idleCharactersDelaySec: Math.max(10, Math.min(300, parseInt(e.target.value) || 30)) } } as any)}
+                      className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Персонажи через (сек)</label>
-                  <input
-                    type="number" min={10} max={300} step={5}
-                    value={Number(settings.tvSettings?.idleCharactersDelaySec ?? 30)}
-                    onChange={(e) => onUpdateSettings({
-                      ...settings,
-                      tvSettings: { ...settings.tvSettings, idleCharactersDelaySec: Math.max(10, Math.min(300, parseInt(e.target.value) || 30)) }
-                    })}
-                    className="w-full mt-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold"
-                  />
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Активность персонажей</label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: "subtle", label: "Спокойная" },
+                    { id: "normal", label: "Обычная" },
+                    { id: "active", label: "Активная" },
+                  ].map((lvl) => {
+                    const curInt = (settings.tvSettings as any)?.idleCharactersIntensity || "normal";
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, idleCharactersIntensity: lvl.id } } as any)}
+                        className={cn(
+                          "py-1.5 px-2 rounded-lg text-[10px] font-black transition-all border",
+                          curInt === lvl.id ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-600 border-slate-200"
+                        )}
+                      >
+                        {lvl.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>

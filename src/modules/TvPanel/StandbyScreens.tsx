@@ -322,8 +322,10 @@ function BowlerBall({ accent, isRolling }: { accent: ThemeAccent; isRolling: boo
 
 export function StandbyShow({
   laneId, clubName, clubLogo, tone = "standard", activeThemeId = "modern-dark", quality = 3,
+  standbyMode = "all", slideSec = 9, burnInProtection = true,
 }: {
   laneId?: number; clubName?: string; clubLogo?: any; tone?: string; activeThemeId?: string; quality?: number;
+  standbyMode?: string; slideSec?: number; burnInProtection?: boolean;
 }) {
   const SCENE_COUNT = 13;
   const [scene, setScene] = useState(() => (Number(laneId || 1) - 1 + 10) % SCENE_COUNT);
@@ -331,23 +333,44 @@ export function StandbyShow({
   const [clock, setClock] = useState(() => new Date());
   const [burnOffset, setBurnOffset] = useState({ x: 0, y: 0 });
 
+  const allowedScenes = React.useMemo(() => {
+    if (standbyMode === "eco") return;
+    if (standbyMode === "rules") return;
+    if (standbyMode === "promo") return;
+    return Array.from({ length: SCENE_COUNT }, (_, i) => i);
+  }, [standbyMode]);
+
   useEffect(() => {
+    if (!allowedScenes.includes(scene)) {
+      setScene(allowedScenes);
+    }
+  }, [allowedScenes]);
+
+  useEffect(() => {
+    const stepMs = Math.max(4000, (Number(slideSec) || 9) * 1000);
     const slideTimer = setInterval(() => {
-      setScene((s) => (s + 1) % SCENE_COUNT);
+      setScene((prev) => {
+        const idx = allowedScenes.indexOf(prev);
+        return allowedScenes[(idx + 1) % allowedScenes.length];
+      });
       setCtaIndex((c) => (c + 1) % 5);
-    }, 9000);
+    }, stepMs);
     const clockTimer = setInterval(() => {
       setClock(new Date());
-      setBurnOffset({
-        x: Math.round((Math.random() - 0.5) * 28),
-        y: Math.round((Math.random() - 0.5) * 18),
-      });
+      if (burnInProtection) {
+        setBurnOffset({
+          x: Math.round((Math.random() - 0.5) * 28),
+          y: Math.round((Math.random() - 0.5) * 18),
+        });
+      } else {
+        setBurnOffset({ x: 0, y: 0 });
+      }
     }, 20000);
     return () => {
       clearInterval(slideTimer);
       clearInterval(clockTimer);
     };
-  }, []);
+  }, [allowedScenes, slideSec, burnInProtection]);
 
   const safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard";
   const ctaList = IDLE_CTAS[safeTone] || IDLE_CTAS.standard;

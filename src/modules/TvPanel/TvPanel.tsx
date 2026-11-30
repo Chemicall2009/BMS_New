@@ -3649,7 +3649,7 @@ React.useEffect(() => {
     // Trigger once on transition into game-over state
     if (isGameOver && lastStatusRef.current !== "gameover") {
       setPostGameVisible(true);
-      setPostGameSecondsLeft(90);
+      setPostGameSecondsLeft(Math.max(15, Number((settings?.tvSettings as any)?.postGameDurationSec ?? 90)));
       lastStatusRef.current = "gameover";
     }
     if (!isGameOver) {
@@ -3759,7 +3759,7 @@ React.useEffect(() => {
   if (!lane || lane.status === "free") {
     return (
       <>
-        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id}  clubLogo={settings.clubLogo}/> : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId}  clubLogo={settings.clubLogo}/>}
+        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id}  clubLogo={settings.clubLogo}/> : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} clubLogo={settings.clubLogo} quality={tvQuality} standbyMode={(tvSettings as any)?.standbyMode || "all"} slideSec={Number((tvSettings as any)?.standbySlideSec ?? 9)} burnInProtection={(tvSettings as any)?.oledBurnInProtection !== false} />}
       <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
         {/* WELCOME_SCREEN_V1 */}
       {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
@@ -4438,7 +4438,7 @@ React.useEffect(() => {
 
       
 
-      {tickerMsgs.length > 0 && <TickerBar laneId={lane?.id} theme={theme} />}
+      {tickerMsgs.length > 0 && (tvSettings as any)?.showTicker !== false && <TickerBar laneId={lane?.id} theme={theme} />}
 
 {/* WELCOME_SCREEN_V1 (MAIN) */}
       {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (

@@ -220,6 +220,42 @@ export function formatPlayerInsult(template: string, playerName?: string): strin
   return template.replace(/{NAME}/gi, cleanName);
 }
 
+export const THEME_BANNER_STYLE: Record<string, {
+  fontFamily?: string;
+  textShadow?: string;
+  filter?: string;
+  letterSpacing?: string;
+  color?: string;
+  WebkitTextStroke?: string;
+}> = {
+  minecraft: { fontFamily: 'ui-monospace, "Press Start 2P", "VT323", monospace', textShadow: '4px 4px 0 #000, 8px 8px 0 rgba(0,0,0,0.35)', letterSpacing: '0.06em' },
+  "matrix-green": { fontFamily: 'ui-monospace, "JetBrains Mono", monospace', textShadow: '0 0 8px currentColor, 0 0 24px currentColor, 0 0 48px currentColor', letterSpacing: '0.10em' },
+  russia: { fontFamily: '"PT Sans", "Roboto", sans-serif', textShadow: '0 4px 12px rgba(0,57,166,0.55), 0 2px 3px rgba(0,0,0,0.35)' },
+  labubu: { fontFamily: '"Baloo 2", "Fredoka", cursive', textShadow: '0 6px 20px rgba(236,72,153,0.55), 0 2px 3px rgba(0,0,0,0.20)' },
+  "royal-gold": { fontFamily: 'Georgia, "Times New Roman", serif', textShadow: '0 0 24px rgba(251,191,36,0.90), 0 4px 8px rgba(0,0,0,0.55)', letterSpacing: '0.02em' },
+  "neon-night": { textShadow: '-2px 0 0 rgba(255,0,150,0.65), 2px 0 0 rgba(0,220,255,0.65), 0 0 30px currentColor' },
+  "cyber-neon": { textShadow: '-3px 0 0 rgba(217,70,239,0.70), 3px 0 0 rgba(34,211,238,0.70), 0 0 40px rgba(34,211,238,0.80)', letterSpacing: '0.02em' },
+  "retro-8bit": { fontFamily: 'ui-monospace, monospace', textShadow: '3px 3px 0 #000, -1px -1px 0 #f0f' },
+  "classic-wood": { fontFamily: 'Georgia, "Times New Roman", serif', textShadow: '0 4px 8px rgba(0,0,0,0.70), 0 0 20px rgba(217,119,6,0.45)' },
+  "kids-cartoon": { fontFamily: '"Fredoka", "Baloo 2", cursive', textShadow: '4px 4px 0 #000, 6px 6px 0 rgba(0,0,0,0.40)' },
+  "lego-classic": { fontFamily: 'system-ui, "Segoe UI", sans-serif', textShadow: '3px 3px 0 #000, 0 4px 8px rgba(0,0,0,0.40)' },
+  popit: { fontFamily: '"Fredoka One", "Bubblegum Sans", cursive', textShadow: '0 6px 16px rgba(139,92,246,0.55), 0 2px 3px rgba(0,0,0,0.25)' },
+  handoff: { fontFamily: '"Bebas Neue", "Anton", sans-serif', textShadow: '0 4px 12px rgba(251,191,36,0.55), 0 2px 2px rgba(0,0,0,0.40)', letterSpacing: '0.05em' },
+  circuit: { textShadow: '0 0 12px currentColor, 0 0 30px rgba(34,211,238,0.55), 0 2px 3px rgba(0,0,0,0.35)', letterSpacing: '0.05em' },
+  mechanism: { fontFamily: 'ui-monospace, monospace', textShadow: '0 4px 12px rgba(245,158,11,0.55), 0 2px 3px rgba(0,0,0,0.35)', letterSpacing: '0.03em' },
+  leather: { fontFamily: 'Georgia, "Times New Roman", serif', textShadow: '0 4px 10px rgba(0,0,0,0.60), 0 0 18px rgba(200,148,74,0.45)' },
+  cosmic: { textShadow: '0 0 24px rgba(165,180,252,0.65), 0 4px 8px rgba(0,0,0,0.55)' },
+  ocean: { textShadow: '0 0 24px rgba(34,211,238,0.55), 0 4px 8px rgba(0,0,0,0.45)' },
+  football: { fontFamily: "'Arial Black', 'Helvetica Neue', system-ui, sans-serif", color: "#ffffff", WebkitTextStroke: "2.5px rgba(0,0,0,0.92)", textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8)", letterSpacing: "0.08em" },
+  kuban: { fontFamily: "'Rubik', 'Arial Black', system-ui, sans-serif", color: "#ffffff", WebkitTextStroke: "2.5px rgba(0,0,0,0.92)", textShadow: "0 2px 6px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.8)", letterSpacing: "0.10em" },
+  zohan: { fontFamily: "system-ui, sans-serif", color: "#fef08a", WebkitTextStroke: "2.5px #be185d", textShadow: "0 0 28px #ec4899, 0 0 55px #06b6d4, 0 5px 0 #083344", letterSpacing: "0.04em" },
+};
+
+export const THEME_EMOJI: Record<string, Record<string, string[]>> = {
+  _default: { STRIKE: ["⭐", "✨", "🌟", "💫"], SPARE: ["🎳", "👏", "✨"], DOUBLE: ["⭐", "⭐", "✨"], TRIPLE: ["🔥", "⭐", "✨"], TURKEY: ["🦃", "🔥", "⭐"], QUAD: ["🔥", "🏆", "⭐"], FIVE_PLUS: ["👑", "🔥", "⭐"], PERFECT: ["🎊", "👑", "⭐", "🏆"], FOUL: ["🙈", "😅", "❌"], GUTTER: ["😬", "😅"], MISS: ["😬"], SPLIT: ["😮", "💥"], _any: ["✨"] },
+  zohan: { STRIKE: ["✂️", "💇‍♂️", "🥤", "🥙"], SPARE: ["✂️", "🕺", "✨"], TURKEY: ["✂️", "🔥", "🥤", "🥙"], PERFECT: ["✂️", "👑", "🥤", "🏆"], FOUL: ["🥙", "🙈", "✂️"], _any: ["✂️", "🥤", "🕺"] },
+};
+
 export function EventBanner({
   type,
   laneKey,

@@ -22952,3 +22952,15 @@ td[data-active-frame="true"]::after {
   background: conic-gradient(from 0deg at 50% 10%, rgba(253,224,71,0.14), rgba(236,72,153,0.14), rgba(6,182,212,0.14), rgba(253,224,71,0.14));
   animation: spin 18s linear infinite;
 }
+
+/* ═══ NO_LAYOUT_SHIFT_ALL_THEMES_V1: жёсткая фиксация таблицы и футера во всех 40 темах ═══ */
+.tv-root .tv-score-table,
+.tv-root .tv-row-current,
+.tv-root .tv-footer,
+.tv-root .tv-footer > div {
+  animation: none !important;
+  transform: none !important;
+}
+.tv-theme-lego-classic::after {
+  display: none !important;
+}

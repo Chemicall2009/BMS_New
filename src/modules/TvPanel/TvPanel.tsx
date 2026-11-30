@@ -3003,8 +3003,13 @@ React.useEffect(() => {
         </div>
       )}
 
-            {activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && isShatterType(activeBanner.type) && tvQuality >= 2 && <Shatter />}
-      {activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (lane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} playerName={activeBanner.playerName} />}
+      {typeof document !== "undefined" && document.body && activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && createPortal(
+        <>
+          {isShatterType(activeBanner.type) && tvQuality >= 2 && <Shatter />}
+          <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (lane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} playerName={activeBanner.playerName} />
+        </>,
+        document.body
+      )}
 
       {/* Background Glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] pointer-events-none" style={{ backgroundColor: theme.glowColor }} />

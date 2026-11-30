@@ -3230,9 +3230,9 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
     tvSounds.init();
     const syncAudioState = () => {
       const ctx = (tvSounds as any)?.ctx;
-      if (ctx && ctx.state === "suspended") {
+      if (!ctx || ctx.state !== "running") {
         setAudioBlocked(true);
-      } else if (ctx && ctx.state === "running") {
+      } else {
         setAudioBlocked(false);
       }
     };

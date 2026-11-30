@@ -3223,9 +3223,19 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
   }, [lane?.id, _laQ, _laVol, _laMuted]);
 
 
-  // v4.2: постоянная разблокировка AudioContext на ТВ (autoplay policy)
+  const [audioBlocked, setAudioBlocked] = React.useState(false);
+
+  // v4.3: авторазблокировка AudioContext + индикатор, если браузер ждёт жеста
   React.useEffect(() => {
     tvSounds.init();
+    const syncAudioState = () => {
+      const ctx = (tvSounds as any)?.ctx;
+      if (ctx && ctx.state === "suspended") {
+        setAudioBlocked(true);
+      } else if (ctx && ctx.state === "running") {
+        setAudioBlocked(false);
+      }
+    };
     const unlock = async () => {
       try {
         await tvSounds.unlock();
@@ -3234,11 +3244,12 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
           await ctx.resume();
         }
       } catch {}
+      syncAudioState();
     };
-    const events = ["pointerdown", "keydown", "touchstart", "click", "mousedown", "focus"];
+    const events = ["pointerdown", "keydown", "touchstart", "click", "mousedown"];
     events.forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
     unlock();
-    const retryUnlock = setInterval(unlock, 3000);
+    const retryUnlock = setInterval(syncAudioState, 1500);
     return () => {
       clearInterval(retryUnlock);
       events.forEach(ev => window.removeEventListener(ev, unlock));
@@ -4118,14 +4129,31 @@ React.useEffect(() => {
             </div>
           )}
           <button
-            onClick={(e) => {
+            onClick={async (e) => {
               e.stopPropagation();
+              await tvSounds.unlock();
+              const ctx = (tvSounds as any)?.ctx;
+              if (ctx && ctx.state === "suspended") {
+                try { await ctx.resume(); } catch {}
+              }
+              if (audioBlocked) {
+                setAudioBlocked(false);
+                tvSounds.setEnabled(true);
+                return;
+              }
               tvSounds.setEnabled(!tvSounds.isEnabled);
               (e.currentTarget as HTMLElement).textContent = tvSounds.isEnabled ? "🔊" : "🔇";
             }}
-            className="text-lg opacity-40 hover:opacity-100 transition-opacity"
-            title={tvSounds.isEnabled ? "Выключить звук" : "Включить звук"}
-          >{tvSounds.isEnabled ? "🔊" : "🔇"}</button>
+            className={cn(
+              "transition-all flex items-center gap-1.5 rounded-full",
+              audioBlocked
+                ? "px-3 py-1 bg-amber-500/90 text-slate-950 text-xs font-black uppercase tracking-wider animate-pulse shadow-lg"
+                : "text-lg opacity-40 hover:opacity-100"
+            )}
+            title={audioBlocked ? "Браузер заблокировал звук — нажмите для включения" : (tvSounds.isEnabled ? "Выключить звук" : "Включить звук")}
+          >
+            {audioBlocked ? "🔇 Включить звук" : (tvSounds.isEnabled ? "🔊" : "🔇")}
+          </button>
           <div className="text-right">
             <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Текущий счет</p>
             <p className={cn("text-3xl font-black tabular-nums", theme.accentText, scoreBump && "tv-score-bump")}>
@@ -4456,7 +4484,7 @@ React.useEffect(() => {
         <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
 </main>
 
-      {(lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} /> : null}
+      {((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} /> : null}
 
 
       

@@ -33,34 +33,111 @@ export const KIDS_ICONS: Record<string, {
   satellites: string[];
   color: string;
   ring: string;
-  label: string;
+  labels: string[];
 }> = {
-  STRIKE:    { icons: ["🦄", "🚀", "🦖", "🦸‍♂️"], satellites: ["⭐", "✨", "🎈", "🌟", "💫", "🎉"], color: "#fbbf24", ring: "rgba(251,191,36,0.65)", label: "СУПЕР!" },
-  SPARE:     { icons: ["🐼", "🐶", "🦊", "🦁"], satellites: ["🎳", "✨", "🌟", "🎈", "💫", "👏"], color: "#38bdf8", ring: "rgba(56,189,248,0.65)", label: "УРА!" },
-  DOUBLE:    { icons: ["🌟", "🦄", "🚀", "🐯"], satellites: ["⭐", "⭐", "✨", "🎈", "💫", "🎊"], color: "#f59e0b", ring: "rgba(245,158,11,0.70)", label: "ДВА ПОДРЯД!" },
-  TRIPLE:    { icons: ["🔥", "🐉", "🦖", "🚀"], satellites: ["🌟", "✨", "🎈", "🏆", "💫", "🎉"], color: "#fb923c", ring: "rgba(251,146,60,0.75)", label: "ОГОНЬ!" },
-  TURKEY:    { icons: ["🦃", "🦄", "👑", "🚀"], satellites: ["⭐", "🌟", "🎈", "🍭", "✨", "🎊"], color: "#fb923c", ring: "rgba(251,146,60,0.75)", label: "ТУРКИ!" },
-  QUAD:      { icons: ["🏆", "👑", "🦸‍♂️", "🐉"], satellites: ["⭐", "✨", "🌟", "🎉", "💫", "🎈"], color: "#fde047", ring: "rgba(253,224,71,0.80)", label: "ЧЕМПИОН!" },
-  FIVE_PLUS: { icons: ["👑", "🦄", "🚀", "🏆"], satellites: ["✨", "🌟", "💫", "🎊", "🎈", "⭐"], color: "#fde047", ring: "rgba(253,224,71,0.85)", label: "КОРОЛЬ ИГРЫ!" },
-  PERFECT:   { icons: ["🎊", "👑", "🦄", "🏆"], satellites: ["⭐", "🌟", "✨", "🎈", "🍭", "💫"], color: "#a7f3d0", ring: "rgba(167,243,208,0.85)", label: "ВОЛШЕБСТВО!" },
-  FOUL:      { icons: ["🙈", "🐵", "🐧", "🐸"], satellites: ["💫", "✨", "🫧", "🍀", "⭐", "🎈"], color: "#fb7185", ring: "rgba(251,113,133,0.60)", label: "ОЙ-ОЙ!" },
-  GUTTER:    { icons: ["🐶", "🐱", "🐰", "🐻"], satellites: ["🍀", "✨", "🌟", "🫧", "💫", "🎈"], color: "#94a3b8", ring: "rgba(148,163,184,0.55)", label: "ПОЧТИ!" },
-  MISS:      { icons: ["🐱", "🐰", "🐼", "🦊"], satellites: ["✨", "🍀", "🌟", "🫧", "💫", "🎈"], color: "#94a3b8", ring: "rgba(148,163,184,0.55)", label: "ВПЕРЁД!" },
-  SPLIT:     { icons: ["😮", "🐯", "🐵", "🦸‍♂️"], satellites: ["✨", "⚡", "🌟", "💫", "🎈", "🍀"], color: "#c084fc", ring: "rgba(192,132,252,0.65)", label: "УХ ТЫ!" },
+  STRIKE: {
+    icons: ["🦄", "🚀", "🦖", "🦸‍♂️", "🐉", "🤖", "🧙‍♂️", "🦁"],
+    satellites: ["⭐", "✨", "🎈", "🌟", "💫", "🎉", "🍭", "🌈"],
+    color: "#fbbf24",
+    ring: "rgba(251,191,36,0.70)",
+    labels: ["СУПЕР-УДАР!", "КОСМОС!", "ВОЛШЕБНО!", "МОЛОДЕЦ!", "МЕГА-СТРАЙК!"],
+  },
+  SPARE: {
+    icons: ["🐼", "🐶", "🦊", "🐨", "🐯", "🐧", "🐸", "🦉"],
+    satellites: ["🎳", "✨", "🌟", "🎈", "💫", "👏", "🍀", "🎵"],
+    color: "#38bdf8",
+    ring: "rgba(56,189,248,0.68)",
+    labels: ["УРА-А-А!", "ОТЛИЧНО!", "ДОБИЛ!", "СУПЕР!", "ТАК ДЕРЖАТЬ!"],
+  },
+  DOUBLE: {
+    icons: ["🚀", "🦄", "🐉", "🦖", "🦸‍♀️", "🐬", "🐯", "🤖"],
+    satellites: ["⭐", "🌟", "✨", "🎈", "💫", "🎊", "⚡", "🍭"],
+    color: "#f59e0b",
+    ring: "rgba(245,158,11,0.72)",
+    labels: ["ДВА ПОДРЯД!", "ДВОЙНОЕ УРА!", "КРУТО!", "ВПЕРЁД!"],
+  },
+  TRIPLE: {
+    icons: ["🔥", "🐉", "🦖", "🚀", "🦄", "🦁", "🧙‍♂️", "🦸‍♂️"],
+    satellites: ["🌟", "✨", "🎈", "🏆", "💫", "🎉", "🌈", "⭐"],
+    color: "#fb923c",
+    ring: "rgba(251,146,60,0.78)",
+    labels: ["ТРИ ПОДРЯД!", "ОГОНЬ!", "ФАНТАСТИКА!", "ЧЕМПИОН!"],
+  },
+  TURKEY: {
+    icons: ["🦃", "🦄", "👑", "🚀", "🐉", "🦁", "🎪", "🦖"],
+    satellites: ["⭐", "🌟", "🎈", "🍭", "✨", "🎊", "🎉", "💫"],
+    color: "#fb923c",
+    ring: "rgba(251,146,60,0.78)",
+    labels: ["ВЕСЁЛЫЙ ТУРКИ!", "ТРИ СТРАЙКА!", "УРА-ТУРКИ!", "СУПЕР-СЕРИЯ!"],
+  },
+  QUAD: {
+    icons: ["🏆", "👑", "🦸‍♂️", "🐉", "🦄", "🚀", "🧙‍♂️", "🦖"],
+    satellites: ["⭐", "✨", "🌟", "🎉", "💫", "🎈", "🌈", "💎"],
+    color: "#fde047",
+    ring: "rgba(253,224,71,0.82)",
+    labels: ["ЧЕТЫРЕ ПОДРЯД!", "СУПЕРГЕРОЙ!", "НЕВЕРОЯТНО!", "ЗВЕЗДА ИГРЫ!"],
+  },
+  FIVE_PLUS: {
+    icons: ["👑", "🦄", "🚀", "🏆", "🐉", "🦸‍♀️", "🧙‍♂️", "🦁"],
+    satellites: ["✨", "🌟", "💫", "🎊", "🎈", "⭐", "💎", "🌈"],
+    color: "#fde047",
+    ring: "rgba(253,224,71,0.88)",
+    labels: ["КОРОЛЬ БОУЛИНГА!", "ВОЛШЕБНИК!", "СЕРИЯ МЕЧТЫ!", "БРАВО!"],
+  },
+  PERFECT: {
+    icons: ["🎊", "👑", "🦄", "🏆", "🌈", "🚀", "🐉", "🎂"],
+    satellites: ["⭐", "🌟", "✨", "🎈", "🍭", "💫", "💎", "🎉"],
+    color: "#a7f3d0",
+    ring: "rgba(167,243,208,0.90)",
+    labels: ["300 БАЛЛОВ! ЧУДО!", "АБСОЛЮТНЫЙ ЧЕМПИОН!", "СКАЗОЧНАЯ ПОБЕДА!"],
+  },
+  FOUL: {
+    icons: ["🙈", "🐵", "🐧", "🐸", "🦆", "🦀", "🐙", "🦥"],
+    satellites: ["💫", "✨", "🫧", "🍀", "⭐", "🎈", "🎵", "🌼"],
+    color: "#fb7185",
+    ring: "rgba(251,113,133,0.62)",
+    labels: ["ОЙ-ОЙ, ЛИНИЯ!", "ШАГ НАЗАД!", "НЕ ПЕРЕСТУПАЙ!", "НИЧЕГО СТРАШНОГО!"],
+  },
+  GUTTER: {
+    icons: ["🐶", "🐱", "🐰", "🐻", "🐹", "🦔", "🐨", "🐥"],
+    satellites: ["🍀", "✨", "🌟", "🫧", "💫", "🎈", "🌈", "🌻"],
+    color: "#94a3b8",
+    ring: "rgba(148,163,184,0.58)",
+    labels: ["ПОЧТИ ПОПАЛ!", "СЛЕДУЮЩИЙ — В ЦЕЛЬ!", "УЛЫБНИСЬ!", "ВСЁ ПОЛУЧИТСЯ!"],
+  },
+  MISS: {
+    icons: ["🐱", "🐰", "🐼", "🦊", "🐻‍❄️", "🦝", "🐿️", "🐣"],
+    satellites: ["✨", "🍀", "🌟", "🫧", "💫", "🎈", "🌸", "⭐"],
+    color: "#94a3b8",
+    ring: "rgba(148,163,184,0.58)",
+    labels: ["ВПЕРЁД ЗА СТРАЙКОМ!", "ХОРОШАЯ ПОПЫТКА!", "ПРИЦЕЛЬСЯ ЛУЧШЕ!", "ТЫ СМОЖЕШЬ!"],
+  },
+  SPLIT: {
+    icons: ["😮", "🐯", "🐵", "🦸‍♂️", "🦒", "🦓", "🦘", "🦚"],
+    satellites: ["✨", "⚡", "🌟", "💫", "🎈", "🍀", "🎯", "⭐"],
+    color: "#c084fc",
+    ring: "rgba(192,132,252,0.68)",
+    labels: ["УХ ТЫ, СПЛИТ!", "ХИТРЫЕ КЕГЛИ!", "ЗАДАЧКА ДЛЯ ГЕРОЯ!", "ПОПРОБУЙ СОБРАТЬ!"],
+  },
 };
 
 export const KIDS_THEME_MASCOTS: Record<string, string[]> = {
-  fixies: ["🔧", "⚙️", "💡", "🔩"],
-  kolobok: ["🥯", "🦊", "🐻", "🐰"],
-  labubu: ["🧸", "💖", "🌸", "🎀"],
-  popit: ["🫧", "🌈", "🍭", "🎈"],
-  minecraft: ["⛏️", "💎", "🟩", "🐷"],
-  mario: ["🍄", "⭐", "🪙", "🐢"],
-  avatar: ["🌿", "🐉", "💙", "🦋"],
-  "new-year": ["🎄", "🎅", "⛄", "🎁"],
-  "kids-cartoon": ["🦄", "🐻", "🐰", "🐼"],
-  "kids-pop": ["🌈", "🦄", "🍭", "🎈"],
-  zohan: ["✂️", "🥤", "🕺", "✨"],
+  fixies: ["🔧", "⚙️", "💡", "🔩", "🤖", "⚡"],
+  kolobok: ["🥯", "🦊", "🐻", "🐰", "🐺", "🌻"],
+  labubu: ["🧸", "💖", "🌸", "🎀", "🦄", "🍭"],
+  popit: ["🫧", "🌈", "🍭", "🎈", "🦄", "✨"],
+  minecraft: ["⛏️", "💎", "🟩", "🐷", "🐑", "🐺"],
+  mario: ["🍄", "⭐", "🪙", "🐢", "🦖", "👑"],
+  avatar: ["🌿", "🐉", "💙", "🦋", "🦚", "✨"],
+  "new-year": ["🎄", "🎅", "⛄", "🎁", "🦌", "❄️"],
+  "kids-cartoon": ["🦄", "🐻", "🐰", "🐼", "🐶", "🦊"],
+  "kids-pop": ["🌈", "🦄", "🍭", "🎈", "🧸", "⭐"],
+  ocean: ["🐬", "🐳", "🐙", "🐠", "🐢", "🦀"],
+  cosmic: ["🚀", "🛸", "👽", "🌟", "🪐", "☄️"],
+  football: ["⚽", "🥅", "🏆", "🦁", "🐯", "🎉"],
+  "royal-gold": ["👑", "🦄", "🏰", "💎", "🐉", "✨"],
+  "lego-classic": ["🧱", "🤖", "🚀", "🦖", "🦸‍♂️", "🏆"],
+  zohan: ["✂️", "🥤", "🕺", "✨", "🌴", "🦩"],
 };
 
 // 18+ — по 6 вариантов на каждое событие (с адресным обращением {NAME} к игроку)
@@ -357,26 +434,32 @@ export function EventBanner({
       satellites: ["⭐", "✨", "🎈", "🌟", "💫", "🎉"],
       color: "#fbbf24",
       ring: "rgba(251,191,36,0.65)",
-      label: "СУПЕР!",
+      labels: ["СУПЕР!"],
     };
     const mascotPool = (themeId && KIDS_THEME_MASCOTS[themeId]) || k.icons;
     const heroEmoji = pickRandomLocal(mascotPool);
-    const sideLeft = k.icons[0] !== heroEmoji ? k.icons[0] : (k.icons[1] || "🎳");
-    const sideRight = k.icons[k.icons.length - 1] !== heroEmoji ? k.icons[k.icons.length - 1] : "🌟";
+    const otherIcons = k.icons.filter((ic) => ic !== heroEmoji);
+    const sideLeft = otherIcons.at(0) || k.icons.at(0) || "🎳";
+    const sideRight = otherIcons.at(-1) || k.icons.at(1) || "🌟";
+    const sat1 = k.satellites.at(0) || "⭐";
+    const sat2 = k.satellites.at(1) || "✨";
+    const sat3 = k.satellites.at(2) || "🎈";
+    const sat4 = k.satellites.at(3) || "🌟";
+    const kidsLabel = pickRandomLocal(k.labels);
 
     return (
       <div className="fixed inset-x-0 bottom-[104px] z-50 pointer-events-none flex justify-center px-6 select-none">
         <div
-          className="tv-kids-stage relative flex items-center gap-5 px-9 py-3 rounded-full bg-slate-950/80 backdrop-blur-md border-2"
+          className="tv-kids-stage relative flex items-center gap-6 px-10 py-3.5 rounded-full bg-slate-950/80 backdrop-blur-md border-2"
           style={{
             borderColor: k.color,
-            boxShadow: `0 0 36px ${k.ring}, 0 12px 36px rgba(0,0,0,0.80)`,
+            boxShadow: `0 0 38px ${k.ring}, 0 12px 36px rgba(0,0,0,0.80)`,
           }}
         >
-          <span className="tv-kids-orbit tv-kids-orbit-1 text-2xl">{k.satellites[0]}</span>
-          <span className="tv-kids-orbit tv-kids-orbit-2 text-2xl">{k.satellites[1]}</span>
-          <span className="tv-kids-orbit tv-kids-orbit-3 text-xl">{k.satellites[2]}</span>
-          <span className="tv-kids-orbit tv-kids-orbit-4 text-2xl">{k.satellites[3]}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-1 text-2xl">{sat1}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-2 text-2xl">{sat2}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-3 text-xl">{sat3}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-4 text-2xl">{sat4}</span>
 
           <span className="tv-kids-side-left text-4xl md:text-5xl leading-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
             {sideLeft}
@@ -390,10 +473,10 @@ export function EventBanner({
               {heroEmoji}
             </span>
             <span
-              className="mt-1 text-lg md:text-xl font-black uppercase tracking-wider leading-none"
+              className="mt-1.5 text-lg md:text-xl font-black uppercase tracking-wider leading-none"
               style={{ color: k.color, textShadow: "0 2px 6px rgba(0,0,0,0.95)" }}
             >
-              {k.label}
+              {kidsLabel}
             </span>
           </div>
 

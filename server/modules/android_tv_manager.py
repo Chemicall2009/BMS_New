@@ -143,6 +143,32 @@ class AndroidTVManager:
         return res
 
     # ─── ADB helpers ────────────────────────────────────────
+
+    async def install_apk(self, ip: str, apk_path: Path) -> Dict[str, Any]:
+        """Установка APK на приставку через ADB + автозапуск киоска."""
+        if not ip:
+            return {"ok": False, "error": "Не указан IP приставки"}
+        if not apk_path.exists():
+            return {"ok": False, "error": f"Файл APK не найден: {apk_path}"}
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555 ({c.get('err') or c.get('out') or 'offline'})"}
+        r = await self._run(ADB, "-s", f"{ip}:5555", "install", "-r", "-d", "-g", str(apk_path), timeout=90)
+        out = (r["out"].decode(errors="replace") + " " + r["err"].decode(errors="replace")).strip()
+        if not r["ok"] or "Success" not in out:
+            return {"ok": False, "error": out or f"adb install exit {r['rc']}"}
+        # Автозапуск киоск-приложения после установки
+        await self.adb_shell(ip, "am", "start", "-n", "ru.bowsys.kiosk/.SetupActivity", timeout=10)
+        return {"ok": True, "msg": "APK установлен и запущен", "out": out}
+
+    async def reboot(self, ip: str) -> Dict[str, Any]:
+        """Перезагрузка приставки через ADB."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        r = await self._run(ADB, "-s", f"{ip}:5555", "reboot", timeout=10)
+        return {"ok": r["ok"], "msg": "reboot sent" if r["ok"] else "reboot failed"}
+
     async def _run(self, *args, timeout: int = 15) -> Dict[str, Any]:
         try:
             proc = await asyncio.create_subprocess_exec(

@@ -1,43 +1,35 @@
-import React, { useState, useEffect } from "react";
+// ANDROID_TV_APK_INSTALLER_V1
+import React, { useState, useEffect, useRef } from "react";
 
 type TV = {
-  id: string;
-  name: string;
-  ip: string;
-  lane: number | null;
-  online: boolean;
-  last_seen_ago?: number | null;
-  last_url?: string;
-  model?: string;
-  android?: string;
-  mac?: string;
-  uptime_sec?: number;
-  rssi?: number;
+  id: string; name: string; ip: string; lane: number | null;
+  online: boolean; last_seen_ago?: number | null; last_url?: string;
+  model?: string; android?: string; mac?: string; uptime_sec?: number; rssi?: number;
 };
-
-type Discovered = {
-  ip: string;
-  model?: string;
-  android?: string;
-  adb_ok?: boolean;
-  source?: string;
-};
-
-type Info = {
-  model?: string;
-  android?: string;
-  uptime_sec?: number;
-  mac?: string;
-  battery?: string;
-};
+type Discovered = { ip: string; model?: string; android?: string; adb_ok?: boolean; source?: string };
+type Info = { model?: string; android?: string; uptime_sec?: number; mac?: string; battery?: string };
 
 const API_BASE = "/api/android-tv";
+const QR_API = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=";
+
+function fmtUptime(sec: number): string {
+  if (!sec) return "—";
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (d > 0) return `${d}д ${h}ч`;
+  if (h > 0) return `${h}ч ${m}м`;
+  return `${m}м`;
+}
 
 export function AndroidTVPanel() {
   const [tvs, setTvs] = useState<TV[]>([]);
   const [discovered, setDiscovered] = useState<Discovered[]>([]);
   const [busy, setBusy] = useState(false);
+  const [installingId, setInstallingId] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
+  const [apkInfo, setApkInfo] = useState<{ exists: boolean; size_mb?: number; mtime?: number } | null>(null);
+  const [showQr, setShowQr] = useState(false);
   const [screenshotFor, setScreenshotFor] = useState<string | null>(null);
   const [openUrlFor, setOpenUrlFor] = useState<TV | null>(null);
   const [url, setUrl] = useState("");
@@ -47,33 +39,72 @@ export function AndroidTVPanel() {
   const [bindIp, setBindIp] = useState("");
   const [info, setInfo] = useState<{ [id: string]: Info }>({});
   const [groupLane, setGroupLane] = useState(1);
+  const apkInputRef = useRef<HTMLInputElement | null>(null);
 
-  async function load() {
-    try {
-      const r = await fetch(`${API_BASE}/list`);
-      const j = await r.json();
-      setTvs(j.devices || []);
-    } catch (e: any) { setMsg("list: " + e.message); }
+  const serverOrigin = typeof window !== "undefined" ? window.location.origin : "http://192.168.2.134:3000";
+  const apkDownloadUrl = `${serverOrigin}/downloads/bowsys-kiosk.apk`;
+
+  async function loadApkInfo() {
+    try { const r = await fetch(`${API_BASE}/apk-info`); if (r.ok) setApkInfo(await r.json()); } catch {}
   }
-
-  useEffect(() => {
-    load();
-    const t = setInterval(load, 10000);
-    return () => clearInterval(t);
-  }, []);
+  async function load() {
+    try { const r = await fetch(`${API_BASE}/list`); const j = await r.json(); setTvs(j.devices || []); }
+    catch (e: any) { setMsg("list: " + e.message); }
+  }
+  useEffect(() => { load(); loadApkInfo(); const t = setInterval(load, 10000); return () => clearInterval(t); }, []);
 
   async function discover() {
     setBusy(true); setMsg("");
     try {
-      const r = await fetch(`${API_BASE}/discover`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
+      const r = await fetch(`${API_BASE}/discover`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const j = await r.json();
       setDiscovered(j.found || []);
-      setMsg(`Найдено: ${(j.found || []).length}`);
+      setMsg(`Найдено устройств в сети: ${(j.found || []).length}`);
     } catch (e: any) { setMsg("discover: " + e.message); }
     finally { setBusy(false); }
+  }
+
+  async function installApkToDevice(tvId: string, ip: string, label: string) {
+    if (!ip) { setMsg(`${label}: не указан IP-адрес`); return; }
+    setInstallingId(tvId);
+    setMsg(`📲 Установка bowsys-kiosk.apk на ${label} (${ip})...`);
+    try {
+      const r = await fetch(`${API_BASE}/${encodeURIComponent(tvId)}/install-apk`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ip }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) setMsg(`❌ ${label}: ${j.detail || j.error || "Ошибка установки APK"}`);
+      else { setMsg(`✅ ${label}: BoWSysKiosk установлен и запущен!`); load(); }
+    } catch (e: any) { setMsg(`❌ ${label}: ${e.message}`); }
+    finally { setInstallingId(null); }
+  }
+
+  async function installApkAll() {
+    if (!confirm("Установить/обновить bowsys-kiosk.apk на всех приставках из реестра по ADB?")) return;
+    setInstallingId("ALL");
+    setMsg("📲 Массовая установка bowsys-kiosk.apk на все приставки...");
+    try {
+      const r = await fetch(`${API_BASE}/install-apk-all`, { method: "POST" });
+      const j = await r.json();
+      if (!r.ok) setMsg(`❌ ${j.detail || "Ошибка массовой установки"}`);
+      else { setMsg(`✅ Установка завершена: успешно ${j.installed} из ${j.total}`); load(); }
+    } catch (e: any) { setMsg(`❌ ${e.message}`); }
+    finally { setInstallingId(null); }
+  }
+
+  async function handleApkUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    setMsg(`📤 Загрузка ${file.name} на сервер...`);
+    try {
+      const fd = new FormData(); fd.append("file", file);
+      const r = await fetch(`${API_BASE}/upload-apk`, { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok) setMsg(`❌ Ошибка загрузки: ${j.detail || r.status}`);
+      else { setMsg(`✅ APK обновлён на сервере (${j.size_mb} МБ)`); loadApkInfo(); }
+    } catch (err: any) { setMsg(`❌ Ошибка загрузки: ${err.message}`); }
+    finally { setBusy(false); e.target.value = ""; }
   }
 
   async function cmd(tv: TV, command: string, extra: any = {}) {
@@ -84,13 +115,10 @@ export function AndroidTVPanel() {
         body: JSON.stringify({ cmd: command, ip: tv.ip, ...extra }),
       });
       const j = await r.json();
-      if (j.error) {
-        setMsg(`${tv.name}: ${command} → ${j.error}`);
-      } else {
+      if (j.error) setMsg(`${tv.name}: ${command} → ${j.error}`);
+      else {
         setMsg(`${tv.name}: ${command} → OK`);
-        if (command === "info" && j.info) {
-          setInfo(prev => ({ ...prev, [tv.id]: j.info }));
-        }
+        if (command === "info" && j.info) setInfo((prev) => ({ ...prev, [tv.id]: j.info }));
       }
       load();
     } catch (e: any) { setMsg(`${command}: ${e.message}`); }
@@ -113,14 +141,13 @@ export function AndroidTVPanel() {
       } catch { fail++; }
     }
     setMsg(`Групповая "${command}": OK ${ok}, ошибок ${fail}`);
-    setBusy(false);
-    load();
+    setBusy(false); load();
   }
 
   async function bindNow() {
     if (!bindFor) return;
     const isManual = "manual" in bindFor;
-    const ip = isManual ? bindIp.trim() : bindFor.ip;
+    const ip = isManual ? bindIp.trim() : (bindFor as Discovered).ip;
     if (!ip) { setMsg("Нужен IP"); return; }
     setBusy(true);
     try {
@@ -129,8 +156,7 @@ export function AndroidTVPanel() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lane: bindLane, name: bindName || `TV-${bindLane}`, ip }),
       });
-      setBindFor(null); setBindName(""); setBindIp("");
-      load();
+      setBindFor(null); setBindName(""); setBindIp(""); load();
     } finally { setBusy(false); }
   }
 
@@ -140,119 +166,198 @@ export function AndroidTVPanel() {
     load();
   }
 
-  const onlineCount = tvs.filter(t => t.online).length;
+  const onlineCount = tvs.filter((t) => t.online).length;
+  const lanesList = Array.from({ length: 12 }, (_, i) => i + 1);
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <h2 className="text-lg font-black">📺 Android TV</h2>
-        <div className="flex items-center gap-2 text-xs">
-          <span className={`px-2 py-0.5 rounded-full font-bold ${onlineCount > 0 ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-            ● {onlineCount} online
-          </span>
-          <span className="text-slate-500">всего {tvs.length}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">📺</span>
+          <div>
+            <h2 className="text-lg font-black uppercase italic tracking-tight text-slate-900">Android TV</h2>
+            <div className="flex items-center gap-2 text-xs">
+              <span className={`px-2 py-0.5 rounded-full font-bold ${onlineCount > 0 ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                ● {onlineCount} online
+              </span>
+              <span className="text-slate-400">всего {tvs.length}</span>
+            </div>
+          </div>
         </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <button onClick={load} disabled={busy} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold disabled:opacity-50">
-            🔄 Обновить
-          </button>
-          <button onClick={discover} disabled={busy} className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50">
-            🔍 Найти в сети
-          </button>
-          <button onClick={() => { setBindFor({ manual: true }); setBindLane(1); setBindName("TV-1"); setBindIp(""); }} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-            ➕ Добавить вручную
-          </button>
+        <div className="flex items-center gap-2">
+          <button onClick={load} disabled={busy} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold disabled:opacity-50">🔄 Обновить</button>
+          <button onClick={discover} disabled={busy} className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold disabled:opacity-50">🔍 Найти в сети</button>
+          <button onClick={() => { setBindFor({ manual: true }); setBindLane(1); setBindName("TV-1"); setBindIp(""); }}
+            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">➕ Добавить вручную</button>
         </div>
       </div>
 
-      {/* Групповые команды */}
+      {/* APK Panel */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">📦</span>
+            <div>
+              <h3 className="text-sm font-black uppercase text-slate-800">Киоск-приложение BoWSysKiosk (APK)</h3>
+              <p className="text-[11px] text-slate-400">
+                {apkInfo?.exists ? `Готов · ${apkInfo.size_mb} МБ` : "APK не загружен"}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <a href={apkDownloadUrl} target="_blank" rel="noopener noreferrer"
+              className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">⬇️ Скачать APK</a>
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(apkDownloadUrl); setMsg(`📋 Ссылка скопирована: ${apkDownloadUrl}`); }}
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold transition">📋 Копировать URL</button>
+            <button type="button" onClick={() => setShowQr((v) => !v)}
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold transition">📱 QR-код</button>
+            <button type="button" onClick={() => apkInputRef.current?.click()} disabled={busy}
+              className="px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold transition disabled:opacity-50">📤 Загрузить APK</button>
+            <input ref={apkInputRef} type="file" accept=".apk" className="hidden" onChange={handleApkUpload} />
+            {tvs.length > 0 && (
+              <button type="button" onClick={installApkAll} disabled={installingId !== null || !apkInfo?.exists}
+                className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black uppercase tracking-wider transition disabled:opacity-50">
+                {installingId === "ALL" ? "⏳ Установка..." : "📲 Установить на все ТВ"}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="text-[11px] font-mono text-slate-400 break-all">{apkDownloadUrl}</div>
+
+        {showQr && (
+          <div className="flex flex-col sm:flex-row items-start gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <img src={`${QR_API}${encodeURIComponent(apkDownloadUrl)}`} alt="QR APK"
+              className="size-36 rounded-xl border border-slate-200 p-1 bg-white shrink-0" />
+            <div className="space-y-1">
+              <p className="text-xs font-black text-slate-800">Быстрая установка через браузер ТВ-приставки</p>
+              <p className="text-[11px] text-slate-500">
+                Откройте браузер на Android TV и перейдите по адресу <code className="bg-slate-200 px-1 rounded">{apkDownloadUrl}</code>,
+                либо используйте кнопку «📲 Установить APK» на карточке приставки (если включена отладка по сети ADB).
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Group commands */}
       {tvs.length > 0 && (
-        <div className="bg-slate-50 rounded-xl p-3 flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-black uppercase text-slate-500 mr-1">Групповые:</span>
-          <select value={groupLane} onChange={e => setGroupLane(parseInt(e.target.value))} className="px-2 py-1 rounded border border-slate-200 text-xs font-bold">
-            {[1,2,3,4,5,6,7,8,9,10,11,12].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+        <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span className="text-[10px] font-bold text-slate-500 uppercase">Групповые:</span>
+          <select value={groupLane} onChange={(e) => setGroupLane(parseInt(e.target.value))}
+            className="px-2 py-1 rounded border border-slate-200 text-xs font-bold">
+            {lanesList.map((n) => (<option key={n} value={n}>Дорожка {n}</option>))}
           </select>
-          <button
-            onClick={() => groupCmd("open_url", { url: `${window.location.origin}/tv/${groupLane}` })}
-            disabled={busy || onlineCount === 0}
-            className="px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-bold disabled:opacity-40"
-          >🌐 Все → /tv/{groupLane}</button>
-          <button onClick={() => groupCmd("open_url", { url: `${window.location.origin}/admin` })} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-slate-600 text-white text-[10px] font-bold disabled:opacity-40">🌐 Все → /admin</button>
-          <button onClick={() => groupCmd("wake")} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-amber-600 text-white text-[10px] font-bold disabled:opacity-40">💡 Wake all</button>
-          <button onClick={() => groupCmd("sleep")} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-slate-500 text-white text-[10px] font-bold disabled:opacity-40">🌙 Sleep all</button>
-          <button onClick={() => groupCmd("reboot")} disabled={busy || onlineCount === 0} className="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-bold disabled:opacity-40">🔄 Reboot all</button>
+          <button onClick={() => groupCmd("open_url", { url: `${serverOrigin}/tv/${groupLane}` })} disabled={busy || onlineCount === 0}
+            className="px-2.5 py-1 rounded bg-blue-600 text-white text-[10px] font-bold disabled:opacity-40">🌐 Все → /tv/{groupLane}</button>
+          <button onClick={() => groupCmd("reload")} disabled={busy || onlineCount === 0}
+            className="px-2.5 py-1 rounded bg-indigo-600 text-white text-[10px] font-bold disabled:opacity-40">🔁 Перезагрузить ТВ</button>
+          <button onClick={() => groupCmd("wake")} disabled={busy || onlineCount === 0}
+            className="px-2.5 py-1 rounded bg-amber-600 text-white text-[10px] font-bold disabled:opacity-40">💡 Wake all</button>
+          <button onClick={() => groupCmd("sleep")} disabled={busy || onlineCount === 0}
+            className="px-2.5 py-1 rounded bg-slate-500 text-white text-[10px] font-bold disabled:opacity-40">🌙 Sleep all</button>
+          <button onClick={() => groupCmd("reboot")} disabled={busy || onlineCount === 0}
+            className="px-2.5 py-1 rounded bg-rose-600 text-white text-[10px] font-bold disabled:opacity-40">🔄 Reboot all</button>
         </div>
       )}
 
-      {msg && <div className="text-xs text-slate-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">{msg}</div>}
+      {msg && (
+        <div className={`px-4 py-2.5 rounded-xl text-xs font-bold border ${msg.startsWith("✅") ? "bg-emerald-50 border-emerald-200 text-emerald-800" : msg.startsWith("❌") ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-blue-50 border-blue-200 text-blue-800"}`}>
+          {msg}
+        </div>
+      )}
 
-      {/* Пустой реестр */}
+      {/* Empty state */}
       {tvs.length === 0 && (
-        <div className="text-sm text-slate-500 bg-slate-50 rounded-xl p-8 text-center">
-          <p className="text-3xl mb-2">📺</p>
-          <p className="font-bold">Нет приставок в реестре</p>
-          <p className="text-xs mt-1">Нажми «Найти в сети» или «Добавить вручную»</p>
+        <div className="text-center py-12 text-slate-400">
+          <span className="text-4xl block mb-3">📺</span>
+          <p className="text-sm font-bold">Нет приставок в реестре</p>
+          <p className="text-xs mt-1">Нажмите «🔍 Найти в сети», «➕ Добавить вручную» или установите APK на приставку</p>
         </div>
       )}
 
-      {/* Карточки приставок */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-        {tvs.map(tv => {
+      {/* Device cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {tvs.map((tv) => {
           const inf = info[tv.id] || {};
+          const isInst = installingId === tv.id || installingId === "ALL";
           return (
-            <div key={tv.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col">
+            <div key={tv.id} className={`p-4 rounded-2xl border-2 transition-all ${tv.online ? "border-emerald-200 bg-white shadow-sm" : "border-slate-200 bg-slate-50 opacity-75"}`}>
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <span className={`size-2.5 rounded-full ${tv.online ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
-                  <span className="font-bold text-sm">{tv.name}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`size-2.5 rounded-full shrink-0 ${tv.online ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
+                  <span className="text-sm font-black text-slate-900 truncate">{tv.name}</span>
                 </div>
                 <button onClick={() => unbind(tv)} className="text-slate-300 hover:text-rose-500 text-xs" title="Удалить">🗑</button>
               </div>
-              <div className="text-[11px] text-slate-500 space-y-0.5 mb-3">
-                <div>IP: <span className="font-mono">{tv.ip || "—"}</span></div>
-                <div>Дорожка: <span className="font-bold text-slate-700">{tv.lane ?? "—"}</span></div>
-                {(tv.model || inf.model) && <div>Модель: {tv.model || inf.model}</div>}
-                {(tv.android || inf.android) && <div>Android: {tv.android || inf.android}</div>}
-                {tv.online && tv.last_seen_ago !== null && tv.last_seen_ago !== undefined && (
-                  <div className="text-emerald-600">Был: {Math.round(tv.last_seen_ago)} с назад</div>
-                )}
-                {!tv.online && <div className="text-rose-500 font-bold">offline</div>}
-                {inf.uptime_sec ? <div>Uptime: {fmtUptime(inf.uptime_sec)}</div> : null}
-                {inf.mac ? <div>MAC: {inf.mac}</div> : null}
-                {tv.last_url && <div className="truncate" title={tv.last_url}>URL: {tv.last_url.split("/").slice(-2).join("/")}</div>}
+              <div className="space-y-0.5 text-[11px] text-slate-500 font-mono mb-3">
+                <p>IP: {tv.ip || "—"}</p>
+                <p>Дорожка: {tv.lane ?? "—"}</p>
+                {(tv.model || inf.model) && <p>Модель: {tv.model || inf.model}</p>}
+                {(tv.android || inf.android) && <p>Android: {tv.android || inf.android}</p>}
+                {tv.online && tv.last_seen_ago != null && <p>Был: {Math.round(tv.last_seen_ago)} с назад</p>}
+                {!tv.online && <p className="text-rose-500 font-bold">offline</p>}
+                {inf.uptime_sec ? <p>Uptime: {fmtUptime(inf.uptime_sec)}</p> : null}
+                {inf.mac ? <p>MAC: {inf.mac}</p> : null}
+                {tv.last_url && <p className="truncate">URL: {tv.last_url.split("/").slice(-2).join("/")}</p>}
               </div>
-              <div className="grid grid-cols-3 gap-1 mt-auto">
-                <button onClick={() => cmd(tv, "info")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40">ℹ</button>
-                <button onClick={() => cmd(tv, "reboot")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-[10px] font-bold disabled:opacity-40">🔄</button>
-                <button onClick={() => { setOpenUrlFor(tv); setUrl(`${window.location.origin}/tv/${tv.lane || 1}`); }} disabled={!tv.online} className="px-1 py-1.5 rounded bg-blue-100 hover:bg-blue-200 text-[10px] font-bold disabled:opacity-40">🌐</button>
-                <button onClick={() => setScreenshotFor(tv.id)} disabled={!tv.online} className="px-1 py-1.5 rounded bg-emerald-100 hover:bg-emerald-200 text-[10px] font-bold disabled:opacity-40">📷</button>
-                <button onClick={() => cmd(tv, "wake")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40">💡</button>
-                <button onClick={() => cmd(tv, "sleep")} disabled={busy || !tv.online} className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40">🌙</button>
+
+              <button type="button" onClick={() => installApkToDevice(tv.id, tv.ip, tv.name)}
+                disabled={isInst || !tv.ip}
+                className="w-full mb-2 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5">
+                {isInst ? "⏳ Установка APK..." : "📲 Установить / Обновить APK"}
+              </button>
+
+              <div className="grid grid-cols-6 gap-1">
+                <button onClick={() => cmd(tv, "info")} disabled={busy || !tv.ip}
+                  className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40" title="Информация ADB">ℹ Инфо</button>
+                <button onClick={() => cmd(tv, "reload")} disabled={busy || !tv.online}
+                  className="px-1 py-1.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold disabled:opacity-40" title="Перезагрузить экран">🔁 Экран</button>
+                <button onClick={() => { setOpenUrlFor(tv); setUrl(`${serverOrigin}/tv/${tv.lane || 1}`); }} disabled={!tv.ip && !tv.online}
+                  className="px-1 py-1.5 rounded bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-bold disabled:opacity-40" title="Сменить URL">🌐 URL</button>
+                <button onClick={() => setScreenshotFor(tv.id)} disabled={!tv.ip}
+                  className="px-1 py-1.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold disabled:opacity-40" title="Скриншот">📷 Экран</button>
+                <button onClick={() => cmd(tv, "wake")} disabled={busy || !tv.ip}
+                  className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40" title="Разбудить">💡 Wake</button>
+                <button onClick={() => cmd(tv, "reboot")} disabled={busy || !tv.ip}
+                  className="px-1 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold disabled:opacity-40" title="Перезагрузить">🔄 Reboot</button>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Найденные */}
+      {/* Discovered devices */}
       {discovered.length > 0 && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
-          <h3 className="text-sm font-bold mb-2 flex items-center gap-2">🔍 Найдено в сети <span className="text-xs font-normal text-indigo-600">({discovered.length})</span></h3>
-          <div className="space-y-1.5">
-            {discovered.map(d => (
-              <div key={d.ip} className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 text-xs border border-indigo-100">
-                <span className="font-mono font-bold">{d.ip}</span>
-                <span className="text-slate-600">{d.model || "?"} · Android {d.android || "?"}</span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${d.adb_ok ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
-                  {d.adb_ok ? "ADB OK" : "ADB fail"}
-                </span>
-                {d.source && <span className="text-[10px] text-slate-400">via {d.source}</span>}
-                <button onClick={() => { setBindFor(d); setBindLane(1); setBindName(`TV-1`); }} className="ml-auto px-2 py-1 rounded bg-indigo-600 text-white text-[10px] font-bold hover:bg-indigo-700">
-                  Привязать
-                </button>
-              </div>
-            ))}
+        <div className="space-y-3">
+          <h3 className="text-sm font-black uppercase text-slate-800">🔍 Найдено в сети ({discovered.length})</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {discovered.map((d) => {
+              const discId = `disc-${d.ip}`;
+              const isInst = installingId === discId;
+              return (
+                <div key={d.ip} className="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-mono font-bold text-slate-800">{d.ip}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${d.adb_ok ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
+                      {d.adb_ok ? "ADB OK" : "ADB off"}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">{d.model || "?"} · Android {d.android || "?"}</p>
+                  {d.source && <p className="text-[10px] text-slate-400">via {d.source}</p>}
+                  <div className="flex gap-1.5">
+                    {d.adb_ok && (
+                      <button type="button" onClick={() => installApkToDevice(discId, d.ip, d.ip)} disabled={isInst}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold disabled:opacity-50">
+                        {isInst ? "⏳..." : "📲 Установить APK"}
+                      </button>
+                    )}
+                    <button onClick={() => { setBindFor(d); setBindLane(1); setBindName("TV-1"); }}
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[10px] font-bold hover:bg-indigo-700">Привязать</button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -260,27 +365,30 @@ export function AndroidTVPanel() {
       {/* Bind modal */}
       {bindFor && (
         <div className="fixed inset-0 z-[300] bg-black/60 flex items-center justify-center p-4" onClick={() => setBindFor(null)}>
-          <div className="bg-white rounded-2xl p-5 max-w-sm w-full space-y-3" onClick={e => e.stopPropagation()}>
-            <h3 className="text-base font-black">Привязать {"manual" in bindFor ? "новую приставку" : bindFor.ip}</h3>
+          <div className="bg-white rounded-2xl p-5 max-w-sm w-full space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-black uppercase text-slate-900">Привязать {"manual" in bindFor ? "новую приставку" : (bindFor as Discovered).ip}</h3>
             {"manual" in bindFor && (
               <div>
-                <label className="text-xs font-bold text-slate-600">IP</label>
-                <input value={bindIp} onChange={e => setBindIp(e.target.value)} placeholder="192.168.2.101" className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono" />
+                <label className="text-[10px] font-bold text-slate-500 uppercase">IP</label>
+                <input value={bindIp} onChange={(e) => setBindIp(e.target.value)} placeholder="192.168.2.101"
+                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono" />
               </div>
             )}
             <div>
-              <label className="text-xs font-bold text-slate-600">Имя</label>
-              <input value={bindName} onChange={e => setBindName(e.target.value)} placeholder="TV-1" className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm" />
+              <label className="text-[10px] font-bold text-slate-500 uppercase">Имя</label>
+              <input value={bindName} onChange={(e) => setBindName(e.target.value)} placeholder="TV-1"
+                className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm" />
             </div>
             <div>
-              <label className="text-xs font-bold text-slate-600">Дорожка</label>
-              <select value={bindLane} onChange={e => setBindLane(parseInt(e.target.value))} className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm">
-                {[1,2,3,4,5,6,7,8,9,10,11,12].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+              <label className="text-[10px] font-bold text-slate-500 uppercase">Дорожка</label>
+              <select value={bindLane} onChange={(e) => setBindLane(parseInt(e.target.value))}
+                className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm">
+                {lanesList.map((n) => (<option key={n} value={n}>Дорожка {n}</option>))}
               </select>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-2">
               <button onClick={() => setBindFor(null)} className="flex-1 py-2 rounded-lg bg-slate-100 font-bold text-sm">Отмена</button>
-              <button onClick={bindNow} disabled={busy} className="flex-1 py-2 rounded-lg bg-indigo-600 text-white font-bold text-sm disabled:opacity-50">Привязать</button>
+              <button onClick={bindNow} disabled={busy} className="flex-1 py-2 rounded-lg bg-blue-600 text-white font-bold text-sm disabled:opacity-50">Привязать</button>
             </div>
           </div>
         </div>
@@ -289,18 +397,21 @@ export function AndroidTVPanel() {
       {/* Open URL modal */}
       {openUrlFor && (
         <div className="fixed inset-0 z-[300] bg-black/60 flex items-center justify-center p-4" onClick={() => setOpenUrlFor(null)}>
-          <div className="bg-white rounded-2xl p-5 max-w-md w-full space-y-3" onClick={e => e.stopPropagation()}>
-            <h3 className="text-base font-black">🌐 URL на {openUrlFor.name}</h3>
-            <input value={url} onChange={e => setUrl(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono" />
+          <div className="bg-white rounded-2xl p-5 max-w-md w-full space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-black uppercase text-slate-900">🌐 URL на {openUrlFor.name}</h3>
+            <input value={url} onChange={(e) => setUrl(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono" />
             <div className="flex flex-wrap gap-1">
-              {[1,2,3,4,5,6,7,8,9,10,11,12].map(n => (
-                <button key={n} onClick={() => setUrl(`${window.location.origin}/tv/${n}`)} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/tv/{n}</button>
+              {lanesList.map((n) => (
+                <button key={n} onClick={() => setUrl(`${serverOrigin}/tv/${n}`)}
+                  className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/tv/{n}</button>
               ))}
-              <button onClick={() => setUrl(`${window.location.origin}/admin`)} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/admin</button>
+              <button onClick={() => setUrl(`${serverOrigin}/admin`)} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">/admin</button>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-2">
               <button onClick={() => setOpenUrlFor(null)} className="flex-1 py-2 rounded-lg bg-slate-100 font-bold text-sm">Отмена</button>
-              <button onClick={() => { cmd(openUrlFor, "open_url", { url }); setOpenUrlFor(null); }} disabled={busy} className="flex-1 py-2 rounded-lg bg-blue-600 text-white font-bold text-sm disabled:opacity-50">Открыть</button>
+              <button onClick={() => { cmd(openUrlFor, "open_url", { url }); setOpenUrlFor(null); }} disabled={busy}
+                className="flex-1 py-2 rounded-lg bg-blue-600 text-white font-bold text-sm disabled:opacity-50">Открыть</button>
             </div>
           </div>
         </div>
@@ -309,9 +420,9 @@ export function AndroidTVPanel() {
       {/* Screenshot modal */}
       {screenshotFor && (
         <div className="fixed inset-0 z-[300] bg-black/80 flex items-center justify-center p-4" onClick={() => setScreenshotFor(null)}>
-          <div className="bg-white rounded-2xl p-3 max-w-3xl w-full" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl p-3 max-w-3xl w-full" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-black text-sm">📷 Скриншот</h3>
+              <h3 className="text-sm font-black uppercase text-slate-900">📷 Скриншот</h3>
               <button onClick={() => setScreenshotFor(null)} className="text-slate-400 hover:text-slate-700">✕</button>
             </div>
             <img src={`${API_BASE}/${encodeURIComponent(screenshotFor)}/screenshot?t=${Date.now()}`} alt="screenshot" className="w-full rounded" />
@@ -320,14 +431,4 @@ export function AndroidTVPanel() {
       )}
     </div>
   );
-}
-
-function fmtUptime(sec: number): string {
-  if (!sec) return "—";
-  const d = Math.floor(sec / 86400);
-  const h = Math.floor((sec % 86400) / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  if (d > 0) return `${d}д ${h}ч`;
-  if (h > 0) return `${h}ч ${m}м`;
-  return `${m}м`;
 }

@@ -5068,6 +5068,71 @@ def create_app(
         return {"ok": True, "applied": gs_patch, "devices_updated": max(n_pol, n_noise)}
     # === /SENSOR_WIZARD_API_V1 ===
 
+
+    @app.post("/api/firmware/compile")
+    async def api_firmware_compile():
+        """Сборка прошивки FBox7 из исходников на сервере."""
+        fm = globals().get("firmware_mgr")
+        if fm is None:
+            raise HTTPException(500, "firmware_mgr not available")
+        res = await fm.compile_from_source()
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error") or "Compile failed")
+        return res
+
+
+    # === ANDROID TV APK INSTALLER V1 ===
+    @app.get("/api/android-tv/apk-info")
+    async def api_android_tv_apk_info():
+        apk = Path("dist/downloads/bowsys-kiosk.apk")
+        if not apk.exists():
+            return {"exists": False, "url": "/downloads/bowsys-kiosk.apk"}
+        st = apk.stat()
+        return {
+            "exists": True, "filename": apk.name,
+            "size_mb": round(st.st_size / (1024 * 1024), 2),
+            "mtime": st.st_mtime, "url": "/downloads/bowsys-kiosk.apk",
+        }
+
+    @app.post("/api/android-tv/upload-apk")
+    async def api_android_tv_upload_apk(file: UploadFile = File(...)):
+        if not (file.filename or "").lower().endswith(".apk"):
+            raise HTTPException(status_code=400, detail="Допускаются только файлы .apk")
+        data = await file.read()
+        if len(data) > 120 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Файл слишком большой (>120 МБ)")
+        dst = Path("dist/downloads/bowsys-kiosk.apk")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+        return {"ok": True, "size_mb": round(len(data) / (1024 * 1024), 2), "url": "/downloads/bowsys-kiosk.apk"}
+
+    @app.post("/api/android-tv/{tv_id}/install-apk")
+    async def api_android_tv_install_apk(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+        tv = android_tv_mgr.get(tv_id) or {}
+        ip = str((payload or {}).get("ip") or tv.get("ip") or "").strip()
+        if not ip:
+            raise HTTPException(status_code=400, detail="Не указан IP-адрес приставки")
+        apk = Path("dist/downloads/bowsys-kiosk.apk")
+        res = await android_tv_mgr.install_apk(ip, apk)
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error") or "Ошибка установки APK")
+        return res
+
+    @app.post("/api/android-tv/install-apk-all")
+    async def api_android_tv_install_apk_all():
+        apk = Path("dist/downloads/bowsys-kiosk.apk")
+        if not apk.exists():
+            raise HTTPException(status_code=404, detail="Файл dist/downloads/bowsys-kiosk.apk не найден")
+        results = []
+        for tv in android_tv_mgr.list():
+            ip = str(tv.get("ip") or "").strip()
+            if not ip: continue
+            r = await android_tv_mgr.install_apk(ip, apk)
+            results.append({"id": tv.get("id"), "name": tv.get("name"), "ip": ip, **r})
+        ok_cnt = sum(1 for x in results if x.get("ok"))
+        return {"ok": True, "total": len(results), "installed": ok_cnt, "results": results}
+    # === /ANDROID TV APK INSTALLER V1 ===
+
     return app
 
     # === ORDER_RATING_V1 ===

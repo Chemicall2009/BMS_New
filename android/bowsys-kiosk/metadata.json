@@ -1,6 +1,6 @@
 {
   "name": "BoWSys Kiosk",
-  "description": "Android TV Kiosk application for BoWSys bowling center",
+  "description": "Android TV Kiosk application for BoWSys lane display",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

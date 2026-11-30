@@ -1,348 +1,640 @@
 package ru.bowsys.kiosk
 
-import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
+import android.content.SharedPreferences
+import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
-import android.util.Log
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.webkit.WebChromeClient
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.*
-import kotlinx.coroutines.*
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
 
-    companion object {
-        var currentWebViewUrl: String? = null
-        private const val TAG = "BoWSysKiosk"
-    }
-
-    private var webView: WebView? = null
+    private lateinit var prefs: SharedPreferences
+    private lateinit var webView: WebView
     private lateinit var setupOverlay: ScrollView
+    private lateinit var setupCard: LinearLayout
     private lateinit var errorOverlay: LinearLayout
-    private lateinit var errorText: TextView
+    private lateinit var errorCard: LinearLayout
     private lateinit var etServerUrl: EditText
     private lateinit var etLaneId: EditText
     private lateinit var etTvId: EditText
-    private lateinit var tvSetupStatus: TextView
+    private lateinit var cbAutoStart: CheckBox
+    private lateinit var tvHealthStatus: TextView
+    private lateinit var tvErrorDetails: TextView
+    private lateinit var tvCountdown: TextView
+    private lateinit var btnCheckHealth: Button
+    private lateinit var btnSaveAndRun: Button
+    private lateinit var btnRetry: Button
+    private lateinit var btnErrorSettings: Button
+    private lateinit var touchTopLeft: View
+    private lateinit var laneButtons: List<Button>
 
-    private val uiHandler = Handler(Looper.getMainLooper())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var cornerTapCount = 0
-    private var lastCornerTapMs = 0L
-    private var pageHasError = false
-    private var heartbeatStarted = false
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(5, TimeUnit.SECONDS)
+        .writeTimeout(5, TimeUnit.SECONDS)
+        .build()
 
-    private val autoRetryRunnable = object : Runnable {
-        override fun run() {
-            if (pageHasError && setupOverlay.visibility != View.VISIBLE) {
-                webView?.loadUrl(currentWebViewUrl ?: buildTargetUrl())
-            }
-            uiHandler.postDelayed(this, 6000L)
-        }
-    }
+    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var heartbeatJob: Job? = null
+    private var reconnectJob: Job? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    private fun buildTargetUrl(): String {
-        return "${Config.getServerUrl(this)}/tv/${Config.getLaneId(this)}"
-    }
+    private var tapCount = 0
+    private var lastTapTime = 0L
+    private var hasPageError = false
+    private var isTvIdManuallyEdited = false
+    private var isUpdatingTvIdProgrammatically = false
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContentView(R.layout.activity_main)
+        hideSystemUI()
 
-        // Безопасная попытка lock task (не критично если нет KioskController)
-        try {
-            val cls = Class.forName("ru.bowsys.kiosk.KioskController")
-            cls.getMethod("startLockTaskIfOwner", Activity::class.java).invoke(null, this)
-        } catch (_: Throwable) {}
+        prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        initViews()
+        applyMaxCardWidths()
+        setupListeners()
+        setupWebView()
 
-        // ── 1. WebView ──
-        try {
-            val wv = WebView(this).apply {
-                setBackgroundColor(Color.BLACK)
-                settings.apply {
-                    javaScriptEnabled = true; domStorageEnabled = true; databaseEnabled = true
-                    mediaPlaybackRequiresUserGesture = false; loadsImagesAutomatically = true
-                    useWideViewPort = true; loadWithOverviewMode = true
-                    cacheMode = WebSettings.LOAD_DEFAULT
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) safeBrowsingEnabled = false
-                }
-                webChromeClient = WebChromeClient()
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        super.onPageFinished(view, url)
-                        if (url != null && !url.startsWith("about:blank")) currentWebViewUrl = url
-                        if (!pageHasError) errorOverlay.visibility = View.GONE
-                    }
-                    override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                        super.onReceivedError(view, request, error)
-                        if (request?.isForMainFrame == true) {
-                            pageHasError = true
-                            val desc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) error?.description else "Ошибка сети"
-                            showError("Нет связи с сервером (${buildTargetUrl()})\n$desc")
-                        }
-                    }
-                    @Suppress("OverridingDeprecatedMember")
-                    override fun onReceivedError(view: WebView?, errorCode: Int, description: String?, failingUrl: String?) {
-                        super.onReceivedError(view, errorCode, description, failingUrl)
-                        pageHasError = true
-                        showError("Нет связи с сервером (${buildTargetUrl()})\nКод $errorCode: $description")
-                    }
-                }
-            }
-            webView = wv
-            root.addView(wv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        } catch (t: Throwable) {
-            Log.e(TAG, "WebView init error", t)
-            root.addView(TextView(this).apply { text = "Ошибка WebView: ${t.message}"; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
+        val savedUrl = prefs.getString(KEY_SERVER_URL, "") ?: ""
+        if (savedUrl.isBlank()) {
+            showSettings(firstRun = true)
+        } else {
+            setupOverlay.visibility = View.GONE
+            loadLaneUrl()
+            startHeartbeat()
         }
-
-        // ── 2. Error overlay ──
-        errorOverlay = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#E6090D16")); setPadding(48, 48, 48, 48); visibility = View.GONE
-        }
-        errorText = TextView(this).apply {
-            text = "Подключение к серверу..."; setTextColor(Color.WHITE); textSize = 18f; gravity = Gravity.CENTER; setPadding(0, 0, 0, 24)
-        }
-        errorOverlay.addView(errorText)
-
-        val errBtnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        errBtnRow.addView(Button(this).apply {
-            text = "🔄 Повторить"; setBackgroundColor(Color.parseColor("#2563EB")); setTextColor(Color.WHITE); setPadding(32, 16, 32, 16)
-            setOnClickListener { pageHasError = false; errorOverlay.visibility = View.GONE; webView?.loadUrl(currentWebViewUrl ?: buildTargetUrl()) }
-        })
-        errBtnRow.addView(Button(this).apply {
-            text = "⚙️ Настройки"; setBackgroundColor(Color.parseColor("#334155")); setTextColor(Color.WHITE); setPadding(32, 16, 32, 16)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = 20 }
-            setOnClickListener { openSetupOverlay() }
-        })
-        errorOverlay.addView(errBtnRow)
-        root.addView(errorOverlay)
-
-        // ── 3. Secret hotspot (5 тапов) ──
-        root.addView(View(this).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            setOnClickListener {
-                val now = System.currentTimeMillis()
-                if (now - lastCornerTapMs > 2500L) cornerTapCount = 0
-                lastCornerTapMs = now; cornerTapCount++
-                if (cornerTapCount >= 5) { cornerTapCount = 0; openSetupOverlay() }
-            }
-        }, FrameLayout.LayoutParams(150, 150, Gravity.TOP or Gravity.START))
-
-        // ── 4. Setup overlay ──
-        setupOverlay = buildSetupView()
-        root.addView(setupOverlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-
-        setContentView(root)
-        hideSystemUi()
-
-        if (Config.isConfigured(this)) startKioskMode() else openSetupOverlay()
     }
 
-    private fun buildSetupView(): ScrollView {
-        val scroll = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0B1120")); isFillViewport = true }
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(48, 36, 48, 36) }
-        scroll.addView(box)
-
-        box.addView(TextView(this).apply { text = "🎳 BoWSys TV Kiosk v1.4"; setTextColor(Color.WHITE); textSize = 24f; setTypeface(null, Typeface.BOLD) })
-        box.addView(TextView(this).apply { text = "Настройка подключения ТВ-панели дорожки"; setTextColor(Color.parseColor("#94A3B8")); textSize = 14f; setPadding(0, 6, 0, 20) })
-
-        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
-        box.addView(form)
-
-        form.addView(makeLabel("Адрес сервера (URL)"))
-        etServerUrl = EditText(this).apply {
-            setText(Config.getServerUrl(this@MainActivity)); hint = Config.DEFAULT_SERVER_URL
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#64748B"))
-            setBackgroundColor(Color.parseColor("#1E293B")); setPadding(24, 18, 24, 18); textSize = 16f
+    private fun hideSystemUI() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.systemBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    or View.SYSTEM_UI_FLAG_FULLSCREEN
+                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                )
         }
-        form.addView(etServerUrl)
+    }
 
-        form.addView(makeLabel("Номер дорожки (1–12)"))
-        etLaneId = EditText(this).apply {
-            setText(Config.getLaneId(this@MainActivity).toString()); hint = "1"
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#64748B"))
-            setBackgroundColor(Color.parseColor("#1E293B")); setPadding(24, 18, 24, 18); textSize = 16f
-        }
-        form.addView(etLaneId)
+    private fun initViews() {
+        webView = findViewById(R.id.webView)
+        setupOverlay = findViewById(R.id.setupOverlay)
+        setupCard = findViewById(R.id.setupCard)
+        errorOverlay = findViewById(R.id.errorOverlay)
+        errorCard = findViewById(R.id.errorCard)
+        etServerUrl = findViewById(R.id.etServerUrl)
+        etLaneId = findViewById(R.id.etLaneId)
+        etTvId = findViewById(R.id.etTvId)
+        cbAutoStart = findViewById(R.id.cbAutoStart)
+        tvHealthStatus = findViewById(R.id.tvHealthStatus)
+        tvErrorDetails = findViewById(R.id.tvErrorDetails)
+        tvCountdown = findViewById(R.id.tvCountdown)
+        btnCheckHealth = findViewById(R.id.btnCheckHealth)
+        btnSaveAndRun = findViewById(R.id.btnSaveAndRun)
+        btnRetry = findViewById(R.id.btnRetry)
+        btnErrorSettings = findViewById(R.id.btnErrorSettings)
+        touchTopLeft = findViewById(R.id.touchTopLeft)
+        laneButtons = listOf(
+            findViewById(R.id.btnLane1),
+            findViewById(R.id.btnLane2),
+            findViewById(R.id.btnLane3),
+            findViewById(R.id.btnLane4),
+            findViewById(R.id.btnLane5),
+            findViewById(R.id.btnLane6)
+        )
+    }
 
-        // Быстрые кнопки 1..6
-        val quickRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 10 }
-        }
-        for (n in 1..6) {
-            quickRow.addView(Button(this).apply {
-                text = "Дор. $n"; setBackgroundColor(Color.parseColor("#1E293B")); setTextColor(Color.parseColor("#38BDF8")); textSize = 12f
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = if (n < 6) 6 else 0 }
-                setOnClickListener { etLaneId.setText(n.toString()); etTvId.setText("tv-$n") }
-            })
-        }
-        form.addView(quickRow)
+    private fun applyMaxCardWidths() {
+        val density = resources.displayMetrics.density
+        val maxSetupWidthPx = (620 * density).toInt()
+        val maxErrorWidthPx = (560 * density).toInt()
 
-        form.addView(makeLabel("Идентификатор приставки (TV ID)"))
-        etTvId = EditText(this).apply {
-            setText(Config.getTvId(this@MainActivity)); hint = "tv-1"
-            setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#64748B"))
-            setBackgroundColor(Color.parseColor("#1E293B")); setPadding(24, 18, 24, 18); textSize = 16f
+        setupCard.post {
+            if (setupCard.width > maxSetupWidthPx) {
+                setupCard.layoutParams = (setupCard.layoutParams as FrameLayout.LayoutParams).apply {
+                    width = maxSetupWidthPx
+                    gravity = Gravity.CENTER
+                }
+            }
         }
-        form.addView(etTvId)
-
-        val btnRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 24 }
+        errorCard.post {
+            if (errorCard.width > maxErrorWidthPx) {
+                errorCard.layoutParams = (errorCard.layoutParams as LinearLayout.LayoutParams).apply {
+                    width = maxErrorWidthPx
+                    gravity = Gravity.CENTER_HORIZONTAL
+                }
+            }
         }
-        form.addView(btnRow)
+    }
 
-        btnRow.addView(Button(this).apply {
-            text = "🔍 Проверить связь"; setBackgroundColor(Color.parseColor("#334155")); setTextColor(Color.WHITE); textSize = 14f
-            layoutParams = LinearLayout.LayoutParams(0, 104, 1f).apply { rightMargin = 10 }
-            setOnClickListener {
-                val raw = etServerUrl.text.toString().trim().ifEmpty { Config.DEFAULT_SERVER_URL }
-                val url = if (raw.startsWith("http")) raw else "http://$raw"
-                tvSetupStatus.setTextColor(Color.parseColor("#38BDF8"))
-                tvSetupStatus.text = "⏳ Проверка $url/api/health ..."
-                isEnabled = false
-                scope.launch {
-                    val ok = HttpClient.checkHealth(url)
-                    withContext(Dispatchers.Main) {
-                        isEnabled = true
-                        if (ok) { tvSetupStatus.setTextColor(Color.parseColor("#4ADE80")); tvSetupStatus.text = "✅ Сервер доступен!" }
-                        else { tvSetupStatus.setTextColor(Color.parseColor("#FBBF24")); tvSetupStatus.text = "⚠️ Нет ответа, но можно сохранить." }
-                    }
+    private fun fillSettingsFields() {
+        val url = prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL
+        val lane = prefs.getInt(KEY_LANE_ID, 1).coerceIn(1, 12)
+        val defaultTvId = "tv-$lane"
+        val tvId = prefs.getString(KEY_TV_ID, defaultTvId) ?: defaultTvId
+        val autoStart = prefs.getBoolean(KEY_AUTO_START, true)
+
+        isUpdatingTvIdProgrammatically = true
+        etServerUrl.setText(url)
+        etLaneId.setText(lane.toString())
+        etTvId.setText(tvId)
+        cbAutoStart.isChecked = autoStart
+        isUpdatingTvIdProgrammatically = false
+
+        isTvIdManuallyEdited = tvId != defaultTvId
+        updateLaneButtonsHighlight(lane)
+    }
+
+    private fun setupListeners() {
+        laneButtons.forEachIndexed { index, button ->
+            button.setOnClickListener { setQuickLane(index + 1) }
+        }
+
+        etLaneId.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val lane = s?.toString()?.trim()?.toIntOrNull()
+                updateLaneButtonsHighlight(lane ?: -1)
+                if (lane != null && !isTvIdManuallyEdited) {
+                    setTvIdProgrammatically("tv-$lane")
                 }
             }
         })
 
-        btnRow.addView(Button(this).apply {
-            text = "🚀 Сохранить и запустить"; setBackgroundColor(Color.parseColor("#2563EB")); setTextColor(Color.WHITE)
-            setTypeface(null, Typeface.BOLD); textSize = 15f
-            layoutParams = LinearLayout.LayoutParams(0, 104, 1.3f).apply { leftMargin = 10 }
-            setOnClickListener {
-                try {
-                    val rawUrl = etServerUrl.text.toString().trim().ifEmpty { Config.DEFAULT_SERVER_URL }
-                    val lane = (etLaneId.text.toString().trim().toIntOrNull() ?: 1).coerceIn(1, 24)
-                    val tvId = etTvId.text.toString().trim().ifEmpty { "tv-$lane" }
-                    Config.save(this@MainActivity, rawUrl, lane, tvId)
-                    startKioskMode()
-                } catch (t: Throwable) {
-                    tvSetupStatus.setTextColor(Color.parseColor("#FCA5A5"))
-                    tvSetupStatus.text = "❌ Ошибка: ${t.message}"
-                }
+        etTvId.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (isUpdatingTvIdProgrammatically) return
+                val currentTvId = s?.toString()?.trim().orEmpty()
+                val lane = etLaneId.text.toString().trim().toIntOrNull() ?: 1
+                isTvIdManuallyEdited = currentTvId.isNotEmpty() && currentTvId != "tv-$lane"
             }
         })
 
-        tvSetupStatus = TextView(this).apply {
-            text = "Подсказка: 5 нажатий в левый верхний угол экрана снова откроют это меню."
-            setTextColor(Color.parseColor("#94A3B8")); textSize = 13f; gravity = Gravity.CENTER; setPadding(0, 20, 0, 0)
+        btnCheckHealth.setOnClickListener { checkServerHealth() }
+        btnSaveAndRun.setOnClickListener { saveAndRunSettings() }
+
+        btnRetry.setOnClickListener {
+            hideErrorOverlay()
+            loadLaneUrl()
         }
-        form.addView(tvSetupStatus)
-        return scroll
+
+        btnErrorSettings.setOnClickListener {
+            hideErrorOverlay()
+            showSettings(firstRun = false)
+        }
+
+        touchTopLeft.setOnClickListener { handleTopLeftTap() }
     }
 
-    private fun makeLabel(text: String): TextView = TextView(this).apply {
-        this.text = text; setTextColor(Color.parseColor("#CBD5E1")); textSize = 13f; setTypeface(null, Typeface.BOLD); setPadding(0, 16, 0, 6)
+    private fun setTvIdProgrammatically(value: String) {
+        isUpdatingTvIdProgrammatically = true
+        etTvId.setText(value)
+        isUpdatingTvIdProgrammatically = false
     }
 
-    private fun openSetupOverlay() {
-        etServerUrl.setText(Config.getServerUrl(this))
-        etLaneId.setText(Config.getLaneId(this).toString())
-        etTvId.setText(Config.getTvId(this))
-        errorOverlay.visibility = View.GONE
+    private fun setQuickLane(lane: Int) {
+        etLaneId.setText(lane.toString())
+        if (!isTvIdManuallyEdited) {
+            setTvIdProgrammatically("tv-$lane")
+        }
+        updateLaneButtonsHighlight(lane)
+    }
+
+    private fun updateLaneButtonsHighlight(selectedLane: Int) {
+        laneButtons.forEachIndexed { index, button ->
+            button.isSelected = (index + 1) == selectedLane
+        }
+    }
+
+    private fun handleTopLeftTap() {
+        val now = System.currentTimeMillis()
+        if (now - lastTapTime > TAP_WINDOW_MS) {
+            tapCount = 1
+        } else {
+            tapCount++
+        }
+        lastTapTime = now
+
+        if (tapCount >= REQUIRED_TAPS) {
+            tapCount = 0
+            showSettings(firstRun = false)
+        }
+    }
+
+    private fun showSettings(firstRun: Boolean) {
+        reconnectJob?.cancel()
+        fillSettingsFields()
         setupOverlay.visibility = View.VISIBLE
+        tvHealthStatus.text = getString(R.string.status_not_checked)
+        tvHealthStatus.setTextColor(Color.parseColor("#94A3B8"))
+        if (firstRun) {
+            etServerUrl.requestFocus()
+        } else {
+            btnSaveAndRun.requestFocus()
+        }
     }
 
-    private fun startKioskMode() {
+    private fun saveAndRunSettings() {
+        val normalizedUrl = normalizeServerUrl(etServerUrl.text.toString())
+        etServerUrl.setText(normalizedUrl)
+
+        val parsedLane = etLaneId.text.toString().trim().toIntOrNull()
+        if (parsedLane == null || parsedLane !in 1..12) {
+            Toast.makeText(this, "Укажите номер дорожки от 1 до 12", Toast.LENGTH_SHORT).show()
+            etLaneId.requestFocus()
+            return
+        }
+
+        val tvId = etTvId.text.toString().trim().ifEmpty { "tv-$parsedLane" }
+        val autoStart = cbAutoStart.isChecked
+
+        prefs.edit()
+            .putString(KEY_SERVER_URL, normalizedUrl)
+            .putInt(KEY_LANE_ID, parsedLane)
+            .putString(KEY_TV_ID, tvId)
+            .putBoolean(KEY_AUTO_START, autoStart)
+            .commit()
+
+        Toast.makeText(this, "Настройки сохранены", Toast.LENGTH_SHORT).show()
         setupOverlay.visibility = View.GONE
-        errorOverlay.visibility = View.GONE
-        pageHasError = false
-        hideSystemUi()
-        val targetUrl = buildTargetUrl()
-        currentWebViewUrl = targetUrl
-        try { webView?.loadUrl(targetUrl) } catch (t: Throwable) { showError("Ошибка загрузки: ${t.message}") }
-        if (!heartbeatStarted) {
-            heartbeatStarted = true
-            uiHandler.postDelayed(autoRetryRunnable, 6000L)
-            startHeartbeatLoop()
-        }
+        hideErrorOverlay()
+
+        loadLaneUrl()
+        startHeartbeat()
     }
 
-    private fun showError(message: String) {
-        uiHandler.post {
-            if (setupOverlay.visibility != View.VISIBLE) { errorText.text = message; errorOverlay.visibility = View.VISIBLE }
-        }
-    }
+    private fun checkServerHealth() {
+        val normalizedUrl = normalizeServerUrl(etServerUrl.text.toString())
+        val healthUrl = "$normalizedUrl/api/health"
 
-    private fun startHeartbeatLoop() {
-        scope.launch {
-            while (isActive) {
-                try {
-                    val serverUrl = Config.getServerUrl(applicationContext)
-                    val laneId = Config.getLaneId(applicationContext)
-                    val tvId = Config.getTvId(applicationContext)
-                    val url = currentWebViewUrl ?: "$serverUrl/tv/$laneId"
-                    val ua = "BoWSysKiosk/1.4 (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
-                    val res = HttpClient.sendHeartbeat(serverUrl, tvId, laneId, url, ua)
-                    if (res.ok) {
-                        if (res.cmd == "reload") {
-                            uiHandler.post { pageHasError = false; errorOverlay.visibility = View.GONE; webView?.reload() }
-                        } else if (res.cmd == "open_url" && !res.url.isNullOrBlank()) {
-                            val newLane = res.lane ?: Regex("/tv/(\\d+)").find(res.url)?.groupValues?.get(1)?.toIntOrNull() ?: laneId
-                            Config.save(applicationContext, serverUrl, newLane, tvId)
-                            uiHandler.post { pageHasError = false; errorOverlay.visibility = View.GONE; currentWebViewUrl = res.url; webView?.loadUrl(res.url) }
+        tvHealthStatus.text = "🔄 Проверка связи с $normalizedUrl..."
+        tvHealthStatus.setTextColor(Color.parseColor("#FBBF24"))
+
+        activityScope.launch {
+            try {
+                val request = Request.Builder().url(healthUrl).get().build()
+                httpClient.newCall(request).execute().use { response ->
+                    val code = response.code
+                    mainHandler.post {
+                        if (code in 200..299) {
+                            tvHealthStatus.text = "✅ Сервер доступен (HTTP $code)"
+                            tvHealthStatus.setTextColor(Color.parseColor("#4ADE80"))
+                        } else {
+                            tvHealthStatus.text = "⚠️ Сервер ответил с кодом HTTP $code"
+                            tvHealthStatus.setTextColor(Color.parseColor("#FBBF24"))
                         }
                     }
-                } catch (e: Throwable) { Log.w(TAG, "Heartbeat error: ${e.message}") }
-                delay(10_000L)
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    tvHealthStatus.text =
+                        "⚠️ Сервер недоступен: ${e.localizedMessage ?: "нет ответа"}"
+                    tvHealthStatus.setTextColor(Color.parseColor("#FBBF24"))
+                }
             }
         }
     }
 
-    private fun hideSystemUi() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                window.insetsController?.let { c ->
-                    c.hide(WindowInsets.Type.systemBars())
-                    c.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN
-                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+    private fun setupWebView() {
+        webView.setBackgroundColor(Color.BLACK)
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        @Suppress("DEPRECATION")
+        settings.databaseEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            settings.safeBrowsingEnabled = false
+        }
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                hasPageError = false
             }
-        } catch (_: Throwable) {}
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    hasPageError = true
+                    val desc = error?.description?.toString().orEmpty().ifBlank { "нет ответа" }
+                    showErrorOverlay("Ошибка загрузки табло: $desc")
+                }
+            }
+
+            @Suppress("DEPRECATION")
+            override fun onReceivedError(
+                view: WebView?,
+                errorCode: Int,
+                description: String?,
+                failingUrl: String?
+            ) {
+                super.onReceivedError(view, errorCode, description, failingUrl)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    hasPageError = true
+                    showErrorOverlay("Ошибка загрузки ($errorCode): ${description ?: "нет ответа"}")
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: WebResourceResponse?
+            ) {
+                super.onReceivedHttpError(view, request, errorResponse)
+                val statusCode = errorResponse?.statusCode ?: 0
+                if (request?.isForMainFrame == true && statusCode >= 400) {
+                    hasPageError = true
+                    showErrorOverlay("Сервер вернул ошибку HTTP $statusCode")
+                }
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (!hasPageError) {
+                    hideErrorOverlay()
+                }
+            }
+
+            override fun onRenderProcessGone(
+                view: WebView?,
+                detail: RenderProcessGoneDetail?
+            ): Boolean {
+                showErrorOverlay("Перезапуск WebView после сбоя рендеринга...")
+                return true
+            }
+        }
     }
 
-    override fun onResume() { super.onResume(); hideSystemUi(); try { webView?.onResume() } catch (_: Throwable) {} }
-    override fun onPause() { try { webView?.onPause() } catch (_: Throwable) {}; super.onPause() }
-    override fun onDestroy() { uiHandler.removeCallbacks(autoRetryRunnable); scope.cancel(); try { webView?.destroy() } catch (_: Throwable) {}; super.onDestroy() }
+    private fun loadLaneUrl() {
+        val serverUrl = prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL
+        val laneId = prefs.getInt(KEY_LANE_ID, 1).coerceIn(1, 12)
+        val targetUrl = "$serverUrl/tv/$laneId"
+        hasPageError = false
+        webView.loadUrl(targetUrl)
+    }
+
+    private fun showErrorOverlay(message: String) {
+        if (setupOverlay.visibility == View.VISIBLE) return
+        tvErrorDetails.text = message
+        errorOverlay.visibility = View.VISIBLE
+        btnRetry.requestFocus()
+        startReconnectCountdown()
+    }
+
+    private fun hideErrorOverlay() {
+        errorOverlay.visibility = View.GONE
+        reconnectJob?.cancel()
+    }
+
+    private fun startReconnectCountdown() {
+        reconnectJob?.cancel()
+        reconnectJob = activityScope.launch {
+            for (i in RECONNECT_SECONDS downTo 1) {
+                mainHandler.post {
+                    tvCountdown.text = "Автопереподключение через $i сек..."
+                }
+                delay(1000L)
+            }
+            mainHandler.post {
+                if (errorOverlay.visibility == View.VISIBLE && setupOverlay.visibility != View.VISIBLE) {
+                    tvCountdown.text = "🔄 Переподключение..."
+                    loadLaneUrl()
+                }
+            }
+        }
+    }
+
+    private fun startHeartbeat() {
+        heartbeatJob?.cancel()
+        heartbeatJob = activityScope.launch {
+            while (isActive) {
+                sendHeartbeat()
+                delay(HEARTBEAT_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun sendHeartbeat() {
+        val serverUrl = prefs.getString(KEY_SERVER_URL, "") ?: ""
+        if (serverUrl.isBlank()) return
+
+        val laneId = prefs.getInt(KEY_LANE_ID, 1).coerceIn(1, 12)
+        val tvId = prefs.getString(KEY_TV_ID, "tv-$laneId") ?: "tv-$laneId"
+        val fullUrl = "$serverUrl/tv/$laneId"
+        val heartbeatUrl = "$serverUrl/api/android-tv/heartbeat"
+
+        try {
+            val json = JSONObject().apply {
+                put("tv_id", tvId)
+                put("lane_id", laneId)
+                put("url", fullUrl)
+                put("ua", "BoWSysKiosk/1.4 (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})")
+                put("model", Build.MODEL)
+                put("android", Build.VERSION.RELEASE)
+            }
+
+            val body = json.toString().toRequestBody(JSON_MEDIA_TYPE)
+            val request = Request.Builder().url(heartbeatUrl).post(body).build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val respBody = response.body?.string()
+                    if (!respBody.isNullOrBlank()) {
+                        try {
+                            val respJson = JSONObject(respBody)
+                            if (respJson.has("command") && !respJson.isNull("command")) {
+                                val cmd = respJson.optString("command", "")
+                                if (cmd.isNotBlank()) {
+                                    handleRemoteCommand(cmd, respJson)
+                                }
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun handleRemoteCommand(command: String, data: JSONObject) {
+        mainHandler.post {
+            when (command) {
+                "reload", "refresh" -> {
+                    hideErrorOverlay()
+                    loadLaneUrl()
+                }
+                "reboot" -> {
+                    Toast.makeText(
+                        this,
+                        "Получена команда перезагрузки приставки",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                "update_url" -> {
+                    val rawNewUrl = data.optString("new_url", data.optString("url", ""))
+                    if (rawNewUrl.isNotBlank()) {
+                        val normalized = normalizeServerUrl(rawNewUrl)
+                        prefs.edit().putString(KEY_SERVER_URL, normalized).commit()
+                        hideErrorOverlay()
+                        loadLaneUrl()
+                    }
+                }
+                "switch_lane" -> {
+                    val newLane = data.optInt("lane_id", -1)
+                    if (newLane in 1..12) {
+                        prefs.edit().putInt(KEY_LANE_ID, newLane).commit()
+                        hideErrorOverlay()
+                        loadLaneUrl()
+                    }
+                }
+                "open_settings" -> showSettings(firstRun = false)
+            }
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_SETTINGS) {
+            if (setupOverlay.visibility != View.VISIBLE) {
+                showSettings(firstRun = false)
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
 
     @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (setupOverlay.visibility == View.VISIBLE && Config.isConfigured(this)) startKioskMode()
-        else Toast.makeText(this, "Режим киоска (5 нажатий в левый верхний угол — настройки)", Toast.LENGTH_SHORT).show()
+        if (setupOverlay.visibility == View.VISIBLE) {
+            val savedUrl = prefs.getString(KEY_SERVER_URL, "") ?: ""
+            if (savedUrl.isNotBlank()) {
+                setupOverlay.visibility = View.GONE
+            } else {
+                Toast.makeText(
+                    this,
+                    "Пожалуйста, настройте адрес сервера для продолжения",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        } else {
+            Toast.makeText(
+                this,
+                "Для вызова настроек нажмите 5 раз в левый верхний угол экрана",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            hideSystemUI()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideSystemUI()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        heartbeatJob?.cancel()
+        reconnectJob?.cancel()
+        activityScope.cancel()
+        webView.stopLoading()
+        webView.destroy()
+    }
+
+    companion object {
+        const val PREFS_NAME = "bowsys_kiosk_prefs"
+        const val KEY_SERVER_URL = "server_url"
+        const val KEY_LANE_ID = "lane_id"
+        const val KEY_TV_ID = "tv_id"
+        const val KEY_AUTO_START = "auto_start"
+        const val DEFAULT_SERVER_URL = "http://192.168.2.134:3000"
+
+        private const val HEARTBEAT_INTERVAL_MS = 10_000L
+        private const val RECONNECT_SECONDS = 6
+        private const val TAP_WINDOW_MS = 1_500L
+        private const val REQUIRED_TAPS = 5
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+        fun normalizeServerUrl(input: String): String {
+            var raw = input.trim()
+            if (raw.isEmpty()) {
+                raw = DEFAULT_SERVER_URL
+            }
+            if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
+                raw = "http://$raw"
+            }
+            return raw.trimEnd('/')
+        }
     }
 }

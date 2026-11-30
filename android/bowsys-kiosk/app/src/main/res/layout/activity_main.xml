@@ -2,39 +2,429 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black">
+    android:background="#000000">
 
+    <!-- Fullscreen WebView for Lane Display -->
     <WebView
         android:id="@+id/webView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:focusable="true"
+        android:focusableInTouchMode="true" />
 
+    <!-- Invisible 150x150 px touch zone in top-left corner for 5 quick taps -->
+    <View
+        android:id="@+id/touchTopLeft"
+        android:layout_width="150px"
+        android:layout_height="150px"
+        android:layout_gravity="top|start"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:contentDescription="@string/btn_settings"
+        android:focusable="false" />
+
+    <!-- Offline / Error Overlay -->
     <LinearLayout
         android:id="@+id/errorOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#DD000000"
+        android:background="#E6060A12"
+        android:clickable="true"
+        android:focusable="false"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="32dp"
+        android:padding="24dp"
         android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/errorCard"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/connection_error"
-            android:textColor="@android:color/white"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="16dp" />
+            android:background="@drawable/bg_card_panel"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="32dp">
 
-        <Button
-            android:id="@+id/retryButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/retry"
-            android:textSize="18sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/error_title"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvErrorDetails"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/error_default_details"
+                android:textColor="#CBD5E1"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnRetry"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="16dp"
+                    android:background="@drawable/bg_button_primary"
+                    android:focusable="true"
+                    android:nextFocusRight="@id/btnErrorSettings"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/btn_retry"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnErrorSettings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_button_neutral"
+                    android:focusable="true"
+                    android:nextFocusLeft="@id/btnRetry"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/btn_settings"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvCountdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textColor="#94A3B8"
+                android:textSize="14sp" />
+        </LinearLayout>
     </LinearLayout>
+
+    <!-- Settings Overlay (setupOverlay) -->
+    <ScrollView
+        android:id="@+id/setupOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F2080D16"
+        android:clickable="true"
+        android:fillViewport="true"
+        android:padding="20dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/setupCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_card_panel"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/setup_title"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="20dp"
+                android:gravity="center"
+                android:text="@string/setup_subtitle"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <!-- Server URL -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="@string/label_server_url"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp" />
+
+            <EditText
+                android:id="@+id/etServerUrl"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_input_selector"
+                android:focusable="true"
+                android:hint="@string/hint_server_url"
+                android:imeOptions="actionNext"
+                android:inputType="textUri"
+                android:nextFocusDown="@id/etLaneId"
+                android:paddingHorizontal="14dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#64748B"
+                android:textSize="16sp" />
+
+            <!-- Lane ID -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="@string/label_lane_id"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp" />
+
+            <EditText
+                android:id="@+id/etLaneId"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_input_selector"
+                android:focusable="true"
+                android:hint="@string/hint_lane_id"
+                android:imeOptions="actionNext"
+                android:inputType="number"
+                android:maxLength="2"
+                android:nextFocusDown="@id/btnLane1"
+                android:nextFocusUp="@id/etServerUrl"
+                android:paddingHorizontal="14dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#64748B"
+                android:textSize="16sp" />
+
+            <!-- Quick Lane Buttons -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="16dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnLane1"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_lane"
+                    android:focusable="true"
+                    android:minWidth="0dp"
+                    android:nextFocusDown="@id/etTvId"
+                    android:nextFocusRight="@id/btnLane2"
+                    android:nextFocusUp="@id/etLaneId"
+                    android:paddingHorizontal="4dp"
+                    android:singleLine="true"
+                    android:text="@string/lane_1"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnLane2"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_lane"
+                    android:focusable="true"
+                    android:minWidth="0dp"
+                    android:nextFocusDown="@id/etTvId"
+                    android:nextFocusLeft="@id/btnLane1"
+                    android:nextFocusRight="@id/btnLane3"
+                    android:nextFocusUp="@id/etLaneId"
+                    android:paddingHorizontal="4dp"
+                    android:singleLine="true"
+                    android:text="@string/lane_2"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnLane3"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_lane"
+                    android:focusable="true"
+                    android:minWidth="0dp"
+                    android:nextFocusDown="@id/etTvId"
+                    android:nextFocusLeft="@id/btnLane2"
+                    android:nextFocusRight="@id/btnLane4"
+                    android:nextFocusUp="@id/etLaneId"
+                    android:paddingHorizontal="4dp"
+                    android:singleLine="true"
+                    android:text="@string/lane_3"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnLane4"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_lane"
+                    android:focusable="true"
+                    android:minWidth="0dp"
+                    android:nextFocusDown="@id/etTvId"
+                    android:nextFocusLeft="@id/btnLane3"
+                    android:nextFocusRight="@id/btnLane5"
+                    android:nextFocusUp="@id/etLaneId"
+                    android:paddingHorizontal="4dp"
+                    android:singleLine="true"
+                    android:text="@string/lane_4"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnLane5"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_lane"
+                    android:focusable="true"
+                    android:minWidth="0dp"
+                    android:nextFocusDown="@id/etTvId"
+                    android:nextFocusLeft="@id/btnLane4"
+                    android:nextFocusRight="@id/btnLane6"
+                    android:nextFocusUp="@id/etLaneId"
+                    android:paddingHorizontal="4dp"
+                    android:singleLine="true"
+                    android:text="@string/lane_5"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnLane6"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_lane"
+                    android:focusable="true"
+                    android:minWidth="0dp"
+                    android:nextFocusDown="@id/etTvId"
+                    android:nextFocusLeft="@id/btnLane5"
+                    android:nextFocusUp="@id/etLaneId"
+                    android:paddingHorizontal="4dp"
+                    android:singleLine="true"
+                    android:text="@string/lane_6"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- TV ID -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="@string/label_tv_id"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp" />
+
+            <EditText
+                android:id="@+id/etTvId"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_input_selector"
+                android:focusable="true"
+                android:hint="@string/hint_tv_id"
+                android:imeOptions="actionDone"
+                android:inputType="text"
+                android:nextFocusDown="@id/cbAutoStart"
+                android:nextFocusUp="@id/btnLane1"
+                android:paddingHorizontal="14dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#64748B"
+                android:textSize="16sp" />
+
+            <!-- Auto-start checkbox -->
+            <CheckBox
+                android:id="@+id/cbAutoStart"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_checkbox_selector"
+                android:checked="true"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnCheckHealth"
+                android:nextFocusUp="@id/etTvId"
+                android:paddingHorizontal="8dp"
+                android:text="@string/label_autostart"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <!-- Health Status Output -->
+            <TextView
+                android:id="@+id/tvHealthStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:gravity="center"
+                android:text="@string/status_not_checked"
+                android:textColor="#94A3B8"
+                android:textSize="14sp" />
+
+            <!-- Action Buttons -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnCheckHealth"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_secondary"
+                    android:focusable="true"
+                    android:nextFocusRight="@id/btnSaveAndRun"
+                    android:nextFocusUp="@id/cbAutoStart"
+                    android:text="@string/btn_check_health"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btnSaveAndRun"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_primary"
+                    android:focusable="true"
+                    android:nextFocusLeft="@id/btnCheckHealth"
+                    android:nextFocusUp="@id/cbAutoStart"
+                    android:text="@string/btn_save_and_run"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
 
 </FrameLayout>

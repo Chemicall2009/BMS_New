@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "BoWSysKiosk"
+rootProject.name = "BoWSys Kiosk"
 
 include(":app")

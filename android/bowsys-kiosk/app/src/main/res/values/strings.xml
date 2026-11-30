@@ -1,14 +1,25 @@
 <resources>
     <string name="app_name">BoWSys Kiosk</string>
-    <string name="server_url_hint">Server URL (e.g. http://192.168.2.61:3000)</string>
-    <string name="lane_id_label">Lane ID (1 - 4)</string>
-    <string name="tv_id_label">TV ID (e.g. tv-1)</string>
-    <string name="save_and_launch">Save &amp; Launch</string>
-    <string name="checking_health">Checking server health...</string>
-    <string name="server_unreachable_warning">Warning: Server unreachable. Save anyway?</string>
-    <string name="kiosk_mode_toast">Kiosk mode active. Use server to exit.</string>
-    <string name="connection_error">No connection to BoWSys server</string>
-    <string name="retry">Retry</string>
-    <string name="heartbeat_notification_title">BoWSys Kiosk Heartbeat</string>
-    <string name="heartbeat_notification_text">Active connection to server</string>
+    <string name="setup_title">BoWSys Kiosk — Настройка табло</string>
+    <string name="setup_subtitle">Укажите адрес локального сервера и номер боулинг-дорожки</string>
+    <string name="label_server_url">Адрес сервера (URL)</string>
+    <string name="hint_server_url">http://192.168.2.134:3000</string>
+    <string name="label_lane_id">Номер дорожки (1–12)</string>
+    <string name="hint_lane_id">1</string>
+    <string name="label_tv_id">Идентификатор приставки (TV ID)</string>
+    <string name="hint_tv_id">tv-1</string>
+    <string name="label_autostart">Автозапуск после перезагрузки приставки</string>
+    <string name="status_not_checked">Статус связи: не проверялась</string>
+    <string name="btn_check_health">🔍 Проверить связь</string>
+    <string name="btn_save_and_run">🚀 Сохранить и запустить</string>
+    <string name="error_title">Нет связи с сервером</string>
+    <string name="error_default_details">Проверьте сетевое подключение или адрес сервера в настройках.</string>
+    <string name="btn_retry">🔄 Повторить</string>
+    <string name="btn_settings">⚙️ Настройки</string>
+    <string name="lane_1">Дор. 1</string>
+    <string name="lane_2">Дор. 2</string>
+    <string name="lane_3">Дор. 3</string>
+    <string name="lane_4">Дор. 4</string>
+    <string name="lane_5">Дор. 5</string>
+    <string name="lane_6">Дор. 6</string>
 </resources>

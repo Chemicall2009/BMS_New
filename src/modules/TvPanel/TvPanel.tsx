@@ -2475,7 +2475,7 @@ React.useEffect(() => {
   const densityClass = tvResolution.startsWith("1280") ? "tv-res-hd"
     : tvResolution.startsWith("2560") ? "tv-res-2k"
     : tvResolution.startsWith("3840") ? "tv-res-4k" : "";
-  const [activeBanner, setActiveBanner] = useState<{ type: string; key: string; tone?: string } | null>(null);
+  const [activeBanner, setActiveBanner] = useState<{ type: string; key: string; tone?: string; playerName?: string } | null>(null);
   const [cornerPopup, setCornerPopup] = useState<{ id: number; text: string; emoji: string } | null>(null);
   const cornerTimerRef = useRef<any>(null);
 
@@ -2516,17 +2516,15 @@ React.useEffect(() => {
 
   React.useEffect(() => {
     if (!activeBanner) return;
-    if (Math.random() > 0.40) return; // 40% шанс выпадения мема
-    
-    const safeTone = activeBanner.tone === "adult" ? "adult" : activeBanner.tone === "kids" ? "kids" : "standard";
+    const isAdult = activeBanner.tone === "adult";
+    if (Math.random() > (isAdult ? 0.75 : 0.45)) return;
+    const safeTone = isAdult ? "adult" : activeBanner.tone === "kids" ? "kids" : "standard";
     const pool = CORNER_MEMES[safeTone]?.[activeBanner.type] || CORNER_MEMES.standard[activeBanner.type];
-    
     if (pool && pool.length > 0) {
       const meme = pool[Math.floor(Math.random() * pool.length)];
       setCornerPopup({ ...meme, id: Date.now() });
-      
       if (cornerTimerRef.current) clearTimeout(cornerTimerRef.current);
-      cornerTimerRef.current = setTimeout(() => setCornerPopup(null), 2500);
+      cornerTimerRef.current = setTimeout(() => setCornerPopup(null), isAdult ? 4500 : 2800);
     }
   }, [activeBanner?.key]);
 
@@ -2615,11 +2613,21 @@ React.useEffect(() => {
     if (age > 8) return;   // старый баннер из состояния — не реанимируем
     {
       {
-        setActiveBanner({ type: eb.type, key: bannerKey, tone: eb?.payload?.tone || (lane as any)?.tone || "standard" });
-        // ?hold=1 — диагностический режим: не скрывать баннер (удобно проверять эффекты)
+        const resolvedTone = eb?.payload?.tone || (lane as any)?.tone || "standard";
+        const plList = Array.isArray(lane?.players) ? lane.players : [];
+        let throwerName = String(eb?.payload?.player_name || eb?.payload?.playerName || "").trim();
+        if (!throwerName && plList.length > 0) {
+          const curI = typeof (lane as any)?.currentPlayerIndex === "number" ? (lane as any).currentPlayerIndex : 0;
+          const ballNow = Number((lane as any)?.ballInFrame ?? (lane as any)?.ball_in_frame ?? 1);
+          const throwerIdx = (ballNow === 1 && plList.length > 1) ? (curI - 1 + plList.length) % plList.length : curI;
+          throwerName = String(plList[throwerIdx]?.name || plList[curI]?.name || "").trim();
+        }
+        setActiveBanner({ type: eb.type, key: bannerKey, tone: resolvedTone, playerName: throwerName });
+        
         const hold = (() => { try { return new URLSearchParams(window.location.search).has("hold"); } catch { return false; } })();
+        const durationMs = hold ? 60000 : (resolvedTone === "adult" ? 5500 : 3200);
         if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-        bannerTimerRef.current = setTimeout(() => { setActiveBanner(null); }, hold ? 60000 : 3000);
+        bannerTimerRef.current = setTimeout(() => { setActiveBanner(null); }, durationMs);
       }
     }
   }, [bannerKey]);
@@ -2920,7 +2928,7 @@ React.useEffect(() => {
       )}
 
             {activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && isShatterType(activeBanner.type) && tvQuality >= 2 && <Shatter />}
-      {activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (lane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} />}
+      {activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (lane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} playerName={activeBanner.playerName} />}
 
       {/* Background Glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] pointer-events-none" style={{ backgroundColor: theme.glowColor }} />

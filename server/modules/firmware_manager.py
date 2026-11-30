@@ -69,6 +69,69 @@ def _find_espota() -> Optional[Path]:  # FW_MANAGER_FIX_V1
 
 
 class FirmwareManager:
+
+    async def compile_from_source(self) -> dict:
+        """Сборка прошивки Fbox7.ino из исходников через arduino-cli."""
+        import shutil
+        sketch_dir = Path("fbox32/Fbox7")
+        ino_file = sketch_dir / "Fbox7.ino"
+        cfg_file = sketch_dir / "config.h"
+        if not ino_file.exists():
+            return {"ok": False, "error": "Исходники fbox32/Fbox7/Fbox7.ino не найдены на сервере"}
+
+        cli = shutil.which("arduino-cli")
+        if not cli:
+            for cand in ["/usr/local/bin/arduino-cli", "/usr/bin/arduino-cli", str(Path.home() / ".local/bin/arduino-cli"), str(Path.home() / "bin/arduino-cli")]:
+                if Path(cand).exists():
+                    cli = cand; break
+        if not cli:
+            return {"ok": False, "error": "arduino-cli не установлен на сервере. Установите: curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh"}
+
+        ver = "custom"
+        if cfg_file.exists():
+            m = re.search(r'#define\s+FW_VERSION\s+"([^"]+)"', cfg_file.read_text(encoding="utf-8", errors="replace"))
+            if m: ver = m.group(1)
+
+        out_dir = sketch_dir / "build_ota"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        cmd = [cli, "compile", "--fqbn", "esp32:esp32:esp32", "--output-dir", str(out_dir), str(sketch_dir)]
+        logger.info("Compiling FBox7 firmware v%s: %s", ver, " ".join(cmd))
+
+        try:
+            proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            out_bytes, _ = await asyncio.wait_for(proc.communicate(), timeout=300)
+            log_text = out_bytes.decode("utf-8", errors="replace")
+            if proc.returncode != 0:
+                return {"ok": False, "error": f"Ошибка компиляции (код {proc.returncode})", "log": log_text[-3000:]}
+
+            built_bin = out_dir / "Fbox7.ino.bin"
+            if not built_bin.exists():
+                return {"ok": False, "error": "Сборка завершилась, но Fbox7.ino.bin не найден", "log": log_text[-3000:]}
+
+            fw_dir = Path("data/firmware")
+            fw_dir.mkdir(parents=True, exist_ok=True)
+            base_name = f"fbox7-v{ver}.bin"
+            target = fw_dir / base_name
+            if target.exists():
+                from datetime import datetime as _dt
+                ts = _dt.now().strftime("%Y%m%d-%H%M")
+                target = fw_dir / f"fbox7-v{ver}-{ts}.bin"
+
+            import hashlib
+            target.write_bytes(built_bin.read_bytes())
+            sha = hashlib.sha256(target.read_bytes()).hexdigest()
+            size = target.stat().st_size
+            return {
+                "ok": True, "filename": target.name, "version": ver,
+                "size": size, "size_human": f"{size/1024:.1f} KB",
+                "sha256": sha, "log": log_text[-2000:],
+            }
+        except asyncio.TimeoutError:
+            return {"ok": False, "error": "Таймаут компиляции (> 300 сек)"}
+        except Exception as e:
+            logger.exception("compile_from_source failed")
+            return {"ok": False, "error": str(e)}
+
     def __init__(self, settings_mgr, registry_mgr, state_mgr,
                  broadcast_fn: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         self.settings_mgr = settings_mgr

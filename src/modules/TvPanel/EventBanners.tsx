@@ -922,9 +922,44 @@ export function EventBanner({
     );
   }
 
+
+  const visualVariant = React.useMemo(() => Math.floor(Math.random() * 4), [laneKey, type]);
+  const defaultVariants: Array<{ className: string; style?: React.CSSProperties }> = [
+    {
+      className: "rounded-full px-10 py-3.5 bg-slate-950/88 backdrop-blur-md border-2",
+      style: { borderColor: themeAccent.border, boxShadow: `0 0 38px ${themeAccent.glow}, 0 12px 40px rgba(0,0,0,0.85)` },
+    },
+    {
+      className: "rounded-xl -skew-x-6 px-10 py-3.5 bg-slate-950/90 backdrop-blur-md border-y-2 border-x-[6px]",
+      style: { borderColor: themeAccent.border, boxShadow: `0 0 38px ${themeAccent.glow}, 0 12px 40px rgba(0,0,0,0.85)` },
+    },
+    {
+      className: "rounded-none w-full max-w-[88vw] py-3.5 px-8 bg-gradient-to-r from-transparent via-slate-950/92 to-transparent border-y-2 border-x-0",
+      style: { borderColor: themeAccent.border, boxShadow: `0 0 36px ${themeAccent.glow}` },
+    },
+    {
+      className: "rounded-2xl px-9 py-3.5 bg-slate-900/92 backdrop-blur-lg border-2 ring-4 ring-white/15",
+      style: { borderColor: themeAccent.border, boxShadow: `0 0 42px ${themeAccent.glow}, 0 14px 42px rgba(0,0,0,0.88)` },
+    },
+  ];
+  const themeVisualPool = (themeId && THEME_VISUAL_VARIANTS[themeId]) || defaultVariants;
+  const activeVisual = themeVisualPool[visualVariant % themeVisualPool.length];
+
   return (
-    <div className="fixed inset-x-0 bottom-[104px] z-[95] pointer-events-none flex flex-col items-center justify-end px-6">
-      <div className={`relative tv-fx-enter-${entry} text-center max-w-[92vw] px-8 py-4 rounded-3xl bg-slate-950/80 backdrop-blur-md border border-white/15 shadow-[0_12px_48px_rgba(0,0,0,0.85)]`}>
+    <div className="fixed inset-x-0 bottom-[104px] z-50 pointer-events-none flex flex-col items-center justify-end px-6 select-none">
+      <div
+        className={cn(
+          `relative tv-fx-enter-${entry} text-center max-w-[88vw]`,
+          activeVisual.className
+        )}
+        style={activeVisual.style}
+      >
+        {visualVariant === 0 && (
+          <>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full animate-ping" style={{ backgroundColor: themeAccent.border }} />
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full animate-ping" style={{ backgroundColor: themeAccent.border }} />
+          </>
+        )}
         {safeTone === "adult" && quality >= 2 && emojiSet.length > 0 && (
           <div className="flex justify-center gap-3 mb-1 text-2xl md:text-3xl leading-none select-none">
             {emojiSet.slice(0, 5).map((em, idx) => (

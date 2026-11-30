@@ -28,19 +28,39 @@ export const BANNER_CONFIG: Record<string, { text: string; color: string; glow: 
 
 export const CONFETTI_TYPES = new Set(["TURKEY", "QUAD", "FIVE_PLUS", "TRIPLE", "PERFECT", "STRIKE"]);
 
-export const KIDS_ICONS: Record<string, { icon: string; color: string; ring: string }> = {
-  STRIKE:    { icon: "⭐", color: "#fbbf24", ring: "rgba(251,191,36,.55)" },
-  SPARE:     { icon: "🎳", color: "#38bdf8", ring: "rgba(56,189,248,.55)" },
-  DOUBLE:    { icon: "🌟", color: "#fbbf24", ring: "rgba(251,191,36,.55)" },
-  TRIPLE:    { icon: "🔥", color: "#fb923c", ring: "rgba(251,146,60,.6)" },
-  TURKEY:    { icon: "🦃", color: "#fb923c", ring: "rgba(251,146,60,.6)" },
-  QUAD:      { icon: "🏆", color: "#fde047", ring: "rgba(253,224,71,.6)" },
-  FIVE_PLUS: { icon: "👑", color: "#fde047", ring: "rgba(253,224,71,.65)" },
-  PERFECT:   { icon: "🎊", color: "#a7f3d0", ring: "rgba(167,243,208,.6)" },
-  FOUL:      { icon: "🙈", color: "#fb7185", ring: "rgba(251,113,133,.55)" },
-  GUTTER:    { icon: "😅", color: "#94a3b8", ring: "rgba(148,163,184,.45)" },
-  MISS:      { icon: "😬", color: "#94a3b8", ring: "rgba(148,163,184,.45)" },
-  SPLIT:     { icon: "😮", color: "#c084fc", ring: "rgba(192,132,252,.55)" },
+export const KIDS_ICONS: Record<string, {
+  icons: string[];
+  satellites: string[];
+  color: string;
+  ring: string;
+  label: string;
+}> = {
+  STRIKE:    { icons: ["🦄", "🚀", "🦖", "🦸‍♂️"], satellites: ["⭐", "✨", "🎈", "🌟", "💫", "🎉"], color: "#fbbf24", ring: "rgba(251,191,36,0.65)", label: "СУПЕР!" },
+  SPARE:     { icons: ["🐼", "🐶", "🦊", "🦁"], satellites: ["🎳", "✨", "🌟", "🎈", "💫", "👏"], color: "#38bdf8", ring: "rgba(56,189,248,0.65)", label: "УРА!" },
+  DOUBLE:    { icons: ["🌟", "🦄", "🚀", "🐯"], satellites: ["⭐", "⭐", "✨", "🎈", "💫", "🎊"], color: "#f59e0b", ring: "rgba(245,158,11,0.70)", label: "ДВА ПОДРЯД!" },
+  TRIPLE:    { icons: ["🔥", "🐉", "🦖", "🚀"], satellites: ["🌟", "✨", "🎈", "🏆", "💫", "🎉"], color: "#fb923c", ring: "rgba(251,146,60,0.75)", label: "ОГОНЬ!" },
+  TURKEY:    { icons: ["🦃", "🦄", "👑", "🚀"], satellites: ["⭐", "🌟", "🎈", "🍭", "✨", "🎊"], color: "#fb923c", ring: "rgba(251,146,60,0.75)", label: "ТУРКИ!" },
+  QUAD:      { icons: ["🏆", "👑", "🦸‍♂️", "🐉"], satellites: ["⭐", "✨", "🌟", "🎉", "💫", "🎈"], color: "#fde047", ring: "rgba(253,224,71,0.80)", label: "ЧЕМПИОН!" },
+  FIVE_PLUS: { icons: ["👑", "🦄", "🚀", "🏆"], satellites: ["✨", "🌟", "💫", "🎊", "🎈", "⭐"], color: "#fde047", ring: "rgba(253,224,71,0.85)", label: "КОРОЛЬ ИГРЫ!" },
+  PERFECT:   { icons: ["🎊", "👑", "🦄", "🏆"], satellites: ["⭐", "🌟", "✨", "🎈", "🍭", "💫"], color: "#a7f3d0", ring: "rgba(167,243,208,0.85)", label: "ВОЛШЕБСТВО!" },
+  FOUL:      { icons: ["🙈", "🐵", "🐧", "🐸"], satellites: ["💫", "✨", "🫧", "🍀", "⭐", "🎈"], color: "#fb7185", ring: "rgba(251,113,133,0.60)", label: "ОЙ-ОЙ!" },
+  GUTTER:    { icons: ["🐶", "🐱", "🐰", "🐻"], satellites: ["🍀", "✨", "🌟", "🫧", "💫", "🎈"], color: "#94a3b8", ring: "rgba(148,163,184,0.55)", label: "ПОЧТИ!" },
+  MISS:      { icons: ["🐱", "🐰", "🐼", "🦊"], satellites: ["✨", "🍀", "🌟", "🫧", "💫", "🎈"], color: "#94a3b8", ring: "rgba(148,163,184,0.55)", label: "ВПЕРЁД!" },
+  SPLIT:     { icons: ["😮", "🐯", "🐵", "🦸‍♂️"], satellites: ["✨", "⚡", "🌟", "💫", "🎈", "🍀"], color: "#c084fc", ring: "rgba(192,132,252,0.65)", label: "УХ ТЫ!" },
+};
+
+export const KIDS_THEME_MASCOTS: Record<string, string[]> = {
+  fixies: ["🔧", "⚙️", "💡", "🔩"],
+  kolobok: ["🥯", "🦊", "🐻", "🐰"],
+  labubu: ["🧸", "💖", "🌸", "🎀"],
+  popit: ["🫧", "🌈", "🍭", "🎈"],
+  minecraft: ["⛏️", "💎", "🟩", "🐷"],
+  mario: ["🍄", "⭐", "🪙", "🐢"],
+  avatar: ["🌿", "🐉", "💙", "🦋"],
+  "new-year": ["🎄", "🎅", "⛄", "🎁"],
+  "kids-cartoon": ["🦄", "🐻", "🐰", "🐼"],
+  "kids-pop": ["🌈", "🦄", "🍭", "🎈"],
+  zohan: ["✂️", "🥤", "🕺", "✨"],
 };
 
 // 18+ — по 6 вариантов на каждое событие (с адресным обращением {NAME} к игроку)
@@ -332,11 +352,46 @@ export function EventBanner({
   }, [laneKey, type]);
 
   if (safeTone === "kids") {
-    const k = KIDS_ICONS[type] || { icon: "🎳", color: "#fbbf24", ring: "rgba(251,191,36,.55)" };
+    const k = KIDS_ICONS[type] || {
+      icons: ["🦄", "🎳"],
+      satellites: ["⭐", "✨", "🎈", "🌟", "💫", "🎉"],
+      color: "#fbbf24",
+      ring: "rgba(251,191,36,0.65)",
+      label: "СУПЕР!",
+    };
+    const mascotPool = (themeId && KIDS_THEME_MASCOTS[themeId]) || k.icons;
+    const heroEmoji = pickRandomLocal(mascotPool);
+    const sideLeft = k.icons !== heroEmoji ? k.icons : (k.icons || "🎳");
+    const sideRight = k.icons[k.icons.length - 1] !== heroEmoji ? k.icons[k.icons.length - 1] : "🌟";
+
     return (
-      <div className="fixed inset-x-0 bottom-[132px] z-[95] pointer-events-none flex justify-center px-6">
-        <div className="tv-kids-banner" style={{ ["--kids-color" as any]: k.color, ["--kids-ring" as any]: k.ring }}>
-          <span className="tv-kids-emoji">{k.icon}</span>
+      <div className="fixed inset-x-0 bottom-[102px] z- pointer-events-none flex justify-center px-6 select-none">
+        <div
+          className="tv-kids-stage relative flex items-center gap-5 px-8 py-3 rounded-full bg-slate-950/75 backdrop-blur-md border-2 shadow-[0_12px_40px_rgba(0,0,0,0.75)]"
+          style={{
+            borderColor: k.color,
+            boxShadow: `0 0 36px ${k.ring}, 0 12px 36px rgba(0,0,0,0.75)`,
+          }}
+        >
+          <span className="tv-kids-orbit tv-kids-orbit-1 text-2xl">{k.satellites}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-2 text-2xl">{k.satellites}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-3 text-xl">{k.satellites}</span>
+          <span className="tv-kids-orbit tv-kids-orbit-4 text-2xl">{k.satellites}</span>
+
+          <span className="tv-kids-side-left text-4xl md:text-5xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
+            {sideLeft}
+          </span>
+
+          <span
+            className="tv-kids-hero text-6xl md:text-7xl leading-none"
+            style={{ filter: `drop-shadow(0 0 18px ${k.ring})` }}
+          >
+            {heroEmoji}
+          </span>
+
+          <span className="tv-kids-side-right text-4xl md:text-5xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
+            {sideRight}
+          </span>
         </div>
       </div>
     );

@@ -90,6 +90,9 @@ class MainActivity : Activity() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                     }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        safeBrowsingEnabled = false
+                    }
                 }
                 webChromeClient = WebChromeClient()
                 webViewClient = object : WebViewClient() {

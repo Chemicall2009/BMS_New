@@ -9,10 +9,10 @@ android {
 
     defaultConfig {
         applicationId = "ru.bowsys.kiosk"
-        minSdk = 28
-        targetSdk = 32
-        versionCode = 1
-        versionName = "1.0"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 3
+        versionName = "1.3"
     }
 
     signingConfigs {
@@ -29,6 +29,7 @@ android {
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
+            signingConfig = signingConfigs.getByName("debugConfig")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

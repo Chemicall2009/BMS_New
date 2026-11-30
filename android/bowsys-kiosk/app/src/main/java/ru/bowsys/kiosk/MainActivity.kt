@@ -36,6 +36,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : Activity() {
 
@@ -150,7 +151,7 @@ class MainActivity : Activity() {
 
         setupCard.post {
             if (setupCard.width > maxSetupWidthPx) {
-                setupCard.layoutParams = (setupCard.layoutParams as FrameLayout.LayoutParams).apply {
+                setupCard.layoutParams = (setupCard.layoutParams as? FrameLayout.LayoutParams)?.apply {
                     width = maxSetupWidthPx
                     gravity = Gravity.CENTER
                 }
@@ -158,7 +159,7 @@ class MainActivity : Activity() {
         }
         errorCard.post {
             if (errorCard.width > maxErrorWidthPx) {
-                errorCard.layoutParams = (errorCard.layoutParams as LinearLayout.LayoutParams).apply {
+                errorCard.layoutParams = (errorCard.layoutParams as? LinearLayout.LayoutParams)?.apply {
                     width = maxErrorWidthPx
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
@@ -305,7 +306,8 @@ class MainActivity : Activity() {
 
         healthCheckJob?.cancel()
         healthCheckJob = activityScope.launch {
-            when (val result = HttpClient.checkHealth(normalizedUrl)) {
+            val result = withContext(Dispatchers.IO) { HttpClient.checkHealth(normalizedUrl) }
+            when (result) {
                 is HealthResult.Ok -> {
                     tvHealthStatus.text = "✅ Сервер доступен (HTTP ${result.code})"
                     tvHealthStatus.setTextColor(Color.parseColor("#4ADE80"))
@@ -460,7 +462,7 @@ class MainActivity : Activity() {
             while (isActive) {
                 val config = Config.load(this@MainActivity)
                 if (Config.isConfigured(this@MainActivity)) {
-                    val command = HttpClient.sendHeartbeat(config)
+                    val command = withContext(Dispatchers.IO) { HttpClient.sendHeartbeat(config) }
                     if (command != null) {
                         handleRemoteCommand(command)
                     }

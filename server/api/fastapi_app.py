@@ -1,3 +1,4 @@
+from fastapi import File
 """BoWSys FastAPI Application.
 Unifies REST API (/api/*) and WebSocket (/ws) under a single port and asyncio event loop.
 """

@@ -59,6 +59,11 @@ class TVSoundEngine {
   setEnabled(v: boolean) {
     this.enabled = v;
     try { localStorage.setItem("tv_sound_muted", v ? "0" : "1"); } catch {}
+    if (this.ctx && this.masterGain) {
+      try {
+        this.masterGain.gain.setTargetAtTime(v ? this._volume : 0, this.ctx.currentTime, 0.015);
+      } catch {}
+    }
   }
   setVolume(v: number) { this._volume = Math.max(0, Math.min(1, v));
     if (this.ctx && this.masterGain) {

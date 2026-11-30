@@ -4139,6 +4139,7 @@ React.useEffect(() => {
               if (audioBlocked) {
                 setAudioBlocked(false);
                 tvSounds.setEnabled(true);
+                tvSounds.welcome(activeThemeId || "modern-dark");
                 return;
               }
               tvSounds.setEnabled(!tvSounds.isEnabled);

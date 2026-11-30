@@ -216,8 +216,16 @@ export const ADULT_THEME_FLAVOR: Record<string, { good: string[]; bad: string[] 
 
 export function formatPlayerInsult(template: string, playerName?: string): string {
   const raw = String(playerName || "").trim();
-  const cleanName = (!raw || /^игрок\s*\d+$/i.test(raw)) ? "БРАТАН" : raw.toUpperCase();
-  return template.replace(/{NAME}/gi, cleanName);
+  const isDefault = !raw || /^игрок\s*\d+$/i.test(raw);
+  if (isDefault) {
+    return template
+      .replace(/\b(ОТ|У|ДЛЯ|ПРОТИВ|С|К|НАД|ИЗ-ЗА|БЕЗ)\s+\{NAME\}[,!]?/gi, "")
+      .replace(/\{NAME\}[,:]?\s*/gi, "")
+      .replace(/\s{2,}/g, " ")
+      .replace(/^[,\s!:-]+/, "")
+      .trim();
+  }
+  return template.replace(/\{NAME\}/gi, raw.toUpperCase());
 }
 
 export const THEME_BANNER_STYLE: Record<string, {
@@ -306,7 +314,8 @@ export function EventBanner({
 
   React.useEffect(() => {
     try {
-      tvSounds.event(type, 0);
+      const ctx = (tvSounds as any)?.ctx;
+      if (ctx && ctx.state === "running") tvSounds.event(type, 0);
     } catch {}
   }, [laneKey, type]);
 
@@ -322,7 +331,7 @@ export function EventBanner({
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-[126px] z-[95] pointer-events-none flex flex-col items-center justify-end px-6">
+    <div className="fixed inset-x-0 bottom-[104px] z-[95] pointer-events-none flex flex-col items-center justify-end px-6">
       <div className={`relative tv-fx-enter-${entry} text-center max-w-[92vw] px-8 py-4 rounded-3xl bg-slate-950/80 backdrop-blur-md border border-white/15 shadow-[0_12px_48px_rgba(0,0,0,0.85)]`}>
         {quality >= 2 && emojiSet.length > 0 && (
           <div className="flex justify-center gap-3 mb-1 text-2xl md:text-3xl leading-none select-none">

@@ -1795,8 +1795,8 @@ Object.assign(THEMES, {
   },
   "mario": {
     bg: "bg-gradient-to-b from-[#3b82f6] via-[#60a5fa] to-[#93c5fd]",
-    headerBg: "bg-[#dc2626]/95",
-    accent: "bg-[#facc15]", accentText: "text-[#dc2626]",
+    headerBg: "bg-[#b91c1c]/95",
+    accent: "bg-[#facc15]", accentText: "text-[#facc15]",
     accentGlow: "shadow-[0_5px_0_#1e3a8a,0_0_30px_rgba(250,204,21,0.6)]",
     cardBg: "bg-white/95", cardBorder: "border-[#1e3a8a]",
     textPrimary: "text-[#1e293b]", textSecondary: "text-[#1d4ed8]",
@@ -3383,14 +3383,14 @@ React.useEffect(() => {
       {cornerPopup && (
         <motion.div
           key={cornerPopup.id}
-          initial={{ x: 250, y: 250, scale: 0, opacity: 0 }}
+          initial={{ x: 180, y: -40, scale: 0.7, opacity: 0 }}
           animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-          exit={{ x: 250, y: 250, scale: 0, opacity: 0 }}
+          exit={{ x: 180, y: -40, scale: 0.7, opacity: 0 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          className="absolute bottom-24 right-10 z-[180] flex items-center gap-4 bg-black/85 backdrop-blur-md px-6 py-4 rounded-3xl border-2 border-white/20 shadow-[0_0_40px_rgba(0,0,0,0.8)] pointer-events-none"
+          className="fixed top-20 right-6 z- flex items-center gap-3 bg-slate-950/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-white/25 shadow-[0_8px_30px_rgba(0,0,0,0.85)] pointer-events-none"
         >
-          <span className="text-6xl tv-corner-emoji animate-[tvMemeBounce_0.6s_ease-out]">{cornerPopup.emoji}</span>
-          <span className="text-4xl font-black text-white italic tracking-tighter uppercase drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
+          <span className="text-4xl tv-corner-emoji animate-[tvMemeBounce_0.6s_ease-out]">{cornerPopup.emoji}</span>
+          <span className="text-2xl font-black text-white italic tracking-tight uppercase drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
             {cornerPopup.text}
           </span>
         </motion.div>

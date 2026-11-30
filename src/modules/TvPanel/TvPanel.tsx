@@ -7,7 +7,8 @@ import { twMerge } from "tailwind-merge";
 import { tvSounds } from "./tvSounds";
 import { TickerBar } from "./TickerBar";
 import { BallIndicator } from "./BallIndicator";
-import { IdleShow, SleepShow, IdleCharacters } from "./IdleAnimation";
+import { IdleCharacters } from "./IdleAnimation";
+import { StandbyShow, SleepShow } from "./StandbyScreens";
 import { createPortal } from "react-dom";
 
 function cn(...inputs: ClassValue[]) {
@@ -3758,7 +3759,7 @@ React.useEffect(() => {
   if (!lane || lane.status === "free") {
     return (
       <>
-        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id}  clubLogo={settings.clubLogo}/> : <IdleShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId}  clubLogo={settings.clubLogo}/>}
+        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id}  clubLogo={settings.clubLogo}/> : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId}  clubLogo={settings.clubLogo}/>}
       <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
         {/* WELCOME_SCREEN_V1 */}
       {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (

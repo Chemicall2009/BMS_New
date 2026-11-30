@@ -58,6 +58,7 @@ export const IDLE_THEMES: Record<string, IdleThemeStyle> = {
   "prince-of-persia": { bgClass: "bg-[#231206]", textClass: "text-[#fcd34d] font-serif", ballClass: "bg-[#d97706]/30 border-2 border-[#2dd4bf]", emoji: "⏳", deco: radial("from-amber-500/20 to-transparent"), phase2: "ПЕСКИ ВРЕМЕНИ ЖДУТ!" },
   "mario":          { bgClass: "bg-gradient-to-b from-[#2563eb] to-[#60a5fa]", textClass: "text-[#facc15] font-black uppercase", ballClass: "bg-[#dc2626] border-4 border-white", emoji: "🍄", deco: radial("from-red-500/15 to-transparent"), phase2: "СУПЕР-ИГРА НАЧИНАЕТСЯ!" },
   "mortal-kombat":  { bgClass: "bg-[#090505]", textClass: "text-[#f59e0b] font-serif uppercase", ballClass: "bg-[#991b1b]/50 border-2 border-[#f59e0b]", emoji: "🐉", deco: radial("from-red-600/30 to-transparent"), phase2: "ИСПЫТАЙ СВОЮ СИЛУ!" },
+  "zohan":          { bgClass: "bg-gradient-to-br from-[#0284c7] via-[#06b6d4] to-[#be185d]", textClass: "text-[#fde047] font-black italic", ballClass: "bg-[#ec4899]/40 border-2 border-[#fde047]", emoji: "✂️", deco: radial("from-pink-500/35 to-transparent"), phase2: "ШЁЛКОВО-ГЛАДКО! ДИСКО!" },
   "pacman":         { bgClass: "bg-black", textClass: "text-[#facc15] font-mono uppercase", ballClass: "bg-[#facc15]/20 border-4 border-[#2563eb]", emoji: "🟡", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(37,99,235,0.25),transparent_70%)]" />, phase2: "ИГРОК 1, НА СТАРТ!" },
 };
 
@@ -271,6 +272,7 @@ const IDLE_CHARACTERS_MAP: Record<string, { emoji: string; anim: string; quotes:
   "prince-of-persia": [{ emoji: "⏳", anim: "spin", quotes: ["Пески времени утекают — бросай!"] }, { emoji: "🗡️", anim: "float", quotes: ["Кинжал Времени указывает на страйк!"] }],
   "mario": [{ emoji: "🍄", anim: "jump-spin", quotes: ["Мамма миа! Пора прыгать за страйком!"] }, { emoji: "⭐", anim: "dance", quotes: ["Супер-звезда активирована — вперёд!"] }],
   "mortal-kombat": [{ emoji: "🐉", anim: "pulse", quotes: ["Иди сюда! Кегли ждут фаталити!"] }, { emoji: "🔥", anim: "dance", quotes: ["Битва за страйк продолжается!"] }],
+  "zohan":         [{ emoji: "✂️", anim: "dance", quotes: ["Сделаем кеглям шёлково-гладко!"] }, { emoji: "🥤", anim: "bounce", quotes: ["Физзи-Бубблех и хумус — залог страйка!"] }],
   "pacman": [{ emoji: "🟡", anim: "roll", quotes: ["Вака-вака! Пора съесть все кегли!"] }, { emoji: "👻", anim: "patrol", quotes: ["Призраки уже рядом — кати шар!"] }],
 };
 

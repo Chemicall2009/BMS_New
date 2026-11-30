@@ -7,7 +7,7 @@ const THEME_FAMILY: Record<string, SoundFamily> = {
   "gta6": "synthwave", "cyber-neon": "synthwave", "neon-night": "synthwave",
   "kill-bill": "katana",
   "jdm": "turbo",
-  "japan": "oriental", "prince-of-persia": "oriental",
+  "japan": "oriental", "prince-of-persia": "oriental", "zohan": "oriental",
   "wot": "tank", "military": "tank",
   "mario": "mario", "lego-classic": "mario",
   "pacman": "arcade", "retro-8bit": "arcade", "minecraft": "arcade",
@@ -256,6 +256,12 @@ class TVSoundEngine {
       case "pacman":
         play4s([494, 988, 740, 622, 988, 740, 622, 0, 523, 1046, 784, 659, 1046, 784, 659, 0, 494, 988, 740, 622, 988, 740, 622, 659, 698, 740, 784, 880, 988],
           0.135, 0.14, "triangle", 0.45, false);
+        break;
+      case "zohan":
+        this.thump(t, 0.85);
+        play4s([330, 349, 415, 440, 494, 523, 659, 523, 494, 440, 415, 440, 523, 659, 831, 880],
+          0.22, 0.26, "sawtooth", 0.34, true);
+        this.slide(660, 1320, 0.35, t + 3.45, "sine", 0.42);
         break;
       case "mortal-kombat":
         this.thump(t, 1.0);

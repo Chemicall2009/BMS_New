@@ -111,7 +111,7 @@ const LANE_THEMES = [
   "fixies", "military", "kolobok", "avatar",
   "football", "kuban",
   "gta6", "kill-bill", "jdm", "japan", "wot",
-  "prince-of-persia", "mario", "mortal-kombat", "pacman"
+  "prince-of-persia", "mario", "mortal-kombat", "pacman", "zohan"
 ] as const;
 
 // ─── Превью для миниатюрок тем (CSS-градиенты + эмодзи) ───
@@ -154,6 +154,7 @@ const THEME_PREVIEWS: Record<string, { bg: string; emoji: string }> = {
   "prince-of-persia": { bg: "linear-gradient(135deg, #042f2e 0%, #0d9488 60%, #f59e0b 100%)", emoji: "⏳" },
   "mario":            { bg: "linear-gradient(135deg, #2563eb 0%, #dc2626 55%, #facc15 100%)", emoji: "🍄" },
   "mortal-kombat":    { bg: "linear-gradient(135deg, #090505 0%, #991b1b 60%, #f59e0b 100%)", emoji: "🐉" },
+  "zohan":            { bg: "linear-gradient(135deg, #0284c7 0%, #ec4899 55%, #facc15 100%)", emoji: "✂️" },
   "pacman":           { bg: "linear-gradient(135deg, #000000 0%, #2563eb 55%, #facc15 100%)", emoji: "🟡" },
 };
 

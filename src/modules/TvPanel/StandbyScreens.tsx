@@ -52,6 +52,7 @@ const THEME_ACCENTS: Record<string, ThemeAccent> = {
   "prince-of-persia": { rgb: "252,211,77",   secondary: "45,212,191",    accent: "#fcd34d", gradient: "from-amber-300 via-teal-400 to-cyan-500" },
   "mario":            { rgb: "250,204,21",   secondary: "220,38,38",     accent: "#facc15", gradient: "from-yellow-300 via-red-500 to-blue-500" },
   "mortal-kombat":    { rgb: "245,158,11",   secondary: "220,38,38",     accent: "#f59e0b", gradient: "from-amber-400 via-red-500 to-orange-600" },
+  "zohan":            { rgb: "236,72,153",   secondary: "6,182,212",     accent: "#fde047", gradient: "from-cyan-400 via-pink-500 to-yellow-300" },
   "pacman":           { rgb: "250,204,21",   secondary: "37,99,235",     accent: "#facc15", gradient: "from-yellow-300 via-blue-400 to-amber-500" },
 };
 

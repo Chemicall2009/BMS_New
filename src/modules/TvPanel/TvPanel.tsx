@@ -881,6 +881,10 @@ const IDLE_CHARACTERS: Record<string, { emoji: string; anim: string; text: strin
     { emoji: "🍄", anim: "jump-spin", text: "", quotes: Array.of("Мамма миа! Пора прыгать за страйком!", "Время собрать все золотые монетки!") },
     { emoji: "⭐", anim: "dance", text: "", quotes: Array.of("Супер-звезда активирована — вперёд!") }
   ),
+  "zohan": Array.of(
+    { emoji: "✂️", anim: "dance", text: "", quotes: Array.of("Сделаем кеглям шёлково-гладко!", "Диско, диско, гуд, гуд! Кати шар!", "Не шути с Зоханом — выбивай страйк!") },
+    { emoji: "🥤", anim: "bounce", text: "", quotes: Array.of("Глоток Физзи-Бубблех — и все 10 лягут!", "Хумус придаёт шару супер-скорость!") }
+  ),
   "mortal-kombat": Array.of(
     { emoji: "🐉", anim: "pulse", text: "", quotes: Array.of("Иди сюда! Кегли ждут фаталити!", "Испытай свою силу в этом броске!") },
     { emoji: "🔥", anim: "dance", text: "", quotes: Array.of("Битва за страйк продолжается!") }
@@ -1806,6 +1810,19 @@ Object.assign(THEMES, {
     tickerBg: "bg-[#9a3412]", tickerText: "text-[#fef08a]",
     glowColor: "rgba(250,204,21,0.22)", fontFamily: "font-sans font-black",
   },
+  "zohan": {
+    bg: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]",
+    headerBg: "bg-[#082f49]/90 backdrop-blur-xl",
+    accent: "bg-[#ec4899]", accentText: "text-[#fde047]",
+    accentGlow: "shadow-[0_0_38px_rgba(236,72,153,0.65)]",
+    cardBg: "bg-[#0c4a6e]/80", cardBorder: "border-[#f472b6]/45",
+    textPrimary: "text-white", textSecondary: "text-[#bae6fd]",
+    tableHeaderBg: "bg-[#ec4899]/25", tableRowHover: "hover:bg-[#fde047]/10",
+    tableRowActive: "bg-gradient-to-r from-[#ec4899]/35 via-[#06b6d4]/25 to-[#facc15]/25",
+    timerBg: "bg-[#ec4899]", timerBorder: "border-[#fde047]", timerText: "text-white",
+    tickerBg: "bg-[#831843]", tickerText: "text-[#fde047]",
+    glowColor: "rgba(236,72,153,0.28)", fontFamily: "font-sans",
+  },
   "mortal-kombat": {
     bg: "bg-gradient-to-b from-[#090505] via-[#1f0707] to-[#090505]",
     headerBg: "bg-[#140404]/95",
@@ -1842,6 +1859,7 @@ Object.assign(IDLE_CONFIGS, {
   "prince-of-persia": { bgClass: "bg-[#231206]", textClass: "text-[#fcd34d] font-serif", ballClass: "bg-[#d97706]/30 border-2 border-[#2dd4bf]", emoji: "⏳", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.28),transparent_70%)]" />, phase2: "ПЕСКИ ВРЕМЕНИ ЖДУТ!" },
   "mario":            { bgClass: "bg-gradient-to-b from-[#2563eb] to-[#60a5fa]", textClass: "text-[#facc15] font-black uppercase", ballClass: "bg-[#dc2626] border-4 border-white", emoji: "🍄", deco: <div className="absolute bottom-0 inset-x-0 h-16 bg-[#b45309] border-t-4 border-[#fde047]" />, phase2: "IT'S-A ME, BOWLING!" },
   "mortal-kombat":    { bgClass: "bg-[#090505]", textClass: "text-[#f59e0b] font-serif uppercase", ballClass: "bg-[#991b1b]/50 border-2 border-[#f59e0b]", emoji: "🐉", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.35),transparent_70%)]" />, phase2: "TEST YOUR MIGHT!" },
+  "zohan":            { bgClass: "bg-gradient-to-br from-[#0284c7] via-[#06b6d4] to-[#be185d]", textClass: "text-[#fde047] font-black italic", ballClass: "bg-[#ec4899]/40 border-2 border-[#fde047]", emoji: "✂️", deco: <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.08)_0px,rgba(255,255,255,0.08)_18px,transparent_18px,transparent_36px)]" />, phase2: "ШЁЛКОВО-ГЛАДКО! ДИСКО!" },
   "pacman":           { bgClass: "bg-black", textClass: "text-[#facc15] font-mono uppercase", ballClass: "bg-[#facc15]/20 border-4 border-[#2563eb]", emoji: "🟡", deco: <div className="absolute inset-6 border-4 border-[#2563eb] rounded-2xl pointer-events-none" />, phase2: "READY! PLAYER 1" },
 } as any);
 
@@ -1880,6 +1898,7 @@ Object.assign(POSTGAME_CONFIGS, {
   "prince-of-persia": { bg: "bg-[#231206]", trophy: "⏳", title: "ПЕСКИ ВРЕМЕНИ ПОКОРЕНЫ", titleClass: "text-[#fcd34d] font-serif" },
   "mario":            { bg: "bg-[#2563eb]", trophy: "⭐", title: "COURSE CLEAR!", titleClass: "text-[#facc15] font-black uppercase" },
   "mortal-kombat":    { bg: "bg-[#090505]", trophy: "🐉", title: "FLAWLESS VICTORY!", titleClass: "text-[#f59e0b] font-serif uppercase" },
+  "zohan":            { bg: "bg-gradient-to-br from-[#082f49] to-[#831843]", trophy: "✂️", title: "ШЁЛКОВЫЙ ФИНИШ! ДИСКО-ДИСКО!", titleClass: "text-[#fde047] font-black italic" },
   "pacman":           { bg: "bg-black", trophy: "🟡", title: "HIGH SCORE! GAME OVER", titleClass: "text-[#facc15] font-mono uppercase" },
 } as any);
 

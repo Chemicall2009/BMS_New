@@ -2488,12 +2488,14 @@ React.useEffect(() => {
           // Логируем только значимые события, не SERVER_LOG/STATS_UPDATE/REGISTRY_UPDATE
           if (!["SERVER_LOG", "STATS_UPDATE", "REGISTRY_UPDATE", "LANE_WAKE"].includes(String(d?.type))) {
             console.log("[TV] WS:", d.type, d?.data?.kind || "");
-      if (m?.type === "TEST_SOUND") {
-        const targetLane = Number(m.lane_id ?? m.laneId ?? m.payload?.lane_id ?? 0);
+      if (d?.type === "TEST_SOUND") {
+        const p = d.data || d;
+        const targetLane = Number(p.lane_id ?? p.laneId ?? d.lane_id ?? 0);
         if (targetLane && lane?.id && targetLane !== Number(lane.id)) return;
-        const sndType = String(m.sound || m.event || m.payload?.sound || m.payload?.event || "STRIKE").toUpperCase();
-        const thId = String(m.theme || m.theme_id || m.payload?.theme || activeThemeId || "modern-dark");
-        const qVal = Number(m.quality ?? m.payload?.quality ?? 0);
+        const sndType = String(p.sound || p.event || p.kind || p.type || "STRIKE").toUpperCase();
+        const thId = String(p.theme || p.theme_id || p.themeId || activeThemeId || "modern-dark");
+        const qVal = Number(p.quality ?? p.soundQuality ?? 0);
+        console.log("[TV] TEST_SOUND play →", { sndType, thId, qVal, raw: p });
         try {
           if (qVal >= 1 && qVal <= 4) tvSounds.setQuality(qVal);
           tvSounds.setTheme(thId);
@@ -2503,10 +2505,10 @@ React.useEffect(() => {
           } else if (sndType === "GAME_OVER") {
             tvSounds.gameOver(thId);
           } else {
-            const vIdx = Number(m.variant ?? m.payload?.variant ?? 0);
+            const vIdx = Number(p.variant ?? 0);
             tvSounds.event(sndType, vIdx, thId);
           }
-        } catch {}
+        } catch (e) { console.warn("[TV] TEST_SOUND error", e); }
         return;
       }
           }

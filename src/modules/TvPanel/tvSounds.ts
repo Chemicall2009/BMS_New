@@ -1,132 +1,171 @@
-// TV_SOUNDS_DISTINCT_V1 — 41 тема с уникальными мотивами, волнами, FX и 4 уровнями качества
-// Совместимый API: event(), welcome(), gameOver(), setVolume(), setEnabled(), setQuality(), setTheme()
+/**
+ * TV SOUND ENGINE V5.2 ULTRA — Bowling Lane Sound System
+ * 41 тема × 4 вариации × 4 уровня качества
+ * Q4 Ultra: стерео-хорус ±9¢ + октавный shimmer + filter sweep + sub-bass + реверберация
+ */
 
-type NoteStep = [number, number, number]; // [freq, delaySec, durSec]
-type FxKind = "coin_pop"|"hijaz_spark"|"waka_gulp"|"katana_slash"|"turbo_rev"|"tank_boom"|"gong"|"retro_jump"|"crystal_chime"|"laser_zap"|"matrix_blip"|"wood_knock"|"radar_ping"|"vice_sweep"|"crowd_roar"|"bubble_pop"|"gear_click"|"sleigh_bell"|"arcade_fanfare";
+type NoteEvent = [freq: number, startSec: number, durSec: number, vel?: number];
+type FxStyle = "mario_coin"|"zohan_disco"|"vice_synth"|"katana_taiko"|"jdm_turbo"|
+  "mk_gong"|"pacman_waka"|"tank_cannon"|"persia_sands"|"japan_koto"|
+  "craft_xp"|"stadium_horn"|"royal_brass"|"cosmic_pad"|"cartoon_boing"|
+  "bubble_pop"|"gear_click"|"sleigh_bell"|"arcade_fanfare"|"wood_knock"|
+  "crystal_chime"|"laser_zap"|"matrix_blip"|"radar_ping"|"crowd_roar";
+type RhythmStyle = "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm";
+type SoundQuality = 1|2|3|4;
 
-interface ThemeSpec {
-  wave: OscillatorType;
-  bassWave: OscillatorType;
-  fx: FxKind;
-  reverbWet: number;
-  winVars: NoteStep[][];
-  spareVars: NoteStep[][];
-  loseVars: NoteStep[][];
-  welcome: NoteStep[];
+interface ThemeProfile {
+  leadWave: OscillatorType; subWave: OscillatorType; fx: FxStyle;
+  reverbMix: number; scale: number[]; rhythmStyle: RhythmStyle;
 }
 
 const NEG_EVENTS = new Set(["FOUL","GUTTER","MISS","SPLIT","CAMERA_FAILED","PIN_FLYOUT","BOUNCE"]);
 const BIG_EVENTS = new Set(["TURKEY","QUAD","FIVE_PLUS","PERFECT","TRIPLE"]);
 
-function makeWinLose(scale: number[]): { winVars: NoteStep[][]; spareVars: NoteStep[][]; loseVars: NoteStep[][] } {
-  const [n1,n2,n3,n4,n5,n6,n7,n8] = scale;
-  return {
-    winVars: [
-      [[n1,0,0.08],[n3,0.08,0.08],[n5,0.16,0.09],[n6,0.25,0.09],[n8,0.35,0.34]],
-      [[n3,0,0.08],[n5,0.08,0.08],[n6,0.16,0.08],[n8,0.24,0.12],[n7,0.38,0.34]],
-      [[n2,0,0.08],[n4,0.08,0.08],[n6,0.16,0.09],[n7,0.25,0.09],[n8,0.35,0.34]],
-      [[n5,0,0.07],[n6,0.08,0.07],[n7,0.16,0.08],[n8,0.24,0.36]],
-    ],
-    spareVars: [
-      [[n2,0,0.08],[n4,0.09,0.08],[n6,0.18,0.26]],
-      [[n3,0,0.08],[n5,0.09,0.08],[n7,0.18,0.26]],
-      [[n1,0,0.08],[n3,0.09,0.08],[n5,0.18,0.26]],
-      [[n4,0,0.08],[n6,0.09,0.08],[n8,0.18,0.26]],
-    ],
-    loseVars: [
-      [[n6,0,0.12],[n5,0.13,0.12],[n3,0.26,0.14],[n1,0.41,0.34]],
-      [[n7,0,0.12],[n6,0.13,0.12],[n4,0.26,0.14],[n2,0.41,0.34]],
-      [[n5,0,0.12],[n4,0.13,0.12],[n2,0.26,0.14],[n1,0.41,0.34]],
-      [[n4,0,0.12],[n3,0.13,0.12],[n2,0.26,0.14],[n1,0.41,0.36]],
-    ],
-  };
+const PROFILES: Record<string, ThemeProfile> = {
+  "mario":            { leadWave:"square",   subWave:"triangle", fx:"mario_coin",     reverbMix:0.12, rhythmStyle:"arcade",   scale:[523,659,784,1047,1319,1568,2093,2637] },
+  "pacman":           { leadWave:"triangle", subWave:"square",   fx:"pacman_waka",    reverbMix:0.10, rhythmStyle:"arcade",   scale:[494,523,622,659,740,784,988,1046] },
+  "zohan":            { leadWave:"sawtooth", subWave:"sine",     fx:"zohan_disco",    reverbMix:0.24, rhythmStyle:"disco",    scale:[330,349,415,440,494,523,622,659] },
+  "kill-bill":        { leadWave:"sawtooth", subWave:"triangle", fx:"katana_taiko",   reverbMix:0.26, rhythmStyle:"action",   scale:[247,262,294,330,392,440,494,587] },
+  "gta6":             { leadWave:"sawtooth", subWave:"sine",     fx:"vice_synth",     reverbMix:0.30, rhythmStyle:"synth",    scale:[261,329,392,523,659,784,988,1175] },
+  "mortal-kombat":    { leadWave:"sawtooth", subWave:"sawtooth", fx:"mk_gong",        reverbMix:0.25, rhythmStyle:"action",   scale:[220,247,262,294,330,349,392,440] },
+  "wot":              { leadWave:"square",   subWave:"sawtooth", fx:"tank_cannon",    reverbMix:0.20, rhythmStyle:"action",   scale:[196,262,330,392,440,523,659,784] },
+  "military":         { leadWave:"triangle", subWave:"sine",     fx:"tank_cannon",    reverbMix:0.16, rhythmStyle:"action",   scale:[262,330,349,392,440,523,659,698] },
+  "jdm":              { leadWave:"sawtooth", subWave:"sawtooth", fx:"jdm_turbo",      reverbMix:0.18, rhythmStyle:"synth",    scale:[330,440,554,659,740,880,988,1109] },
+  "japan":            { leadWave:"sine",     subWave:"sine",     fx:"japan_koto",     reverbMix:0.22, rhythmStyle:"oriental", scale:[294,330,349,440,494,587,659,740] },
+  "prince-of-persia": { leadWave:"sine",     subWave:"triangle", fx:"persia_sands",   reverbMix:0.24, rhythmStyle:"oriental", scale:[294,311,370,392,440,466,587,740] },
+  "minecraft":        { leadWave:"sine",     subWave:"triangle", fx:"craft_xp",       reverbMix:0.16, rhythmStyle:"playful",  scale:[370,440,554,659,740,880,988,1109] },
+  "football":         { leadWave:"triangle", subWave:"sine",     fx:"stadium_horn",   reverbMix:0.22, rhythmStyle:"royal",    scale:[392,523,659,784,880,1047,1175,1319] },
+  "handoff":          { leadWave:"sawtooth", subWave:"triangle", fx:"stadium_horn",   reverbMix:0.18, rhythmStyle:"royal",    scale:[440,554,659,880,988,1109,1319,1480] },
+  "pro-league":       { leadWave:"triangle", subWave:"sine",     fx:"stadium_horn",   reverbMix:0.20, rhythmStyle:"royal",    scale:[330,440,587,659,784,880,988,1175] },
+  "kuban":            { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.18, rhythmStyle:"disco",    scale:[392,494,587,659,784,880,988,1175] },
+  "russia":           { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.20, rhythmStyle:"royal",    scale:[262,330,349,392,440,494,523,659] },
+  "royal-gold":       { leadWave:"triangle", subWave:"sine",     fx:"royal_brass",    reverbMix:0.26, rhythmStyle:"royal",    scale:[392,494,587,784,988,1175,1319,1568] },
+  "cyber-neon":       { leadWave:"sawtooth", subWave:"sine",     fx:"laser_zap",      reverbMix:0.22, rhythmStyle:"synth",    scale:[330,392,494,659,784,988,1175,1318] },
+  "neon-night":       { leadWave:"triangle", subWave:"sine",     fx:"vice_synth",     reverbMix:0.20, rhythmStyle:"disco",    scale:[294,330,440,587,740,880,988,1175] },
+  "matrix-green":     { leadWave:"sawtooth", subWave:"sine",     fx:"matrix_blip",    reverbMix:0.14, rhythmStyle:"synth",    scale:[220,262,330,392,440,523,659,784] },
+  "cosmic":           { leadWave:"sine",     subWave:"sine",     fx:"cosmic_pad",     reverbMix:0.28, rhythmStyle:"warm",     scale:[261,330,440,523,659,784,988,1318] },
+  "avatar":           { leadWave:"sine",     subWave:"triangle", fx:"cosmic_pad",     reverbMix:0.26, rhythmStyle:"oriental", scale:[330,370,494,659,740,880,988,1175] },
+  "ocean":            { leadWave:"sine",     subWave:"sine",     fx:"bubble_pop",     reverbMix:0.24, rhythmStyle:"warm",     scale:[262,330,392,494,587,659,784,988] },
+  "fixies":           { leadWave:"square",   subWave:"triangle", fx:"gear_click",     reverbMix:0.12, rhythmStyle:"playful",  scale:[587,659,784,880,988,1047,1175,1318] },
+  "kolobok":          { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.14, rhythmStyle:"playful",  scale:[392,440,494,523,587,659,784,880] },
+  "labubu":           { leadWave:"sine",     subWave:"triangle", fx:"bubble_pop",     reverbMix:0.16, rhythmStyle:"playful",  scale:[659,784,988,1175,1318,1397,1568,1760] },
+  "popit":            { leadWave:"sine",     subWave:"triangle", fx:"bubble_pop",     reverbMix:0.12, rhythmStyle:"playful",  scale:[523,587,659,698,784,880,988,1046] },
+  "new-year":         { leadWave:"sine",     subWave:"triangle", fx:"sleigh_bell",    reverbMix:0.20, rhythmStyle:"royal",    scale:[523,587,659,698,784,880,988,1047] },
+  "kids-pop":         { leadWave:"sine",     subWave:"triangle", fx:"cartoon_boing",  reverbMix:0.12, rhythmStyle:"playful",  scale:[523,587,659,784,880,1047,1175,1318] },
+  "kids-cartoon":     { leadWave:"triangle", subWave:"sine",     fx:"cartoon_boing",  reverbMix:0.12, rhythmStyle:"playful",  scale:[587,659,740,784,880,988,1047,1175] },
+  "cartoon-modern":   { leadWave:"triangle", subWave:"sine",     fx:"arcade_fanfare", reverbMix:0.14, rhythmStyle:"arcade",   scale:[440,494,587,740,880,988,1175,1318] },
+  "lego-classic":     { leadWave:"square",   subWave:"triangle", fx:"mario_coin",     reverbMix:0.12, rhythmStyle:"arcade",   scale:[523,659,784,880,1047,1175,1319,1568] },
+  "retro-8bit":       { leadWave:"square",   subWave:"square",   fx:"arcade_fanfare", reverbMix:0.10, rhythmStyle:"arcade",   scale:[262,294,330,392,440,523,587,659] },
+  "classic-wood":     { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.16, rhythmStyle:"warm",     scale:[330,370,415,494,554,659,740,831] },
+  "leather":          { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.18, rhythmStyle:"warm",     scale:[294,330,370,440,494,554,659,740] },
+  "paper":            { leadWave:"sine",     subWave:"sine",     fx:"crystal_chime",  reverbMix:0.12, rhythmStyle:"warm",     scale:[523,587,659,698,784,880,988,1047] },
+  "circuit":          { leadWave:"square",   subWave:"sine",     fx:"matrix_blip",    reverbMix:0.14, rhythmStyle:"synth",    scale:[440,523,659,880,1046,1318,1568,1760] },
+  "mechanism":        { leadWave:"square",   subWave:"sawtooth", fx:"gear_click",     reverbMix:0.16, rhythmStyle:"action",   scale:[220,277,330,440,554,659,880,1109] },
+  "modern-dark":      { leadWave:"triangle", subWave:"sine",     fx:"arcade_fanfare", reverbMix:0.15, rhythmStyle:"synth",    scale:[440,494,554,659,740,880,988,1109] },
+  "minimal-light":    { leadWave:"sine",     subWave:"sine",     fx:"crystal_chime",  reverbMix:0.10, rhythmStyle:"warm",     scale:[587,659,740,880,988,1175,1318,1480] },
+};
+
+function getProfile(id: string): ThemeProfile { return PROFILES[id] || PROFILES["modern-dark"]; }
+
+// ─── 4 уникальных вариации по ритмическому стилю (без reverse!) ───
+function makeWinVariants(p: ThemeProfile): NoteEvent[][] {
+  const s = p.scale;
+  switch (p.rhythmStyle) {
+    case "arcade": return [
+      [[s[0],0,.07,.8],[s[2],.08,.07,.85],[s[4],.16,.07,.9],[s[7],.25,.14,.95],[s[5],.41,.09,.9],[s[7],.52,.36,1]],
+      [[s[2],0,.06,.8],[s[4],.07,.06,.85],[s[5],.14,.06,.9],[s[6],.21,.06,.95],[s[7],.28,.40,1]],
+      [[s[4],0,.08,.85],[s[2],.09,.07,.8],[s[4],.18,.08,.9],[s[6],.28,.09,.95],[s[7],.39,.38,1]],
+      [[s[0],0,.06,.8],[s[1],.07,.06,.82],[s[2],.14,.06,.85],[s[4],.21,.07,.9],[s[5],.29,.08,.95],[s[7],.38,.40,1]],
+    ];
+    case "disco": return [
+      [[s[0],0,.08,.85],[s[1],.09,.07,.85],[s[2],.17,.09,.9],[s[4],.28,.08,.92],[s[6],.38,.10,.96],[s[7],.50,.42,1]],
+      [[s[2],0,.07,.85],[s[4],.08,.07,.9],[s[6],.16,.09,.95],[s[4],.27,.07,.88],[s[7],.36,.44,1]],
+      [[s[0],0,.09,.85],[s[2],.11,.08,.9],[s[3],.20,.08,.92],[s[5],.30,.09,.95],[s[7],.41,.44,1]],
+      [[s[4],0,.07,.88],[s[5],.08,.07,.9],[s[6],.16,.08,.94],[s[7],.26,.14,.98],[s[6],.42,.08,.9],[s[7],.52,.42,1]],
+    ];
+    case "action": return [
+      [[s[0],0,.09,.9],[s[0],.11,.08,.88],[s[3],.21,.10,.95],[s[4],.33,.11,.96],[s[7],.46,.44,1]],
+      [[s[0],0,.08,.9],[s[2],.09,.08,.9],[s[4],.18,.09,.95],[s[3],.29,.08,.9],[s[7],.39,.46,1]],
+      [[s[1],0,.08,.88],[s[3],.10,.08,.92],[s[5],.20,.10,.96],[s[7],.32,.46,1]],
+      [[s[0],0,.07,.9],[s[3],.08,.07,.92],[s[4],.16,.07,.94],[s[5],.24,.08,.96],[s[7],.34,.46,1]],
+    ];
+    case "oriental": return [
+      [[s[0],0,.09,.82],[s[1],.10,.08,.85],[s[3],.19,.10,.9],[s[4],.31,.11,.94],[s[6],.44,.12,.96],[s[7],.58,.44,1]],
+      [[s[2],0,.08,.84],[s[3],.09,.08,.88],[s[5],.19,.10,.92],[s[6],.31,.11,.96],[s[7],.44,.44,1]],
+      [[s[0],0,.08,.82],[s[2],.10,.08,.86],[s[4],.20,.09,.9],[s[5],.31,.10,.94],[s[7],.43,.45,1]],
+      [[s[3],0,.08,.85],[s[4],.09,.08,.88],[s[6],.19,.10,.94],[s[5],.31,.08,.9],[s[7],.41,.46,1]],
+    ];
+    case "royal": return [
+      [[s[0],0,.10,.85],[s[2],.12,.09,.88],[s[4],.23,.11,.92],[s[5],.36,.10,.95],[s[7],.48,.48,1]],
+      [[s[1],0,.09,.84],[s[3],.11,.09,.88],[s[5],.22,.10,.92],[s[7],.34,.48,1]],
+      [[s[0],0,.08,.82],[s[4],.10,.09,.90],[s[6],.21,.10,.94],[s[7],.33,.50,1]],
+      [[s[2],0,.09,.85],[s[4],.10,.08,.88],[s[5],.20,.10,.92],[s[7],.32,.12,.96],[s[6],.46,.08,.90],[s[7],.56,.48,1]],
+    ];
+    case "playful": return [
+      [[s[0],0,.07,.80],[s[2],.08,.07,.84],[s[4],.16,.08,.90],[s[6],.26,.07,.94],[s[7],.35,.38,1]],
+      [[s[1],0,.08,.82],[s[3],.09,.07,.86],[s[5],.18,.08,.92],[s[7],.28,.40,1]],
+      [[s[0],0,.06,.78],[s[2],.07,.06,.82],[s[4],.14,.07,.88],[s[5],.22,.08,.92],[s[7],.32,.42,1]],
+      [[s[3],0,.07,.82],[s[5],.08,.07,.86],[s[6],.16,.08,.90],[s[7],.26,.10,.95],[s[5],.38,.07,.88],[s[7],.47,.40,1]],
+    ];
+    default: return [ // warm, synth
+      [[s[0],0,.09,.80],[s[2],.10,.09,.85],[s[4],.21,.11,.92],[s[5],.34,.11,.96],[s[7],.47,.44,1]],
+      [[s[1],0,.08,.80],[s[3],.09,.09,.86],[s[5],.20,.10,.92],[s[7],.32,.44,1]],
+      [[s[2],0,.08,.82],[s[4],.10,.08,.88],[s[6],.20,.10,.94],[s[7],.32,.44,1]],
+      [[s[0],0,.08,.82],[s[4],.10,.09,.90],[s[5],.21,.09,.94],[s[6],.32,.10,.96],[s[7],.44,.44,1]],
+    ];
+  }
 }
 
-function makeWelcome(scale: number[]): NoteStep[] {
-  const [n1,n2,n3,n4,n5,n6,n7,n8] = scale;
+function makeSpareVariants(s: number[]): NoteEvent[][] {
   return [
-    [n1,0,0.18],[n3,0.20,0.18],[n5,0.40,0.18],[n6,0.60,0.20],[n8,0.82,0.28],
-    [n6,1.18,0.16],[n5,1.36,0.16],[n3,1.56,0.18],[n2,1.76,0.22],[n1,2.00,0.34],
-    [n3,2.42,0.16],[n5,2.60,0.16],[n6,2.78,0.18],[n7,2.98,0.18],[n8,3.18,0.52],
+    [[s[1],0,.10,.78],[s[3],.11,.10,.86],[s[5],.23,.34,.94]],
+    [[s[0],0,.09,.78],[s[2],.10,.10,.85],[s[4],.22,.34,.92]],
+    [[s[2],0,.09,.80],[s[4],.10,.10,.88],[s[6],.22,.34,.94]],
+    [[s[1],0,.08,.78],[s[4],.10,.10,.86],[s[6],.22,.34,.94]],
   ];
 }
 
-// ─── Уникальные профили для каждой из 41 темы ───
-const SPECS: Record<string, ThemeSpec> = {};
-
-// Ручные профили для ключевых тем с уникальными масштабами и FX
-const MANUAL: Record<string, [OscillatorType, OscillatorType, FxKind, number, number[]]> = {
-  "mario":            ["square",   "square",   "coin_pop",       0.10, [523,659,784,1047,1319,1568,2093,2637]],
-  "pacman":           ["triangle", "square",   "waka_gulp",      0.08, [494,523,622,659,740,784,988,1046]],
-  "zohan":            ["sawtooth", "triangle", "hijaz_spark",    0.20, [330,349,415,440,494,523,622,659]],
-  "kill-bill":        ["sawtooth", "sine",     "katana_slash",   0.18, [220,262,294,330,392,440,523,587]],
-  "jdm":              ["sawtooth", "sawtooth", "turbo_rev",      0.16, [330,440,554,659,740,880,988,1109]],
-  "mortal-kombat":    ["sawtooth", "sawtooth", "gong",           0.24, [220,247,262,294,330,349,392,440]],
-  "wot":              ["square",   "sawtooth", "tank_boom",      0.18, [196,262,330,392,440,523,659,784]],
-  "military":         ["triangle", "sine",     "tank_boom",      0.14, [262,330,349,392,440,523,659,698]],
-  "japan":            ["sine",     "sine",     "hijaz_spark",    0.20, [294,330,349,440,494,587,659,740]],
-  "prince-of-persia": ["sine",     "triangle", "hijaz_spark",    0.22, [294,311,370,392,440,466,587,740]],
-  "gta6":             ["sawtooth", "triangle", "vice_sweep",     0.22, [261,329,392,523,659,784,988,1175]],
-  "football":         ["triangle", "sine",     "crowd_roar",     0.20, [392,523,659,784,880,1047,1175,1319]],
-  "handoff":          ["sawtooth", "triangle", "crowd_roar",     0.16, [440,554,659,880,988,1109,1319,1480]],
-  "pro-league":       ["triangle", "sine",     "crowd_roar",     0.18, [330,440,659,587,659,880,784,988]],
-  "kuban":            ["triangle", "sine",     "wood_knock",     0.16, [392,494,587,659,587,494,392,784]],
-  "russia":           ["triangle", "sine",     "wood_knock",     0.18, [262,349,330,392,440,523,494,659]],
-  "royal-gold":       ["triangle", "sine",     "crystal_chime",  0.22, [392,494,587,784,988,1175,1319,1568]],
-  "cyber-neon":       ["sawtooth", "sine",     "laser_zap",      0.20, [330,494,659,988,659,494,392,784]],
-  "neon-night":       ["triangle", "sine",     "vice_sweep",     0.18, [294,440,587,740,587,440,330,880]],
-  "matrix-green":     ["sawtooth", "sine",     "matrix_blip",    0.12, [220,262,330,392,440,523,659,784]],
-  "cosmic":           ["sine",     "sine",     "radar_ping",     0.26, [261,330,440,523,659,784,988,1318]],
-  "avatar":           ["sine",     "triangle", "radar_ping",     0.24, [330,494,659,740,659,494,370,988]],
-  "ocean":            ["sine",     "sine",     "bubble_pop",     0.22, [262,330,392,494,587,659,784,988]],
-  "minecraft":        ["sine",     "triangle", "wood_knock",     0.14, [370,440,554,659,554,440,370,740]],
-  "lego-classic":     ["square",   "triangle", "coin_pop",       0.10, [523,659,784,659,784,1047,784,1319]],
-  "new-year":         ["sine",     "triangle", "sleigh_bell",    0.16, [659,659,659,784,523,587,659,698]],
-  "kids-pop":         ["sine",     "triangle", "bubble_pop",     0.10, [523,659,784,1047,784,659,587,880]],
-  "kids-cartoon":     ["triangle", "sine",     "arcade_fanfare", 0.10, [587,740,880,740,587,659,784,988]],
-  "cartoon-modern":   ["triangle", "sine",     "arcade_fanfare", 0.12, [440,587,740,880,740,587,494,988]],
-  "labubu":           ["sine",     "triangle", "bubble_pop",     0.14, [784,988,1175,988,784,659,784,1318]],
-  "popit":            ["sine",     "triangle", "bubble_pop",     0.10, [523,587,659,698,784,880,988,1046]],
-  "fixies":           ["square",   "triangle", "gear_click",     0.10, [659,784,659,880,784,659,587,988]],
-  "kolobok":          ["triangle", "sine",     "wood_knock",     0.12, [392,494,587,494,392,440,523,784]],
-  "classic-wood":     ["triangle", "sine",     "wood_knock",     0.14, [330,415,494,659,494,415,370,554]],
-  "leather":          ["triangle", "sine",     "wood_knock",     0.16, [294,370,440,554,440,370,330,494]],
-  "paper":            ["sine",     "sine",     "crystal_chime",  0.10, [523,659,784,659,523,587,698,880]],
-  "circuit":          ["square",   "sine",     "matrix_blip",    0.12, [440,880,659,1318,880,659,523,1046]],
-  "mechanism":        ["square",   "sawtooth", "gear_click",     0.14, [220,330,440,330,220,330,554,440]],
-  "modern-dark":      ["triangle", "sine",     "arcade_fanfare", 0.12, [440,554,659,880,659,554,494,659]],
-  "minimal-light":    ["sine",     "sine",     "crystal_chime",  0.08, [587,740,880,740,587,659,880,1175]],
-};
-
-// Генерируем полные спеки для всех тем
-for (const [key, [wave, bassWave, fx, reverbWet, scale]] of Object.entries(MANUAL)) {
-  const vars = makeWinLose(scale);
-  SPECS[key] = {
-    wave, bassWave, fx, reverbWet,
-    ...vars,
-    welcome: makeWelcome(scale),
-  };
+function makeNegativeVariants(s: number[]): NoteEvent[][] {
+  return [
+    [[s[5],0,.13,.84],[s[3],.14,.14,.76],[s[1],.30,.16,.72],[s[0],.48,.38,.78]],
+    [[s[4],0,.12,.82],[s[2],.13,.13,.75],[s[1],.28,.15,.70],[s[0],.45,.38,.76]],
+    [[s[6],0,.11,.84],[s[4],.12,.12,.76],[s[2],.26,.15,.72],[s[0],.43,.40,.78]],
+    [[s[3],0,.13,.82],[s[2],.14,.13,.76],[s[1],.29,.15,.72],[s[0],.46,.38,.76]],
+  ];
 }
 
-function getSpec(id: string): ThemeSpec {
-  return SPECS[id] || SPECS["modern-dark"];
+function makeWelcome(p: ThemeProfile): NoteEvent[] {
+  const s = p.scale;
+  return [
+    [s[0],0.00,0.16,0.75],[s[2],0.18,0.16,0.80],[s[4],0.36,0.18,0.88],[s[5],0.56,0.20,0.92],[s[7],0.78,0.44,0.98],
+    [s[6],1.28,0.16,0.84],[s[5],1.46,0.16,0.82],[s[4],1.64,0.18,0.86],[s[2],1.84,0.22,0.80],
+    [s[1],2.14,0.16,0.82],[s[3],2.32,0.16,0.86],[s[5],2.50,0.18,0.92],[s[6],2.70,0.20,0.95],[s[7],2.92,0.58,1.00],
+  ];
 }
 
-function hashCode(str: string): number {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
-  return Math.abs(h);
+function makeGameOver(s: number[]): NoteEvent[] {
+  return [
+    [s[0],0.00,0.20,0.76],[s[2],0.22,0.20,0.80],[s[4],0.44,0.22,0.84],
+    [s[5],0.68,0.22,0.86],[s[6],0.92,0.24,0.90],[s[7],1.18,0.62,0.96],
+  ];
 }
 
+// ═══════════════════════════════════════════════════════════════
 class TVSoundEngine {
   private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
+  private master: GainNode | null = null;
+  private dryGain: GainNode | null = null;
   private wetGain: GainNode | null = null;
+  private reverbSend: GainNode | null = null;
+  private convolver: ConvolverNode | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
+  private limiter: DynamicsCompressorNode | null = null;
   private enabled = true;
-  private _volume = 0.55;
-  private unlocked = false;
+  private _volume = 0.58;
   private _theme = "modern-dark";
-  private _quality: 1|2|3|4 = 3;
+  private _quality: SoundQuality = 3;
+  private _reverb = 0.48;
+  private unlocked = false;
   private lastVarByKey: Record<string, number> = {};
 
   init(): AudioContext | null {
@@ -138,42 +177,79 @@ class TVSoundEngine {
     try {
       if (localStorage.getItem("tv_sound_muted") === "1") this.enabled = false;
       const q = Number(localStorage.getItem("tv_sound_quality"));
-      if (q >= 1 && q <= 4) this._quality = q as 1|2|3|4;
+      if (q >= 1 && q <= 4) this._quality = q as SoundQuality;
     } catch {}
     if (this.ctx) {
       try {
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.enabled ? this._volume : 0;
-        this.masterGain.connect(this.ctx.destination);
-        // Procedural reverb
-        const len = Math.max(1, Math.floor(this.ctx.sampleRate * 1.5));
-        const imp = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
-        for (let c = 0; c < 2; c++) {
-          const d = imp.getChannelData(c);
-          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.0);
-        }
-        const conv = this.ctx.createConvolver(); conv.buffer = imp;
+        // Master chain: voices → compressor → dry/wet split → limiter → destination
+        this.compressor = this.ctx.createDynamicsCompressor();
+        this.compressor.threshold.value = -18;
+        this.compressor.knee.value = 12;
+        this.compressor.ratio.value = 3.2;
+        this.compressor.attack.value = 0.004;
+        this.compressor.release.value = 0.20;
+
+        this.dryGain = this.ctx.createGain();
+        this.dryGain.gain.value = 0.88;
+
+        // Reverb bus
+        this.convolver = this.ctx.createConvolver();
+        this.convolver.buffer = this.makeImpulse(1.65, 2.3);
+        this.reverbSend = this.ctx.createGain();
+        this.reverbSend.gain.value = 0.28;
         this.wetGain = this.ctx.createGain();
-        this.wetGain.gain.value = 0.12;
-        this.masterGain.connect(conv);
-        conv.connect(this.wetGain);
-        this.wetGain.connect(this.ctx.destination);
+        this.wetGain.gain.value = this._reverb;
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.enabled ? this._volume : 0;
+
+        this.limiter = this.ctx.createDynamicsCompressor();
+        this.limiter.threshold.value = -6;
+        this.limiter.knee.value = 4;
+        this.limiter.ratio.value = 10;
+        this.limiter.attack.value = 0.001;
+        this.limiter.release.value = 0.10;
+
+        // Routing
+        this.compressor.connect(this.dryGain);
+        this.dryGain.connect(this.master);
+        this.compressor.connect(this.reverbSend);
+        this.reverbSend.connect(this.convolver);
+        this.convolver.connect(this.wetGain);
+        this.wetGain.connect(this.master);
+        this.master.connect(this.limiter);
+        this.limiter.connect(this.ctx.destination);
       } catch {}
     }
     return this.ctx;
   }
 
-  async unlock() {
-    const ctx = this.init(); if (!ctx) return;
-    if (ctx.state === "suspended") { try { await ctx.resume(); } catch {} }
-    this.unlocked = ctx.state === "running";
+  private makeImpulse(seconds: number, decay: number): AudioBuffer {
+    const ctx = this.ctx!;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return buf;
+  }
+
+  async unlock(): Promise<boolean> {
+    const ctx = this.init();
+    if (!ctx) return false;
+    try {
+      if (ctx.state === "suspended") await ctx.resume();
+      this.unlocked = ctx.state === "running";
+      return this.unlocked;
+    } catch { return false; }
   }
 
   setTheme(id?: string) {
     if (!id) return; this._theme = id;
     if (this.ctx && this.wetGain) {
-      const spec = getSpec(id);
-      const wet = this._quality < 3 ? 0 : spec.reverbWet;
+      const p = getProfile(id);
+      const wet = this._quality < 3 ? 0 : p.reverbMix;
       try { this.wetGain.gain.setTargetAtTime(wet, this.ctx.currentTime, 0.05); } catch {}
     }
   }
@@ -182,224 +258,309 @@ class TVSoundEngine {
   setEnabled(v: boolean) {
     this.enabled = v;
     try { localStorage.setItem("tv_sound_muted", v ? "0" : "1"); } catch {}
-    if (this.ctx && this.masterGain) {
-      try { this.masterGain.gain.setTargetAtTime(v ? this._volume : 0, this.ctx.currentTime, 0.015); } catch {}
+    if (this.ctx && this.master) {
+      try { this.master.gain.setTargetAtTime(v ? this._volume : 0, this.ctx.currentTime, 0.015); } catch {}
     }
   }
   setVolume(v: number) {
     this._volume = Math.max(0, Math.min(1, v));
-    if (this.ctx && this.masterGain) {
-      try { this.masterGain.gain.setTargetAtTime(this.enabled ? this._volume : 0, this.ctx.currentTime, 0.015); } catch {}
+    if (this.ctx && this.master) {
+      try { this.master.gain.setTargetAtTime(this.enabled ? this._volume : 0, this.ctx.currentTime, 0.015); } catch {}
     }
   }
   get quality() { return this._quality; }
   setQuality(q: number) {
-    this._quality = Math.max(1, Math.min(4, Math.round(Number(q) || 3))) as 1|2|3|4;
+    this._quality = Math.max(1, Math.min(4, Math.round(Number(q) || 3))) as SoundQuality;
     try { localStorage.setItem("tv_sound_quality", String(this._quality)); } catch {}
     this.setTheme(this._theme);
-  }
-
-  get isUnlocked(): boolean {
-    return !!this.ctx && this.ctx.state === "running";
   }
 
   private ensure(): AudioContext | null {
     if (!this.enabled) return null;
     const ctx = this.init(); if (!ctx) return null;
     if (ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
-      if (ctx.state === "suspended") return null;
+      // Не пытаемся играть до разблокировки — избегаем console warnings
+      return null;
     }
-    this.unlocked = true;
     return ctx;
   }
 
-  private scheduleNotes(spec: ThemeSpec, notes: NoteStep[], quality: number) {
-    const ctx = this.ensure();
-    if (!ctx || !this.masterGain) return;
+  private dest(): AudioNode {
+    return this.compressor || this.master || (this.ctx?.destination as AudioNode);
+  }
+
+  // ─── Core synthesis with Q4 Ultra layers ───
+  private scheduleNotes(profile: ThemeProfile, notes: NoteEvent[], quality: SoundQuality) {
+    const ctx = this.ensure(); if (!ctx) return;
     const now = ctx.currentTime;
     const speedScale = quality === 1 ? 0.95 : quality === 2 ? 1.0 : quality === 3 ? 1.04 : 1.08;
-    const dest = this.masterGain;
+    const d = this.dest();
 
     for (let idx = 0; idx < notes.length; idx++) {
-      const [freq, delay, dur] = notes[idx];
+      const [freq, delay, dur, vel] = notes[idx];
       if (freq <= 0) continue;
-      const startT = now + delay / speedScale;
-      const durT = dur / speedScale;
+      const st = now + delay / speedScale;
+      const dt = dur / speedScale;
+      const v = vel ?? 1.0;
+      const isLast = idx === notes.length - 1;
+
+      // Q1: pure square
+      if (quality === 1) {
+        const osc = ctx.createOscillator(); const g = ctx.createGain();
+        osc.type = "square"; osc.frequency.setValueAtTime(freq, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(Math.max(0.001, 0.22 * v), st + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + dt);
+        osc.connect(g); g.connect(d); osc.start(st); osc.stop(st + dt + 0.02);
+        continue;
+      }
 
       // Main voice
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = quality === 1 ? "square" : spec.wave;
-      osc.frequency.setValueAtTime(freq, startT);
-      g.gain.setValueAtTime(0.0001, startT);
-      g.gain.linearRampToValueAtTime(Math.max(0.001, 0.24 * (quality === 4 ? 1.2 : 1)), startT + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, startT + durT);
-      osc.connect(g); g.connect(dest);
-      osc.start(startT); osc.stop(startT + durT + 0.02);
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = quality === 2 && profile.leadWave === "sine" ? "triangle" : profile.leadWave;
+      osc.frequency.setValueAtTime(freq, st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(Math.max(0.001, 0.24 * v * (quality === 4 ? 1.15 : 1)), st + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + dt);
+      osc.connect(g); g.connect(d); osc.start(st); osc.stop(st + dt + 0.02);
 
-      // Bass layer (every 2nd note, quality >= 2)
-      if (idx % 2 === 0 && quality >= 2) {
-        const bOsc = ctx.createOscillator();
-        const bG = ctx.createGain();
-        bOsc.type = spec.bassWave;
-        bOsc.frequency.setValueAtTime(freq / 2, startT);
-        bG.gain.setValueAtTime(0.12, startT);
-        bG.gain.exponentialRampToValueAtTime(0.001, startT + durT * 1.2);
-        bOsc.connect(bG); bG.connect(dest);
-        bOsc.start(startT); bOsc.stop(startT + durT * 1.2 + 0.02);
+      // Sub-bass (Q2+)
+      if (quality >= 2 && idx % 2 === 0) {
+        const bO = ctx.createOscillator(); const bG = ctx.createGain();
+        bO.type = profile.subWave; bO.frequency.setValueAtTime(freq / 2, st);
+        bG.gain.setValueAtTime(0.0001, st);
+        bG.gain.linearRampToValueAtTime(0.12 * v, st + 0.01);
+        bG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.2);
+        bO.connect(bG); bG.connect(d); bO.start(st); bO.stop(st + dt * 1.2 + 0.02);
       }
 
-      // Ultra chorus (quality 4: detuned second voice)
+      // Q3: second voice +3 cents
+      if (quality === 3) {
+        const cO = ctx.createOscillator(); const cG = ctx.createGain();
+        cO.type = profile.leadWave; cO.frequency.setValueAtTime(freq, st);
+        cO.detune.value = 3;
+        cG.gain.setValueAtTime(0.0001, st + 0.005);
+        cG.gain.linearRampToValueAtTime(0.10 * v, st + 0.02);
+        cG.gain.exponentialRampToValueAtTime(0.0001, st + dt);
+        cO.connect(cG); cG.connect(d); cO.start(st + 0.005); cO.stop(st + dt + 0.02);
+      }
+
+      // Q4 ULTRA: 5-layer studio sound
       if (quality === 4) {
-        const cOsc = ctx.createOscillator();
-        const cG = ctx.createGain();
-        cOsc.type = spec.wave;
-        cOsc.frequency.setValueAtTime(freq, startT);
-        cOsc.detune.value = 7;
-        cG.gain.setValueAtTime(0.0001, startT + 0.006);
-        cG.gain.linearRampToValueAtTime(0.14, startT + 0.02);
-        cG.gain.exponentialRampToValueAtTime(0.0001, startT + durT * 1.1);
-        cOsc.connect(cG); cG.connect(dest);
-        cOsc.start(startT + 0.006); cOsc.stop(startT + durT * 1.1 + 0.02);
+        // Layer 1: Stereo chorus -9 cents
+        const chL = ctx.createOscillator(); const chLG = ctx.createGain();
+        chL.type = profile.leadWave; chL.frequency.setValueAtTime(freq, st);
+        chL.detune.value = -9;
+        chLG.gain.setValueAtTime(0.0001, st + 0.004);
+        chLG.gain.linearRampToValueAtTime(0.09 * v, st + 0.018);
+        chLG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.05);
+        chL.connect(chLG); chLG.connect(d); chL.start(st + 0.004); chL.stop(st + dt * 1.05 + 0.02);
+
+        // Layer 2: Stereo chorus +9 cents
+        const chR = ctx.createOscillator(); const chRG = ctx.createGain();
+        chR.type = profile.leadWave; chR.frequency.setValueAtTime(freq, st);
+        chR.detune.value = 9;
+        chRG.gain.setValueAtTime(0.0001, st + 0.006);
+        chRG.gain.linearRampToValueAtTime(0.09 * v, st + 0.020);
+        chRG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.05);
+        chR.connect(chRG); chRG.connect(d); chR.start(st + 0.006); chR.stop(st + dt * 1.05 + 0.02);
+
+        // Layer 3: Octave shimmer on last notes
+        if (isLast || idx >= notes.length - 3) {
+          const shO = ctx.createOscillator(); const shG = ctx.createGain();
+          const shF = ctx.createBiquadFilter();
+          shO.type = "sine"; shO.frequency.setValueAtTime(freq * 2, st);
+          shF.type = "lowpass"; shF.Q.value = 3;
+          shF.frequency.setValueAtTime(freq * 4, st);
+          shF.frequency.exponentialRampToValueAtTime(freq * 0.6, st + dt * 1.3);
+          shG.gain.setValueAtTime(0.0001, st);
+          shG.gain.linearRampToValueAtTime(0.06 * v, st + 0.025);
+          shG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.3);
+          shO.connect(shF); shF.connect(shG); shG.connect(d);
+          shO.start(st); shO.stop(st + dt * 1.3 + 0.02);
+        }
+
+        // Layer 4: Warm sub-bass with filter envelope
+        if (idx % 2 === 0) {
+          const sbO = ctx.createOscillator(); const sbG = ctx.createGain();
+          const sbF = ctx.createBiquadFilter();
+          sbO.type = profile.subWave; sbO.frequency.setValueAtTime(freq / 2, st);
+          sbF.type = "lowpass"; sbF.Q.value = 1.5;
+          sbF.frequency.setValueAtTime(freq * 1.5, st);
+          sbF.frequency.exponentialRampToValueAtTime(freq * 0.3, st + dt * 1.4);
+          sbG.gain.setValueAtTime(0.0001, st);
+          sbG.gain.linearRampToValueAtTime(0.14 * v, st + 0.012);
+          sbG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.4);
+          sbO.connect(sbF); sbF.connect(sbG); sbG.connect(d);
+          sbO.start(st); sbO.stop(st + dt * 1.4 + 0.02);
+        }
+
+        // Layer 5: Detuned fifth harmony
+        const hO = ctx.createOscillator(); const hG = ctx.createGain();
+        hO.type = "sine"; hO.frequency.setValueAtTime(freq * 1.5, st);
+        hO.detune.value = 5;
+        hG.gain.setValueAtTime(0.0001, st + 0.01);
+        hG.gain.linearRampToValueAtTime(0.05 * v, st + 0.03);
+        hG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 0.9);
+        hO.connect(hG); hG.connect(d); hO.start(st + 0.01); hO.stop(st + dt * 0.9 + 0.02);
       }
     }
   }
 
-  private triggerFx(spec: ThemeSpec) {
-    const ctx = this.ensure();
-    if (!ctx || !this.masterGain) return;
+  private triggerFx(profile: ThemeProfile) {
+    const ctx = this.ensure(); if (!ctx) return;
     const now = ctx.currentTime;
+    const d = this.dest();
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
-    const dest = this.masterGain;
+    osc.connect(g); g.connect(d);
 
-    switch (spec.fx) {
-      case "coin_pop":
-        osc.type = "square";
-        osc.frequency.setValueAtTime(988, now);
+    switch (profile.fx) {
+      case "mario_coin":
+        osc.type = "square"; osc.frequency.setValueAtTime(988, now);
         osc.frequency.setValueAtTime(1319, now + 0.09);
-        g.gain.setValueAtTime(0.2, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
         osc.start(now); osc.stop(now + 0.28); break;
-      case "hijaz_spark":
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(440, now);
-        osc.frequency.exponentialRampToValueAtTime(1760, now + 0.25);
-        g.gain.setValueAtTime(0.18, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      case "zohan_disco":
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(1760, now + 0.15);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
+        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
         osc.start(now); osc.stop(now + 0.35); break;
-      case "waka_gulp":
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.linearRampToValueAtTime(750, now + 0.12);
-        g.gain.setValueAtTime(0.22, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.start(now); osc.stop(now + 0.16); break;
-      case "katana_slash":
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(2400, now);
+      case "vice_synth":
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(200, now);
+        osc.frequency.linearRampToValueAtTime(1200, now + 0.3);
+        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.start(now); osc.stop(now + 0.4); break;
+      case "katana_taiko":
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(2400, now);
         osc.frequency.exponentialRampToValueAtTime(400, now + 0.22);
-        g.gain.setValueAtTime(0.2, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
         osc.start(now); osc.stop(now + 0.3); break;
-      case "turbo_rev":
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(90, now);
+      case "jdm_turbo":
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(90, now);
         osc.frequency.exponentialRampToValueAtTime(480, now + 0.3);
-        g.gain.setValueAtTime(0.18, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
         osc.start(now); osc.stop(now + 0.4); break;
-      case "tank_boom":
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(150, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
-        g.gain.setValueAtTime(0.3, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4); break;
-      case "gong":
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(120, now);
-        g.gain.setValueAtTime(0.25, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+      case "mk_gong":
+        osc.type = "sine"; osc.frequency.setValueAtTime(120, now);
+        g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
         osc.start(now); osc.stop(now + 1.2); break;
-      case "retro_jump":
-        osc.type = "square";
-        osc.frequency.setValueAtTime(200, now);
-        osc.frequency.linearRampToValueAtTime(800, now + 0.15);
-        g.gain.setValueAtTime(0.18, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2); break;
+      case "pacman_waka":
+        osc.type = "triangle"; osc.frequency.setValueAtTime(300, now);
+        osc.frequency.linearRampToValueAtTime(750, now + 0.12);
+        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.16); break;
+      case "tank_cannon":
+        osc.type = "sine"; osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
+        g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.start(now); osc.stop(now + 0.4); break;
+      case "persia_sands":
+        osc.type = "sine"; osc.frequency.setValueAtTime(1500, now);
+        osc.frequency.exponentialRampToValueAtTime(400, now + 0.4);
+        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5); break;
+      case "japan_koto":
+        osc.type = "triangle"; osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.3);
+        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.start(now); osc.stop(now + 0.4); break;
+      case "craft_xp":
+        osc.type = "sine"; osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.08);
+        osc.frequency.setValueAtTime(784, now + 0.16);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now); osc.stop(now + 0.35); break;
+      case "stadium_horn":
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(440, now + 0.15);
+        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5); break;
+      case "royal_brass":
+        osc.type = "triangle"; osc.frequency.setValueAtTime(392, now);
+        osc.frequency.setValueAtTime(523, now + 0.1);
+        osc.frequency.setValueAtTime(659, now + 0.2);
+        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        osc.start(now); osc.stop(now + 0.6); break;
+      case "cosmic_pad":
+        osc.type = "sine"; osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(440, now + 0.6);
+        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+        osc.start(now); osc.stop(now + 0.8); break;
+      case "cartoon_boing":
+        osc.type = "sine"; osc.frequency.setValueAtTime(300, now);
+        osc.frequency.linearRampToValueAtTime(900, now + 0.08);
+        osc.frequency.linearRampToValueAtTime(400, now + 0.2);
+        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25); break;
+      case "bubble_pop":
+        osc.type = "sine"; osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(200, now + 0.1);
+        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15); break;
+      case "gear_click":
+        osc.type = "square"; osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(100, now + 0.06);
+        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08); break;
+      case "sleigh_bell":
+        osc.type = "triangle"; osc.frequency.setValueAtTime(2000, now);
+        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3); break;
+      case "arcade_fanfare":
+        osc.type = "square"; osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.08);
+        osc.frequency.setValueAtTime(784, now + 0.16);
+        osc.frequency.setValueAtTime(1047, now + 0.24);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5); break;
+      case "wood_knock":
+        osc.type = "triangle"; osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(200, now + 0.08);
+        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12); break;
       case "crystal_chime":
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(1319, now);
-        g.gain.setValueAtTime(0.15, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+        osc.type = "sine"; osc.frequency.setValueAtTime(1319, now);
+        g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
         osc.start(now); osc.stop(now + 0.8); break;
       case "laser_zap":
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(1800, now);
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(1800, now);
         osc.frequency.exponentialRampToValueAtTime(200, now + 0.18);
-        g.gain.setValueAtTime(0.16, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.start(now); osc.stop(now + 0.22); break;
       case "matrix_blip":
-        osc.type = "square";
-        osc.frequency.setValueAtTime(880, now);
+        osc.type = "square"; osc.frequency.setValueAtTime(880, now);
         osc.frequency.setValueAtTime(440, now + 0.06);
-        g.gain.setValueAtTime(0.14, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12); break;
-      case "wood_knock":
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(800, now);
-        osc.frequency.exponentialRampToValueAtTime(200, now + 0.08);
-        g.gain.setValueAtTime(0.22, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
         osc.start(now); osc.stop(now + 0.12); break;
       case "radar_ping":
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(1200, now);
-        g.gain.setValueAtTime(0.16, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.type = "sine"; osc.frequency.setValueAtTime(1200, now);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
         osc.start(now); osc.stop(now + 0.5); break;
-      case "vice_sweep":
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(200, now);
-        osc.frequency.linearRampToValueAtTime(1200, now + 0.3);
-        g.gain.setValueAtTime(0.14, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4); break;
       case "crowd_roar":
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(180, now);
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(180, now);
         osc.frequency.linearRampToValueAtTime(320, now + 0.4);
-        g.gain.setValueAtTime(0.12, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
         osc.start(now); osc.stop(now + 0.6); break;
-      default: // bubble_pop, gear_click, sleigh_bell, arcade_fanfare
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(523, now);
-        osc.frequency.exponentialRampToValueAtTime(1047, now + 0.2);
-        g.gain.setValueAtTime(0.15, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      default:
+        osc.type = "sine"; osc.frequency.setValueAtTime(523, now);
+        g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
         osc.start(now); osc.stop(now + 0.25); break;
     }
-    osc.connect(g); g.connect(dest);
   }
 
-  // ─── Public API (compatible with TvPanel.tsx calls) ───
-
+  // ─── Public API (compatible with TvPanel.tsx) ───
   event(type: string, variantIndex = 0, themeId?: string) {
     const tid = themeId || this._theme;
-    const spec = getSpec(tid);
+    const prof = getProfile(tid);
     const isNeg = NEG_EVENTS.has(type);
     const isBig = BIG_EVENTS.has(type);
 
-    let pool: NoteStep[][];
-    if (isNeg) pool = spec.loseVars;
-    else if (type === "SPARE") pool = spec.spareVars;
-    else pool = spec.winVars;
+    let pool: NoteEvent[][];
+    if (isNeg) pool = makeNegativeVariants(prof.scale);
+    else if (type === "SPARE") pool = makeSpareVariants(prof.scale);
+    else pool = makeWinVariants(prof);
 
     const key = `${tid}:${type}`;
     const prev = this.lastVarByKey[key];
@@ -408,13 +569,13 @@ class TVSoundEngine {
     this.lastVarByKey[key] = vIdx;
 
     const chosen = pool[vIdx] || pool[0];
-    this.scheduleNotes(spec, chosen, this._quality);
-    this.triggerFx(spec);
+    this.scheduleNotes(prof, chosen, this._quality);
+    this.triggerFx(prof);
 
     if (isBig) {
       setTimeout(() => {
         const extra = pool[Math.floor(Math.random() * pool.length)];
-        this.scheduleNotes(spec, extra, this._quality);
+        this.scheduleNotes(prof, extra, this._quality);
       }, 350);
     }
   }
@@ -422,22 +583,19 @@ class TVSoundEngine {
   welcome(themeId?: string) {
     const tid = themeId || this._theme;
     this._theme = tid;
-    const spec = getSpec(tid);
-    this.scheduleNotes(spec, spec.welcome, this._quality);
-    this.triggerFx(spec);
+    const prof = getProfile(tid);
+    this.scheduleNotes(prof, makeWelcome(prof), this._quality);
+    this.triggerFx(prof);
   }
 
   gameStart(themeId?: string) { this.welcome(themeId); }
 
   gameOver(themeId?: string) {
     const tid = themeId || this._theme;
-    const spec = getSpec(tid);
-    // Play lose motif slowly as a farewell cadence
-    const farewell = spec.loseVars[0].map(([f, d, dur]) => [f, d * 1.5, dur * 1.8] as NoteStep);
-    this.scheduleNotes(spec, farewell, this._quality);
+    const prof = getProfile(tid);
+    this.scheduleNotes(prof, makeGameOver(prof.scale), this._quality);
   }
 
-  // Stubs for compatibility
   strike() { this.event("STRIKE"); }
   spare() { this.event("SPARE"); }
   double() { this.event("DOUBLE"); }
@@ -460,8 +618,3 @@ class TVSoundEngine {
 }
 
 export const tvSounds = new TVSoundEngine();
-if (typeof window !== "undefined") {
-  const _unlockOnce = () => { tvSounds.unlock().catch(() => {}); };
-  window.addEventListener("pointerdown", _unlockOnce, { passive: true });
-  window.addEventListener("keydown", _unlockOnce, { passive: true });
-}

@@ -189,6 +189,14 @@ class TVSoundEngine {
       if (localStorage.getItem("tv_sound_muted") === "1") this.enabled = false;
       const q = Number(localStorage.getItem("tv_sound_quality"));
       if (q >= 1 && q <= 4) this._quality = q as SoundQuality;
+      const vol = localStorage.getItem("tv_sound_volume");
+      if (vol !== null && Number.isFinite(Number(vol))) this._volume = Math.max(0, Math.min(1, Number(vol)));
+      const rv = localStorage.getItem("tv_sound_reverb");
+      if (rv !== null && Number.isFinite(Number(rv))) this._reverb = Math.max(0, Math.min(1, Number(rv)));
+      for (const c of ["music", "gameplay", "fx", "ui"] as SoundCategory[]) {
+        const cv = localStorage.getItem(`tv_sound_${c}_volume`);
+        if (cv !== null && Number.isFinite(Number(cv))) this.catVolumes[c] = Math.max(0, Math.min(1, Number(cv)));
+      }
     } catch {}
 
     if (!this.ctx) return null;
@@ -278,11 +286,28 @@ class TVSoundEngine {
       try { this.master.gain.setTargetAtTime(v ? this._volume : 0, this.ctx.currentTime, 0.015); } catch {}
     }
   }
+  get volume() { return this._volume; }
+  toggle(): boolean { this.setEnabled(!this.enabled); return this.enabled; }
   setVolume(v: number) {
-    this._volume = Math.max(0, Math.min(1, v));
+    this._volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.58));
+    try { localStorage.setItem("tv_sound_volume", String(this._volume)); } catch {}
     if (this.ctx && this.master) {
       try { this.master.gain.setTargetAtTime(this.enabled ? this._volume : 0, this.ctx.currentTime, 0.015); } catch {}
     }
+  }
+  setCategoryVolume(cat: SoundCategory, v: number) {
+    const val = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
+    this.catVolumes[cat] = val;
+    try { localStorage.setItem(`tv_sound_${cat}_volume`, String(val)); } catch {}
+    if (this.ctx && this.catNodes?.[cat]) {
+      try { this.catNodes[cat].gain.setTargetAtTime(val, this.ctx.currentTime, 0.02); } catch {}
+    }
+  }
+  getCategoryVolume(cat: SoundCategory): number { return this.catVolumes[cat] ?? 1; }
+  setReverb(v: number) {
+    this._reverb = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.48));
+    try { localStorage.setItem("tv_sound_reverb", String(this._reverb)); } catch {}
+    this.setTheme(this._theme);
   }
   get quality() { return this._quality; }
   setQuality(q: number) {
@@ -300,19 +325,17 @@ class TVSoundEngine {
   }
 
   // ─── dest: ВСЕГДА через category bus, никогда напрямую на ctx.destination ───
-  private dest(cat: SoundCategory): AudioNode {
+  private dest(cat: SoundCategory): AudioNode | null {
     if (this.catNodes && this.catNodes[cat]) return this.catNodes[cat];
     if (this.compressor) return this.compressor;
-    if (this.master) return this.master;
-    // Fallback: если шина не готова, возвращаем master или null (не ctx.destination!)
-    return this.master || (this.ctx?.destination as AudioNode);
+    return this.master;
   }
 
   // ─── tone: универсальный синтезатор с поддержкой Q1-Q4 и opts ───
   private tone(freq: number, whenOffset: number, dur: number, vel: number, cat: SoundCategory, opts?: ToneOpts) {
     const ctx = this.ensure(); if (!ctx || freq <= 0) return;
     const now = ctx.currentTime + whenOffset;
-    const d = this.dest(cat);
+    const d = this.dest(cat); if (!d) return;
     const wave = opts?.wave || "sine";
     const v = Math.max(0.001, vel);
 
@@ -364,7 +387,7 @@ class TVSoundEngine {
   private noise(whenOffset: number, dur: number, vel: number, cat: SoundCategory, f1: number, f2: number, filterType: BiquadFilterType = "bandpass") {
     const ctx = this.ensure(); if (!ctx || this._quality === 1) return;
     const now = ctx.currentTime + whenOffset;
-    const d = this.dest(cat);
+    const d = this.dest(cat); if (!d) return;
 
     // Inline white noise buffer
     const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
@@ -454,7 +477,7 @@ class TVSoundEngine {
           osc.frequency.exponentialRampToValueAtTime(root, now2 + 0.32);
           g.gain.setValueAtTime(0.35, now2);
           g.gain.exponentialRampToValueAtTime(0.001, now2 + 0.32);
-          osc.connect(g); g.connect(this.dest("fx")); // Через шину, НЕ ctx.destination!
+          osc.connect(g); const fxDest = this.dest("fx"); if (fxDest) g.connect(fxDest); // Через шину, НЕ ctx.destination!
           osc.start(now2); osc.stop(now2 + 0.35);
           this.activeSources.add(osc); osc.onended = () => this.activeSources.delete(osc);
         }}
@@ -490,7 +513,7 @@ class TVSoundEngine {
           osc.frequency.exponentialRampToValueAtTime(root * 0.5, now3 + 0.20);
           g.gain.setValueAtTime(0.30, now3);
           g.gain.exponentialRampToValueAtTime(0.001, now3 + 0.20);
-          osc.connect(g); g.connect(this.dest("fx")); // Через шину!
+          osc.connect(g); const fxDest = this.dest("fx"); if (fxDest) g.connect(fxDest); // Через шину!
           osc.start(now3); osc.stop(now3 + 0.22);
           this.activeSources.add(osc); osc.onended = () => this.activeSources.delete(osc);
         }}
@@ -539,12 +562,11 @@ class TVSoundEngine {
         this.tone(freq * 2, delay + 0.005, dur * 0.8, v * 0.18, cat, { wave: "sine" });
       }
 
-      // Q4 ULTRA: 5-layer studio
+      // Q4 ULTRA: 5-layer studio с LFO-модуляцией хоруса
       if (q === 4) {
-        // Stereo chorus -7¢ left
-        this.tone(freq, delay + 0.003, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: -7, pan: -0.6 });
-        // Stereo chorus +7¢ right
-        this.tone(freq, delay + 0.005, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: 7, pan: 0.6 });
+        const lfoShift = Math.sin(idx * 1.7 + delay * 9.5) * 4;
+        this.tone(freq, delay + 0.003, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: -7 + lfoShift, pan: -0.65 });
+        this.tone(freq, delay + 0.005, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: 7 - lfoShift, pan: 0.65 });
         // Crystal echo (+115ms)
         this.tone(freq, delay + 0.115, dur * 0.6, v * 0.15, cat, { wave: "sine", filter: 6000 });
         // Shimmer on last notes
@@ -559,7 +581,7 @@ class TVSoundEngine {
   private patternsFor(type: string, profile: ThemeProfile): NoteEvent[][] {
     if (NEG_EVENTS.has(type)) return makeNegativeVariants(profile.scale);
     if (type === "SPARE") return makeSpareVariants(profile.scale);
-    if (type === "WELCOME") return [makeWelcome(profile)];
+    if (type === "WELCOME" || type === "GAMESTART") return [makeWelcome(profile)];
     if (type === "GAMEOVER") return [makeGameOver(profile.scale)];
     return makeWinVariants(profile);
   }
@@ -575,14 +597,18 @@ class TVSoundEngine {
     this.lastEventAt[type] = now;
 
     const patterns = this.patternsFor(type, profile);
-    const prevVar = this.lastVarByKey[type] ?? -1;
+    const varKey = `${this._theme}:${type}`;
+    const prevVar = this.lastVarByKey[varKey] ?? -1;
     let chosenIdx: number;
     if (typeof variantIndex === "number" && variantIndex >= 0 && variantIndex < patterns.length) {
       chosenIdx = variantIndex;
+    } else if (patterns.length <= 1) {
+      chosenIdx = 0;
     } else {
-      chosenIdx = (prevVar + 1) % patterns.length;
+      chosenIdx = Math.floor(Math.random() * patterns.length);
+      if (chosenIdx === prevVar) chosenIdx = (chosenIdx + 1) % patterns.length;
     }
-    this.lastVarByKey[type] = chosenIdx;
+    this.lastVarByKey[varKey] = chosenIdx;
 
     const notes = patterns[chosenIdx] || patterns[0];
     const cat: SoundCategory = NEG_EVENTS.has(type) ? "gameplay" : BIG_EVENTS.has(type) ? "music" : "gameplay";
@@ -630,19 +656,43 @@ class TVSoundEngine {
   miss() { this.event("MISS"); }
   split() { this.event("SPLIT"); }
   cameraFailed() { this.event("CAMERA_FAILED"); }
-  ballRoll() {}
-  pinAction() {}
-  countdown() {}
-  turnChange() {}
-  tvMessage() {}
-  button() { this.playUi("BUTTON"); }
-  setVolume(v: number) {
-    this._volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.55));
-    try { localStorage.setItem("tv_sound_volume", String(this._volume)); } catch {}
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(this.enabled ? this._volume : 0, this.ctx.currentTime, 0.015);
+  ballRoll(durationSec = 1.1) {
+    const dur = Math.max(0.25, Math.min(3.5, Number(durationSec) || 1.1));
+    this.noise(0, dur, 0.28, "gameplay", 210, 125, "lowpass");
+    this.tone(88, 0, dur, 0.22, "gameplay", { wave: "triangle", filterEnd: 110 });
+  }
+  pinAction(pinsDown = 10) {
+    const count = Math.max(1, Math.min(5, Math.ceil((Number(pinsDown) || 1) / 2)));
+    const s = getProfile(this._theme).scale;
+    this.noise(0, 0.16, 0.42, "gameplay", 1500, 420, "bandpass");
+    for (let i = 0; i < count; i++) {
+      const pan = ((i % 2 === 0 ? -1 : 1) * (0.2 + i * 0.15));
+      this.tone((s[3 + (i % 4)] || 784) * 1.15, i * 0.042, 0.075, 0.34, "gameplay", { wave: "triangle", pan });
     }
   }
+  countdown() {
+    const s = getProfile(this._theme).scale;
+    [0, 1, 2].forEach(i => this.tone(s[2] || 523, i * 0.52, 0.14, 0.48, "ui", { wave: "triangle" }));
+    this.tone(s[7] || 1047, 1.56, 0.32, 0.65, "ui", { wave: "triangle" });
+  }
+  turnChange(themeId?: string) {
+    if (themeId) this.setTheme(themeId);
+    const s = getProfile(this._theme).scale;
+    this.tone(s[2] || 587, 0, 0.08, 0.32, "ui", { wave: "triangle" });
+    this.tone(s[4] || 880, 0.08, 0.13, 0.36, "ui", { wave: "triangle" });
+  }
+  tvMessage(kind = "info") {
+    const s = getProfile(this._theme).scale;
+    if (kind === "urgent" || kind === "warning") {
+      [s[5], s[3], s[5], s[7]].forEach((f, i) => this.tone(f || 880, i * 0.12, 0.13, 0.48, "ui", { wave: "sawtooth", filter: 3200 }));
+    } else if (kind === "celebrate") {
+      [s[0], s[2], s[4], s[5], s[7]].forEach((f, i) => this.tone(f || 659, i * 0.10, 0.18, 0.50, "ui", { wave: "triangle" }));
+    } else {
+      this.tone(s[2] || 587, 0, 0.10, 0.36, "ui", { wave: "triangle" });
+      this.tone(s[4] || 880, 0.10, 0.17, 0.42, "ui", { wave: "triangle" });
+    }
+  }
+  button() { this.playUi("BUTTON"); }
 }
 
 export const tvSounds = new TVSoundEngine();

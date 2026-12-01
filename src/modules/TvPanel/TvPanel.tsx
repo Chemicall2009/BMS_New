@@ -2635,7 +2635,7 @@ React.useEffect(() => {
     const isGameOver = status === "finished" || lane?.gameOver === true;
     // Trigger once on transition into game-over state
     if (isGameOver && lastStatusRef.current !== "gameover") {
-      setPostGameVisible(true);
+      setPostGameVisible(true); try { tvSounds.gameOver(activeThemeId); } catch {}
       setPostGameSecondsLeft(Math.max(15, Number((settings?.tvSettings as any)?.postGameDurationSec ?? 90)));
       lastStatusRef.current = "gameover";
     }

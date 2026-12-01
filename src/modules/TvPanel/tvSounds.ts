@@ -460,3 +460,8 @@ class TVSoundEngine {
 }
 
 export const tvSounds = new TVSoundEngine();
+if (typeof window !== "undefined") {
+  const _unlockOnce = () => { tvSounds.unlock().catch(() => {}); };
+  window.addEventListener("pointerdown", _unlockOnce, { passive: true });
+  window.addEventListener("keydown", _unlockOnce, { passive: true });
+}

@@ -2760,20 +2760,21 @@ React.useEffect(() => {
 
   if (!lane || lane.status === "free") {
     return (
-      <>
-        {tvMode === "sleep" ? <SleepShow clubName={settings.clubName} laneId={lane?.id}  clubLogo={settings.clubLogo} activeThemeId={activeThemeId}/> : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} clubLogo={settings.clubLogo} quality={tvQuality} standbyMode={(tvSettings as any)?.standbyMode || "all"} slideSec={Number((tvSettings as any)?.standbySlideSec ?? 9)} burnInProtection={(tvSettings as any)?.oledBurnInProtection !== false} />}
-      <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
-        {/* WELCOME_SCREEN_V1 */}
-      {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
-        <NewGameWelcomeOverlay
-          data={welcomeData}
-          themeId={activeThemeId} tone={(lane as any)?.tone || "standard"}
-          durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
-          onClose={() => setWelcomeData(null)}
-        />
-      )}
-      {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
-      </>
+      <div className="fixed inset-0 w-screen h-screen overflow-hidden flex flex-col">
+        <div className="flex-1 w-full h-full min-h-0 overflow-hidden relative">
+          {tvMode === "sleep"
+            ? <SleepShow clubName={settings.clubName} laneId={lane?.id} clubLogo={settings.clubLogo} activeThemeId={activeThemeId} />
+            : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} clubLogo={settings.clubLogo} quality={tvQuality} standbyMode={(settings.tvSettings as any)?.standbyMode || "all"} slideSec={Number((settings.tvSettings as any)?.standbySlideSec ?? 9)} burnInProtection={(settings.tvSettings as any)?.oledBurnInProtection !== false} />}
+        </div>
+        <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
+        {orderRating && (
+          <OrderRatingOverlay
+            data={orderRating.data}
+            themeId={activeThemeId}
+            onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }}
+          />
+        )}
+      </div>
     );
   }
 

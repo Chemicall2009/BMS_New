@@ -77,7 +77,7 @@ function BowlingPin({ index = 0, topple = false }: { index?: number; topple?: bo
           : { duration: 2.8 + index * 0.2, repeat: Infinity, delay, ease: "easeInOut" }
       }
     >
-      <svg viewBox="0 0 100 262" className="w-[clamp(30px,5.4vw,76px)] h-auto drop-shadow-[0_14px_20px_rgba(0,0,0,.48)]" aria-hidden="true">
+      <svg viewBox="0 0 100 262" className="w-[clamp(20px,3.1vw,46px)] max-h-[14vh] h-auto drop-shadow-[0_12px_18px_rgba(0,0,0,.48)]" aria-hidden="true">
         <defs>
           <linearGradient id={`pinBody-${uid}`} x1="0" x2="1">
             <stop offset="0" stopColor="#b8c3d1" />
@@ -269,7 +269,7 @@ export function StandbyShow({
       />
 
       <motion.div
-        className="relative z-10 w-full h-full flex flex-col justify-between p-[clamp(18px,3.5vw,48px)]"
+        className="relative z-10 w-full h-full flex flex-col justify-between px-[clamp(16px,2.8vw,44px)] py-[clamp(8px,1.6vh,22px)] box-border overflow-hidden"
         animate={{ x: offset.x, y: offset.y }}
         transition={{ duration: 1.2 }}
       >
@@ -315,9 +315,9 @@ export function StandbyShow({
                 transition={{ duration: 0.6 }}
               >
                 <LogoInline settings={{ clubLogo }} />
-                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mt-4 opacity-70">ДОБРО ПОЖАЛОВАТЬ В ИГРУ</p>
+                <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mt-[1.5vh] opacity-70">ДОБРО ПОЖАЛОВАТЬ В ИГРУ</p>
                 <h1
-                  className={`font-black leading-[.92] uppercase text-[clamp(44px,9vw,140px)] bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}
+                  className={`font-black leading-[.92] uppercase text-[clamp(28px,min(6.4vw,9.5vh),98px)] bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}
                 >
                   {name}
                 </h1>
@@ -341,7 +341,7 @@ export function StandbyShow({
                 transition={{ duration: 0.65 }}
               >
                 <div
-                  className="inline-flex px-5 py-2 rounded-full border text-xs md:text-lg tracking-[.35em] uppercase mb-6"
+                  className="inline-flex px-5 py-2 rounded-full border text-xs md:text-lg tracking-[.35em] uppercase mb-[1.8vh]"
                   style={{ borderColor: `rgba(${accent.rgb},.45)`, background: `rgba(${accent.rgb},.08)`, color: accent.color }}
                 >
                   Твоя лучшая партия начинается здесь
@@ -377,7 +377,7 @@ export function StandbyShow({
                 />
                 <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mb-2 opacity-70 z-30">ГОТОВ К ИДЕАЛЬНОЙ ИГРЕ?</p>
                 <h2
-                  className="font-black text-[clamp(44px,9vw,120px)] uppercase leading-none mt-3 z-30"
+                  className="font-black text-[clamp(34px,min(7.5vw,10.5vh),104px)] uppercase leading-none mt-[1vh] z-30"
                   style={{ color: accent.color, textShadow: `0 0 40px rgba(${accent.rgb},.35)` }}
                 >
                   STRIKE!
@@ -399,7 +399,7 @@ export function StandbyShow({
                 exit={{ opacity: 0, x: -50 }}
               >
                 <p className="text-xs md:text-sm font-black tracking-[0.4em] uppercase mb-1 opacity-70 text-center">ИГРАЙ КАК ЧЕМПИОН</p>
-                <h2 className="text-[clamp(32px,6vw,80px)] font-black uppercase leading-none text-center mb-8">
+                <h2 className="text-[clamp(32px,6vw,80px)] font-black uppercase leading-none text-center mb-[2.2vh]">
                   3 ШАГА <span style={{ color: accent.color }}>ДО СТРАЙКА</span>
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
@@ -413,7 +413,7 @@ export function StandbyShow({
                       className="rounded-2xl md:rounded-3xl border bg-white/[.04] backdrop-blur p-[clamp(14px,2.4vw,30px)] text-center"
                       style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
                     >
-                      <div className="font-black text-[clamp(36px,5.6vw,76px)] leading-none mb-2" style={{ color: accent.color }}>
+                      <div className="font-black text-[clamp(28px,min(4.6vw,6.5vh),64px)] leading-none mb-2" style={{ color: accent.color }}>
                         {st.num}
                       </div>
                       <h3 className="text-lg md:text-xl font-black uppercase tracking-wide mb-2">{st.title}</h3>
@@ -453,7 +453,7 @@ export function StandbyShow({
                 exit={{ opacity: 0, y: -20 }}
                 className="w-[95%] max-w-6xl text-center"
               >
-                <h2 className="text-[clamp(28px,5vw,64px)] font-black uppercase leading-none mb-6">
+                <h2 className="text-[clamp(28px,5vw,64px)] font-black uppercase leading-none mb-[1.8vh]">
                   🎳 КАК СЧИТАЮТСЯ <span style={{ color: accent.color }}>ОЧКИ</span>
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -465,7 +465,7 @@ export function StandbyShow({
                   ].map((rule) => (
                     <div
                       key={rule.badge}
-                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-5 md:p-6 shadow-xl text-left flex gap-4 items-start"
+                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-[clamp(8px,1.2vh,15px)] shadow-xl text-left flex gap-4 items-start"
                       style={{ borderColor: `rgba(${accent.rgb},0.30)` }}
                     >
                       <div className="text-3xl md:text-4xl shrink-0">{rule.icon}</div>
@@ -498,7 +498,7 @@ export function StandbyShow({
                 exit={{ opacity: 0, scale: 1.03 }}
                 className="w-[95%] max-w-6xl text-center"
               >
-                <h2 className="text-[clamp(28px,5vw,64px)] font-black uppercase leading-none mb-6">
+                <h2 className="text-[clamp(28px,5vw,64px)] font-black uppercase leading-none mb-[1.8vh]">
                   🛡️ ПРАВИЛА <span style={{ color: accent.color }}>ПОВЕДЕНИЯ</span>
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -510,7 +510,7 @@ export function StandbyShow({
                   ].map((item) => (
                     <div
                       key={item.title}
-                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-5 md:p-6 shadow-xl flex items-start gap-4 text-left"
+                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-[clamp(8px,1.2vh,15px)] shadow-xl flex items-start gap-4 text-left"
                       style={{ borderColor: `rgba(${accent.rgb},0.30)` }}
                     >
                       <div className="text-3xl md:text-4xl shrink-0">{item.icon}</div>
@@ -533,7 +533,7 @@ export function StandbyShow({
                 exit={{ opacity: 0, y: -20 }}
                 className="w-[95%] max-w-6xl text-center"
               >
-                <h2 className="text-[clamp(28px,5vw,64px)] font-black uppercase leading-none mb-6">
+                <h2 className="text-[clamp(28px,5vw,64px)] font-black uppercase leading-none mb-[1.8vh]">
                   💡 КАК ВЫБИТЬ <span style={{ color: accent.color }}>СТРАЙК</span>
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
@@ -544,11 +544,11 @@ export function StandbyShow({
                   ].map((tip) => (
                     <div
                       key={tip.title}
-                      className="bg-white/[.05] backdrop-blur-md border rounded-3xl p-6 shadow-xl text-center"
+                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-[clamp(10px,1.5vh,18px)] shadow-xl text-center"
                       style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
                     >
                       <div className="mb-3">
-                        <span className="font-mono text-4xl md:text-5xl font-black leading-none" style={{ color: accent.color }}>
+                        <span className="font-mono text-[clamp(24px,min(3vw,4.2vh),40px)] font-black leading-none" style={{ color: accent.color }}>
                           {tip.num}
                         </span>
                         <span className="text-xs md:text-sm font-bold opacity-70 ml-1 uppercase">{tip.unit}</span>
@@ -564,7 +564,7 @@ export function StandbyShow({
         </div>
 
         {/* Нижняя строка */}
-        <div className="flex items-end justify-between w-full mt-4 z-50">
+        <div className="flex items-end justify-between w-full mt-[1.5vh] z-50">
           <p className="text-[10px] md:text-xs font-bold tracking-[0.3em] uppercase opacity-40">БОУЛИНГ · ДРАЙВ · ДРУЗЬЯ</p>
           <div className="text-[clamp(14px,2vw,28px)] font-black uppercase" style={{ color: accent.color }}>
             {cta}
@@ -612,7 +612,7 @@ export function SleepShow({
         transition={{ duration: 1.5 }}
       >
         <LogoInline settings={{ clubLogo }} />
-        <div className="font-mono text-[clamp(70px,17vw,220px)] font-black leading-none mt-4" style={{ color: accent.color }}>
+        <div className="font-mono text-[clamp(48px,min(13vw,20vh),170px)] font-black leading-none mt-[1.5vh]" style={{ color: accent.color }}>
           <Clock date={now} accent={accent} />
         </div>
         <h2 className="text-2xl md:text-4xl font-black uppercase tracking-tight mt-6 opacity-90">{clubName || "БОУЛИНГ"}</h2>

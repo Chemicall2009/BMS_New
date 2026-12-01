@@ -22964,3 +22964,124 @@ td[data-active-frame="true"]::after {
 .tv-theme-lego-classic::after {
   display: none !important;
 }
+
+/* ═══ TV_PLAYERS_4PLUS_FONT_BOOST_V1: +20% шрифт при 4+ игроках без изменения высоты строк ═══
+   Требует на корневом элементе ТВ-панели: data-players={players.length} (4..8) */
+.tv-root[data-players="4"] .tv-score-table td,
+.tv-root[data-players="5"] .tv-score-table td,
+.tv-root[data-players="6"] .tv-score-table td,
+.tv-root[data-players="7"] .tv-score-table td,
+.tv-root[data-players="8"] .tv-score-table td {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  line-height: 1 !important;
+}
+.tv-root[data-players="4"] .tv-player-name,
+.tv-root[data-players="5"] .tv-player-name,
+.tv-root[data-players="6"] .tv-player-name,
+.tv-root[data-players="7"] .tv-player-name,
+.tv-root[data-players="8"] .tv-player-name {
+  font-size: calc(clamp(15px, 1.65vw, 28px) * 1.2) !important;
+  line-height: 1.05 !important;
+}
+.tv-root[data-players="4"] .tv-rolls,
+.tv-root[data-players="5"] .tv-rolls,
+.tv-root[data-players="6"] .tv-rolls,
+.tv-root[data-players="7"] .tv-rolls,
+.tv-root[data-players="8"] .tv-rolls {
+  font-size: calc(clamp(12px, 1.15vw, 19px) * 1.2) !important;
+  line-height: 1 !important;
+}
+.tv-root[data-players="4"] .tv-frame-score,
+.tv-root[data-players="5"] .tv-frame-score,
+.tv-root[data-players="6"] .tv-frame-score,
+.tv-root[data-players="7"] .tv-frame-score,
+.tv-root[data-players="8"] .tv-frame-score {
+  font-size: calc(clamp(17px, 1.85vw, 31px) * 1.2) !important;
+  line-height: 1 !important;
+}
+.tv-root[data-players="4"] .tv-total,
+.tv-root[data-players="5"] .tv-total,
+.tv-root[data-players="6"] .tv-total,
+.tv-root[data-players="7"] .tv-total,
+.tv-root[data-players="8"] .tv-total {
+  font-size: calc(clamp(28px, 3.2vw, 56px) * 1.2) !important;
+  line-height: 1 !important;
+}
+
+
+/* ═══ TV_7THEMES_FX_V2: живая динамика и эффекты для 7 тем ═══ */
+@keyframes tvSnowDrift {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 120px 600px, -80px 420px; }
+}
+@keyframes tvPandoraPulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.04); }
+}
+@keyframes tvRadarSweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes tvKatanaSlash {
+  0%, 88%, 100% { opacity: 0; transform: translateX(-120%) skewX(-28deg); }
+  92% { opacity: 0.75; }
+  96% { opacity: 0; transform: translateX(220%) skewX(-28deg); }
+}
+@keyframes tvFixieSpark {
+  0%, 100% { opacity: 0.35; filter: hue-rotate(0deg); }
+  50% { opacity: 0.75; filter: hue-rotate(25deg); }
+}
+@keyframes tvPinStand {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes tvPinFall {
+  0% { transform: scale(0.75) rotate(0deg); opacity: 0.6; }
+  100% { transform: scale(0.6) rotate(15deg); opacity: 0.3; }
+}
+
+.tv-theme-fx--new-year {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.85), transparent),
+    radial-gradient(3px 3px at 90px 110px, rgba(186,230,253,0.75), transparent),
+    radial-gradient(2px 2px at 160px 60px, rgba(253,224,71,0.7), transparent);
+  background-size: 220px 220px, 300px 300px, 260px 260px;
+  animation: tvSnowDrift 18s linear infinite;
+}
+.tv-theme-fx--avatar {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background:
+    radial-gradient(circle at 18% 25%, rgba(34,211,238,0.22), transparent 40%),
+    radial-gradient(circle at 82% 75%, rgba(168,85,247,0.20), transparent 45%),
+    radial-gradient(2px 2px at 40px 80px, rgba(103,232,249,0.9), transparent);
+  background-size: 100% 100%, 100% 100%, 180px 180px;
+  animation: tvPandoraPulse 6s ease-in-out infinite;
+}
+.tv-theme-fx--military {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background-image:
+    linear-gradient(rgba(163,230,53,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(163,230,53,0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.tv-theme-fx--kill-bill::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 18%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), rgba(220,38,38,0.45), transparent);
+  animation: tvKatanaSlash 7s ease-in-out infinite;
+}
+.tv-theme-fx--fixies,
+.tv-theme-fx--kolobok {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at 85% 15%, rgba(251,146,60,0.22), transparent 48%);
+  animation: tvFixieSpark 5s ease-in-out infinite;
+}
+.tv-theme-fx--pro-league {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(225,29,72,0.10), transparent 50%),
+    radial-gradient(ellipse at 80% 0%, rgba(14,165,233,0.10), transparent 50%);
+}
+.tv-pin-stand-anim { animation: tvPinStand 2s ease-in-out infinite; }
+.tv-pin-fall-anim { animation: tvPinFall 0.4s ease-out forwards; }

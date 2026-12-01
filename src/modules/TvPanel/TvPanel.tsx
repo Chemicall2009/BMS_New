@@ -1958,6 +1958,108 @@ Object.assign(POSTGAME_CONFIGS, {
 } as any);
 
 
+// TV_7THEMES_CONTRAST_V2: исправленные палитры для 7 проблемных тем
+Object.assign(THEMES, {
+  "new-year": {
+    id: "new-year", name: "Новый год",
+    bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]",
+    headerBg: "bg-[#09152b]/90 backdrop-blur-xl",
+    accent: "bg-[#38bdf8]", accentText: "text-[#fbbf24]",
+    accentGlow: "shadow-[0_0_32px_rgba(56,189,248,0.6),0_0_52px_rgba(251,191,36,0.25)]",
+    cardBg: "bg-[#0f2142]/80", cardBorder: "border-[#7dd3fc]/30",
+    textPrimary: "text-[#f8fafc]", textSecondary: "text-[#bae6fd]",
+    tableHeaderBg: "bg-[#38bdf8]/15", tableRowHover: "hover:bg-[#38bdf8]/10",
+    tableRowActive: "bg-gradient-to-r from-[#38bdf8]/25 to-[#fbbf24]/20",
+    timerBg: "bg-[#0284c7]", timerBorder: "border-[#fde047]", timerText: "text-white",
+    tickerBg: "bg-[#09152b]", tickerText: "text-[#fde047]",
+    glowColor: "rgba(56,189,248,0.22)", fontFamily: "font-serif",
+  },
+  "pro-league": {
+    id: "pro-league", name: "Pro League",
+    bg: "bg-gradient-to-br from-[#eef2f6] via-[#f8fafc] to-[#e2e8f0]",
+    headerBg: "bg-[#0f172a]/95 text-white",
+    accent: "bg-[#e11d48]", accentText: "text-[#e11d48]",
+    accentGlow: "shadow-[0_0_24px_rgba(225,29,72,0.45)]",
+    cardBg: "bg-white/95", cardBorder: "border-[#cbd5e1]",
+    textPrimary: "text-[#0f172a]", textSecondary: "text-[#475569]",
+    tableHeaderBg: "bg-[#e2e8f0]/80", tableRowHover: "hover:bg-[#f1f5f9]",
+    tableRowActive: "bg-[#e11d48]/12",
+    timerBg: "bg-[#e11d48]", timerBorder: "border-white", timerText: "text-white",
+    tickerBg: "bg-[#0f172a]", tickerText: "text-white",
+    glowColor: "rgba(225,29,72,0.12)", fontFamily: "font-sans",
+  },
+  "kill-bill": {
+    id: "kill-bill", name: "Убить Билла",
+    bg: "bg-gradient-to-br from-[#facc15] via-[#eab308] to-[#ca8a04]",
+    headerBg: "bg-[#09090b]/95 text-[#facc15]",
+    accent: "bg-[#dc2626]", accentText: "text-[#dc2626]",
+    accentGlow: "shadow-[0_5px_0_#09090b,0_0_28px_rgba(220,38,38,0.55)]",
+    cardBg: "bg-[#fef9c3]/95", cardBorder: "border-[#09090b] border-2",
+    textPrimary: "text-[#09090b]", textSecondary: "text-[#18181b]",
+    tableHeaderBg: "bg-[#09090b] text-[#facc15]", tableRowHover: "hover:bg-black/10",
+    tableRowActive: "bg-[#dc2626]/25",
+    timerBg: "bg-[#dc2626]", timerBorder: "border-[#09090b]", timerText: "text-white",
+    tickerBg: "bg-[#09090b]", tickerText: "text-[#facc15]",
+    glowColor: "rgba(220,38,38,0.22)", fontFamily: "font-sans font-black",
+  },
+  "fixies": {
+    id: "fixies", name: "Фиксики",
+    bg: "bg-gradient-to-br from-[#fffbeb] via-[#fef3c7] to-[#fed7aa]",
+    headerBg: "bg-[#ea580c]/95 text-white",
+    accent: "bg-[#ea580c]", accentText: "text-[#c2410c]",
+    accentGlow: "shadow-[0_0_28px_rgba(234,88,12,0.45)]",
+    cardBg: "bg-white/95", cardBorder: "border-[#fb923c] border-2",
+    textPrimary: "text-[#431407]", textSecondary: "text-[#9a3412]",
+    tableHeaderBg: "bg-[#ffedd5]", tableRowHover: "hover:bg-[#fff7ed]",
+    tableRowActive: "bg-[#fdba74]/55",
+    timerBg: "bg-[#0284c7]", timerBorder: "border-white", timerText: "text-white",
+    tickerBg: "bg-[#9a3412]", tickerText: "text-[#fef3c7]",
+    glowColor: "rgba(234,88,12,0.18)", fontFamily: "font-sans font-bold",
+  },
+  "military": {
+    id: "military", name: "Милитари",
+    bg: "bg-gradient-to-br from-[#141811] via-[#1f2618] to-[#11150e]",
+    headerBg: "bg-[#283618]/95 text-[#ecfccb]",
+    accent: "bg-[#84cc16]", accentText: "text-[#a3e635]",
+    accentGlow: "shadow-[0_0_32px_rgba(132,204,22,0.5)]",
+    cardBg: "bg-[#22291b]/90", cardBorder: "border-[#65a30d]/60",
+    textPrimary: "text-[#f7fee7]", textSecondary: "text-[#bef264]",
+    tableHeaderBg: "bg-[#3f6212]/60", tableRowHover: "hover:bg-[#84cc16]/15",
+    tableRowActive: "bg-[#65a30d]/35",
+    timerBg: "bg-[#4d7c0f]", timerBorder: "border-[#bef264]", timerText: "text-[#f7fee7]",
+    tickerBg: "bg-[#141811]", tickerText: "text-[#a3e635]",
+    glowColor: "rgba(132,204,22,0.2)", fontFamily: "font-mono uppercase tracking-wider",
+  },
+  "kolobok": {
+    id: "kolobok", name: "Колобок",
+    bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
+    headerBg: "bg-[#b45309]/95 text-[#fef3c7]",
+    accent: "bg-[#d97706]", accentText: "text-[#92400e]",
+    accentGlow: "shadow-[0_0_28px_rgba(217,119,6,0.45)]",
+    cardBg: "bg-[#fffbeb]/95", cardBorder: "border-[#f59e0b] border-2",
+    textPrimary: "text-[#451a03]", textSecondary: "text-[#78350f]",
+    tableHeaderBg: "bg-[#fef08a]", tableRowHover: "hover:bg-[#fef9c3]",
+    tableRowActive: "bg-[#fde047]/70",
+    timerBg: "bg-[#b45309]", timerBorder: "border-[#fef08a]", timerText: "text-white",
+    tickerBg: "bg-[#78350f]", tickerText: "text-[#fef3c7]",
+    glowColor: "rgba(217,119,6,0.22)", fontFamily: "font-serif font-bold",
+  },
+  "avatar": {
+    id: "avatar", name: "Аватар",
+    bg: "bg-gradient-to-br from-[#020617] via-[#061b33] to-[#042f2e]",
+    headerBg: "bg-[#06203a]/90 backdrop-blur-xl text-[#ecfeff]",
+    accent: "bg-[#22d3ee]", accentText: "text-[#67e8f9]",
+    accentGlow: "shadow-[0_0_40px_rgba(34,211,238,0.65)]",
+    cardBg: "bg-[#091c32]/80", cardBorder: "border-[#22d3ee]/45",
+    textPrimary: "text-[#ecfeff]", textSecondary: "text-[#67e8f9]",
+    tableHeaderBg: "bg-[#0891b2]/25", tableRowHover: "hover:bg-[#22d3ee]/12",
+    tableRowActive: "bg-gradient-to-r from-[#06b6d4]/30 to-[#a855f7]/20",
+    timerBg: "bg-[#0891b2]", timerBorder: "border-[#67e8f9]", timerText: "text-white",
+    tickerBg: "bg-[#083344]", tickerText: "text-[#a5f3fc]",
+    glowColor: "rgba(34,211,238,0.25)", fontFamily: "font-sans tracking-wide",
+  },
+});
+
 export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: SystemSettings }) => {
 
   // ═══ TV: задержка переключения игрока до выставления кегль ═══
@@ -3072,7 +3174,7 @@ React.useEffect(() => {
             </div>
           </div>
           <div>
-            <h1 className="text-2xl font-black uppercase tracking-tighter italic"><ClubLogo settings={settings} />{settings.clubName}</h1>
+            <h1 className={cn("text-2xl font-black uppercase tracking-tighter italic", ["kill-bill","pro-league","fixies","military","kolobok","avatar","new-year"].includes(activeThemeId) && "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)")}><ClubLogo settings={settings} />{settings.clubName}</h1>
             <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {lane.id} • {lane.tariff?.name || "Стандарт"}{(lane as any)?.mode === "game" && ((lane as any)?.gameCountPlayed + (lane as any)?.gameCountLeft) > 0 && (
                 <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-black uppercase tracking-widest" title="Турнир">🏆 {(lane as any).gameCountPlayed}/{(lane as any).gameCountPlayed + (lane as any).gameCountLeft}</span>
               )}</p>

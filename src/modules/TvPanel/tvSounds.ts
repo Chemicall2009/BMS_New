@@ -259,13 +259,30 @@ class TVSoundEngine {
     this._theme = tid;
     const t = this.t(); if (t === null) return;
     const motifs = THEME_MOTIFS[tid];
+    const fam = THEME_FAMILY[tid] || "warm";
+    const w: OscillatorType = (fam === "mario" || fam === "arcade") ? "square" : (fam === "synthwave" || fam === "mk" || fam === "oriental") ? "sawtooth" : "triangle";
     if (motifs) {
-      const notes = motifs.win[0];
-      notes.forEach((f, i) => {
-        this.tone(f, 0.26, t + i * 0.22, "triangle", 0.48);
-        if (this._quality >= 2 && i % 2 === 0) this.tone(f / 2, 0.34, t + i * 0.22, "sine", 0.28);
+      const seq = [
+        ...motifs.win[0],
+        ...motifs.win[1],
+        ...motifs.win[2],
+        motifs.win[3][0],
+        motifs.win[3][2],
+        motifs.win[3][3],
+      ];
+      seq.forEach((f, i) => {
+        const isLast = i === seq.length - 1;
+        this.tone(f, isLast ? 0.65 : 0.28, t + i * 0.28, w, isLast ? 0.56 : 0.46);
+        if (this._quality >= 2 && i % 2 === 0) {
+          this.tone(f / 2, isLast ? 0.75 : 0.36, t + i * 0.28, "sine", 0.30);
+        }
       });
-      this.thump(t + notes.length * 0.22 * 0.85, 0.85);
+      if (this._quality >= 2) {
+        if (fam === "turbo") this.noise(0.55, t + 0.1, 0.32, "bandpass", 600, 2600, 2.0);
+        else if (fam === "katana") this.noise(0.32, t + 0.05, 0.38, "highpass", 2800, 700, 1.5);
+        else if (fam === "stadium") this.noise(1.8, t + 0.2, 0.26, "bandpass", 420, 760, 0.8);
+      }
+      this.thump(t + seq.length * 0.28 * 0.88, 0.90);
     } else {
       [440, 554, 659, 880, 659, 554, 494, 659, 880, 1109].forEach((f, i) => {
         this.tone(f, 0.38, t + i * 0.34, "triangle", 0.48);
@@ -355,6 +372,22 @@ class TVSoundEngine {
       this.tone(f, 0.28, t + i * 0.15, "triangle", 0.48);
       if (this._quality >= 3) this.tone(f / 2, 0.34, t + i * 0.15, "sine", 0.28);
     });
+  }
+
+  tvMessage(kind = "info") {
+    const t = this.t(); if (t === null) return;
+    if (kind === "urgent" || kind === "warning") {
+      [880, 659, 880, 1175].forEach((f, i) => {
+        this.tone(f, 0.14, t + i * 0.14, "sawtooth", 0.46);
+      });
+    } else if (kind === "celebrate") {
+      [523, 659, 784, 1046, 1318].forEach((f, i) => {
+        this.tone(f, 0.2, t + i * 0.11, "triangle", 0.48);
+      });
+    } else {
+      this.tone(587, 0.11, t, "triangle", 0.38);
+      this.tone(880, 0.18, t + 0.11, "triangle", 0.42);
+    }
   }
 }
 

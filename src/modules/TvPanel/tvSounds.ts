@@ -636,7 +636,13 @@ class TVSoundEngine {
   turnChange() {}
   tvMessage() {}
   button() { this.playUi("BUTTON"); }
-  setVolume(v: number) { this.setVolume(v); }
+  setVolume(v: number) {
+    this._volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.55));
+    try { localStorage.setItem("tv_sound_volume", String(this._volume)); } catch {}
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.enabled ? this._volume : 0, this.ctx.currentTime, 0.015);
+    }
+  }
 }
 
 export const tvSounds = new TVSoundEngine();

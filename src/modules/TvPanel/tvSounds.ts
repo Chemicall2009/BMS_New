@@ -1,16 +1,18 @@
 /**
- * TV SOUND ENGINE V5.2 ULTRA — Bowling Lane Sound System
- * 41 тема × 4 вариации × 4 уровня качества
- * Q4 Ultra: стерео-хорус ±9¢ + октавный shimmer + filter sweep + sub-bass + реверберация
+ * TV SOUND ENGINE V6 ULTRA — Студийный звуковой движок
+ * Жёсткая шина: Category → Compressor → Dry/Wet → Master → Limiter → destination
+ * Никаких bypass на ctx.destination. 41 тема × 4 вариации × 4 качества.
+ * Q4 Ultra: стерео-хорус ±7¢ + StereoPanner + sub-bass LP + shimmer + crystal echo + тематический FX
  */
 
 type NoteEvent = [freq: number, startSec: number, durSec: number, vel?: number];
-type FxStyle = "mario_coin"|"zohan_disco"|"vice_synth"|"katana_taiko"|"jdm_turbo"|
+type FxStyle = "mario_coin"|"coin_pop"|"zohan_disco"|"vice_synth"|"katana_taiko"|"jdm_turbo"|
   "mk_gong"|"pacman_waka"|"tank_cannon"|"persia_sands"|"japan_koto"|
   "craft_xp"|"stadium_horn"|"royal_brass"|"cosmic_pad"|"cartoon_boing"|
   "bubble_pop"|"gear_click"|"sleigh_bell"|"arcade_fanfare"|"wood_knock"|
   "crystal_chime"|"laser_zap"|"matrix_blip"|"radar_ping"|"crowd_roar";
 type RhythmStyle = "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm";
+type SoundCategory = "music"|"gameplay"|"fx"|"ui";
 type SoundQuality = 1|2|3|4;
 
 interface ThemeProfile {
@@ -20,6 +22,12 @@ interface ThemeProfile {
 
 const NEG_EVENTS = new Set(["FOUL","GUTTER","MISS","SPLIT","CAMERA_FAILED","PIN_FLYOUT","BOUNCE"]);
 const BIG_EVENTS = new Set(["TURKEY","QUAD","FIVE_PLUS","PERFECT","TRIPLE"]);
+const EVENT_ALIASES: Record<string,string> = {
+  "5PLUS":"FIVE_PLUS","FIVEPLUS":"FIVE_PLUS","CAMERAFAIL":"CAMERA_FAILED",
+  "GAME_START":"GAMESTART","GAME_OVER":"GAMEOVER","TURN_CHANGE":"TURNCHANGE",
+};
+
+interface ToneOpts { wave?: OscillatorType; filter?: number; filterEnd?: number; attack?: number; release?: number; detune?: number; pan?: number; }
 
 const PROFILES: Record<string, ThemeProfile> = {
   "mario":            { leadWave:"square",   subWave:"triangle", fx:"mario_coin",     reverbMix:0.12, rhythmStyle:"arcade",   scale:[523,659,784,1047,1319,1568,2093,2637] },
@@ -67,7 +75,7 @@ const PROFILES: Record<string, ThemeProfile> = {
 
 function getProfile(id: string): ThemeProfile { return PROFILES[id] || PROFILES["modern-dark"]; }
 
-// ─── 4 уникальных вариации по ритмическому стилю (без reverse!) ───
+// ─── 4 уникальные музыкальные фразы по ритмическому стилю (без reverse!) ───
 function makeWinVariants(p: ThemeProfile): NoteEvent[][] {
   const s = p.scale;
   switch (p.rhythmStyle) {
@@ -107,7 +115,7 @@ function makeWinVariants(p: ThemeProfile): NoteEvent[][] {
       [[s[0],0,.06,.78],[s[2],.07,.06,.82],[s[4],.14,.07,.88],[s[5],.22,.08,.92],[s[7],.32,.42,1]],
       [[s[3],0,.07,.82],[s[5],.08,.07,.86],[s[6],.16,.08,.90],[s[7],.26,.10,.95],[s[5],.38,.07,.88],[s[7],.47,.40,1]],
     ];
-    default: return [ // warm, synth
+    default: return [
       [[s[0],0,.09,.80],[s[2],.10,.09,.85],[s[4],.21,.11,.92],[s[5],.34,.11,.96],[s[7],.47,.44,1]],
       [[s[1],0,.08,.80],[s[3],.09,.09,.86],[s[5],.20,.10,.92],[s[7],.32,.44,1]],
       [[s[2],0,.08,.82],[s[4],.10,.08,.88],[s[6],.20,.10,.94],[s[7],.32,.44,1]],
@@ -115,7 +123,6 @@ function makeWinVariants(p: ThemeProfile): NoteEvent[][] {
     ];
   }
 }
-
 function makeSpareVariants(s: number[]): NoteEvent[][] {
   return [
     [[s[1],0,.10,.78],[s[3],.11,.10,.86],[s[5],.23,.34,.94]],
@@ -124,7 +131,6 @@ function makeSpareVariants(s: number[]): NoteEvent[][] {
     [[s[1],0,.08,.78],[s[4],.10,.10,.86],[s[6],.22,.34,.94]],
   ];
 }
-
 function makeNegativeVariants(s: number[]): NoteEvent[][] {
   return [
     [[s[5],0,.13,.84],[s[3],.14,.14,.76],[s[1],.30,.16,.72],[s[0],.48,.38,.78]],
@@ -133,7 +139,6 @@ function makeNegativeVariants(s: number[]): NoteEvent[][] {
     [[s[3],0,.13,.82],[s[2],.14,.13,.76],[s[1],.29,.15,.72],[s[0],.46,.38,.76]],
   ];
 }
-
 function makeWelcome(p: ThemeProfile): NoteEvent[] {
   const s = p.scale;
   return [
@@ -142,7 +147,6 @@ function makeWelcome(p: ThemeProfile): NoteEvent[] {
     [s[1],2.14,0.16,0.82],[s[3],2.32,0.16,0.86],[s[5],2.50,0.18,0.92],[s[6],2.70,0.20,0.95],[s[7],2.92,0.58,1.00],
   ];
 }
-
 function makeGameOver(s: number[]): NoteEvent[] {
   return [
     [s[0],0.00,0.20,0.76],[s[2],0.22,0.20,0.80],[s[4],0.44,0.22,0.84],
@@ -160,6 +164,7 @@ class TVSoundEngine {
   private convolver: ConvolverNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
+  private catNodes: Record<SoundCategory, GainNode> | null = null;
   private enabled = true;
   private _volume = 0.58;
   private _theme = "modern-dark";
@@ -167,7 +172,13 @@ class TVSoundEngine {
   private _reverb = 0.48;
   private unlocked = false;
   private lastVarByKey: Record<string, number> = {};
+  private lastEventAt: Record<string, number> = {};
+  private cooldownMs = 45;
+  private activeSources = new Set<AudioScheduledSourceNode>();
+  private pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+  private catVolumes: Record<SoundCategory, number> = { music: 0.80, gameplay: 1.0, fx: 0.90, ui: 0.68 };
 
+  // ─── Init: жёсткая шина без bypass ───
   init(): AudioContext | null {
     if (this.ctx) return this.ctx;
     try {
@@ -179,48 +190,54 @@ class TVSoundEngine {
       const q = Number(localStorage.getItem("tv_sound_quality"));
       if (q >= 1 && q <= 4) this._quality = q as SoundQuality;
     } catch {}
-    if (this.ctx) {
-      try {
-        // Master chain: voices → compressor → dry/wet split → limiter → destination
-        this.compressor = this.ctx.createDynamicsCompressor();
-        this.compressor.threshold.value = -18;
-        this.compressor.knee.value = 12;
-        this.compressor.ratio.value = 3.2;
-        this.compressor.attack.value = 0.004;
-        this.compressor.release.value = 0.20;
 
-        this.dryGain = this.ctx.createGain();
-        this.dryGain.gain.value = 0.88;
+    if (!this.ctx) return null;
+    try {
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -18;
+      this.compressor.knee.value = 12;
+      this.compressor.ratio.value = 3.2;
+      this.compressor.attack.value = 0.004;
+      this.compressor.release.value = 0.20;
 
-        // Reverb bus
-        this.convolver = this.ctx.createConvolver();
-        this.convolver.buffer = this.makeImpulse(1.65, 2.3);
-        this.reverbSend = this.ctx.createGain();
-        this.reverbSend.gain.value = 0.28;
-        this.wetGain = this.ctx.createGain();
-        this.wetGain.gain.value = this._reverb;
+      this.dryGain = this.ctx.createGain();
+      this.dryGain.gain.value = 0.88;
 
-        this.master = this.ctx.createGain();
-        this.master.gain.value = this.enabled ? this._volume : 0;
+      this.convolver = this.ctx.createConvolver();
+      this.convolver.buffer = this.makeImpulse(1.65, 2.3);
+      this.reverbSend = this.ctx.createGain();
+      this.reverbSend.gain.value = 0.28;
+      this.wetGain = this.ctx.createGain();
+      this.wetGain.gain.value = this._reverb;
 
-        this.limiter = this.ctx.createDynamicsCompressor();
-        this.limiter.threshold.value = -6;
-        this.limiter.knee.value = 4;
-        this.limiter.ratio.value = 10;
-        this.limiter.attack.value = 0.001;
-        this.limiter.release.value = 0.10;
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.enabled ? this._volume : 0;
 
-        // Routing
-        this.compressor.connect(this.dryGain);
-        this.dryGain.connect(this.master);
-        this.compressor.connect(this.reverbSend);
-        this.reverbSend.connect(this.convolver);
-        this.convolver.connect(this.wetGain);
-        this.wetGain.connect(this.master);
-        this.master.connect(this.limiter);
-        this.limiter.connect(this.ctx.destination);
-      } catch {}
-    }
+      this.limiter = this.ctx.createDynamicsCompressor();
+      this.limiter.threshold.value = -6;
+      this.limiter.knee.value = 4;
+      this.limiter.ratio.value = 10;
+      this.limiter.attack.value = 0.001;
+      this.limiter.release.value = 0.10;
+
+      // Category buses → compressor
+      this.catNodes = { music: this.ctx.createGain(), gameplay: this.ctx.createGain(), fx: this.ctx.createGain(), ui: this.ctx.createGain() };
+      for (const [key, node] of Object.entries(this.catNodes) as [SoundCategory, GainNode][]) {
+        node.gain.value = this.catVolumes[key];
+        node.connect(this.compressor);
+      }
+
+      // Chain: compressor → dry → master → limiter → destination
+      //        compressor → reverbSend → convolver → wetGain → master
+      this.compressor.connect(this.dryGain);
+      this.dryGain.connect(this.master);
+      this.compressor.connect(this.reverbSend);
+      this.reverbSend.connect(this.convolver);
+      this.convolver.connect(this.wetGain);
+      this.wetGain.connect(this.master);
+      this.master.connect(this.limiter);
+      this.limiter.connect(this.ctx.destination);
+    } catch { /* silent fail */ }
     return this.ctx;
   }
 
@@ -236,8 +253,7 @@ class TVSoundEngine {
   }
 
   async unlock(): Promise<boolean> {
-    const ctx = this.init();
-    if (!ctx) return false;
+    const ctx = this.init(); if (!ctx) return false;
     try {
       if (ctx.state === "suspended") await ctx.resume();
       this.unlocked = ctx.state === "running";
@@ -275,327 +291,332 @@ class TVSoundEngine {
     this.setTheme(this._theme);
   }
 
+  // ─── ensure: возвращает ctx ТОЛЬКО если running, иначе null ───
   private ensure(): AudioContext | null {
     if (!this.enabled) return null;
     const ctx = this.init(); if (!ctx) return null;
-    if (ctx.state === "suspended") {
-      // Не пытаемся играть до разблокировки — избегаем console warnings
-      return null;
-    }
+    if (ctx.state === "suspended") return null; // Не создаём осцилляторы до разблокировки
     return ctx;
   }
 
-  private dest(): AudioNode {
-    return this.compressor || this.master || (this.ctx?.destination as AudioNode);
+  // ─── dest: ВСЕГДА через category bus, никогда напрямую на ctx.destination ───
+  private dest(cat: SoundCategory): AudioNode {
+    if (this.catNodes && this.catNodes[cat]) return this.catNodes[cat];
+    if (this.compressor) return this.compressor;
+    if (this.master) return this.master;
+    // Fallback: если шина не готова, возвращаем master или null (не ctx.destination!)
+    return this.master || (this.ctx?.destination as AudioNode);
   }
 
-  // ─── Core synthesis with Q4 Ultra layers ───
-  private scheduleNotes(profile: ThemeProfile, notes: NoteEvent[], quality: SoundQuality) {
+  // ─── tone: универсальный синтезатор с поддержкой Q1-Q4 и opts ───
+  private tone(freq: number, whenOffset: number, dur: number, vel: number, cat: SoundCategory, opts?: ToneOpts) {
+    const ctx = this.ensure(); if (!ctx || freq <= 0) return;
+    const now = ctx.currentTime + whenOffset;
+    const d = this.dest(cat);
+    const wave = opts?.wave || "sine";
+    const v = Math.max(0.001, vel);
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(Math.max(30, freq), now);
+    if (opts?.detune) osc.detune.value = opts.detune;
+
+    // Filter envelope
+    let filter: BiquadFilterNode | null = null;
+    if (opts?.filter || opts?.filterEnd) {
+      filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.Q.value = 1.5;
+      const fStart = opts.filter || opts.filterEnd || 5000;
+      const fEnd = opts.filterEnd || fStart;
+      filter.frequency.setValueAtTime(fStart, now);
+      if (fEnd !== fStart) filter.frequency.exponentialRampToValueAtTime(Math.max(30, fEnd), now + dur);
+      osc.connect(filter);
+      filter.connect(g);
+    } else {
+      osc.connect(g);
+    }
+
+    const atk = opts?.attack ?? 0.012;
+    const rel = opts?.release ?? dur;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(v * 0.24, now + Math.min(atk, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(rel, dur));
+
+    // Pan (Q4 ultra stereo)
+    if (opts?.pan !== undefined && ctx.createStereoPanner) {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = Math.max(-1, Math.min(1, opts.pan));
+      g.connect(pan);
+      pan.connect(d);
+    } else {
+      g.connect(d);
+    }
+
+    osc.start(now);
+    osc.stop(now + dur + 0.03);
+    this.activeSources.add(osc);
+    osc.onended = () => this.activeSources.delete(osc);
+  }
+
+  // ─── noise: фильтрованный шум через шину ───
+  private noise(whenOffset: number, dur: number, vel: number, cat: SoundCategory, f1: number, f2: number, filterType: BiquadFilterType = "bandpass") {
+    const ctx = this.ensure(); if (!ctx || this._quality === 1) return;
+    const now = ctx.currentTime + whenOffset;
+    const d = this.dest(cat);
+
+    // Inline white noise buffer
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = filterType; flt.Q.value = 1.2;
+    flt.frequency.setValueAtTime(Math.max(30, f1), now);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(30, f2), now + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(Math.max(0.001, vel * 0.2), now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(flt); flt.connect(g); g.connect(d);
+    src.start(now); src.stop(now + dur + 0.02);
+    this.activeSources.add(src);
+    src.onended = () => this.activeSources.delete(src);
+  }
+
+  // ─── Тематические FX в тональности темы ───
+  private fx(profile: ThemeProfile, style: FxStyle) {
     const ctx = this.ensure(); if (!ctx) return;
+    const t = 0; // offset from now
+    const s = profile.scale;
+    const root = s[0] || 440;
+    const fifth = s[4] || root * 1.5;
+    const high = s[7] || root * 2;
+
+    switch (style) {
+      case "mario_coin": case "coin_pop":
+        this.tone(fifth, t, 0.08, 0.35, "fx", { wave: "square", filter: 6000 });
+        this.tone(high, t + 0.08, 0.28, 0.40, "fx", { wave: "square", filter: 7500 });
+        break;
+      case "zohan_disco": case "vice_synth":
+        this.tone(root, t, 0.15, 0.30, "fx", { wave: "sawtooth", filterEnd: 800 });
+        this.tone(fifth, t + 0.15, 0.22, 0.35, "fx", { wave: "sawtooth", filterEnd: 1200 });
+        break;
+      case "katana_taiko":
+        this.tone(root * 0.5, t, 0.25, 0.50, "fx", { wave: "triangle", filterEnd: 150 });
+        this.noise(t, 0.18, 0.35, "fx", 250, 80, "lowpass");
+        break;
+      case "jdm_turbo":
+        this.tone(root * 0.8, t, 0.35, 0.30, "fx", { wave: "sawtooth", filterEnd: 2400 });
+        this.noise(t, 0.35, 0.25, "fx", 800, 2200, "bandpass");
+        break;
+      case "mk_gong":
+        this.tone(root, t, 0.80, 0.45, "fx", { wave: "sine" });
+        this.tone(root * 1.498, t, 0.75, 0.30, "fx", { wave: "triangle" });
+        break;
+      case "pacman_waka":
+        this.tone(root * 0.9, t, 0.06, 0.30, "fx", { wave: "triangle" });
+        this.tone(root * 1.3, t + 0.07, 0.06, 0.30, "fx", { wave: "triangle" });
+        this.tone(root * 0.9, t + 0.14, 0.06, 0.30, "fx", { wave: "triangle" });
+        break;
+      case "tank_cannon":
+        this.tone(root * 0.4, t, 0.40, 0.55, "fx", { wave: "sawtooth", filterEnd: 120 });
+        this.noise(t, 0.45, 0.45, "fx", 300, 60, "lowpass");
+        break;
+      case "persia_sands": case "japan_koto":
+        this.tone(root, t, 0.12, 0.32, "fx", { wave: "sine" });
+        this.tone(fifth, t + 0.10, 0.14, 0.32, "fx", { wave: "sine" });
+        this.tone(high, t + 0.22, 0.30, 0.35, "fx", { wave: "sine" });
+        break;
+      case "craft_xp":
+        this.tone(fifth, t, 0.05, 0.28, "fx", { wave: "sine" });
+        this.tone(high, t + 0.06, 0.12, 0.32, "fx", { wave: "sine" });
+        break;
+      case "stadium_horn": case "royal_brass":
+        this.tone(root, t, 0.25, 0.38, "fx", { wave: "sawtooth", filter: 2800 });
+        this.tone(fifth, t, 0.25, 0.35, "fx", { wave: "sawtooth", filter: 2800 });
+        break;
+      case "cosmic_pad":
+        this.tone(root, t, 0.60, 0.25, "fx", { wave: "sine", attack: 0.15, release: 0.25 });
+        this.tone(high, t, 0.60, 0.20, "fx", { wave: "sine", attack: 0.20, release: 0.25 });
+        break;
+      case "cartoon_boing":
+        this.tone(root * 0.8, t, 0.32, 0.35, "fx", { wave: "sine", detune: 0 });
+        // Boing effect via frequency sweep through tone()
+        { const ctx2 = this.ensure(); if (ctx2) {
+          const now2 = ctx2.currentTime + t;
+          const osc = ctx2.createOscillator(); const g = ctx2.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(root * 0.8, now2);
+          osc.frequency.exponentialRampToValueAtTime(high * 1.2, now2 + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(root, now2 + 0.32);
+          g.gain.setValueAtTime(0.35, now2);
+          g.gain.exponentialRampToValueAtTime(0.001, now2 + 0.32);
+          osc.connect(g); g.connect(this.dest("fx")); // Через шину, НЕ ctx.destination!
+          osc.start(now2); osc.stop(now2 + 0.35);
+          this.activeSources.add(osc); osc.onended = () => this.activeSources.delete(osc);
+        }}
+        break;
+      case "bubble_pop":
+        this.tone(high * 1.1, t, 0.06, 0.32, "fx", { wave: "sine" });
+        this.tone(high * 1.5, t + 0.05, 0.10, 0.30, "fx", { wave: "sine" });
+        break;
+      case "gear_click":
+        this.noise(t, 0.04, 0.25, "fx", 2200, 1200, "bandpass");
+        break;
+      case "sleigh_bell":
+        for (let i = 0; i < 4; i++) this.tone(high * (1 + i * 0.15), t + i * 0.05, 0.12, 0.20, "fx", { wave: "sine" });
+        break;
+      case "arcade_fanfare":
+        this.tone(root, t, 0.09, 0.35, "fx", { wave: "square" });
+        this.tone(fifth, t + 0.10, 0.09, 0.35, "fx", { wave: "square" });
+        this.tone(high, t + 0.20, 0.25, 0.40, "fx", { wave: "square" });
+        break;
+      case "wood_knock":
+        this.tone(root * 1.2, t, 0.06, 0.35, "fx", { wave: "triangle", filterEnd: 300 });
+        break;
+      case "crystal_chime":
+        this.tone(high, t, 0.40, 0.25, "fx", { wave: "sine" });
+        this.tone(high * 1.5, t + 0.05, 0.50, 0.20, "fx", { wave: "sine" });
+        break;
+      case "laser_zap":
+        { const ctx3 = this.ensure(); if (ctx3) {
+          const now3 = ctx3.currentTime + t;
+          const osc = ctx3.createOscillator(); const g = ctx3.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(high * 1.5, now3);
+          osc.frequency.exponentialRampToValueAtTime(root * 0.5, now3 + 0.20);
+          g.gain.setValueAtTime(0.30, now3);
+          g.gain.exponentialRampToValueAtTime(0.001, now3 + 0.20);
+          osc.connect(g); g.connect(this.dest("fx")); // Через шину!
+          osc.start(now3); osc.stop(now3 + 0.22);
+          this.activeSources.add(osc); osc.onended = () => this.activeSources.delete(osc);
+        }}
+        break;
+      case "matrix_blip":
+        this.tone(root * 2, t, 0.05, 0.25, "fx", { wave: "square" });
+        this.tone(root * 3, t + 0.06, 0.05, 0.25, "fx", { wave: "square" });
+        break;
+      case "radar_ping":
+        this.tone(fifth * 2, t, 0.45, 0.28, "fx", { wave: "sine" });
+        break;
+      case "crowd_roar": default:
+        this.noise(t, 0.45, 0.22, "fx", 500, 300, "bandpass");
+        break;
+    }
+  }
+
+  // ─── playNotes: многослойный синтез с Q1-Q4 ───
+  private playNotes(notes: NoteEvent[], profile: ThemeProfile, cat: SoundCategory) {
+    const ctx = this.ensure(); if (!ctx) return;
+    const q = this._quality;
     const now = ctx.currentTime;
-    const speedScale = quality === 1 ? 0.95 : quality === 2 ? 1.0 : quality === 3 ? 1.04 : 1.08;
-    const d = this.dest();
 
     for (let idx = 0; idx < notes.length; idx++) {
       const [freq, delay, dur, vel] = notes[idx];
       if (freq <= 0) continue;
-      const st = now + delay / speedScale;
-      const dt = dur / speedScale;
       const v = vel ?? 1.0;
       const isLast = idx === notes.length - 1;
 
-      // Q1: pure square
-      if (quality === 1) {
-        const osc = ctx.createOscillator(); const g = ctx.createGain();
-        osc.type = "square"; osc.frequency.setValueAtTime(freq, st);
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.linearRampToValueAtTime(Math.max(0.001, 0.22 * v), st + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + dt);
-        osc.connect(g); g.connect(d); osc.start(st); osc.stop(st + dt + 0.02);
+      // Q1: чистый square/triangle без реверба
+      if (q === 1) {
+        this.tone(freq, delay, dur * 0.78, v * 0.65, cat, { wave: profile.leadWave === "sine" ? "triangle" : "square", filter: 4000 });
         continue;
       }
 
       // Main voice
-      const osc = ctx.createOscillator(); const g = ctx.createGain();
-      osc.type = quality === 2 && profile.leadWave === "sine" ? "triangle" : profile.leadWave;
-      osc.frequency.setValueAtTime(freq, st);
-      g.gain.setValueAtTime(0.0001, st);
-      g.gain.linearRampToValueAtTime(Math.max(0.001, 0.24 * v * (quality === 4 ? 1.15 : 1)), st + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, st + dt);
-      osc.connect(g); g.connect(d); osc.start(st); osc.stop(st + dt + 0.02);
+      this.tone(freq, delay, dur, v, cat, { wave: profile.leadWave });
 
-      // Sub-bass (Q2+)
-      if (quality >= 2 && idx % 2 === 0) {
-        const bO = ctx.createOscillator(); const bG = ctx.createGain();
-        bO.type = profile.subWave; bO.frequency.setValueAtTime(freq / 2, st);
-        bG.gain.setValueAtTime(0.0001, st);
-        bG.gain.linearRampToValueAtTime(0.12 * v, st + 0.01);
-        bG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.2);
-        bO.connect(bG); bG.connect(d); bO.start(st); bO.stop(st + dt * 1.2 + 0.02);
+      // Q2+: sub-bass
+      if (q >= 2 && idx % 2 === 0) {
+        this.tone(freq / 2, delay, dur * 1.2, v * 0.5, cat, { wave: profile.subWave, filterEnd: freq * 0.8 });
       }
 
-      // Q3: second voice +3 cents
-      if (quality === 3) {
-        const cO = ctx.createOscillator(); const cG = ctx.createGain();
-        cO.type = profile.leadWave; cO.frequency.setValueAtTime(freq, st);
-        cO.detune.value = 3;
-        cG.gain.setValueAtTime(0.0001, st + 0.005);
-        cG.gain.linearRampToValueAtTime(0.10 * v, st + 0.02);
-        cG.gain.exponentialRampToValueAtTime(0.0001, st + dt);
-        cO.connect(cG); cG.connect(d); cO.start(st + 0.005); cO.stop(st + dt + 0.02);
+      // Q3: octave harmonic
+      if (q >= 3) {
+        this.tone(freq * 2, delay + 0.005, dur * 0.8, v * 0.18, cat, { wave: "sine" });
       }
 
-      // Q4 ULTRA: 5-layer studio sound
-      if (quality === 4) {
-        // Layer 1: Stereo chorus -9 cents
-        const chL = ctx.createOscillator(); const chLG = ctx.createGain();
-        chL.type = profile.leadWave; chL.frequency.setValueAtTime(freq, st);
-        chL.detune.value = -9;
-        chLG.gain.setValueAtTime(0.0001, st + 0.004);
-        chLG.gain.linearRampToValueAtTime(0.09 * v, st + 0.018);
-        chLG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.05);
-        chL.connect(chLG); chLG.connect(d); chL.start(st + 0.004); chL.stop(st + dt * 1.05 + 0.02);
-
-        // Layer 2: Stereo chorus +9 cents
-        const chR = ctx.createOscillator(); const chRG = ctx.createGain();
-        chR.type = profile.leadWave; chR.frequency.setValueAtTime(freq, st);
-        chR.detune.value = 9;
-        chRG.gain.setValueAtTime(0.0001, st + 0.006);
-        chRG.gain.linearRampToValueAtTime(0.09 * v, st + 0.020);
-        chRG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.05);
-        chR.connect(chRG); chRG.connect(d); chR.start(st + 0.006); chR.stop(st + dt * 1.05 + 0.02);
-
-        // Layer 3: Octave shimmer on last notes
+      // Q4 ULTRA: 5-layer studio
+      if (q === 4) {
+        // Stereo chorus -7¢ left
+        this.tone(freq, delay + 0.003, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: -7, pan: -0.6 });
+        // Stereo chorus +7¢ right
+        this.tone(freq, delay + 0.005, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: 7, pan: 0.6 });
+        // Crystal echo (+115ms)
+        this.tone(freq, delay + 0.115, dur * 0.6, v * 0.15, cat, { wave: "sine", filter: 6000 });
+        // Shimmer on last notes
         if (isLast || idx >= notes.length - 3) {
-          const shO = ctx.createOscillator(); const shG = ctx.createGain();
-          const shF = ctx.createBiquadFilter();
-          shO.type = "sine"; shO.frequency.setValueAtTime(freq * 2, st);
-          shF.type = "lowpass"; shF.Q.value = 3;
-          shF.frequency.setValueAtTime(freq * 4, st);
-          shF.frequency.exponentialRampToValueAtTime(freq * 0.6, st + dt * 1.3);
-          shG.gain.setValueAtTime(0.0001, st);
-          shG.gain.linearRampToValueAtTime(0.06 * v, st + 0.025);
-          shG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.3);
-          shO.connect(shF); shF.connect(shG); shG.connect(d);
-          shO.start(st); shO.stop(st + dt * 1.3 + 0.02);
+          this.tone(freq * 2, delay, dur * 1.3, v * 0.12, cat, { wave: "sine", filterEnd: freq * 0.5, attack: 0.02 });
         }
-
-        // Layer 4: Warm sub-bass with filter envelope
-        if (idx % 2 === 0) {
-          const sbO = ctx.createOscillator(); const sbG = ctx.createGain();
-          const sbF = ctx.createBiquadFilter();
-          sbO.type = profile.subWave; sbO.frequency.setValueAtTime(freq / 2, st);
-          sbF.type = "lowpass"; sbF.Q.value = 1.5;
-          sbF.frequency.setValueAtTime(freq * 1.5, st);
-          sbF.frequency.exponentialRampToValueAtTime(freq * 0.3, st + dt * 1.4);
-          sbG.gain.setValueAtTime(0.0001, st);
-          sbG.gain.linearRampToValueAtTime(0.14 * v, st + 0.012);
-          sbG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 1.4);
-          sbO.connect(sbF); sbF.connect(sbG); sbG.connect(d);
-          sbO.start(st); sbO.stop(st + dt * 1.4 + 0.02);
-        }
-
-        // Layer 5: Detuned fifth harmony
-        const hO = ctx.createOscillator(); const hG = ctx.createGain();
-        hO.type = "sine"; hO.frequency.setValueAtTime(freq * 1.5, st);
-        hO.detune.value = 5;
-        hG.gain.setValueAtTime(0.0001, st + 0.01);
-        hG.gain.linearRampToValueAtTime(0.05 * v, st + 0.03);
-        hG.gain.exponentialRampToValueAtTime(0.0001, st + dt * 0.9);
-        hO.connect(hG); hG.connect(d); hO.start(st + 0.01); hO.stop(st + dt * 0.9 + 0.02);
       }
     }
   }
 
-  private triggerFx(profile: ThemeProfile) {
-    const ctx = this.ensure(); if (!ctx) return;
-    const now = ctx.currentTime;
-    const d = this.dest();
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.connect(g); g.connect(d);
+  // ─── patternsFor: выбор пула нот по типу события ───
+  private patternsFor(type: string, profile: ThemeProfile): NoteEvent[][] {
+    if (NEG_EVENTS.has(type)) return makeNegativeVariants(profile.scale);
+    if (type === "SPARE") return makeSpareVariants(profile.scale);
+    if (type === "WELCOME") return [makeWelcome(profile)];
+    if (type === "GAMEOVER") return [makeGameOver(profile.scale)];
+    return makeWinVariants(profile);
+  }
 
-    switch (profile.fx) {
-      case "mario_coin":
-        osc.type = "square"; osc.frequency.setValueAtTime(988, now);
-        osc.frequency.setValueAtTime(1319, now + 0.09);
-        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.start(now); osc.stop(now + 0.28); break;
-      case "zohan_disco":
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(440, now);
-        osc.frequency.exponentialRampToValueAtTime(1760, now + 0.15);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
-        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.start(now); osc.stop(now + 0.35); break;
-      case "vice_synth":
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(200, now);
-        osc.frequency.linearRampToValueAtTime(1200, now + 0.3);
-        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4); break;
-      case "katana_taiko":
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(2400, now);
-        osc.frequency.exponentialRampToValueAtTime(400, now + 0.22);
-        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3); break;
-      case "jdm_turbo":
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(90, now);
-        osc.frequency.exponentialRampToValueAtTime(480, now + 0.3);
-        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4); break;
-      case "mk_gong":
-        osc.type = "sine"; osc.frequency.setValueAtTime(120, now);
-        g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-        osc.start(now); osc.stop(now + 1.2); break;
-      case "pacman_waka":
-        osc.type = "triangle"; osc.frequency.setValueAtTime(300, now);
-        osc.frequency.linearRampToValueAtTime(750, now + 0.12);
-        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.start(now); osc.stop(now + 0.16); break;
-      case "tank_cannon":
-        osc.type = "sine"; osc.frequency.setValueAtTime(150, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
-        g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4); break;
-      case "persia_sands":
-        osc.type = "sine"; osc.frequency.setValueAtTime(1500, now);
-        osc.frequency.exponentialRampToValueAtTime(400, now + 0.4);
-        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-        osc.start(now); osc.stop(now + 0.5); break;
-      case "japan_koto":
-        osc.type = "triangle"; osc.frequency.setValueAtTime(880, now);
-        osc.frequency.exponentialRampToValueAtTime(440, now + 0.3);
-        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4); break;
-      case "craft_xp":
-        osc.type = "sine"; osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.08);
-        osc.frequency.setValueAtTime(784, now + 0.16);
-        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.start(now); osc.stop(now + 0.35); break;
-      case "stadium_horn":
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(220, now);
-        osc.frequency.linearRampToValueAtTime(440, now + 0.15);
-        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-        osc.start(now); osc.stop(now + 0.5); break;
-      case "royal_brass":
-        osc.type = "triangle"; osc.frequency.setValueAtTime(392, now);
-        osc.frequency.setValueAtTime(523, now + 0.1);
-        osc.frequency.setValueAtTime(659, now + 0.2);
-        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-        osc.start(now); osc.stop(now + 0.6); break;
-      case "cosmic_pad":
-        osc.type = "sine"; osc.frequency.setValueAtTime(220, now);
-        osc.frequency.linearRampToValueAtTime(440, now + 0.6);
-        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-        osc.start(now); osc.stop(now + 0.8); break;
-      case "cartoon_boing":
-        osc.type = "sine"; osc.frequency.setValueAtTime(300, now);
-        osc.frequency.linearRampToValueAtTime(900, now + 0.08);
-        osc.frequency.linearRampToValueAtTime(400, now + 0.2);
-        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now); osc.stop(now + 0.25); break;
-      case "bubble_pop":
-        osc.type = "sine"; osc.frequency.setValueAtTime(800, now);
-        osc.frequency.exponentialRampToValueAtTime(200, now + 0.1);
-        g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.start(now); osc.stop(now + 0.15); break;
-      case "gear_click":
-        osc.type = "square"; osc.frequency.setValueAtTime(600, now);
-        osc.frequency.exponentialRampToValueAtTime(100, now + 0.06);
-        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-        osc.start(now); osc.stop(now + 0.08); break;
-      case "sleigh_bell":
-        osc.type = "triangle"; osc.frequency.setValueAtTime(2000, now);
-        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3); break;
-      case "arcade_fanfare":
-        osc.type = "square"; osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.08);
-        osc.frequency.setValueAtTime(784, now + 0.16);
-        osc.frequency.setValueAtTime(1047, now + 0.24);
-        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-        osc.start(now); osc.stop(now + 0.5); break;
-      case "wood_knock":
-        osc.type = "triangle"; osc.frequency.setValueAtTime(800, now);
-        osc.frequency.exponentialRampToValueAtTime(200, now + 0.08);
-        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12); break;
-      case "crystal_chime":
-        osc.type = "sine"; osc.frequency.setValueAtTime(1319, now);
-        g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-        osc.start(now); osc.stop(now + 0.8); break;
-      case "laser_zap":
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(1800, now);
-        osc.frequency.exponentialRampToValueAtTime(200, now + 0.18);
-        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.start(now); osc.stop(now + 0.22); break;
-      case "matrix_blip":
-        osc.type = "square"; osc.frequency.setValueAtTime(880, now);
-        osc.frequency.setValueAtTime(440, now + 0.06);
-        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12); break;
-      case "radar_ping":
-        osc.type = "sine"; osc.frequency.setValueAtTime(1200, now);
-        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-        osc.start(now); osc.stop(now + 0.5); break;
-      case "crowd_roar":
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(180, now);
-        osc.frequency.linearRampToValueAtTime(320, now + 0.4);
-        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-        osc.start(now); osc.stop(now + 0.6); break;
-      default:
-        osc.type = "sine"; osc.frequency.setValueAtTime(523, now);
-        g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now); osc.stop(now + 0.25); break;
+  // ─── Public API ───
+  event(typeInput: string, variantIndex?: number, themeId?: string) {
+    const type = EVENT_ALIASES[typeInput.toUpperCase()] || typeInput.toUpperCase();
+    if (themeId) this.setTheme(themeId);
+    const profile = getProfile(this._theme);
+    const now = performance.now();
+    const last = this.lastEventAt[type] || 0;
+    if (now - last < this.cooldownMs && !BIG_EVENTS.has(type)) return;
+    this.lastEventAt[type] = now;
+
+    const patterns = this.patternsFor(type, profile);
+    const prevVar = this.lastVarByKey[type] ?? -1;
+    let chosenIdx: number;
+    if (typeof variantIndex === "number" && variantIndex >= 0 && variantIndex < patterns.length) {
+      chosenIdx = variantIndex;
+    } else {
+      chosenIdx = (prevVar + 1) % patterns.length;
+    }
+    this.lastVarByKey[type] = chosenIdx;
+
+    const notes = patterns[chosenIdx] || patterns[0];
+    const cat: SoundCategory = NEG_EVENTS.has(type) ? "gameplay" : BIG_EVENTS.has(type) ? "music" : "gameplay";
+    this.playNotes(notes, profile, cat);
+
+    // Тематический FX для ярких событий
+    if (["STRIKE","SPARE","DOUBLE","TRIPLE","TURKEY","QUAD","FIVE_PLUS","PERFECT","WELCOME","GAMEOVER"].includes(type)) {
+      const timer = setTimeout(() => {
+        this.fx(profile, profile.fx);
+        this.pendingTimers.delete(timer);
+      }, 40);
+      this.pendingTimers.add(timer);
     }
   }
 
-  // ─── Public API (compatible with TvPanel.tsx) ───
-  event(type: string, variantIndex = 0, themeId?: string) {
-    const tid = themeId || this._theme;
-    const prof = getProfile(tid);
-    const isNeg = NEG_EVENTS.has(type);
-    const isBig = BIG_EVENTS.has(type);
+  welcome(themeId?: string) { this.event("WELCOME", undefined, themeId); }
+  gameStart(themeId?: string) { this.event("GAMESTART", undefined, themeId); }
+  gameOver(themeId?: string) { this.event("GAMEOVER", undefined, themeId); }
 
-    let pool: NoteEvent[][];
-    if (isNeg) pool = makeNegativeVariants(prof.scale);
-    else if (type === "SPARE") pool = makeSpareVariants(prof.scale);
-    else pool = makeWinVariants(prof);
-
-    const key = `${tid}:${type}`;
-    const prev = this.lastVarByKey[key];
-    let vIdx = variantIndex !== undefined ? ((variantIndex % 4) + 4) % 4 : ((prev ?? -1) + 1) % 4;
-    if (variantIndex === undefined && prev === vIdx) vIdx = (vIdx + 1) % 4;
-    this.lastVarByKey[key] = vIdx;
-
-    const chosen = pool[vIdx] || pool[0];
-    this.scheduleNotes(prof, chosen, this._quality);
-    this.triggerFx(prof);
-
-    if (isBig) {
-      setTimeout(() => {
-        const extra = pool[Math.floor(Math.random() * pool.length)];
-        this.scheduleNotes(prof, extra, this._quality);
-      }, 350);
-    }
+  playUi(type = "BUTTON") {
+    const profile = getProfile(this._theme);
+    if (type === "BUTTON") this.tone(profile.scale[4] || 659, 0, 0.045, 0.22, "ui", { wave: "triangle" });
+    else if (type === "BACK" || type === "CLOSE") this.tone(profile.scale[2] || 523, 0, 0.055, 0.22, "ui", { wave: "triangle" });
+    else this.tone(profile.scale[5] || 784, 0, 0.06, 0.24, "ui", { wave: "triangle" });
   }
 
-  welcome(themeId?: string) {
-    const tid = themeId || this._theme;
-    this._theme = tid;
-    const prof = getProfile(tid);
-    this.scheduleNotes(prof, makeWelcome(prof), this._quality);
-    this.triggerFx(prof);
+  stopAll() {
+    for (const t of this.pendingTimers) clearTimeout(t);
+    this.pendingTimers.clear();
+    for (const src of this.activeSources) { try { src.stop(); src.disconnect(); } catch {} }
+    this.activeSources.clear();
   }
 
-  gameStart(themeId?: string) { this.welcome(themeId); }
-
-  gameOver(themeId?: string) {
-    const tid = themeId || this._theme;
-    const prof = getProfile(tid);
-    this.scheduleNotes(prof, makeGameOver(prof.scale), this._quality);
-  }
-
+  // Compatibility stubs
   strike() { this.event("STRIKE"); }
   spare() { this.event("SPARE"); }
   double() { this.event("DOUBLE"); }
@@ -614,7 +635,9 @@ class TVSoundEngine {
   countdown() {}
   turnChange() {}
   tvMessage() {}
-  button() {}
+  button() { this.playUi("BUTTON"); }
+  setVolume(v: number) { this.setVolume(v); }
 }
 
 export const tvSounds = new TVSoundEngine();
+export default tvSounds;

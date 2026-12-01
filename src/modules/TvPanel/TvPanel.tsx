@@ -2488,6 +2488,27 @@ React.useEffect(() => {
           // Логируем только значимые события, не SERVER_LOG/STATS_UPDATE/REGISTRY_UPDATE
           if (!["SERVER_LOG", "STATS_UPDATE", "REGISTRY_UPDATE", "LANE_WAKE"].includes(String(d?.type))) {
             console.log("[TV] WS:", d.type, d?.data?.kind || "");
+      if (m?.type === "TEST_SOUND") {
+        const targetLane = Number(m.lane_id ?? m.laneId ?? m.payload?.lane_id ?? 0);
+        if (targetLane && lane?.id && targetLane !== Number(lane.id)) return;
+        const sndType = String(m.sound || m.event || m.payload?.sound || m.payload?.event || "STRIKE").toUpperCase();
+        const thId = String(m.theme || m.theme_id || m.payload?.theme || activeThemeId || "modern-dark");
+        const qVal = Number(m.quality ?? m.payload?.quality ?? 0);
+        try {
+          if (qVal >= 1 && qVal <= 4) tvSounds.setQuality(qVal);
+          tvSounds.setTheme(thId);
+          tvSounds.unlock();
+          if (sndType === "WELCOME" || sndType === "NEW_GAME_START") {
+            tvSounds.welcome(thId);
+          } else if (sndType === "GAME_OVER") {
+            tvSounds.gameOver(thId);
+          } else {
+            const vIdx = Number(m.variant ?? m.payload?.variant ?? 0);
+            tvSounds.event(sndType, vIdx, thId);
+          }
+        } catch {}
+        return;
+      }
           }
           // WELCOME_SCREEN_V1: WS handler (fast path)
           // AD_TEST_V1

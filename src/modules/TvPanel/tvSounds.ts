@@ -186,7 +186,8 @@ class TVSoundEngine {
       this.ctx = new AC();
     } catch { return null; }
     try {
-      if (localStorage.getItem("tv_sound_muted") === "1") this.enabled = false;
+      // Звук на ТВ по умолчанию всегда включён при старте (управляется из админки laneAudio.muted)
+      this.enabled = true;
       const q = Number(localStorage.getItem("tv_sound_quality"));
       if (q >= 1 && q <= 4) this._quality = q as SoundQuality;
       const vol = localStorage.getItem("tv_sound_volume");
@@ -320,7 +321,9 @@ class TVSoundEngine {
   private ensure(): AudioContext | null {
     if (!this.enabled) return null;
     const ctx = this.init(); if (!ctx) return null;
-    if (ctx.state === "suspended") return null; // Не создаём осцилляторы до разблокировки
+    if (ctx.state === "suspended") {
+      try { ctx.resume().catch(() => {}); } catch {}
+    }
     return ctx;
   }
 

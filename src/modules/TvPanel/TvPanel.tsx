@@ -1311,8 +1311,20 @@ function SleepShow({ clubName, clubLogo, laneId }: { clubName?: string; clubLogo
 // ═══════════════════════════════════════════════════════════════════
 // v5.11.1: RakeIndicator — крупный индикатор «ГРАБЛИ РАБОТАЮТ»
 // ═══════════════════════════════════════════════════════════════════
-function RakeIndicator({ active }: { active: boolean }) {
-  if (!active) return null;
+function RakeIndicator({ active, themeId }: { active: boolean; themeId?: string }) {
+  const [expired, setExpired] = React.useState(false);
+  React.useEffect(() => {
+    if (!active) {
+      setExpired(false);
+      return;
+    }
+    setExpired(false);
+    // Страховочный таймер 15 сек: если контроллер не прислал сброс или сменилась тема, метла не залипнет
+    const t = setTimeout(() => setExpired(true), 15000);
+    return () => clearTimeout(t);
+  }, [active, themeId]);
+
+  if (!active || expired) return null;
   return (
     <>
       <div className="tv-rake-glow" aria-hidden="true" />
@@ -2268,9 +2280,11 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
   const _laMuted = typeof _laEntry.muted === "boolean" ? _laEntry.muted : undefined;
 
   React.useEffect(() => {
+    tvSounds.init();
     if (typeof tvSounds.setQuality === "function") tvSounds.setQuality(_laQ);
     tvSounds.setVolume(Math.max(0, Math.min(1, _laVol / 100)));
-    if (typeof _laMuted === "boolean") tvSounds.setEnabled(!_laMuted);
+    // По умолчанию звук включён, выключается только если явно задано muted === true
+    tvSounds.setEnabled(_laMuted !== true);
   }, [lane?.id, _laQ, _laVol, _laMuted]);
 
 
@@ -2292,7 +2306,7 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
       } catch {}
       syncAudioState();
     };
-    syncAudioState();
+    unlock();
     const events = ["pointerdown", "keydown", "touchstart", "click", "mousedown"];
     events.forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
     const retryUnlock = setInterval(syncAudioState, 1500);
@@ -2499,11 +2513,20 @@ React.useEffect(() => {
     const t = setTimeout(() => {
       themeRef.current = _rawThemeId;
       setActiveThemeId(_rawThemeId);
+      try { tvSounds.setTheme(_rawThemeId); } catch {}
+      // При смене темы сбрасываем возможный залипший оверлей оборудования/граблей
+      setTvMsg((prev) => (prev && prev.kind === "equipment_busy" ? null : prev));
       try { console.log("[TvPanel] theme changed:", _rawThemeId); } catch {}
     }, 150);
     return () => clearTimeout(t);
   }, [_rawThemeId, activeThemeId]);
   const theme = THEMES[activeThemeId] || THEMES["modern-dark"];
+  React.useEffect(() => {
+    try {
+      tvSounds.init();
+      tvSounds.setTheme(activeThemeId);
+    } catch {}
+  }, [activeThemeId]);
   const pgCfg = POSTGAME_CONFIGS[activeThemeId] || POSTGAME_CONFIGS["modern-dark"];
   const tvQuality = Math.max(1, Math.min(5, Number((tvSettings as any)?.quality ?? 3)));
   const tvResolution = String((tvSettings as any)?.resolution || "1920x1080");
@@ -2946,6 +2969,12 @@ React.useEffect(() => {
   const speedDisplay = isNaN(speedKmh) ? "24.5" : speedKmh.toFixed(1);
   const speedBarWidth = isNaN(rawSpdCms) ? 50 : Math.min(100, Math.max(10, (rawSpdCms / 1200) * 100));
 
+  const _isRakeNow = Boolean((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy);
+  React.useEffect(() => {
+    if (!_isRakeNow) {
+      setTvMsg((prev) => (prev && prev.kind === "equipment_busy" ? null : prev));
+    }
+  }, [_isRakeNow]);
   const tvScale = typeof tvSettings?.scale === 'number' && !isNaN(tvSettings.scale) ? tvSettings.scale : 100;
 
   return (
@@ -3584,7 +3613,7 @@ React.useEffect(() => {
         <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
 </main>
 
-      {((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} /> : null}
+      {((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} themeId={activeThemeId} /> : null}
 
 
       

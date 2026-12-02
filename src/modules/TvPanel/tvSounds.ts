@@ -163,6 +163,9 @@ class TVSoundEngine {
   private reverbSend: GainNode | null = null;
   private convolver: ConvolverNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
+  private saturator: WaveShaperNode | null = null;
+  private lowShelf: BiquadFilterNode | null = null;
+  private highShelf: BiquadFilterNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
   private catNodes: Record<SoundCategory, GainNode> | null = null;
   private enabled = true;
@@ -236,10 +239,29 @@ class TVSoundEngine {
         node.connect(this.compressor);
       }
 
-      // Chain: compressor → dry → master → limiter → destination
+      // Студийный блок сатурации и EQ (активируется в Q4 Ultra)
+      this.saturator = this.ctx.createWaveShaper();
+      this.saturator.curve = this.makeWarmCurve(0.18);
+      this.saturator.oversample = "2x";
+
+      this.lowShelf = this.ctx.createBiquadFilter();
+      this.lowShelf.type = "lowshelf";
+      this.lowShelf.frequency.value = 120;
+      this.lowShelf.gain.value = this._quality === 4 ? 3.5 : 0;
+
+      this.highShelf = this.ctx.createBiquadFilter();
+      this.highShelf.type = "highshelf";
+      this.highShelf.frequency.value = 4600;
+      this.highShelf.gain.value = this._quality === 4 ? 2.8 : 0;
+
+      // Chain: compressor → dry → saturator → lowShelf → highShelf → master → limiter → destination
       //        compressor → reverbSend → convolver → wetGain → master
       this.compressor.connect(this.dryGain);
-      this.dryGain.connect(this.master);
+      this.dryGain.connect(this.saturator);
+      this.saturator.connect(this.lowShelf);
+      this.lowShelf.connect(this.highShelf);
+      this.highShelf.connect(this.master);
+
       this.compressor.connect(this.reverbSend);
       this.reverbSend.connect(this.convolver);
       this.convolver.connect(this.wetGain);
@@ -248,6 +270,17 @@ class TVSoundEngine {
       this.limiter.connect(this.ctx.destination);
     } catch { /* silent fail */ }
     return this.ctx;
+  }
+
+  private makeWarmCurve(amount = 0.18): Float32Array {
+    const n = 2048;
+    const curve = new Float32Array(n);
+    const k = amount * 12;
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = k > 0 ? ((1 + k) * x) / (1 + k * Math.abs(x)) : x;
+    }
+    return curve;
   }
 
   private makeImpulse(seconds: number, decay: number): AudioBuffer {
@@ -274,8 +307,15 @@ class TVSoundEngine {
     if (!id) return; this._theme = id;
     if (this.ctx && this.wetGain) {
       const p = getProfile(id);
-      const wet = this._quality < 3 ? 0 : p.reverbMix;
+      const mult = this._quality === 4 ? 1.45 : 1.0;
+      const wet = this._quality < 3 ? 0 : Math.min(0.65, p.reverbMix * mult * (this._reverb / 0.48));
       try { this.wetGain.gain.setTargetAtTime(wet, this.ctx.currentTime, 0.05); } catch {}
+    }
+    if (this.ctx && this.lowShelf && this.highShelf) {
+      try {
+        this.lowShelf.gain.setTargetAtTime(this._quality === 4 ? 3.5 : 0, this.ctx.currentTime, 0.05);
+        this.highShelf.gain.setTargetAtTime(this._quality === 4 ? 2.8 : 0, this.ctx.currentTime, 0.05);
+      } catch {}
     }
   }
   get currentTheme() { return this._theme; }
@@ -565,17 +605,65 @@ class TVSoundEngine {
         this.tone(freq * 2, delay + 0.005, dur * 0.8, v * 0.18, cat, { wave: "sine" });
       }
 
-      // Q4 ULTRA: 5-layer studio с LFO-модуляцией хоруса
+      // Q4 ULTRA: 8-слойная студийная аранжировка
       if (q === 4) {
-        const lfoShift = Math.sin(idx * 1.7 + delay * 9.5) * 4;
-        this.tone(freq, delay + 0.003, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: -7 + lfoShift, pan: -0.65 });
-        this.tone(freq, delay + 0.005, dur * 1.05, v * 0.35, cat, { wave: profile.leadWave, detune: 7 - lfoShift, pan: 0.65 });
-        // Crystal echo (+115ms)
-        this.tone(freq, delay + 0.115, dur * 0.6, v * 0.15, cat, { wave: "sine", filter: 6000 });
-        // Shimmer on last notes
-        if (isLast || idx >= notes.length - 3) {
-          this.tone(freq * 2, delay, dur * 1.3, v * 0.12, cat, { wave: "sine", filterEnd: freq * 0.5, attack: 0.02 });
+        const lfoShift = Math.sin(idx * 1.7 + delay * 9.5) * 4.5;
+        this.tone(freq, delay + 0.003, dur * 1.08, v * 0.36, cat, { wave: profile.leadWave, detune: -8 + lfoShift, pan: -0.72 });
+        this.tone(freq, delay + 0.006, dur * 1.08, v * 0.36, cat, { wave: profile.leadWave, detune: 8 - lfoShift, pan: 0.72 });
+
+        if (idx === 0 || isLast || idx % 2 === 0) {
+          this.tone(freq * 1.498, delay + 0.01, dur * 1.25, v * 0.22, cat, {
+            wave: "triangle", filter: 3400, attack: 0.025, pan: -0.45
+          });
         }
+        if (isLast || (notes.length >= 4 && idx === notes.length - 2)) {
+          this.tone(freq * 1.2599, delay + 0.015, dur * 1.35, v * 0.20, cat, {
+            wave: "sine", filter: 4200, attack: 0.03, pan: 0.45
+          });
+        }
+
+        this.tone(freq, delay + 0.110, dur * 0.65, v * 0.16, cat, { wave: "sine", filter: 5500, pan: -0.78 });
+        this.tone(freq, delay + 0.210, dur * 0.55, v * 0.09, cat, { wave: "sine", filter: 3800, pan: 0.78 });
+
+        if (isLast || idx >= notes.length - 3) {
+          this.tone(freq * 2, delay, dur * 1.38, v * 0.16, cat, { wave: "sine", filterEnd: freq * 0.6, attack: 0.02 });
+        }
+
+        this.playUltraPercussion(profile, delay, idx, isLast, v);
+      }
+    }
+  }
+
+  private playUltraPercussion(profile: ThemeProfile, delay: number, idx: number, isLast: boolean, vel: number) {
+    const style = profile.rhythmStyle;
+    const root = profile.scale[0] || 261;
+    if (style === "disco" || style === "synth") {
+      if (idx % 2 === 0) {
+        this.tone(135, delay, 0.11, vel * 0.42, "fx", { wave: "sine", filterEnd: 46, attack: 0.004 });
+      } else {
+        this.noise(delay, 0.075, vel * 0.24, "fx", 1800, 900, "bandpass");
+      }
+      if (isLast) {
+        this.noise(delay, 0.34, vel * 0.28, "fx", 5200, 2400, "highpass");
+      }
+    } else if (style === "action" || style === "royal") {
+      if (idx === 0 || isLast) {
+        this.tone(Math.max(65, root * 0.35), delay, isLast ? 0.38 : 0.18, vel * 0.48, "fx", {
+          wave: "triangle", filterEnd: 95, attack: 0.005
+        });
+      }
+      if (isLast) {
+        this.noise(delay, 0.42, vel * 0.30, "fx", 4800, 1800, "highpass");
+      }
+    } else if (style === "arcade" || style === "playful") {
+      this.noise(delay, 0.032, vel * 0.16, "fx", 6500, 3200, "highpass");
+      if (isLast) {
+        this.tone(root * 4, delay, 0.14, vel * 0.20, "fx", { wave: "triangle", attack: 0.004 });
+      }
+    } else {
+      this.noise(delay, 0.045, vel * 0.14, "fx", 4200, 2200, "bandpass");
+      if (isLast) {
+        this.tone((profile.scale[7] || 1047) * 1.5, delay + 0.02, 0.45, vel * 0.16, "fx", { wave: "sine", attack: 0.01 });
       }
     }
   }

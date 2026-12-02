@@ -2306,7 +2306,7 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
       } catch {}
       syncAudioState();
     };
-    unlock();
+    syncAudioState();
     const events = ["pointerdown", "keydown", "touchstart", "click", "mousedown"];
     events.forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
     const retryUnlock = setInterval(syncAudioState, 1500);
@@ -2527,6 +2527,12 @@ React.useEffect(() => {
       tvSounds.setTheme(activeThemeId);
     } catch {}
   }, [activeThemeId]);
+  const _isRakeNow = Boolean((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy);
+  React.useEffect(() => {
+    if (!_isRakeNow) {
+      setTvMsg((prev) => (prev && prev.kind === "equipment_busy" ? null : prev));
+    }
+  }, [_isRakeNow]);
   const pgCfg = POSTGAME_CONFIGS[activeThemeId] || POSTGAME_CONFIGS["modern-dark"];
   const tvQuality = Math.max(1, Math.min(5, Number((tvSettings as any)?.quality ?? 3)));
   const tvResolution = String((tvSettings as any)?.resolution || "1920x1080");
@@ -2969,12 +2975,6 @@ React.useEffect(() => {
   const speedDisplay = isNaN(speedKmh) ? "24.5" : speedKmh.toFixed(1);
   const speedBarWidth = isNaN(rawSpdCms) ? 50 : Math.min(100, Math.max(10, (rawSpdCms / 1200) * 100));
 
-  const _isRakeNow = Boolean((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy);
-  React.useEffect(() => {
-    if (!_isRakeNow) {
-      setTvMsg((prev) => (prev && prev.kind === "equipment_busy" ? null : prev));
-    }
-  }, [_isRakeNow]);
   const tvScale = typeof tvSettings?.scale === 'number' && !isNaN(tvSettings.scale) ? tvSettings.scale : 100;
 
   return (

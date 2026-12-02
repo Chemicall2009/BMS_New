@@ -1036,6 +1036,39 @@ class ShotController:
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
             return
 
+        # ═══ STAGE 2: Дополнительная проверка стоящих кеглей после 2-го броска ═══
+        # Если в 1-м броске камера ошибочно посчитала < 10, а после 2-го броска
+        # по факту стоят все 10 кеглей — перепроверяем камерой и не перевыставляем кегли.
+        if (
+            ball_in_frame_before == 2
+            and _sim_override is None
+            and not camera_cfg.get("mock_showcase", False)
+            and (len(standing_pins) == 10 or len(standing_pins) > len(prev_standing))
+        ):
+            try:
+                await asyncio.sleep(0.35)
+                _verify_pins = await asyncio.wait_for(
+                    self.camera_client.get_standing_pins(lane_id),
+                    timeout=2.5
+                )
+                if isinstance(_verify_pins, list):
+                    standing_pins = sorted(set(int(x) for x in _verify_pins))
+                    logger.info(
+                        "[2ND-PIN-CHECK] lane=%d: verify after 2nd ball -> standing=%s (prev=%s)",
+                        lane_id, standing_pins, prev_standing
+                    )
+            except Exception as _ve:
+                logger.warning("[2ND-PIN-CHECK] lane=%d: verify snapshot failed: %s", lane_id, _ve)
+
+        if ball_in_frame_before == 2 and len(standing_pins) == 10 and len(prev_standing) < 10:
+            logger.info(
+                "[2ND-PIN-CHECK] lane=%d: all 10 pins standing after 2nd ball (1st ball was false %d) -> no pin reset needed",
+                lane_id, len(prev_standing)
+            )
+            lane["_skip_pin_reset_2nd"] = True
+        else:
+            lane.pop("_skip_pin_reset_2nd", None)
+
         lane["standing_pins"] = standing_pins
         if ball_in_frame_before == 1:
             knocked_down = max(0, 10 - len(standing_pins))
@@ -1088,8 +1121,11 @@ class ShotController:
             await self._finalize_game(lane, lane_id, _completed)
 
         # === Решение по реле (зафиксированная таблица) ===
-        action = self._decide_action(
-            ball_in_frame_before, standing_pins, prev_standing, is_foul)
+        if lane.pop("_skip_pin_reset_2nd", False) and len(standing_pins) == 10:
+            action = "mod_1_2"
+        else:
+            action = self._decide_action(
+                ball_in_frame_before, standing_pins, prev_standing, is_foul)
         logger.info(
             "Lane %d: shot decision — ball=%d frame=%d standing=%s knocked=%d foul=%s action=%s",
             lane_id, ball_in_frame_before, frame_before, standing_pins, knocked_down, is_foul, action)

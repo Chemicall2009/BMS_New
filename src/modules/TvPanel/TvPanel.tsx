@@ -3336,7 +3336,7 @@ React.useEffect(() => {
           </div>
           <div className="w-px h-8 bg-white/10" />
           <div className="text-right">
-            <BallIndicator lane={lane} />
+            <BallIndicator lane={lane} themeId={activeThemeId} />
           </div>
         </div>
       </header>

@@ -33,6 +33,20 @@ export interface ThemeAudioConfig {
   rhythmStyle: "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm";
   scale: number[];
 }
+export interface ThemeBallIndicatorConfig {
+  style?: "biathlon" | "neon-hud" | "arcade-hearts" | "pandora-orbs" | "katana-slash" | "royal-crest";
+  frameBg?: string;
+  frameBorder?: string;
+  closedBg?: string;
+  closedBorder?: string;
+  closedText?: string;
+  closedIcon?: string;
+  aimBorder?: string;
+  aimText?: string;
+  aimCrosshair?: string;
+  bonusText?: string;
+}
+
 export interface ThemePlugin {
   id: string; name: string;
   category?: "classic"|"kids"|"games"|"movies"|"sport"|"custom";
@@ -43,5 +57,6 @@ export interface ThemePlugin {
   postGame?: ThemePostGameConfig;
   banners?: ThemeBannerConfig;
   mascots?: ThemeMascotItem[];
+  ballIndicator?: ThemeBallIndicatorConfig;
   audio?: ThemeAudioConfig;
 }

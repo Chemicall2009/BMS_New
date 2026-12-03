@@ -174,6 +174,19 @@ const avatar_theme: ThemePlugin = {
     },
   ],
 
+  ballIndicator: {
+    style: "pandora-orbs",
+    frameBg: "bg-[#041830]/90",
+    frameBorder: "border-cyan-400/45",
+    closedBg: "bg-gradient-to-br from-[#22d3ee] to-[#8b5cf6]",
+    closedBorder: "border-[#a5f3fc]",
+    closedText: "text-white",
+    closedIcon: "💠",
+    aimBorder: "border-[#22d3ee]",
+    aimText: "text-[#67e8f9]",
+    aimCrosshair: "bg-[#22d3ee]/80",
+    bonusText: "text-[#c084fc]",
+  },
   audio: {
     leadWave: "sine",
     subWave: "triangle",

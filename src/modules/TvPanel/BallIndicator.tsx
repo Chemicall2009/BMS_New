@@ -1,4 +1,5 @@
 import React from "react";
+import { PLUGIN_THEMES } from "../../themes";
 
 export type BallState = "FIRST" | "SECOND" | "BONUS";
 
@@ -37,9 +38,12 @@ interface BiathlonTarget {
   symbol: string;
 }
 
-export function BallIndicator({ lane }: { lane: any }) {
+export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }) {
   const state = detectBallState(lane);
   if (!state) return null;
+
+  const resolvedThemeId = themeId || (lane as any)?.theme || "modern-dark";
+  const themeCfg = PLUGIN_THEMES[resolvedThemeId]?.ballIndicator || {};
 
   const frame = Number(lane.currentFrame ?? lane.current_frame ?? 1);
   const ball = Number(lane.ballInFrame ?? lane.ball_in_frame ?? 1);
@@ -62,6 +66,9 @@ export function BallIndicator({ lane }: { lane: any }) {
     is10th && (ball === 3 || rolls.length >= 2 && (rolls[0] === 10 || (rolls[0] + (rolls[1] ?? 0)) >= 10));
   const totalTargets = hasBonusSlot ? 3 : 2;
 
+  
+  const isOrbs = themeCfg.style === "pandora-orbs";
+  const isKatana = themeCfg.style === "katana-slash";
   const targets: BiathlonTarget[] = [];
   for (let i = 0; i < totalTargets; i++) {
     const numLabel = i === 2 ? "★" : String(i + 1);
@@ -75,7 +82,7 @@ export function BallIndicator({ lane }: { lane: any }) {
       } else if (val === 0) {
         targets.push({ idx: i, label: numLabel, status: "miss", symbol: "-" });
       } else if (val === 10) {
-        targets.push({ idx: i, label: numLabel, status: "closed", symbol: "X" });
+        targets.push({ idx: i, label: numLabel, status: "closed", symbol: themeCfg.closedIcon || "X" });
       } else if (i > 0 && Number(rolls[i - 1] ?? 0) !== 10 && Number(rolls[i - 1] ?? 0) + val === 10) {
         targets.push({ idx: i, label: numLabel, status: "closed", symbol: "/" });
       } else {
@@ -99,6 +106,7 @@ export function BallIndicator({ lane }: { lane: any }) {
     <div
       className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-2xl bg-slate-950/85 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.55)] backdrop-blur-md select-none"
       data-ball={state}
+      data-indicator-style={themeCfg.style || "biathlon"}
       title={`Фрейм ${frame}/10 · ${caption}`}
     >
       {/* Биатлонная планка с мишенями */}
@@ -127,7 +135,7 @@ export function BallIndicator({ lane }: { lane: any }) {
                 <span
                   className={[
                     "absolute inset-1 rounded-full border pointer-events-none",
-                    isAim ? "border-amber-400/50" : isMiss ? "border-rose-500/40" : "border-white/20",
+                    isAim ? "border-amber-400/50" : isMiss ? "border-rose-500/40" : themeCfg.frameBorder || "border-white/20",
                   ].join(" ")}
                 />
               )}
@@ -163,7 +171,7 @@ export function BallIndicator({ lane }: { lane: any }) {
           className={[
             "text-xs font-black uppercase tracking-wider mt-0.5",
             state === "BONUS"
-              ? "text-amber-300"
+              ? themeCfg.aimText || themeCfg.bonusText || "text-amber-300"
               : state === "SECOND"
                 ? "text-cyan-300"
                 : "text-white",

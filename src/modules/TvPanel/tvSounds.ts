@@ -303,6 +303,19 @@ class TVSoundEngine {
     } catch { return false; }
   }
 
+  registerTheme(id: string, profile: Partial<ThemeProfile>) {
+    if (!id || !profile) return;
+    const base = PROFILES["modern-dark"];
+    PROFILES[id] = {
+      leadWave: profile.leadWave || base.leadWave,
+      subWave: profile.subWave || base.subWave,
+      fx: (profile.fx as FxStyle) || base.fx,
+      reverbMix: typeof profile.reverbMix === "number" ? profile.reverbMix : base.reverbMix,
+      rhythmStyle: profile.rhythmStyle || base.rhythmStyle,
+      scale: Array.isArray(profile.scale) && profile.scale.length >= 8 ? profile.scale : base.scale,
+    };
+  }
+
   setTheme(id?: string) {
     if (!id) return; this._theme = id;
     if (this.ctx && this.wetGain) {

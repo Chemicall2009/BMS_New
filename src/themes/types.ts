@@ -1,0 +1,47 @@
+export interface ThemeBoardConfig {
+  bg: string; headerBg: string; accent: string; accentText: string; accentGlow: string;
+  cardBg: string; cardBorder: string; textPrimary: string; textSecondary: string;
+  tableHeaderBg: string; tableRowHover: string; tableRowActive: string;
+  timerBg: string; timerBorder: string; timerText: string;
+  tickerBg: string; tickerText: string; glowColor: string;
+  fontFamily?: string; fxClass?: string; customCss?: string;
+}
+export interface ThemeIdleConfig {
+  bgClass: string; textClass: string; ballClass: string; emoji: string;
+  phase2?: string; cta?: string;
+}
+export interface ThemeStandbyAccent {
+  color: string; rgb: string; second: string; gradient: string;
+}
+export interface ThemePostGameConfig {
+  bg: string; trophy: string; title: string; titleClass: string;
+}
+export interface ThemeBannerConfig {
+  border?: string; glow?: string;
+  anim?: "spark" | "float" | "shake" | "pulse" | "disco";
+  badge?: string; accentColor?: string; accentSecondary?: string;
+  emojis?: Partial<Record<"STRIKE"|"SPARE"|"TURKEY"|"PERFECT"|"FOUL"|"_any", string[]>>;
+  phrases?: { good?: string[]; bad?: string[] };
+}
+export interface ThemeMascotItem {
+  emoji: string; anim: string; text?: string; quotes: string[];
+}
+export interface ThemeAudioConfig {
+  leadWave: OscillatorType; subWave: OscillatorType;
+  fx: string;
+  reverbMix: number;
+  rhythmStyle: "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm";
+  scale: number[];
+}
+export interface ThemePlugin {
+  id: string; name: string;
+  category?: "classic"|"kids"|"games"|"movies"|"sport"|"custom";
+  emoji: string; previewBg: string;
+  board: ThemeBoardConfig;
+  idle?: ThemeIdleConfig;
+  standby?: ThemeStandbyAccent;
+  postGame?: ThemePostGameConfig;
+  banners?: ThemeBannerConfig;
+  mascots?: ThemeMascotItem[];
+  audio?: ThemeAudioConfig;
+}

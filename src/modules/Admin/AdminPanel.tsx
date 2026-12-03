@@ -1,3 +1,4 @@
+import { PLUGIN_THEMES, PLUGIN_THEME_LIST } from "../../themes";
 import { useRef } from "react";
 import React, { useState } from "react";
 import { AdsPasteModal } from "./AdsPasteModal";
@@ -159,6 +160,19 @@ const THEME_PREVIEWS: Record<string, { bg: string; emoji: string }> = {
 };
 
 
+
+const ALL_AVAILABLE_THEMES: string[] = Array.from(
+  new Set([...LANE_THEMES, ...PLUGIN_THEME_LIST.map((t) => t.id)])
+);
+for (const pl of PLUGIN_THEME_LIST) {
+  THEME_PREVIEWS[pl.id] = { bg: pl.previewBg, emoji: pl.emoji };
+}
+function formatThemeLabel(id: string): string {
+  const pl = PLUGIN_THEMES[id];
+  if (pl) return `${pl.emoji} ${pl.name}`;
+  return id.replace(/-/g, " ");
+}
+
 function LaneThemeSelector({ laneId, currentTheme, onChange }: {
   laneId: number;
   currentTheme?: string;
@@ -175,8 +189,8 @@ function LaneThemeSelector({ laneId, currentTheme, onChange }: {
         className="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold outline-none focus:border-blue-500 cursor-pointer"
       >
         <option value="">Глобальная</option>
-        {LANE_THEMES.map(t => (
-          <option key={t} value={t}>{t.replace(/-/g, " ")}</option>
+        {ALL_AVAILABLE_THEMES.map(t => (
+          <option key={t} value={t}>{formatThemeLabel(t)}</option>
         ))}
       </select>
     </div>
@@ -1131,7 +1145,7 @@ export const AdminPanel = ({
                 </button>
               </div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                  {LANE_THEMES.map((theme: string) => {
+                  {ALL_AVAILABLE_THEMES.map((theme: string) => {
                     const pv = THEME_PREVIEWS[theme] || { bg: "linear-gradient(135deg, #475569, #1e293b)", emoji: "🎳" };
                     const isActive = settings.tvSettings?.themeId === theme;
                     return (
@@ -1144,10 +1158,10 @@ export const AdminPanel = ({
                           isActive ? "border-blue-600 ring-2 ring-blue-200 shadow-md scale-[1.03]" : "border-slate-200 hover:border-slate-400"
                         )}
                         style={{ background: pv.bg }}
-                        title={theme.replace(/-/g, " ")}
+                        title={formatThemeLabel(theme)}
                       >
                         <span className="text-2xl">{pv.emoji}</span>
-                        <span className="text-[9px] font-black uppercase text-white/90 px-1 text-center leading-tight">{theme.replace(/-/g, " ")}</span>
+                        <span className="text-[9px] font-black uppercase text-white/90 px-1 text-center leading-tight">{PLUGIN_THEMES[theme]?.name || theme.replace(/-/g, " ")}</span>
                         {isActive && (
                           <span className="absolute top-1 right-1 size-4 rounded-full bg-blue-600 text-white text-[9px] flex items-center justify-center">✓</span>
                         )}

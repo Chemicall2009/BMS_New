@@ -1,3 +1,4 @@
+import { PLUGIN_THEMES } from "../../themes";
 import React from "react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -1048,4 +1049,19 @@ export function EventBanner({
       </div>
     </div>
   );
+}
+
+// ─── Авторегистрация баннеров, эмодзи и акцентов из плагинов src/themes/ ───
+for (const [id, pl] of Object.entries(PLUGIN_THEMES)) {
+  if (pl.banners) {
+    THEME_ACCENT_META[id] = {
+      border: pl.banners.border || "#38bdf8",
+      glow: pl.banners.glow || "rgba(56,189,248,0.65)",
+      anim: pl.banners.anim || "spark",
+      badge: pl.banners.badge || `${pl.emoji} ${pl.name.toUpperCase()}`,
+    };
+    if (pl.banners.emojis) {
+      THEME_EMOJI[id] = pl.banners.emojis as Record<string, string[]>;
+    }
+  }
 }

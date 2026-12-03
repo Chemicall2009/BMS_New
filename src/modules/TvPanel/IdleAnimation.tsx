@@ -1,3 +1,4 @@
+import { PLUGIN_THEMES } from "../../themes";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -394,4 +395,20 @@ export function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; 
     return createPortal(card, document.body);
   }
   return card;
+}
+
+for (const [id, pl] of Object.entries(PLUGIN_THEMES)) {
+  if (pl.idle) {
+    IDLE_THEMES[id] = {
+      bgClass: pl.idle.bgClass,
+      textClass: pl.idle.textClass,
+      ballClass: pl.idle.ballClass,
+      emoji: pl.idle.emoji || pl.emoji,
+      deco: <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white/10 to-transparent" />,
+      phase2: pl.idle.phase2,
+    };
+  }
+  if (pl.mascots) {
+    IDLE_CHARACTERS_MAP[id] = pl.mascots.map(m => ({ emoji: m.emoji, anim: m.anim, quotes: m.quotes }));
+  }
 }

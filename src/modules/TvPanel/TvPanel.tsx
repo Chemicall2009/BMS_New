@@ -1,3 +1,4 @@
+import { PLUGIN_THEMES } from "../../themes";
 import React, { useState, useEffect, useRef } from "react";
 import { AdPlayer } from "./AdPlayer";
 import { motion, AnimatePresence } from "framer-motion";
@@ -2071,6 +2072,28 @@ Object.assign(THEMES, {
     glowColor: "rgba(34,211,238,0.25)", fontFamily: "font-sans tracking-wide",
   },
 });
+
+
+// ─── Авторегистрация всех модульных тем из src/themes/ ───
+for (const [id, pl] of Object.entries(PLUGIN_THEMES)) {
+  THEMES[id] = { ...pl.board };
+  if (pl.idle) {
+    IDLE_CONFIGS[id] = {
+      bgClass: pl.idle.bgClass,
+      textClass: pl.idle.textClass,
+      ballClass: pl.idle.ballClass,
+      emoji: pl.idle.emoji || pl.emoji,
+      deco: <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white/10 to-transparent" />,
+      phase2: pl.idle.phase2,
+    };
+  }
+  if (pl.postGame) {
+    POSTGAME_CONFIGS[id] = { ...pl.postGame };
+  }
+  if (pl.mascots) {
+    IDLE_CHARACTERS[id] = pl.mascots.map(m => ({ emoji: m.emoji, anim: m.anim, text: m.text || "", quotes: m.quotes }));
+  }
+}
 
 export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: SystemSettings }) => {
 

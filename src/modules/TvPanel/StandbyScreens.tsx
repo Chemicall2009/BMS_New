@@ -1,3 +1,4 @@
+import { PLUGIN_THEMES } from "../../themes";
 import React, { useEffect, useMemo, useState, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { IDLE_THEMES, IDLE_CTAS, LogoInline } from "./IdleAnimation";
@@ -52,6 +53,11 @@ const ACCENTS: Record<string, Accent> = {
   "pacman":           { color: "#ffdb4a", rgb: "255,219,74",  second: "#3e6fff", gradient: "from-yellow-300 via-blue-400 to-amber-500" },
 };
 
+for (const [id, pl] of Object.entries(PLUGIN_THEMES)) {
+  if (pl.standby) {
+    ACCENTS[id] = pl.standby;
+  }
+}
 const accentFor = (id: string): Accent => ACCENTS[id] || ACCENTS["modern-dark"];
 
 function BowlingPin({ index = 0, topple = false }: { index?: number; topple?: boolean }) {
@@ -186,6 +192,71 @@ function Clock({ date, accent }: { date: Date; accent: Accent }) {
   );
 }
 
+// ═══════════════════════════════════════════════════════════════
+// DYNAMIC_ATMOSPHERE — прожекторы, 3D-дорожка и восходящие искры
+// ═══════════════════════════════════════════════════════════════
+function DynamicAtmosphere({ accent, low = false }: { accent: { color: string; rgb: string; second: string }; low?: boolean }) {
+  const sparks = React.useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => ({
+        id: i,
+        left: `${(i * 7.3 + 4) % 94}%`,
+        size: 3 + (i % 4) * 2,
+        dur: 4.5 + (i % 5) * 1.1,
+        delay: (i % 6) * 0.65,
+      })),
+    []
+  );
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(ellipse at 20% 15%, rgba(${accent.rgb},.24), transparent 46%), radial-gradient(ellipse at 82% 78%, rgba(${accent.second},.18), transparent 50%), linear-gradient(135deg,#050811 0%,#0d1526 52%,#04060b 100%)`,
+        }}
+      />
+      {!low && (
+        <motion.div
+          className="absolute -inset-[40%] opacity-25"
+          style={{
+            background: `conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(${accent.rgb},0.35) 25deg, transparent 55deg, rgba(${accent.second},0.3) 180deg, transparent 215deg)`,
+          }}
+          animate={{ rotate: 360 }}
+          transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
+        />
+      )}
+      <motion.div
+        className="absolute inset-x-[-15%] bottom-[-10%] h-[52%] opacity-25"
+        style={{
+          backgroundImage: `linear-gradient(rgba(${accent.rgb},0.32) 1px, transparent 1px), linear-gradient(90deg, rgba(${accent.rgb},0.32) 1px, transparent 1px)`,
+          backgroundSize: "52px 52px",
+          transform: "perspective(520px) rotateX(62deg)",
+          transformOrigin: "bottom center",
+        }}
+        animate={low ? undefined : { backgroundPositionY: ["0px", "52px"] }}
+        transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
+      />
+      {!low &&
+        sparks.map((sp) => (
+          <motion.span
+            key={sp.id}
+            className="absolute bottom-[-20px] rounded-full"
+            style={{
+              left: sp.left,
+              width: sp.size,
+              height: sp.size,
+              backgroundColor: sp.id % 2 === 0 ? accent.color : accent.second,
+              boxShadow: `0 0 12px ${sp.id % 2 === 0 ? accent.color : accent.second}`,
+            }}
+            animate={{ y: [0, -680], opacity: [0, 0.85, 0], scale: [0.6, 1.2, 0.4] }}
+            transition={{ duration: sp.dur, delay: sp.delay, repeat: Infinity, ease: "easeOut" }}
+          />
+        ))}
+    </div>
+  );
+}
+
 export function StandbyShow({
   laneId,
   clubName,
@@ -263,6 +334,7 @@ export function StandbyShow({
       <Atmosphere accent={accent} low={isLow || isEcoScene} />
       
       {/* Верхняя линия акцента */}
+      <DynamicAtmosphere accent={accent} low={isLow} />
       <div
         className="absolute top-0 left-0 right-0 h-[3px] z-50"
         style={{ background: `linear-gradient(90deg,transparent,${accent.color},${accent.second},transparent)` }}

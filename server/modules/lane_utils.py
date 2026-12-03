@@ -85,6 +85,7 @@ def lane_to_camel(lane):
         "pinsetter_2nd_updated_at": "pinsetter2ndUpdatedAt",
         "preflight": "preflight",
         "sensor_fault": "sensorFault",
+        "beam_blocked": "beamBlocked",
         "speed_kmh": "speedKmh",
         "started_at": "startedAt",
         "ended_at": "endedAt",

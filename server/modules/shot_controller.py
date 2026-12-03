@@ -800,7 +800,7 @@ class ShotController:
         _blk_bd2 = self._blocked_sensor(lane)
         if lane.get("shot_state") == ShotStatus.IDLE and _blk_bd2 == "BD1":
             _bb_at = float((lane.get("beam_blocked") or {}).get("at") or 0)
-            if (time.time() - _bb_at) > 2.5 and not lane.get("_shot_processing"):
+            if (time.time() - _bb_at) > 0.8 and not lane.get("_shot_processing"):
                 if lane.get("game_over"):
                     await self._start_new_game(lane, lane_id)
                 lane["_shot_processing"] = True

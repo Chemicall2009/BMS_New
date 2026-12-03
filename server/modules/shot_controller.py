@@ -616,6 +616,7 @@ class ShotController:
 
     # ---------- Main event handler ----------
     async def handle_event(self, event: FBoxEvent, lane_id: int):
+        self._watchdog_tick()
         _is_sim = bool(event.params.get("_sim"))
         if _is_sim:
             logger.info("[SIM] lane %d: %s params=%s", lane_id, event.name, event.params)
@@ -1413,6 +1414,20 @@ class ShotController:
         best = (records.get("best") or [{}])[0]
         logger.info("Lane %d: GAME_OVER winner=%s club_best=%s (%s)",
                     lane_id, winner, best.get("score"), best.get("name"))
+
+
+    def _watchdog_tick(self) -> None:
+        """Сбрасывает зависший shot_state, если с начала броска прошло >12с."""
+        now = time.time()
+        for lid, lane in list(self.state_mgr.lanes.items()):
+            st = lane.get("shot_state")
+            if st in (ShotStatus.BD1_WAIT, ShotStatus.BD2_WAIT, ShotStatus.GUARD_DOWN):
+                started = float(lane.get("_last_bd1_at") or lane.get("_shot_now_started_at") or 0)
+                if started > 0 and (now - started) > 12.0 and not lane.get("_shot_now_processing"):
+                    logger.warning("Lane %d: watchdog reset stuck shot_state=%s after %.1fs", lid, st, now - started)
+                    self._cancel_single_beam_timer(lid)
+                    lane["shot_state"] = ShotStatus.IDLE
+                    lane["_shot_processing"] = False
 
     # ---------- Discovery ----------
     async def handle_discovery_event(self, event: FBoxEvent):

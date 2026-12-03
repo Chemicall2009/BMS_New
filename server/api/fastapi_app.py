@@ -5200,6 +5200,29 @@ def create_app(
         return res
     # === /WIFI_ROUTES_V1 ===
 
+
+    @app.post("/api/lanes/{lane_id}/clear_beam")
+    async def clear_lane_beam(lane_id: int):
+        """Принудительный сброс блокировки датчика (Single-Beam Fallback reset)."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            raise HTTPException(status_code=404, detail="Lane not found")
+        lane.pop("beam_blocked", None)
+        lane["sensor_fault"] = None
+        lane["_shot_processing"] = False
+        lane["_shot_now_processing"] = False
+        lane["shot_state"] = "IDLE"
+        try:
+            sc = globals().get("shot_ctrl")
+            if sc and hasattr(sc, "_cancel_single_beam_timer"):
+                sc._cancel_single_beam_timer(lane_id)
+        except Exception:
+            pass
+        await ws_hub.broadcast("BEAM_CLEAR", {"lane_id": lane_id})
+        await ws_hub.broadcast("GAME_UPDATE", _lane_payload(lane_id, lane))
+        logger.info("REST: Cleared beam_blocked on lane %d", lane_id)
+        return {"ok": True, "lane_id": lane_id}
+
     return app
 
     # === ORDER_RATING_V1 ===

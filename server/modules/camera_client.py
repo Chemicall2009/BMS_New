@@ -61,6 +61,12 @@ class CameraClient:
         self._cam_fail_until: Dict[str, float] = {}
         self._cam_fail_err: Dict[str, str] = {}
 
+        # === v5.12: camera lag fix (integrated) ===
+        # Сериализация запросов + короткий кэш снимков, чтобы одновременные
+        # запросы админки и ТВ не душили камеру.
+        self._cam_lock = asyncio.Lock()
+        self._snapshot_cache: Dict[str, Tuple[float, np.ndarray]] = {}
+        self._cache_ttl: float = 0.5  # 500 мс
 
     def set_mock_pins(self, lane_id: Any, pins: Optional[List[int]]) -> None:
         """Helper for unit tests and simulations to force specific pin detection results."""
@@ -636,14 +642,21 @@ class CameraClient:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
         if standing_pins is None and not self.strict_detection:
-            # Мягкий режим: берём лучшую догадку детектора, чтобы бросок не терялся
             try:
+                await asyncio.sleep(0.12)
+                frame2, _ = await self._fetch_frame_with_error(url, lane_id=lane_id, use_cache=False)
+                if frame2 is not None:
+                    det2 = await asyncio.to_thread(self._detect_pins, frame2, calib)
+                    if isinstance(det2, list):
+                        logger.info("[Camera] Lane %s: 2nd-frame confirm standing=%s", lane_id, det2)
+                        return det2
+                    frame = frame2
                 detailed = await asyncio.to_thread(self.detect_pins_detailed, frame, calib)
                 best = detailed.get("standing_pins")
                 if isinstance(best, list):
                     logger.warning(
-                        "[Camera] Lane %s: uncertain result → best-effort standing=%s (уверенность низкая)",
-                        lane_id, best)
+                        "[Camera] Lane %s: uncertain result -> best-effort standing=%s (ratios=%s)",
+                        lane_id, best, detailed.get("ratios"))
                     return best
             except Exception as e:
                 logger.warning("[Camera] Lane %s: best-effort detection failed: %s", lane_id, e)
@@ -836,9 +849,29 @@ class CameraClient:
             return fallback, False, f"Камера {url} недоступна ({err or 'таймаут'})."
 
     async def get_snapshot_image(self, lane_id: Any) -> Optional[np.ndarray]:
-        """Captures a snapshot image from live camera or loads reference/synthetic image."""
-        frame, _, _ = await self.capture_frame_with_meta(lane_id)
-        return frame
+        """Captures a snapshot image from live camera or loads reference/synthetic image.
+
+        v5.12: кэш 500 мс + сериализация запросов к камере, чтобы одновременные
+        запросы админки и ТВ не душили камеру.
+        """
+        key = self._canonical_lane_key(lane_id)
+        now = time.time()
+
+        # 1. Fast path: короткий кэш (попадание из кэша не берёт lock)
+        cached = self._snapshot_cache.get(key)
+        if cached and (now - cached[0]) < self._cache_ttl:
+            return cached[1]
+
+        # 2. Сериализация: камера обрабатывает только один запрос за раз
+        async with self._cam_lock:
+            cached = self._snapshot_cache.get(key)
+            if cached and (time.time() - cached[0]) < self._cache_ttl:
+                return cached[1]
+
+            frame, _, _ = await self.capture_frame_with_meta(lane_id)
+            if frame is not None:
+                self._snapshot_cache[key] = (time.time(), frame)
+            return frame
 
     def detect_pins_detailed(self, frame: np.ndarray, calibration: Dict[str, Any]) -> Dict[str, Any]:
         """Runs pin detection and returns comprehensive debug/visualization metrics."""
@@ -984,55 +1017,6 @@ class CameraClient:
         res["lane_id"] = str(lane_id)
         return res
 
-# ==== CAMERA_LAG_FIX_SAFE ====
-import asyncio
-import time
-
-_orig_cam_init = CameraClient.__init__
-def _patched_cam_init(self, *args, **kwargs):
-    _orig_cam_init(self, *args, **kwargs)
-    self._cam_lock = asyncio.Lock()
-    self._snapshot_cache = {}
-    self._cache_ttl = 0.5  # 500ms кэш для снимков
-
-CameraClient.__init__ = _patched_cam_init
-
-_orig_get_snapshot = CameraClient.get_snapshot_image
-async def _patched_get_snapshot(self, lane_id):
-    lane_id = str(lane_id)
-    now = time.time()
-    
-    # 1. Проверка кэша (если админка и ТВ просят кадр одновременно)
-    if lane_id in self._snapshot_cache:
-        cached_ts, cached_frame = self._snapshot_cache[lane_id]
-        if now - cached_ts < self._cache_ttl:
-            return cached_frame
-
-    # 2. Блокировка: камера обрабатывает только один запрос за раз
-    async with self._cam_lock:
-        if lane_id in self._snapshot_cache:
-            cached_ts, cached_frame = self._snapshot_cache[lane_id]
-            if time.time() - cached_ts < self._cache_ttl:
-                return cached_frame
-
-        # 3. Проверяем, блокирующая ли оригинальная функция
-        if asyncio.iscoroutinefunction(_orig_get_snapshot):
-            # Если асинхронная, просто ждём
-            frame = await _orig_get_snapshot(self, lane_id)
-        else:
-            # Если синхронная (блокирующая), выносим в отдельный поток, чтобы не вешать Event Loop
-            frame = await asyncio.to_thread(_orig_get_snapshot, self, lane_id)
-
-        if frame is not None:
-            self._snapshot_cache[lane_id] = (time.time(), frame)
-        return frame
-
-CameraClient.get_snapshot_image = _patched_get_snapshot
-# ==== /CAMERA_LAG_FIX_SAFE ====
-
-# ═══════════════════════════════════════════════════════════════════════════
-
-# ═══════════════════════════════════════════════════════════════════════════
 
 # ═══════════════════════════════════════════════════════════════════════════
 # ==== REFERENCE_DETECTION_PATCH_V2 (MULTI-SIGNAL) ====
@@ -1044,6 +1028,11 @@ CameraClient.get_snapshot_image = _patched_get_snapshot
 # Каждая метрика сравнивает текущий ROI с двумя эталонами (empty/full).
 # Итоговые standing_score / fallen_score сравниваются с margin.
 # Если разница мала → "uncertain" (сервер сам решит).
+#
+# ВАЖНО: в v5.12.x этот патч НЕ ПОДКЛЮЧЁН (строки ниже закомментированы).
+# Игра использует классический threshold detection (как в test_recognition).
+# Чтобы включить обратно — раскомментировать `CameraClient._detect_pins = _patched_detect_pins`
+# и `CameraClient.get_standing_pins = _patched_get_standing_pins`.
 # ═══════════════════════════════════════════════════════════════════════════
 import os as _ref_os
 import time as _ref_time
@@ -1055,33 +1044,30 @@ _ref_log = _ref_logging.getLogger("BoWSys.Camera.Reference")
 # ── Утилиты для метрик ─────────────────────────────────────────────────────
 def _ref_ncc(a, b):
     """Normalized Cross-Correlation двух grayscale массивов одинакового размера. -1..1"""
-    import numpy as _np
-    a = a.astype(_np.float32).ravel()
-    b = b.astype(_np.float32).ravel()
+    a = a.astype(np.float32).ravel()
+    b = b.astype(np.float32).ravel()
     a = a - a.mean()
     b = b - b.mean()
-    da = float(_np.linalg.norm(a))
-    db = float(_np.linalg.norm(b))
+    da = float(np.linalg.norm(a))
+    db = float(np.linalg.norm(b))
     if da < 1e-6 or db < 1e-6:
         return 0.0
-    return float(_np.dot(a, b) / (da * db))
+    return float(np.dot(a, b) / (da * db))
 
 
 def _ref_hist_sim(a, b, bins=32):
     """Histogram similarity 0..1 через Bhattacharyya distance."""
-    import cv2 as _cv2
-    ha = _cv2.calcHist([a], [0], None, [bins], [0, 256])
-    hb = _cv2.calcHist([b], [0], None, [bins], [0, 256])
-    _cv2.normalize(ha, ha)
-    _cv2.normalize(hb, hb)
-    dist = _cv2.compareHist(ha, hb, _cv2.HISTCMP_BHATTACHARYYA)
+    ha = cv2.calcHist([a], [0], None, [bins], [0, 256])
+    hb = cv2.calcHist([b], [0], None, [bins], [0, 256])
+    cv2.normalize(ha, ha)
+    cv2.normalize(hb, hb)
+    dist = cv2.compareHist(ha, hb, cv2.HISTCMP_BHATTACHARYYA)
     return max(0.0, 1.0 - float(dist))
 
 
 def _ref_edge_density(a):
     """Кол-во пикселей на границах / размер ROI. 0..1"""
-    import cv2 as _cv2
-    e = _cv2.Canny(a, 40, 120)
+    e = cv2.Canny(a, 40, 120)
     return float(e.sum()) / (255.0 * max(1, a.size))
 
 
@@ -1096,8 +1082,7 @@ def _ref_edge_sim(a, b):
 
 def _ref_variance(a):
     """Дисперсия пикселей ROI."""
-    import numpy as _np
-    return float(_np.var(a.astype(_np.float32)))
+    return float(np.var(a.astype(np.float32)))
 
 
 def _ref_var_sim(a, b):
@@ -1123,8 +1108,7 @@ async def _ref_save_reference(self, lane_id, ref_type):
         return {"ok": False, "error": err or "no frame captured", "is_live": is_live}
     path = _ref_reference_path(self, lane_id, ref_type)
     _ref_os.makedirs(_ref_os.path.dirname(path) or ".", exist_ok=True)
-    import cv2 as _cv2
-    _cv2.imwrite(path, frame)
+    cv2.imwrite(path, frame)
     st = _ref_os.stat(path)
     return {
         "ok": True, "path": path, "ref_type": ref_type,
@@ -1150,15 +1134,11 @@ def _ref_load_image(self, lane_id, ref_type):
     path = _ref_reference_path(self, lane_id, ref_type)
     if not _ref_os.path.exists(path):
         return None
-    import cv2 as _cv2
-    return _cv2.imread(path)
+    return cv2.imread(path)
 
 
 def _ref_detect_via_reference(self, frame, calibration):
     """Multi-signal detection per ROI. Возвращает {available, pins, statuses, scores}."""
-    import cv2 as _cv2
-    import numpy as _np
-
     lane_key = calibration.get("_lane_id")
     if not lane_key:
         return {"available": False, "reason": "no lane id"}
@@ -1170,13 +1150,13 @@ def _ref_detect_via_reference(self, frame, calibration):
 
     h, w = frame.shape[:2]
     if ref_empty.shape[:2] != (h, w):
-        ref_empty = _cv2.resize(ref_empty, (w, h), interpolation=_cv2.INTER_AREA)
+        ref_empty = cv2.resize(ref_empty, (w, h), interpolation=cv2.INTER_AREA)
     if ref_full.shape[:2] != (h, w):
-        ref_full = _cv2.resize(ref_full, (w, h), interpolation=_cv2.INTER_AREA)
+        ref_full = cv2.resize(ref_full, (w, h), interpolation=cv2.INTER_AREA)
 
-    gray_cur = _cv2.cvtColor(frame, _cv2.COLOR_BGR2GRAY)
-    gray_empty = _cv2.cvtColor(ref_empty, _cv2.COLOR_BGR2GRAY)
-    gray_full = _cv2.cvtColor(ref_full, _cv2.COLOR_BGR2GRAY)
+    gray_cur = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    gray_empty = cv2.cvtColor(ref_empty, cv2.COLOR_BGR2GRAY)
+    gray_full = cv2.cvtColor(ref_full, cv2.COLOR_BGR2GRAY)
 
     pin_positions = calibration.get("pin_positions") or {}
     pin_r = int(calibration.get("pin_radius_px", 25))
@@ -1217,7 +1197,7 @@ def _ref_detect_via_reference(self, frame, calibration):
 
         # Маска (круг или эллипс) — чтобы не учитывать края ROI (там может быть фон)
         cy, cx = (y1 - y0) // 2, (x1 - x0) // 2
-        yy, xx = _np.ogrid[:y1 - y0, :x1 - x0]
+        yy, xx = np.ogrid[:y1 - y0, :x1 - x0]
         if pin_shape == "ellipse":
             mask = ((xx - cx)**2 / max(1, pin_r*pin_r)) + ((yy - cy)**2 / max(1, ry*ry)) <= 1
         else:
@@ -1228,9 +1208,9 @@ def _ref_detect_via_reference(self, frame, calibration):
 
         # Применяем маску: заменяем «за пределами» на средний цвет ROI,
         # чтобы NCC/hist/variance не учитывали фон вокруг кегли.
-        fill_cur = int(_np.mean(roi_cur[mask]))
-        fill_empty = int(_np.mean(roi_empty[mask]))
-        fill_full = int(_np.mean(roi_full[mask]))
+        fill_cur = int(np.mean(roi_cur[mask]))
+        fill_empty = int(np.mean(roi_empty[mask]))
+        fill_full = int(np.mean(roi_full[mask]))
         roi_cur_m   = roi_cur.copy();   roi_cur_m[~mask]   = fill_cur
         roi_empty_m = roi_empty.copy(); roi_empty_m[~mask] = fill_empty
         roi_full_m  = roi_full.copy();  roi_full_m[~mask]  = fill_full
@@ -1297,7 +1277,7 @@ def _ref_detect_via_reference(self, frame, calibration):
     }
 
 
-# ── Прикрепляем методы к классу ────────────────────────────────────────────
+# ── Прикрепляем методы к классу (безопасно, не пересекается с основным кодом) ──
 CameraClient._reference_path = _ref_reference_path
 CameraClient.save_reference = _ref_save_reference
 CameraClient.get_reference_status = _ref_get_status
@@ -1305,7 +1285,7 @@ CameraClient._load_reference_image = _ref_load_image
 CameraClient._detect_pins_via_reference = _ref_detect_via_reference
 
 
-# ── Патчим _detect_pins: reference → fallback на пороги ────────────────────
+# ── Готовим патчи _detect_pins / get_standing_pins (НЕ активируем) ─────────
 _orig_detect_pins = CameraClient._detect_pins
 
 
@@ -1317,7 +1297,6 @@ def _patched_detect_pins(self, frame, calibration):
             cal["_lane_id"] = lane_id
             res = _ref_detect_via_reference(self, frame, cal)
             if res.get("available"):
-                # Логируем результат для отладки (info, чтобы попало в journalctl)
                 _ref_log.info(
                     "[MultiSignal] lane=%s pins=%s uncertain=%d confidence=%s",
                     lane_id, res.get("pins", []),
@@ -1336,7 +1315,6 @@ def _patched_detect_pins(self, frame, calibration):
 #CameraClient._detect_pins = _patched_detect_pins
 
 
-# ── Патчим get_standing_pins: выставляем lane_id для _detect_pins ──────────
 _orig_get_standing_pins = CameraClient.get_standing_pins
 
 
@@ -1351,5 +1329,6 @@ async def _patched_get_standing_pins(self, lane_id):
 # DISABLED (v5.12.x) — не нужен без reference detection.
 #CameraClient.get_standing_pins = _patched_get_standing_pins
 
-_ref_log.info("Reference detection v2 (multi-signal) monkey-patch installed")
+_ref_log.info("Reference detection v2 (multi-signal) available but DISABLED in v5.12.x "
+              "(classic threshold detector in use)")
 # ==== /REFERENCE_DETECTION_PATCH_V2 (MULTI-SIGNAL) ====

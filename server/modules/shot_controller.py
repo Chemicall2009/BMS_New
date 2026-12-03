@@ -36,8 +36,7 @@ from .protocol import (
     EVT_HALF_CYCLE_PULSE,
     EVT_PONG,
     EVT_SERVER_SET,
-    EVT_SERVER_SET as _EVT_SERVER_SET_ALIAS,
-    CMD_SET_SERVER
+    CMD_SET_SERVER,  # noqa: F401
 )
 from .state_manager import StateManager, ShotStatus
 from .udp_sender import UDPSender
@@ -152,6 +151,17 @@ class ShotController:
         self._rake_tasks: Dict[int, asyncio.Task] = {}
         self._early_guard_tasks: Dict[int, asyncio.Task] = {}
         self._foul_countdown_tasks: Dict[int, asyncio.Task] = {}
+
+    # ---------- Notify helper ----------
+    async def _notify(self, event_type: str, payload: Any) -> None:
+        """Централизованная отправка событий в broadcast_callback (TV, WebSocket).
+        Ошибки не пробрасываются, чтобы не ломать ход обработки броска."""
+        if self.broadcast_callback is None:
+            return
+        try:
+            await self.broadcast_callback(event_type, payload)
+        except Exception as e:
+            logger.warning("broadcast_callback failed for %s: %s", event_type, e)
 
     # ---------- Settings helpers ----------
     def _ensure_settings(self):
@@ -358,14 +368,14 @@ class ShotController:
         lane["foul"] = True
         lane["foul_pending"] = None
         lane["foul_confirmed_at"] = time.time()
-        
+
         # Проверка на сплит
         standing_pins = lane.get("standing_pins") or []
         if _is_split(standing_pins):
             event_type = "SPLIT"
         else:
             event_type = "FOUL"
-        
+
         lane["event_banner"] = {
             "type": event_type,
             "triggered_at": time.time(),
@@ -481,8 +491,35 @@ class ShotController:
                          player: Optional[dict] = None) -> Optional[str]:
         if foul:
             return "FOUL"
-        # Страйк: на 1-м броске все 10 сбиты, либо в 10-м фрейме сбиты все 10 новым броском (knocked_down == 10)
-        is_strike_throw = (len(standing_pins) == 0 and (ball_in_frame == 1 or knocked_down >= 10))
+
+        # === СТРАЙК ===
+        # Страйк бывает только:
+        #   1) 1-й бросок фрейма — все 10 сбиты;
+        #   2) 2-й/3-й бросок 10-го фрейма ПО СВЕЖЕЙ ПИРАМИДЕ (после страйка
+        #      на предыдущем броске этого же фрейма), когда сбиты все 10.
+        #
+        # ВАЖНО: спэр "0 + 10" (1-й бросок — 0, 2-й — 10) НЕ является страйком —
+        # это спэр, т.к. пирамида не переустанавливалась. Поэтому проверяем,
+        # что 1-й бросок текущего фрейма был страйком (только тогда была переустановка).
+        is_bonus_strike = False
+        if ball_in_frame >= 2 and knocked_down >= 10 and len(standing_pins) == 0:
+            current_rolls: list = []
+            if frame_data:
+                last_frame = frame_data[-1]
+                if isinstance(last_frame, dict):
+                    current_rolls = last_frame.get("rolls") or []
+                elif isinstance(last_frame, list):
+                    current_rolls = last_frame
+            # Пирамида переустановлена только если 1-й бросок фрейма был страйком
+            # (в 1-9 фреймах после страйка новых бросков нет → это 10-й фрейм).
+            if current_rolls and current_rolls[0] == 10:
+                is_bonus_strike = True
+
+        is_strike_throw = (
+            len(standing_pins) == 0
+            and (ball_in_frame == 1 or is_bonus_strike)
+        )
+
         if is_strike_throw:
             if isinstance(player, dict) and player.get("frames"):
                 strikes = self._count_player_strike_streak(player)
@@ -506,14 +543,23 @@ class ShotController:
             if strikes == 2:
                 return "DOUBLE"
             return "STRIKE"
+
+        # === СПЭР ===
+        # 2-й бросок фрейма: все оставшиеся кегли сбиты (0 стоящих), но это НЕ
+        # страйк (пирамида не переустанавливалась). Сюда попадает и спэр "0 + 10".
         if ball_in_frame == 2 and len(standing_pins) == 0 and knocked_down > 0:
             if was_split:
                 return "SPLIT_PICKUP"
             return "SPARE"
+
+        # === ГУТТЕР ===
         if ball_in_frame == 1 and knocked_down == 0:
             return "GUTTER"
+
+        # === СПЛИТ (баннер сразу после 1-го броска) ===
         if ball_in_frame == 1 and _is_split(standing_pins):
             return "SPLIT"
+
         return None
 
     # ---------- Main event handler ----------
@@ -621,7 +667,7 @@ class ShotController:
         try:
             _sync_chassis_2nd = bool(lane.get("pinsetter_2nd", False))
             _sync_ball = lane.get("ball_in_frame", 1)
-            _sync_standing = lane.get("standing_pins") or []  # B-FIX: без дефолта — иначе camera offline ломает 2nd
+            _sync_standing = lane.get("standing_pins") or []
             _sync_srv_2nd = _sync_ball > 1
             if _sync_chassis_2nd == _sync_srv_2nd:
                 pass  # in sync
@@ -638,9 +684,6 @@ class ShotController:
                 else:
                     logger.warning("[SYNC] lane=%s: chassis=2nd but 10 pins — trusting server ball=1",
                                    lane_id)
-            # v4 FIX: убрана авто-коррекция 1st+2nd→1 (баг: ball_in_frame сбрасывался
-            # на 1 при 0-сбитых на 1-м броске, терялся 2-й бросок).
-            # Синхронизация — только через кнопку sync_2nd (read-only endpoint).
             elif not _sync_chassis_2nd and _sync_srv_2nd:
                 logger.debug("[SYNC] lane=%s: chassis=1st + server_ball=%d + standing=%d — no auto-correct",
                              lane_id, _sync_ball, len(_sync_standing))
@@ -649,8 +692,6 @@ class ShotController:
         # === /2ND_SYNC_V1 ===
 
         # Anti-bounce v2 fallback: BD1 в пределах 3 сек после SHOT_NOW — откат
-        # Физически невозможно взять новый шар и бросить за <3 сек
-        # v3: same fallback as Fix A
         _lsa = (
             lane.get("_last_shot_at")
             or lane.get("_shot_now_started_at")
@@ -661,7 +702,7 @@ class ShotController:
             logger.warning(
                 "Lane %d: BD1 %.2fs after SHOT_NOW — bounce by time (too fast)",
                 lane_id, time.time() - _lsa)
-            lane["_suspected_reverse"] = False  # сброс
+            lane["_suspected_reverse"] = False
             lane["shot_state"] = ShotStatus.IDLE
             lane["event_banner"] = {"type": "BOUNCE", "key": f"bounce_time_{int(time.time()*1000)}"}
             try:
@@ -718,7 +759,6 @@ class ShotController:
             lane["foul"] = False
             logger.info("Lane %d: BD1 tripped -> BD1_WAIT (pinsetter_2nd=%s ball_in_frame=%s)",
                         lane_id, lane.get("pinsetter_2nd"), lane.get("ball_in_frame"))
-            # BoWSys: 2nd flag mismatch check
             _ps2 = lane.get("pinsetter_2nd")
             _bif = lane.get("ball_in_frame", 1)
             if _ps2 is not None and bool(_ps2) != (_bif > 1):
@@ -728,8 +768,6 @@ class ShotController:
         if lane.get("status") == "busy":
             device = self.registry_mgr.get_device(f"fbox_lane{lane_id}")
             pwr_on = device.get("relays", {}).get("PWR", 0) if device else 0
-            # Прошивка уже включила PWR при проходе BD1 — не шлём повторный POWER_ON вдогонку шару,
-            # чтобы не заблокировать вход BD2 маской _inputMaskUntil!
             if not pwr_on:
                 logger.info(
                     "Lane %d: BD1 woke machine (frame %s, ball %s) — skipping duplicate POWER_ON",
@@ -752,25 +790,37 @@ class ShotController:
             await self._notify("SENSOR_FAULT_CLEARED", {"lane_id": lane_id})
 
         # --- Anti-bounce v2: расширенные эвристики отката BD2→BD1 ---
-        # Откат определяется если ЛЮБОЕ из:
-        #   • spd == 0                   — шар вообще не двигался
-        #   • spd < 200 см/с             — слишком медленно для реального броска (реальный 800-1200)
-        #   • dt > 3000 мс               — слишком долго между BD1→BD2
-        # v3: fallback — _last_shot_at ставится ПОСЛЕ камеры, в AWAIT_MANUAL = 0.
-        # _shot_now_started_at ставится ДО камеры (строка ~806), всегда есть.
         last_shot_at = (
             lane.get("_last_shot_at")
             or lane.get("_shot_now_started_at")
             or lane.get("_last_bd1_at")
             or 0
         )
-        # PIN_FLYOUT_V2: BD2 без BD1 сразу после броска/граблей = вылет кегли
+        # Single-Beam Fallback: BD1 blocked -> accept solo BD2_TRIP
+        _blk_bd2 = self._blocked_sensor(lane)
+        if lane.get("shot_state") == ShotStatus.IDLE and _blk_bd2 == "BD1":
+            _bb_at = float((lane.get("beam_blocked") or {}).get("at") or 0)
+            if (time.time() - _bb_at) > 2.5 and not lane.get("_shot_processing"):
+                if lane.get("game_over"):
+                    await self._start_new_game(lane, lane_id)
+                lane["_shot_processing"] = True
+                lane["shot_state"] = ShotStatus.BD2_WAIT
+                lane["spd_cms"] = spd if spd > 0 else 800
+                to_ms = int(event.params.get("to", 0) or 450)
+                lane["to_pins_ms"] = to_ms
+                logger.warning("Lane %d: SINGLE-BEAM BD2_TRIP (BD1 blocked) -> SHOT_NOW in %dms", lane_id, to_ms)
+                self._schedule_single_beam_shot(lane_id, to_ms, reason="bd1_blocked_single_bd2", spd_cms=lane["spd_cms"])
+                await self._notify("SHOT_EVENT", {"lane_id": lane_id, "state": "BD2_WAIT", "single_beam": True})
+                await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+                return
+
+        # PIN_FLYOUT_V2
         if lane.get("shot_state") == ShotStatus.IDLE and (
             (float(last_shot_at) > 0 and 0 <= (time.time() - float(last_shot_at)) < 8.5) or lane.get("rake_busy")
         ):
-            logger.warning("Lane %d: BD2 without BD1 right after shot/rake — PIN FLYOUT ignored", lane_id)
+            logger.warning("Lane %d: BD2 without BD1 — PIN FLYOUT ignored", lane_id)
             lane["event_banner"] = {"type": "PIN_FLYOUT", "triggered_at": time.time(),
-                                    "payload": {"message": "Кегля вылетела из пин-дека — подождите"}}
+                                    "payload": {"message": "Кегля вылетела из пин-дека"}}
             await self._notify("PIN_FLYOUT", {"lane_id": lane_id, "sensor": "BD2"})
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
             return
@@ -851,7 +901,6 @@ class ShotController:
         }
         logger.warning("Lane %d: FOL detected — wait %ds for ball to pass", lane_id, window)
         asyncio.create_task(self._foul_pending_timer(lane_id, token, deadline))
-        # ТВ-отсчёт
         self._cancel_foul_countdown(lane_id)
         if self._foul_countdown_enabled():
             self._foul_countdown_tasks[lane_id] = asyncio.create_task(
@@ -901,7 +950,6 @@ class ShotController:
                 logger.warning("Lane %d: duplicate SHOT_NOW ignored", lane_id)
                 return
 
-        # Anti-bounce: если предыдущий BD2 был подозрительным — не засчитываем
         if lane.pop("_suspected_reverse", False):
             logger.warning("Lane %d: SHOT_NOW ignored — previous BD2 was suspected reverse bounce", lane_id)
             lane["_shot_now_processing"] = False
@@ -914,7 +962,6 @@ class ShotController:
         lane["_shot_now_processing"] = True
         lane["_shot_now_started_at"] = time.time()
 
-        # SHOT_OUTSIDE_GAME_V1: SHOT_NOW вне игры — POWER_ON only
         if lane.get("status") not in ("busy", "paused"):
             logger.info("Lane %d: SHOT_NOW outside game (status=%s) — POWER_ON only",
                         lane_id, lane.get("status"))
@@ -987,7 +1034,7 @@ class ShotController:
             else:
                 self._send_half_cycle(fbox_ip)
             guard_sent = True
-            lane["_cycle_sent_at"] = time.time()  # v5.5.1
+            lane["_cycle_sent_at"] = time.time()
             logger.info("Lane %d: guard down sent (%s), wait %d ms before snapshot",
                         lane_id, guard_cmd, guard_delay_ms)
 
@@ -1012,7 +1059,6 @@ class ShotController:
         lane["_last_snapshot_at"] = time.time()
         _sim_override = lane.pop("_sim_override", None)
 
-        # v5.5.1: выбор источника (hybrid pre-snapshot → sim → mock → live)
         if _hybrid_pre_snapshot is not None:
             standing_pins = _hybrid_pre_snapshot
             logger.info("[HYBRID] using pre-snapshot standing=%s", standing_pins)
@@ -1037,8 +1083,6 @@ class ShotController:
             return
 
         # ═══ STAGE 2: Дополнительная проверка стоящих кеглей после 2-го броска ═══
-        # Если в 1-м броске камера ошибочно посчитала < 10, а после 2-го броска
-        # по факту стоят все 10 кеглей — перепроверяем камерой и не перевыставляем кегли.
         if (
             ball_in_frame_before == 2
             and _sim_override is None
@@ -1082,7 +1126,6 @@ class ShotController:
             logger.info("[SIM] dry_run — skipping record_roll (would-be knocked=%d)", knocked_down)
         else:
             self.state_mgr.record_roll(lane_id, knocked_down, is_foul=is_foul)
-            # _STANDING_AFTER_FIX_V1: сохранить результат для футера пирамиды
             try:
                 _ls = dict(lane.get("last_shot") or {})
                 _ls["standing_after"] = list(standing_pins)
@@ -1092,10 +1135,6 @@ class ShotController:
             except Exception:
                 pass
 
-        # ВАЖНО: сразу публикуем новый счёт/игрока/кегли на ТВ.
-        # Раньше GAME_UPDATE уходил только после ожидания окна модификатора
-        # (strikeModifierWindowMs ≈ 2.5 с), из-за чего ТВ «зависал» на старом
-        # игроке и старой пирамиде.
         try:
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
         except Exception:
@@ -1163,7 +1202,6 @@ class ShotController:
         elif action == "standard":
             logger.info("Lane %d: standard - pinsetter completes cycle (no modifier)", lane_id)
 
-        # отслеживаем возврат грабель в исходное положение (только после броска)
         _timeout = 15.0
         try:
             _timeout = float(_gs.get("rakeReturnTimeoutSec", 15) or 15)
@@ -1203,8 +1241,6 @@ class ShotController:
             if standing == 10:
                 return "mod_1_2"
             if standing == 9:
-                # Gutter-like: сбит только угловой пин (7 или 10)
-                # FBox интерпретирует MOD_1_2 как "вернуть грабли без полного цикла"
                 removed = sorted(set(prev_standing) - set(standing_pins))
                 if removed and set(removed).issubset({7, 10}):
                     return "mod_1_2"
@@ -1301,61 +1337,32 @@ class ShotController:
 
     # ---------- Discovery ----------
     async def handle_discovery_event(self, event: FBoxEvent):
+        """Обработка discovery-событий от FBox (PONG/SERVER_SET).
+
+        На PONG отправляем SET_SERVER с адресом сервера, чтобы FBox знал,
+        куда слать игровые события. На EVT_SERVER_SET просто логируем —
+        прошивка подтвердила, что адрес принят.
+        """
         ip = event.source_ip
         if not ip:
             return
         if event.name == EVT_PONG:
             self.registry_mgr.handle_pong(ip)
-            discovery_cfg = self.config.get("discovery", {})
-            if discovery_cfg.get("auto_send_set_server", True):
-                server_ip = discovery_cfg.get("server_ip", "192.168.2.20")
-                logger.info("[Discovery] Sending SET_SERVER:%s to %s", server_ip, ip)
-                self.udp_sender.send_command(ip, f"SET_SERVER:{server_ip}", port=8890)
-                if ip in self.registry_mgr.pending_devices:
-                    self.registry_mgr.pending_devices[ip]["state"] = "set_server_sent"
-            await self._notify("DISCOVERY_UPDATE", {
-                "pending": list(self.registry_mgr.pending_devices.values()),
-                "registered": [d for d in self.registry_mgr.devices.values() if d.get("status") == "ok"]
-            })
-        elif event.name == EVT_SERVER_SET:
-            self.registry_mgr.handle_server_set(ip)
-            await self._notify("DISCOVERY_UPDATE", {
-                "pending": list(self.registry_mgr.pending_devices.values())
-            })
-
-    async def _notify(self, event_type: str, data: Any):
-        if isinstance(data, dict) and isinstance(data.get("lane"), dict):
-            _lane = data["lane"]
-            _out = lane_to_camel(_lane)
-            # BoWSys: ensure theme in _notify (prevents phantom theme flashes on WS clients)
-            if "theme" not in _out:
-                _th = None
-                if isinstance(_lane, dict) and "theme" in _lane:
-                    _th = _lane.get("theme")
-                if _th is None:
-                    # fallback: state_mgr.lanes[id].theme, then registry
-                    try:
-                        _lid = _out.get("id")
-                        if _lid is None and isinstance(_lane, dict):
-                            _lid = _lane.get("id")
-                        if _lid is None:
-                            for _k, _v in self.state_mgr.lanes.items():
-                                if _v is _lane:
-                                    _lid = _k
-                                    break
-                        if _lid is not None:
-                            _st = self.state_mgr.lanes.get(int(_lid), {})
-                            if isinstance(_st, dict):
-                                _th = _st.get("theme")
-                            if _th is None:
-                                _th = (self.registry_mgr.static_lanes or {}).get(str(_lid), {}).get("theme")
-                    except Exception:
-                        _th = None
-                if _th is not None:
-                    _out["theme"] = _th
-            data = {**data, "lane": _out}
-        if self.broadcast_callback:
+            discovery_cfg = self.config.get("discovery", {}) or {}
+            if not discovery_cfg.get("enabled", True):
+                return
+            server_ip = discovery_cfg.get("server_ip")
+            server_port = int(discovery_cfg.get("server_port", 5005))
+            if not server_ip:
+                logger.debug("FBox %s: PONG received, server_ip not configured — skip SET_SERVER", ip)
+                return
             try:
-                await self.broadcast_callback(event_type, data)
+                if hasattr(self.udp_sender, "set_server"):
+                    self.udp_sender.set_server(ip, server_ip, server_port)
+                    logger.info("SET_SERVER -> fbox %s (%s:%d)", ip, server_ip, server_port)
+                else:
+                    logger.warning("UDPSender.set_server() not implemented — cannot push SET_SERVER to %s", ip)
             except Exception as e:
-                logger.error("Error in broadcast callback: %s", e)
+                logger.warning("Failed to send SET_SERVER to %s: %s", ip, e)
+        elif event.name == EVT_SERVER_SET:
+            logger.info("FBox %s acknowledged server config: %s", ip, event.params)

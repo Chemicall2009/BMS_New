@@ -1,74 +1,47 @@
 import type { ThemePlugin } from "./types";
 
 const popit_theme: ThemePlugin = {
-  id: "popit",
-  name: "Поп-ит",
-  category: "kids",
-  emoji: "🫧",
-  previewBg: "linear-gradient(135deg, #1e1b4b 0%, #ec4899 50%, #facc15 100%)",
-
+  id: "popit", name: "Поп-Ит · Антистресс ULTRA+", category: "kids", emoji: "🫧",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]",
-    headerBg: "bg-[#17143b]/90 backdrop-blur-xl",
-    accent: "bg-[#f43f5e]",
+    headerBg: "bg-[#17143b]/95 text-white border-b-2 border-[#facc15]",
+    accent: "bg-gradient-to-r from-[#f43f5e] to-[#facc15]",
     accentText: "text-[#facc15]",
-    accentGlow: "shadow-[0_6px_0_#881337,0_0_40px_rgba(244,63,94,0.6)]",
     cardBg: "bg-[#252159]/85",
-    cardBorder: "border-[#38bdf8]/45",
+    cardBorder: "border-[#38bdf8]/50 border-2",
     textPrimary: "text-white",
     textSecondary: "text-[#7dd3fc]",
-    tableHeaderBg: "bg-[#f43f5e]/20",
+    tableHeaderBg: "bg-[#f43f5e]/25",
     tableRowHover: "hover:bg-[#38bdf8]/15",
-    tableRowActive: "bg-gradient-to-r from-[#f43f5e]/35 via-[#facc15]/25 to-[#10b981]/30",
+    tableRowActive: "bg-[#f43f5e]/30",
     timerBg: "bg-[#ec4899]",
     timerBorder: "border-[#facc15]",
     timerText: "text-white",
     tickerBg: "bg-[#0f172a]",
     tickerText: "text-[#facc15]",
-    glowColor: "rgba(244, 63, 94, 0.25)",
-    fontFamily: "font-['Fredoka_One',_'Bubblegum_Sans',cursive]",
+    glowColor: "rgba(244,63,94,0.28)",
+    fontFamily: "font-sans font-black",
+    fxClass: "tv-theme-fx--popit",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--popit{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--popit{display:none!important}
+[data-quality="2"] .tv-theme-fx--popit{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--popit,[data-quality="4"] .tv-theme-fx--popit,[data-quality="5"] .tv-theme-fx--popit{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-
-  idle: {
-    bgClass: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]",
-    textClass: "text-[#facc15] font-black",
-    ballClass: "bg-[#f43f5e]/30 border-2 border-[#38bdf8]",
-    emoji: "🫧",
-    phase2: "ЛОПНИ ВСЕ 10 КЕГЛЬ!",
-  },
-
-  standby: {
-    color: "#ffdf45",
-    rgb: "255,223,69",
-    second: "#ff5b91",
-    gradient: "from-yellow-300 via-pink-400 to-cyan-400",
-  },
-
-  postGame: {
-    bg: "bg-gradient-to-br from-[#A78BFA] to-[#38BDF8]",
-    trophy: "🫧",
-    title: "ИГРА ОКОНЧЕНА!",
-    titleClass: "text-purple-900 font-black",
-  },
-
+  idle: { bgClass: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]", textClass: "text-[#facc15]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🫧", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]", trophy: "🫧", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#facc15] font-black uppercase" },
   banners: {
-    border: "#a855f7",
-    glow: "rgba(168,85,247,0.65)",
-    anim: "pulse" as any,
-    badge: "🫧 POP IT",
-    emojis: { STRIKE: ["🫧", "🎈", "🌈", "✨"], PERFECT: ["🫧", "🌈", "👑", "🏆"], _any: ["🫧", "🌈"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🫧 Поп-Ит · Антистресс",
+    emojis: { STRIKE: ["🫧","🎈","🌈","⭐"], _any: ["🫧","🎈"] },
+    phrases: { good: ["ЧПОК! {NAME} ЛОПНУЛ ВСЕ 10!"], bad: ["ЛОПНИ ЕЩЁ ОДНУ, {NAME}!"] },
   },
-
-  mascots: [{ emoji: "🫧", anim: "bounce", quotes: ["Лопни все 10 кегль разом!", "Чпок! Время для нового броска!"] }, { emoji: "🎈", anim: "float", quotes: ["Яркий страйк на подходе!"] }],
-
+  mascots: [{ emoji: "🫧", anim: "pulse", quotes: ["ЧПОК! {NAME} ЛОПНУЛ ВСЕ 10!"] }],
+  ballIndicator: { style: "popit-bubbles" },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "arcade_fanfare" as any,
-    reverbMix: 0.18,
-    rhythmStyle: "synth" as any,
-    scale: [440, 494, 554, 659, 740, 880, 988, 1109],
+    leadWave: "triangle", subWave: "sine", fx: "bubble_pop",
+    reverbMix: 0.12, rhythmStyle: "playful", scale: [523,587,659,784,880,1047,1175,1319],
   },
 };
-
 export default popit_theme;

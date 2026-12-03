@@ -1,74 +1,47 @@
 import type { ThemePlugin } from "./types";
 
 const russia_theme: ThemePlugin = {
-  id: "russia",
-  name: "Россия",
-  category: "custom",
-  emoji: "🪆",
-  previewBg: "linear-gradient(135deg, #fff 0%, #0039a6 50%, #d52b1e 100%)",
-
+  id: "russia", name: "Россия · Триколор ULTRA+", category: "custom", emoji: "🇷🇺",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
-    bg: "bg-[linear-gradient(180deg,#FFFFFF_0%,#FFFFFF_33%,#0039A6_33%,#0039A6_66%,#D52B1E_66%,#D52B1E_100%)]",
-    headerBg: "bg-white/95 backdrop-blur-md",
+    bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]",
+    headerBg: "bg-[#0039A6]/95 text-white border-b-4 border-[#D52B1E]",
     accent: "bg-[#0039A6]",
     accentText: "text-[#D52B1E]",
-    accentGlow: "shadow-[0_4px_0_#002766,0_0_34px_rgba(0,57,166,0.45)]",
     cardBg: "bg-white/95",
-    cardBorder: "border-[#0039A6]/30",
-    textPrimary: "text-[#0A0A0A]",
+    cardBorder: "border-[#0039A6]/45 border-2",
+    textPrimary: "text-[#0f172a]",
     textSecondary: "text-[#0039A6]",
-    tableHeaderBg: "bg-[#0039A6]/12",
-    tableRowHover: "hover:bg-[#0039A6]/5",
+    tableHeaderBg: "bg-[#0039A6]/15",
+    tableRowHover: "hover:bg-[#0039A6]/10",
     tableRowActive: "bg-[#D52B1E]/15",
     timerBg: "bg-[#D52B1E]",
     timerBorder: "border-white",
     timerText: "text-white",
     tickerBg: "bg-[#0039A6]",
     tickerText: "text-white",
-    glowColor: "rgba(0, 57, 166, 0.10)",
-    fontFamily: "font-['PT_Sans','Roboto',sans-serif]",
+    glowColor: "rgba(0,57,166,0.16)",
+    fontFamily: "font-sans font-bold",
+    fxClass: "tv-theme-fx--russia",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--russia{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--russia{display:none!important}
+[data-quality="2"] .tv-theme-fx--russia{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--russia,[data-quality="4"] .tv-theme-fx--russia,[data-quality="5"] .tv-theme-fx--russia{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-
-  idle: {
-    bgClass: "bg-white",
-    textClass: "text-[#0039A6] font-sans",
-    ballClass: "bg-white/90 border-2 border-[#D52B1E]",
-    emoji: "🪆",
-    phase2: "ВПЕРЁД К ПОБЕДЕ!",
-  },
-
-  standby: {
-    color: "#73aaff",
-    rgb: "115,170,255",
-    second: "#ff6666",
-    gradient: "from-blue-400 via-slate-100 to-red-400",
-  },
-
-  postGame: {
-    bg: "bg-white",
-    trophy: "🏅",
-    title: "ИГРА ОКОНЧЕНА",
-    titleClass: "text-[#0039A6] font-sans",
-  },
-
+  idle: { bgClass: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", textClass: "text-[#D52B1E]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🇷🇺", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", trophy: "🇷🇺", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#D52B1E] font-black uppercase" },
   banners: {
-    border: "#3b82f6",
-    glow: "rgba(239,68,68,0.60)",
-    anim: "float" as any,
-    badge: "🇷🇺 РОССИЯ",
-    emojis: { STRIKE: ["🪆", "❄️", "⭐", "🇷🇺"], PERFECT: ["🪆", "❄️", "👑", "🏆"], FOUL: ["❄️", "🥶"], _any: ["❄️", "🪆"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🇷🇺 Россия · Триколор",
+    emojis: { STRIKE: ["🇷🇺","🐻","⭐","🏆"], _any: ["🇷🇺","🐻"] },
+    phrases: { good: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!"], bad: ["ТОЛЬКО ВПЕРЁД, {NAME}!"] },
   },
-
-  mascots: [{ emoji: "🪆", anim: "wobble", quotes: ["Эх, раз, да ещё раз!", "Покажем богатырский бросок!"] }, { emoji: "🐻", anim: "salute", quotes: ["Вперёд к победе!", "Дорожка ждёт чемпиона!"] }],
-
+  mascots: [{ emoji: "🇷🇺", anim: "pulse", quotes: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!"] }],
+  ballIndicator: { style: "russia-stars" },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "arcade_fanfare" as any,
-    reverbMix: 0.18,
-    rhythmStyle: "synth" as any,
-    scale: [440, 494, 554, 659, 740, 880, 988, 1109],
+    leadWave: "triangle", subWave: "sine", fx: "stadium_horn",
+    reverbMix: 0.2, rhythmStyle: "royal", scale: [262,330,392,523,587,659,784,1047],
   },
 };
-
 export default russia_theme;

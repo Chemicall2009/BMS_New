@@ -512,6 +512,34 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
   }
 
 
+  // ═══ FINAL BATCH: themed indicators ═══
+  const finalStyles: Record<string, {frameBg:string;frameBorder:string;closedCls:string;missCls:string;aimCls:string;readyCls:string;closedIcon:string;missIcon:string;aimIcon:string;label:string;labelColor:string;shape:string}> = {
+    "kids-stars": {frameBg:"bg-white/95",frameBorder:"border-fuchsia-400",closedCls:"bg-gradient-to-br from-fuchsia-500 to-amber-400 border-white text-white shadow-[0_0_14px_rgba(236,72,153,0.75)] scale-105",missCls:"bg-slate-200 border-slate-400 text-slate-500",aimCls:"bg-amber-300 border-fuchsia-500 text-slate-900 animate-bounce",readyCls:"bg-pink-50 border-pink-200 text-pink-400",closedIcon:"⭐",missIcon:"😢",aimIcon:"🦄",label:"🌈 ХОД",labelColor:"text-fuchsia-600",shape:"rounded-full"},
+    "lego-bricks": {frameBg:"bg-[#E3000B]",frameBorder:"border-[#1A1A1A]",closedCls:"bg-[#FFD500] border-[#1A1A1A] text-[#1A1A1A] shadow-[0_3px_0_#1A1A1A] scale-105",missCls:"bg-zinc-800 border-black text-zinc-400",aimCls:"bg-[#0057A8] border-white text-white animate-pulse",readyCls:"bg-red-800 border-red-950 text-red-200",closedIcon:"🧱",missIcon:"💔",aimIcon:"👷",label:"🧱 БЛОК",labelColor:"text-[#FFD500]",shape:"rounded-md"},
+    "fixies-gears": {frameBg:"bg-[#431407]/95",frameBorder:"border-[#fb923c]",closedCls:"bg-gradient-to-br from-[#f97316] to-[#facc15] border-white text-[#431407] shadow-[0_0_16px_rgba(250,204,21,0.85)] scale-105",missCls:"bg-stone-900 border-stone-600 text-stone-400",aimCls:"bg-[#0284c7] border-[#38bdf8] text-white animate-pulse",readyCls:"bg-[#290d04] border-orange-500/35 text-orange-300/45",closedIcon:"💡",missIcon:"🔩",aimIcon:"🔧",label:"⚙️ ТЫДЫЩ",labelColor:"text-[#fdba74]",shape:"rounded-full"},
+    "kolobok-buns": {frameBg:"bg-[#78350f]/95",frameBorder:"border-[#fde047]",closedCls:"bg-gradient-to-br from-[#fde047] to-[#f59e0b] border-white text-[#451a03] shadow-[0_0_16px_#fde047] scale-105",missCls:"bg-amber-950 border-rose-500/70 text-rose-300",aimCls:"bg-[#d97706] border-[#fef08a] text-white animate-bounce",readyCls:"bg-[#451a03] border-amber-500/35 text-amber-200/45",closedIcon:"🥯",missIcon:"🦊",aimIcon:"🌟",label:"🥯 СКАЗКА",labelColor:"text-[#fde047]",shape:"rounded-full"},
+    "popit-bubbles": {frameBg:"bg-[#17143b]/95",frameBorder:"border-[#38bdf8]",closedCls:"bg-gradient-to-br from-[#f43f5e] via-[#facc15] to-[#10b981] border-white text-white shadow-[0_0_16px_rgba(250,204,21,0.85)] scale-105",missCls:"bg-slate-900 border-slate-600 text-slate-400",aimCls:"bg-[#38bdf8]/30 border-[#facc15] text-white animate-pulse",readyCls:"bg-[#252159] border-sky-400/35 text-sky-200/45",closedIcon:"🫧",missIcon:"💨",aimIcon:"🎈",label:"🫧 ЧПОК",labelColor:"text-[#facc15]",shape:"rounded-full"},
+    "zohan-disco": {frameBg:"bg-gradient-to-r from-[#0284c7]/95 to-[#831843]/95",frameBorder:"border-[#fde047]",closedCls:"bg-gradient-to-br from-[#ec4899] to-[#facc15] border-white text-white shadow-[0_0_16px_#ec4899] scale-105",missCls:"bg-slate-900 border-rose-500 text-rose-300",aimCls:"bg-[#06b6d4]/30 border-[#fde047] text-white animate-pulse",readyCls:"bg-black/40 border-pink-400/35 text-pink-200/45",closedIcon:"🪩",missIcon:"💇",aimIcon:"✂️",label:"✂️ DISCO",labelColor:"text-[#fde047]",shape:"rounded-full"},
+    "newyear-ornaments": {frameBg:"bg-[#09152b]/95",frameBorder:"border-[#fbbf24]/60",closedCls:"bg-gradient-to-br from-[#fbbf24] to-[#ef4444] border-white text-white shadow-[0_0_16px_#fbbf24] scale-105",missCls:"bg-slate-900 border-sky-500/60 text-sky-300",aimCls:"bg-[#0284c7] border-[#fde047] text-white animate-pulse",readyCls:"bg-[#060b19] border-sky-400/35 text-sky-200/45",closedIcon:"🎄",missIcon:"☃️",aimIcon:"❄️",label:"🎅 ФРЕЙМ",labelColor:"text-[#fbbf24]",shape:"rounded-full"},
+    "russia-stars": {frameBg:"bg-[#0039A6]/95",frameBorder:"border-white",closedCls:"bg-[#D52B1E] border-white text-white shadow-[0_0_16px_rgba(213,43,30,0.85)] scale-105",missCls:"bg-slate-800 border-slate-500 text-slate-300",aimCls:"bg-white border-[#D52B1E] text-[#0039A6] animate-pulse",readyCls:"bg-[#002766] border-white/35 text-white/50",closedIcon:"⭐",missIcon:"🐻",aimIcon:"🇷🇺",label:"🇷🇺 ЭТАП",labelColor:"text-white",shape:"rounded-full"},
+    "kuban-sunflowers": {frameBg:"bg-[#0c4a6e]/95",frameBorder:"border-[#fbbf24]",closedCls:"bg-gradient-to-br from-[#f59e0b] to-[#be123c] border-[#fef08a] text-white shadow-[0_0_16px_#fbbf24] scale-105",missCls:"bg-amber-950 border-amber-700 text-amber-300",aimCls:"bg-[#f59e0b]/30 border-[#fde047] text-white animate-pulse",readyCls:"bg-[#082f49] border-amber-400/35 text-amber-200/45",closedIcon:"🌻",missIcon:"🌾",aimIcon:"☀️",label:"🌻 КУБАНЬ",labelColor:"text-[#fde047]",shape:"rounded-full"},
+    "military-radar": {frameBg:"bg-[#1a2216]/95",frameBorder:"border-[#65a30d]",closedCls:"bg-[#4d7c0f] border-[#bef264] text-[#f7fee7] shadow-[0_0_16px_rgba(163,230,53,0.8)] scale-105",missCls:"bg-zinc-900 border-rose-600 text-rose-400",aimCls:"bg-[#3f6212] border-[#a3e635] text-[#fef08a] animate-pulse",readyCls:"bg-[#1a2216] border-[#65a30d]/40 text-[#a3e635]/40",closedIcon:"🎖️",missIcon:"💥",aimIcon:"🎯",label:"🪖 РУБЕЖ",labelColor:"text-[#a3e635]",shape:"rounded-full"},
+  };
+  const fs = finalStyles[style];
+  if (fs) {
+    return (
+      <div className={`inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl ${fs.frameBg} border-2 ${fs.frameBorder} shadow-lg select-none`} data-ball={state} data-indicator-style={style}>
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={`relative w-10 h-10 ${fs.shape} flex items-center justify-center border-2 font-black transition-all duration-300 ${c?fs.closedCls:m?fs.missCls:a?fs.aimCls:fs.readyCls}`}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?fs.closedIcon:t.symbol):m?fs.missIcon:a?fs.aimIcon:t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className={`text-[9px] font-black uppercase tracking-[0.2em] ${fs.labelColor}`}>{fs.label} {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+
   // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
     <div className={[

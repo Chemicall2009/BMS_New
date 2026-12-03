@@ -1,18 +1,13 @@
 import type { ThemePlugin } from "./types";
 
 const fixies_theme: ThemePlugin = {
-  id: "fixies",
-  name: "Фиксики",
-  category: "kids",
-  emoji: "🔧",
-  previewBg: "linear-gradient(135deg, #fffbeb 0%, #f97316 100%)",
-
+  id: "fixies", name: "Фиксики · Тыдыщ ULTRA+", category: "kids", emoji: "🔧",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#fffbeb] via-[#fef3c7] to-[#fed7aa]",
-    headerBg: "bg-[#ea580c]/95 text-white",
+    headerBg: "bg-[#ea580c]/95 text-white border-b-4 border-[#0284c7]",
     accent: "bg-[#ea580c]",
     accentText: "text-[#c2410c]",
-    accentGlow: "shadow-[0_0_28px_rgba(234,88,12,0.45)]",
     cardBg: "bg-white/95",
     cardBorder: "border-[#fb923c] border-2",
     textPrimary: "text-[#431407]",
@@ -25,50 +20,28 @@ const fixies_theme: ThemePlugin = {
     timerText: "text-white",
     tickerBg: "bg-[#9a3412]",
     tickerText: "text-[#fef3c7]",
-    glowColor: "rgba(234,88,12,0.18)",
+    glowColor: "rgba(234,88,12,0.22)",
     fontFamily: "font-sans font-bold",
+    fxClass: "tv-theme-fx--fixies",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--fixies{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--fixies{display:none!important}
+[data-quality="2"] .tv-theme-fx--fixies{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--fixies,[data-quality="4"] .tv-theme-fx--fixies,[data-quality="5"] .tv-theme-fx--fixies{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-
-  idle: {
-    bgClass: "bg-[#fffbeb]",
-    textClass: "text-[#ea580c] font-sans",
-    ballClass: "bg-[#fed7aa] border-2 border-[#ea580c]",
-    emoji: "🔧",
-    phase2: "ТЫДЫЩ! ПОРА ИГРАТЬ!",
-  },
-
-  standby: {
-    color: "#ff9a54",
-    rgb: "255,154,84",
-    second: "#ef493b",
-    gradient: "from-orange-300 via-orange-400 to-red-500",
-  },
-
-  postGame: {
-    bg: "bg-[#fffbeb]",
-    trophy: "🛠️",
-    title: "РЕМОНТ ЗАВЕРШЁН!",
-    titleClass: "text-[#c2410c] font-sans",
-  },
-
+  idle: { bgClass: "bg-gradient-to-br from-[#fffbeb] via-[#fef3c7] to-[#fed7aa]", textClass: "text-[#c2410c]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🔧", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-br from-[#fffbeb] via-[#fef3c7] to-[#fed7aa]", trophy: "🔧", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#c2410c] font-black uppercase" },
   banners: {
-    border: "#f97316",
-    glow: "rgba(249,115,22,0.65)",
-    anim: "spark" as any,
-    badge: "🔧 ФИКСИКИ",
-    emojis: { STRIKE: ["🔧", "⚙️", "🔩", "💡"], TURKEY: ["🔧", "⚙️", "🔥", "💡"], PERFECT: ["⚙️", "👑", "🏆", "🔧"], _any: ["⚙️", "🔩"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🔧 Фиксики · Тыдыщ",
+    emojis: { STRIKE: ["🔧","⚙️","💡","⚡"], _any: ["🔧","⚙️"] },
+    phrases: { good: ["ТЫДЫЩ! {NAME} ПОЧИНИЛ СЧЁТ!"], bad: ["ПОМОГАТОР ЗАРЯЖАЕТСЯ, {NAME}!"] },
   },
-
-  mascots: [{ emoji: "🔧", anim: "wobble", quotes: ["Тыдыщ! Пора чинить счёт страйком!"] }, { emoji: "💡", anim: "bounce", quotes: ["Есть идея: выбить все 10!"] }],
-
+  mascots: [{ emoji: "🔧", anim: "pulse", quotes: ["ТЫДЫЩ! {NAME} ПОЧИНИЛ СЧЁТ!"] }],
+  ballIndicator: { style: "fixies-gears" },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "arcade_fanfare" as any,
-    reverbMix: 0.18,
-    rhythmStyle: "synth" as any,
-    scale: [440, 494, 554, 659, 740, 880, 988, 1109],
+    leadWave: "triangle", subWave: "sine", fx: "gear_click",
+    reverbMix: 0.12, rhythmStyle: "playful", scale: [440,523,587,659,784,880,1047,1175],
   },
 };
-
 export default fixies_theme;

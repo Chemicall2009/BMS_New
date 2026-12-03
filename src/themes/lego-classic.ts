@@ -1,74 +1,47 @@
 import type { ThemePlugin } from "./types";
 
 const lego_classic_theme: ThemePlugin = {
-  id: "lego-classic",
-  name: "Лего Классик",
-  category: "kids",
-  emoji: "🧱",
-  previewBg: "linear-gradient(135deg, #fef08a 0%, #dc2626 100%)",
-
+  id: "lego-classic", name: "Лего Классик ULTRA+", category: "kids", emoji: "🧱",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
-    bg: "#FFF8E7",
-    headerBg: "#E3000B",
-    accent: "#FFD500",
-    accentText: "#0057A8",
-    accentGlow: "0 0 25px rgba(255,213,0,0.55)",
-    cardBg: "#FFFFFF",
-    cardBorder: "#1A1A1A",
-    textPrimary: "#1A1A1A",
-    textSecondary: "#5A5A5A",
-    tableHeaderBg: "bg-[#5555ff]",
-    tableRowHover: "hover:bg-[#ffffff]/10",
-    tableRowActive: "bg-[#ffff55]/20",
-    timerBg: "#0057A8",
+    bg: "bg-[#FFF8E7]",
+    headerBg: "bg-[#E3000B] text-white border-b-4 border-[#1A1A1A]",
+    accent: "bg-[#FFD500]",
+    accentText: "text-[#0057A8]",
+    cardBg: "bg-white",
+    cardBorder: "border-[#1A1A1A] border-[3px]",
+    textPrimary: "text-[#1A1A1A]",
+    textSecondary: "text-[#4A4A4A]",
+    tableHeaderBg: "bg-[#0057A8] text-white",
+    tableRowHover: "hover:bg-[#FFD500]/20",
+    tableRowActive: "bg-[#FFD500]/45",
+    timerBg: "bg-[#0057A8]",
     timerBorder: "border-white",
     timerText: "text-white",
-    tickerBg: "#1A1A1A",
-    tickerText: "text-white",
-    glowColor: "transparent",
-    fontFamily: "system-ui, 'Segoe UI', sans-serif",
+    tickerBg: "bg-[#1A1A1A]",
+    tickerText: "text-[#FFD500]",
+    glowColor: "rgba(255,213,0,0.2)",
+    fontFamily: "font-sans font-black",
+    fxClass: "tv-theme-fx--lego-classic",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--legoclassic{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--legoclassic{display:none!important}
+[data-quality="2"] .tv-theme-fx--legoclassic{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--legoclassic,[data-quality="4"] .tv-theme-fx--legoclassic,[data-quality="5"] .tv-theme-fx--legoclassic{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-
-  idle: {
-    bgClass: "bg-[#FFF8E7]",
-    textClass: "text-[#0057A8] font-black",
-    ballClass: "bg-[#FFD500] border-2 border-[#1A1A1A]",
-    emoji: "🧱",
-    phase2: "СОБЕРИ СВОЙ СТРАЙК!",
-  },
-
-  standby: {
-    color: "#ffd500",
-    rgb: "255,213,0",
-    second: "#1680ff",
-    gradient: "from-yellow-300 via-blue-400 to-red-500",
-  },
-
-  postGame: {
-    bg: "bg-[#FFF8E7]",
-    trophy: "🧱",
-    title: "ИГРА ЗАВЕРШЕНА",
-    titleClass: "text-[#0057A8] font-sans",
-  },
-
+  idle: { bgClass: "bg-[#FFF8E7]", textClass: "text-[#0057A8]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🧱", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-[#FFF8E7]", trophy: "🧱", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#0057A8] font-black uppercase" },
   banners: {
-    border: "#ef4444",
-    glow: "rgba(250,204,21,0.65)",
-    anim: "pulse" as any,
-    badge: "🧱 LEGO",
-    emojis: { STRIKE: ["🎳", "🔥", "⚡"], _any: ["🎳", "✨"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🧱 Лего Классик",
+    emojis: { STRIKE: ["🧱","👷","🏆","⭐"], _any: ["🧱","👷"] },
+    phrases: { good: ["СОБРАНО ПО ИНСТРУКЦИИ! БРАВО, {NAME}!"], bad: ["ПЕРЕСТРОИМ, {NAME}!"] },
   },
-
-  mascots: [{ emoji: "🧱", anim: "bounce", quotes: ["Строим серию страйков!", "Блок за блоком к победе!"] }, { emoji: "👷", anim: "salute", quotes: ["Всё по инструкции: целься в центр!"] }],
-
+  mascots: [{ emoji: "🧱", anim: "pulse", quotes: ["СОБРАНО ПО ИНСТРУКЦИИ! БРАВО, {NAME}!"] }],
+  ballIndicator: { style: "lego-bricks" },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "arcade_fanfare" as any,
-    reverbMix: 0.18,
-    rhythmStyle: "synth" as any,
-    scale: [440, 494, 554, 659, 740, 880, 988, 1109],
+    leadWave: "square", subWave: "triangle", fx: "mario_coin",
+    reverbMix: 0.12, rhythmStyle: "arcade", scale: [523,587,659,784,880,1047,1175,1319],
   },
 };
-
 export default lego_classic_theme;

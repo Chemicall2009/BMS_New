@@ -1,18 +1,13 @@
 import type { ThemePlugin } from "./types";
 
 const kolobok_theme: ThemePlugin = {
-  id: "kolobok",
-  name: "Колобок",
-  category: "kids",
-  emoji: "🥯",
-  previewBg: "linear-gradient(135deg, #fef08a 0%, #d97706 100%)",
-
+  id: "kolobok", name: "Колобок · Сказка ULTRA+", category: "kids", emoji: "🥯",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
-    headerBg: "bg-[#b45309]/95 text-[#fef3c7]",
+    headerBg: "bg-[#b45309]/95 text-[#fef3c7] border-b-4 border-[#15803d]",
     accent: "bg-[#d97706]",
     accentText: "text-[#92400e]",
-    accentGlow: "shadow-[0_0_28px_rgba(217,119,6,0.45)]",
     cardBg: "bg-[#fffbeb]/95",
     cardBorder: "border-[#f59e0b] border-2",
     textPrimary: "text-[#451a03]",
@@ -20,55 +15,33 @@ const kolobok_theme: ThemePlugin = {
     tableHeaderBg: "bg-[#fef08a]",
     tableRowHover: "hover:bg-[#fef9c3]",
     tableRowActive: "bg-[#fde047]/70",
-    timerBg: "bg-[#b45309]",
+    timerBg: "bg-[#15803d]",
     timerBorder: "border-[#fef08a]",
     timerText: "text-white",
     tickerBg: "bg-[#78350f]",
     tickerText: "text-[#fef3c7]",
     glowColor: "rgba(217,119,6,0.22)",
     fontFamily: "font-serif font-bold",
+    fxClass: "tv-theme-fx--kolobok",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--kolobok{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--kolobok{display:none!important}
+[data-quality="2"] .tv-theme-fx--kolobok{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--kolobok,[data-quality="4"] .tv-theme-fx--kolobok,[data-quality="5"] .tv-theme-fx--kolobok{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-
-  idle: {
-    bgClass: "bg-[#fef08a]",
-    textClass: "text-[#b45309] font-serif font-bold",
-    ballClass: "bg-[#fde047] border-2 border-[#d97706]",
-    emoji: "🥯",
-    phase2: "КАТИМСЯ К ПОБЕДЕ!",
-  },
-
-  standby: {
-    color: "#e3a23a",
-    rgb: "227,162,58",
-    second: "#b95d19",
-    gradient: "from-amber-300 via-orange-400 to-yellow-500",
-  },
-
-  postGame: {
-    bg: "bg-[#fef08a]",
-    trophy: "🥯",
-    title: "СКАЗКЕ КОНЕЦ!",
-    titleClass: "text-[#b45309] font-serif",
-  },
-
+  idle: { bgClass: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", textClass: "text-[#92400e]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🥯", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", trophy: "🥯", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#92400e] font-black uppercase" },
   banners: {
-    border: "#facc15",
-    glow: "rgba(245,158,11,0.65)",
-    anim: "float" as any,
-    badge: "🥯 КОЛОБОК",
-    emojis: { STRIKE: ["🥯", "🦊", "🐻", "🌟"], TURKEY: ["🥯", "🐺", "🔥", "🌟"], PERFECT: ["🥯", "👑", "🏆", "🦊"], _any: ["🥯", "🌟"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🥯 Колобок · Сказка",
+    emojis: { STRIKE: ["🥯","🦊","🐻","🌟"], _any: ["🥯","🦊"] },
+    phrases: { good: ["И ОТ БАБУШКИ УШЁЛ, И СТРАЙК ВЫБИЛ {NAME}!"], bad: ["НЕ ПОПАДИСЬ ЛИСЕ, {NAME}!"] },
   },
-
-  mascots: [{ emoji: "🥯", anim: "roll", quotes: ["Я от бабушки ушёл и к страйку пришёл!"] }, { emoji: "🦊", anim: "peek", quotes: ["Колобок-колобок, выбей-ка страйк!"] }],
-
+  mascots: [{ emoji: "🥯", anim: "pulse", quotes: ["И ОТ БАБУШКИ УШЁЛ, И СТРАЙК ВЫБИЛ {NAME}!"] }],
+  ballIndicator: { style: "kolobok-buns" },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "arcade_fanfare" as any,
-    reverbMix: 0.18,
-    rhythmStyle: "synth" as any,
-    scale: [440, 494, 554, 659, 740, 880, 988, 1109],
+    leadWave: "triangle", subWave: "sine", fx: "wood_knock",
+    reverbMix: 0.14, rhythmStyle: "warm", scale: [392,440,494,523,587,659,784,880],
   },
 };
-
 export default kolobok_theme;

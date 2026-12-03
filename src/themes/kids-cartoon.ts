@@ -1,74 +1,47 @@
 import type { ThemePlugin } from "./types";
 
 const kids_cartoon_theme: ThemePlugin = {
-  id: "kids-cartoon",
-  name: "Мультяшки",
-  category: "kids",
-  emoji: "🐻",
-  previewBg: "linear-gradient(135deg, #7dd3fc 0%, #fde047 100%)",
-
+  id: "kids-cartoon", name: "Мультфильмы ULTRA+", category: "kids", emoji: "🐻",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]",
-    headerBg: "bg-white/85 backdrop-blur-xl",
+    headerBg: "bg-white/85 text-[#451A03] border-b-2 border-orange-400",
     accent: "bg-[#F59E0B]",
     accentText: "text-[#EA580C]",
-    accentGlow: "shadow-[0_6px_0_#B45309,0_0_50px_rgba(245,158,11,0.6)]",
     cardBg: "bg-white/95",
-    cardBorder: "border-[#FB923C]/25",
+    cardBorder: "border-[#FB923C]/45 border-2",
     textPrimary: "text-[#451A03]",
     textSecondary: "text-[#78350F]",
-    tableHeaderBg: "bg-[#FBBF24]/30",
+    tableHeaderBg: "bg-[#FBBF24]/35",
     tableRowHover: "hover:bg-[#FBBF24]/15",
-    tableRowActive: "bg-[#FBBF24]/40",
+    tableRowActive: "bg-[#FBBF24]/45",
     timerBg: "bg-[#EC4899]",
     timerBorder: "border-[#FBCFE8]",
     timerText: "text-white",
     tickerBg: "bg-[#7C2D12]",
     tickerText: "text-[#FEF3C7]",
-    glowColor: "rgba(251, 191, 36, 0.18)",
-    fontFamily: "font-['Fredoka',_'Baloo_2',_'Comic_Sans_MS',cursive]",
+    glowColor: "rgba(251,191,36,0.25)",
+    fontFamily: "font-sans font-black",
+    fxClass: "tv-theme-fx--kids-cartoon",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--kidscartoon{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--kidscartoon{display:none!important}
+[data-quality="2"] .tv-theme-fx--kidscartoon{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--kidscartoon,[data-quality="4"] .tv-theme-fx--kidscartoon,[data-quality="5"] .tv-theme-fx--kidscartoon{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-
-  idle: {
-    bgClass: "bg-gradient-to-b from-sky-300 to-yellow-200",
-    textClass: "text-orange-700 font-black",
-    ballClass: "bg-white/60 border-2 border-orange-400",
-    emoji: "🦄",
-    phase2: "ВЕСЁЛЫЙ БОУЛИНГ!",
-  },
-
-  standby: {
-    color: "#ff9b45",
-    rgb: "255,155,69",
-    second: "#ffdf45",
-    gradient: "from-orange-300 via-yellow-400 to-red-400",
-  },
-
-  postGame: {
-    bg: "bg-gradient-to-b from-sky-300 to-yellow-200",
-    trophy: "🦄",
-    title: "МОЛОДЦЫ!",
-    titleClass: "text-orange-700 font-black",
-  },
-
+  idle: { bgClass: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]", textClass: "text-[#EA580C]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🐻", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]", trophy: "🐻", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#EA580C] font-black uppercase" },
   banners: {
-    border: "#f59e0b",
-    glow: "rgba(245,158,11,0.65)",
-    anim: "pulse" as any,
-    badge: "🦄 МУЛЬТЯШКИ",
-    emojis: { STRIKE: ["⭐", "🦄", "🌟", "🎈"], PERFECT: ["🦄", "👑", "⭐", "🏆"], _any: ["⭐", "🎈"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🐻 Мультфильмы",
+    emojis: { STRIKE: ["🐻","🦁","⭐","🎈"], _any: ["🐻","🦁"] },
+    phrases: { good: ["МОЛОДЕЦ, {NAME}! ВСЕ КЕГЛИ УПАЛИ!"], bad: ["МИШКА ВЕРИТ В ТЕБЯ, {NAME}!"] },
   },
-
-  mascots: [{ emoji: "🐻", anim: "patrol", quotes: ["Мишка ждёт супер-бросок!", "Давай собьём все-все кегли!"] }, { emoji: "🦁", anim: "roar", quotes: ["Р-р-р! Покажи силу чемпиона!"] }],
-
+  mascots: [{ emoji: "🐻", anim: "pulse", quotes: ["МОЛОДЕЦ, {NAME}! ВСЕ КЕГЛИ УПАЛИ!"] }],
+  ballIndicator: { style: "kids-stars" },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "arcade_fanfare" as any,
-    reverbMix: 0.18,
-    rhythmStyle: "synth" as any,
-    scale: [440, 494, 554, 659, 740, 880, 988, 1109],
+    leadWave: "triangle", subWave: "sine", fx: "cartoon_boing",
+    reverbMix: 0.12, rhythmStyle: "playful", scale: [523,659,784,880,1047,1175,1319,1568],
   },
 };
-
 export default kids_cartoon_theme;

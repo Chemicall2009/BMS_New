@@ -1,37 +1,47 @@
 import type { ThemePlugin } from "./types";
 
 const zohan_theme: ThemePlugin = {
-  id: "zohan",
-  name: "Не шутите с Зоханом",
-  category: "movies",
-  emoji: "✂️",
-  previewBg: "linear-gradient(135deg, #0284c7 0%, #ec4899 55%, #facc15 100%)",
+  id: "zohan", name: "Не шути с Зоханом · Диско ULTRA+", category: "movies", emoji: "✂️",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
-    bg: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]", headerBg: "bg-[#082f49]/90 backdrop-blur-xl", accent: "bg-[#ec4899]", accentText: "text-[#fde047]",
-    accentGlow: "shadow-[0_0_38px_rgba(236,72,153,0.65)]", cardBg: "bg-[#0c4a6e]/80", cardBorder: "border-[#f472b6]/45",
-    textPrimary: "text-white", textSecondary: "text-[#bae6fd]",
-    tableHeaderBg: "bg-[#ec4899]/25", tableRowHover: "hover:bg-[#fde047]/10", tableRowActive: "bg-gradient-to-r from-[#ec4899]/35 via-[#06b6d4]/25 to-[#facc15]/25",
-    timerBg: "bg-[#ec4899]", timerBorder: "border-[#fde047]", timerText: "text-white",
-    tickerBg: "bg-[#831843]", tickerText: "text-[#fde047]", glowColor: "rgba(236,72,153,0.28)",
-    fontFamily: "font-sans",
+    bg: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]",
+    headerBg: "bg-[#082f49]/95 text-white border-b-2 border-[#fde047]",
+    accent: "bg-gradient-to-r from-[#ec4899] to-[#facc15]",
+    accentText: "text-[#fde047]",
+    cardBg: "bg-[#0c4a6e]/85",
+    cardBorder: "border-[#f472b6]/50 border-2",
+    textPrimary: "text-white",
+    textSecondary: "text-[#bae6fd]",
+    tableHeaderBg: "bg-[#ec4899]/25",
+    tableRowHover: "hover:bg-[#fde047]/15",
+    tableRowActive: "bg-[#ec4899]/30",
+    timerBg: "bg-[#ec4899]",
+    timerBorder: "border-[#fde047]",
+    timerText: "text-white",
+    tickerBg: "bg-[#831843]",
+    tickerText: "text-[#fde047]",
+    glowColor: "rgba(236,72,153,0.28)",
+    fontFamily: "font-sans font-black",
+    fxClass: "tv-theme-fx--zohan",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--zohan{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--zohan{display:none!important}
+[data-quality="2"] .tv-theme-fx--zohan{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--zohan,[data-quality="4"] .tv-theme-fx--zohan,[data-quality="5"] .tv-theme-fx--zohan{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-  idle: {
-    bgClass: "bg-gradient-to-br from-[#0284c7] via-[#06b6d4] to-[#be185d]", textClass: "text-[#fde047] font-black italic", ballClass: "bg-[#ec4899]/40 border-2 border-[#fde047]",
-    emoji: "✂️", phase2: "ШЁЛКОВО-ГЛАДКО! ДИСКО!",
-  },
-  standby: { color: "#ff68d3", rgb: "255,104,211", second: "#37d5ff", gradient: "from-cyan-400 via-pink-500 to-yellow-300" },
-  postGame: { bg: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]", trophy: "✂️", title: "ШЁЛКОВЫЙ ФИНИШ! ДИСКО-ДИСКО!", titleClass: "text-[#fde047] font-black italic" },
+  idle: { bgClass: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]", textClass: "text-[#fde047]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "✂️", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]", trophy: "✂️", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#fde047] font-black uppercase" },
   banners: {
-    border: "#ec4899", glow: "rgba(236,72,153,0.65)", anim: "spark", badge: "✂️ ДИСКО-САЛОН",
-    emojis: { STRIKE: ["✂️","🔥","⚡","🎳"], _any: ["✂️","✨"] },
-    phrases: { good: ["ОТЛИЧНЫЙ БРОСОК, {NAME}!", "{NAME} МОЛОДЕЦ!"], bad: ["НЕ СДАВАЙСЯ, {NAME}!", "СЛЕДУЮЩИЙ ТОЧНО В ЦЕЛЬ!"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "✂️ Не шути с Зоханом · Диско",
+    emojis: { STRIKE: ["✂️","🪩","🥤","🔥"], _any: ["✂️","🪩"] },
+    phrases: { good: ["ШЁЛКОВО-ГЛАДКИЙ СТРАЙК ОТ {NAME}!"], bad: ["ГЛОТОК ФИЗЗИ-БУББЛЕХ, {NAME}!"] },
   },
-  mascots: [
-    { emoji: "✂️", anim: "pulse", quotes: ["Дорожка ждёт твой бросок!", "Время выбить страйк!"] },
-  ],
+  mascots: [{ emoji: "✂️", anim: "pulse", quotes: ["ШЁЛКОВО-ГЛАДКИЙ СТРАЙК ОТ {NAME}!"] }],
+  ballIndicator: { style: "zohan-disco" },
   audio: {
     leadWave: "sawtooth", subWave: "sine", fx: "zohan_disco",
-    reverbMix: 0.24, rhythmStyle: "disco", scale: [330,349,415,440,494,523,622,659],
+    reverbMix: 0.24, rhythmStyle: "disco", scale: [330,392,440,494,587,659,784,988],
   },
 };
 export default zohan_theme;

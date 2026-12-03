@@ -1,37 +1,47 @@
 import type { ThemePlugin } from "./types";
 
 const royal_gold_theme: ThemePlugin = {
-  id: "royal-gold",
-  name: "Королевское Золото",
-  category: "classic",
-  emoji: "👑",
-  previewBg: "linear-gradient(135deg, #0b0805 0%, #fbbf24 100%)",
+  id: "royal-gold", name: "Королевское Золото ULTRA+", category: "classic", emoji: "👑",
+  previewBg: "linear-gradient(135deg, #fbbf24, #f59e0b)",
   board: {
-    bg: "bg-[#0b0805]", headerBg: "bg-[#1a1206]/80", accent: "bg-amber-500", accentText: "text-amber-300",
-    accentGlow: "shadow-[0_0_36px_rgba(251,191,36,0.4)]", cardBg: "bg-[#1a1206]/65", cardBorder: "border-amber-400/25",
-    textPrimary: "text-[#fef3c7]", textSecondary: "text-amber-200/55",
-    tableHeaderBg: "bg-amber-500/10", tableRowHover: "hover:bg-amber-400/5", tableRowActive: "bg-amber-500/15",
-    timerBg: "bg-amber-500", timerBorder: "border-amber-300/40", timerText: "text-[#1c1206]",
-    tickerBg: "bg-[#3a2708]", tickerText: "text-amber-200", glowColor: "rgba(251,191,36,0.14)",
+    bg: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]",
+    headerBg: "bg-[#1a1206]/95 text-[#fef3c7] border-b-2 border-amber-400/60",
+    accent: "bg-gradient-to-r from-amber-500 to-yellow-300",
+    accentText: "text-amber-300",
+    cardBg: "bg-[#1a1206]/80",
+    cardBorder: "border-amber-400/40 border-2",
+    textPrimary: "text-[#fef3c7]",
+    textSecondary: "text-amber-200/75",
+    tableHeaderBg: "bg-amber-500/15",
+    tableRowHover: "hover:bg-amber-400/10",
+    tableRowActive: "bg-amber-500/20",
+    timerBg: "bg-amber-500",
+    timerBorder: "border-amber-200",
+    timerText: "text-[#1c1206]",
+    tickerBg: "bg-[#3a2708]",
+    tickerText: "text-amber-200",
+    glowColor: "rgba(251,191,36,0.2)",
     fontFamily: "font-serif",
+    fxClass: "tv-theme-fx--royal-gold",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--royalgold{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--royalgold{display:none!important}
+[data-quality="2"] .tv-theme-fx--royalgold{background-image:radial-gradient(ellipse at 50% 50%,#fbbf2422 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--royalgold,[data-quality="4"] .tv-theme-fx--royalgold,[data-quality="5"] .tv-theme-fx--royalgold{background-image:radial-gradient(3px 3px at 14% 25%,#fbbf24 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f59e0b 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-  idle: {
-    bgClass: "bg-[#0b0805]", textClass: "text-amber-300 font-serif tracking-widest", ballClass: "bg-amber-900/30 border-2 border-amber-500",
-    emoji: "👑", phase2: "КОРОЛЕВСКАЯ ПАРТИЯ!",
-  },
-  standby: { color: "#ffd36a", rgb: "255,211,106", second: "#d58b23", gradient: "from-amber-200 via-yellow-400 to-amber-600" },
-  postGame: { bg: "bg-[#0b0805]", trophy: "👑", title: "ВЕЛИЧЕСТВЕННАЯ ПОБЕДА!", titleClass: "text-amber-300 font-serif" },
+  idle: { bgClass: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]", textClass: "text-amber-300", ballClass: "bg-white/20 border-2 border-white/50", emoji: "👑", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#fbbf24", rgb: "56,189,248", second: "#f59e0b", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]", trophy: "👑", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-amber-300 font-black uppercase" },
   banners: {
-    border: "#fbbf24", glow: "rgba(251,191,36,0.75)", anim: "spark", badge: "👑 ROYAL GOLD",
-    emojis: { STRIKE: ["👑","🔥","⚡","🎳"], _any: ["👑","✨"] },
-    phrases: { good: ["ОТЛИЧНЫЙ БРОСОК, {NAME}!", "{NAME} МОЛОДЕЦ!"], bad: ["НЕ СДАВАЙСЯ, {NAME}!", "СЛЕДУЮЩИЙ ТОЧНО В ЦЕЛЬ!"] },
+    border: "#fbbf24", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "👑 Королевское Золото",
+    emojis: { STRIKE: ["👑","💎","✨","🏆"], _any: ["👑","💎"] },
+    phrases: { good: ["КОРОЛЕВСКИЙ БРОСОК {NAME}!"], bad: ["УДАЧА БЛАГОВОЛИТ КОРОЛЯМ, {NAME}!"] },
   },
-  mascots: [
-    { emoji: "👑", anim: "pulse", quotes: ["Дорожка ждёт твой бросок!", "Время выбить страйк!"] },
-  ],
+  mascots: [{ emoji: "👑", anim: "pulse", quotes: ["КОРОЛЕВСКИЙ БРОСОК {NAME}!"] }],
+  ballIndicator: { style: "royal-crest" },
   audio: {
     leadWave: "triangle", subWave: "sine", fx: "royal_brass",
-    reverbMix: 0.26, rhythmStyle: "royal", scale: [392,494,587,784,988,1175,1319,1568],
+    reverbMix: 0.26, rhythmStyle: "royal", scale: [262,330,392,494,523,659,784,988],
   },
 };
 export default royal_gold_theme;

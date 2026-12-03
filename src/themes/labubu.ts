@@ -1,74 +1,47 @@
 import type { ThemePlugin } from "./types";
 
 const labubu_theme: ThemePlugin = {
-  id: "labubu",
-  name: "Лабубу",
-  category: "kids",
-  emoji: "🧸",
-  previewBg: "linear-gradient(135deg, #4a2c18 0%, #d9a066 60%, #34d399 100%)",
-
+  id: "labubu", name: "Лабубу · Плюш ULTRA+", category: "kids", emoji: "🧸",
+  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]",
-    headerBg: "bg-[#23120b]/90 backdrop-blur-xl",
+    headerBg: "bg-[#23120b]/95 text-[#fef3c7] border-b-2 border-[#34d399]/60",
     accent: "bg-[#34d399]",
     accentText: "text-[#6ee7b7]",
-    accentGlow: "shadow-[0_6px_0_#065f46,0_0_36px_rgba(52,211,153,0.45)]",
-    cardBg: "bg-[#3b2216]/85",
-    cardBorder: "border-[#e6b88a]/40",
+    cardBg: "bg-[#3b2216]/88",
+    cardBorder: "border-[#e6b88a]/50 border-2",
     textPrimary: "text-[#fef3c7]",
     textSecondary: "text-[#f3cfa8]",
-    tableHeaderBg: "bg-[#34d399]/15",
-    tableRowHover: "hover:bg-[#e6b88a]/10",
-    tableRowActive: "bg-gradient-to-r from-[#34d399]/25 to-[#f59e0b]/20",
+    tableHeaderBg: "bg-[#34d399]/20",
+    tableRowHover: "hover:bg-[#e6b88a]/12",
+    tableRowActive: "bg-[#34d399]/25",
     timerBg: "bg-[#059669]",
     timerBorder: "border-[#fef3c7]",
     timerText: "text-white",
     tickerBg: "bg-[#1f130d]",
     tickerText: "text-[#f3cfa8]",
-    glowColor: "rgba(52, 211, 153, 0.18)",
-    fontFamily: "font-['Baloo_2',_'Fredoka_One',cursive]",
+    glowColor: "rgba(52,211,153,0.22)",
+    fontFamily: "font-sans font-bold",
+    fxClass: "tv-theme-fx--labubu",
+    accentGlow: "shadow-lg",
+    customCss: `.tv-theme-fx--labubu{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--labubu{display:none!important}
+[data-quality="2"] .tv-theme-fx--labubu{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--labubu,[data-quality="4"] .tv-theme-fx--labubu,[data-quality="5"] .tv-theme-fx--labubu{background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
   },
-
-  idle: {
-    bgClass: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]",
-    textClass: "text-[#6ee7b7] font-serif",
-    ballClass: "bg-[#3b2216] border-2 border-[#34d399]",
-    emoji: "🧸",
-    phase2: "ПЛЮШЕВЫЙ СТРАЙК!",
-  },
-
-  standby: {
-    color: "#70f0c2",
-    rgb: "112,240,194",
-    second: "#42b5ff",
-    gradient: "from-emerald-300 via-teal-400 to-cyan-500",
-  },
-
-  postGame: {
-    bg: "bg-gradient-to-br from-[#FFE4E6] to-[#FBCFE8]",
-    trophy: "🧸",
-    title: "ПОИГРАЛИ И ХВАТИТ!",
-    titleClass: "text-pink-700 font-serif",
-  },
-
+  idle: { bgClass: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]", textClass: "text-[#6ee7b7]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🧸", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
+  postGame: { bg: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]", trophy: "🧸", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#6ee7b7] font-black uppercase" },
   banners: {
-    border: "#f472b6",
-    glow: "rgba(236,72,153,0.65)",
-    anim: "float" as any,
-    badge: "🧸 LABUBU",
-    emojis: { STRIKE: ["🧸", "💖", "🌸", "✨"], TURKEY: ["🧸", "💖", "🌸", "⭐"], PERFECT: ["🧸", "👑", "💖", "🏆"], _any: ["💖", "🌸"] },
+    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🧸 Лабубу · Плюш",
+    emojis: { STRIKE: ["🧸","💖","✨","🌟"], _any: ["🧸","💖"] },
+    phrases: { good: ["ПЛЮШЕВЫЙ СТРАЙК ОТ {NAME}!"], bad: ["ОБНИМАШКИ НА УДАЧУ, {NAME}!"] },
   },
-
-  mascots: [{ emoji: "🧸", anim: "jump-spin", quotes: ["Лабубу болеет за тебя!", "Давай выбьем плюшевый страйк!"] }, { emoji: "💖", anim: "dance", quotes: ["Ты справишься, кати шар!"] }],
-
+  mascots: [{ emoji: "🧸", anim: "pulse", quotes: ["ПЛЮШЕВЫЙ СТРАЙК ОТ {NAME}!"] }],
+  ballIndicator: { style: "kids-stars" },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "arcade_fanfare" as any,
-    reverbMix: 0.18,
-    rhythmStyle: "synth" as any,
-    scale: [440, 494, 554, 659, 740, 880, 988, 1109],
+    leadWave: "sine", subWave: "triangle", fx: "bubble_pop",
+    reverbMix: 0.16, rhythmStyle: "playful", scale: [440,523,659,784,880,1047,1175,1319],
   },
 };
-
 export default labubu_theme;

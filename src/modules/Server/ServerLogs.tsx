@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Level = "ALL" | "INFO" | "WARN" | "ERROR";
 
@@ -10,7 +10,7 @@ const LEVELS: { id: Level; label: string; cls: string }[] = [
 ];
 
 function levelOf(line: string): Level {
-  if (/\[(ERROR|CRITICAL)\]/i.test(line)) return "ERROR";
+  if (/\[(ERROR|CRITICAL)\]|Traceback|Exception/i.test(line)) return "ERROR";
   if (/\[(WARNING|WARN)\]/i.test(line)) return "WARN";
   if (/\[INFO\]/i.test(line)) return "INFO";
   return "ALL";
@@ -21,17 +21,73 @@ export const ServerLogs = ({ logs }: { logs: string[] }) => {
   const [level, setLevel] = useState<Level>("ALL");
   const [query, setQuery] = useState("");
   const [autoScroll, setAutoScroll] = useState(true);
+  const [recording, setRecording] = useState(true);
+  const [serverLines, setServerLines] = useState<string[]>([]);
+  const [recordedBuffer, setRecordedBuffer] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchServerLogs = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [rSys, rApi] = await Promise.all([
+        fetch("/api/system/logs?lines=300", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch("/api/logs", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+      ]);
+      const sysList: string[] = Array.isArray(rSys?.lines) ? rSys.lines.map((x: any) => String(x).trimEnd()) : [];
+      const apiList: string[] = Array.isArray(rApi?.logs) ? rApi.logs.map((l: any) => String(l.line || l.message || l).trimEnd()) : [];
+      const combined = sysList.length > 0 ? sysList : apiList;
+      if (combined.length > 0) {
+        setServerLines(combined);
+        if (recording) {
+          setRecordedBuffer(prev => {
+            const merged = [...prev];
+            const tail = new Set(merged.slice(-150));
+            for (const line of combined) {
+              if (!tail.has(line)) {
+                merged.push(line);
+                tail.add(line);
+              }
+            }
+            return merged.slice(-2000);
+          });
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [recording]);
+
+  useEffect(() => {
+    fetchServerLogs();
+    const timer = setInterval(() => {
+      if (recording) fetchServerLogs();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [fetchServerLogs, recording]);
+
+  const allLogs = useMemo(() => {
+    const base = recordedBuffer.length > 0 ? recordedBuffer : (serverLines.length > 0 ? serverLines : logs);
+    if (logs.length === 0) return base;
+    const seen = new Set(base.slice(-150));
+    const merged = [...base];
+    for (const l of logs) {
+      if (!seen.has(l)) {
+        merged.push(l);
+        seen.add(l);
+      }
+    }
+    return merged.slice(-2000);
+  }, [recordedBuffer, serverLines, logs]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return logs.filter((line) => {
+    return allLogs.filter((line) => {
       const lv = levelOf(line);
-      const levelOk =
-        level === "ALL" ? true : level === "WARN" ? lv === "WARN" || lv === "ERROR" : lv === level;
+      const levelOk = level === "ALL" ? true : level === "WARN" ? lv === "WARN" || lv === "ERROR" : lv === level;
       const qOk = !q || line.toLowerCase().includes(q);
       return levelOk && qOk;
     });
-  }, [logs, level, query]);
+  }, [allLogs, level, query]);
 
   useEffect(() => {
     if (autoScroll && scrollRef.current) {
@@ -41,23 +97,24 @@ export const ServerLogs = ({ logs }: { logs: string[] }) => {
 
   const counts = useMemo(() => {
     let info = 0, warn = 0, error = 0;
-    for (const l of logs) {
+    for (const l of allLogs) {
       const lv = levelOf(l);
       if (lv === "ERROR") error++;
       else if (lv === "WARN") warn++;
       else if (lv === "INFO") info++;
     }
     return { info, warn, error };
-  }, [logs]);
+  }, [allLogs]);
 
   const download = () => {
     try {
-      const blob = new Blob([filtered.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+      const content = (filtered.length > 0 ? filtered : allLogs).join("\n") + "\n";
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
       a.href = url;
-      a.download = `bowsys-log-${stamp}.log`;
+      a.download = `bowsys-server-log-${stamp}.log`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -67,14 +124,16 @@ export const ServerLogs = ({ logs }: { logs: string[] }) => {
 
   return (
     <div className="h-full flex flex-col bg-slate-950 text-emerald-500 font-mono p-4 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-3 mb-3">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
         <div className="flex items-center gap-2">
-          <div className="size-2 bg-emerald-500 rounded-full animate-pulse" />
-          <h2 className="text-sm font-bold uppercase tracking-widest">Консоль сервера</h2>
-          <span className="text-[10px] text-slate-500">{filtered.length} / {logs.length}</span>
+          <div className={`size-2.5 rounded-full ${recording ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+          <h2 className="text-sm font-bold uppercase tracking-widest text-white">Логи сервера и выгрузка</h2>
+          <span className="text-[11px] text-slate-400">{filtered.length} / {allLogs.length} строк</span>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Level filter */}
           <div className="flex items-center gap-1 bg-white/5 rounded-lg p-1">
             {LEVELS.map((lvl) => (
               <button
@@ -91,51 +150,89 @@ export const ServerLogs = ({ logs }: { logs: string[] }) => {
             ))}
           </div>
 
+          {/* Search */}
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Поиск по логам…"
-            className="w-52 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-emerald-500/50"
+            placeholder="Поиск (BD1, SHOT, CAMERA, IP)…"
+            className="w-56 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-emerald-500/50"
           />
 
-          <label className="flex items-center gap-1.5 text-[10px] text-slate-400 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={autoScroll}
-              onChange={(e) => setAutoScroll(e.target.checked)}
-              className="accent-emerald-500"
-            />
-            Автоскролл
-          </label>
+          {/* Record toggle */}
+          <button
+            onClick={() => setRecording(r => !r)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide transition ${
+              recording
+                ? "bg-rose-600/90 hover:bg-rose-500 text-white"
+                : "bg-slate-800 hover:bg-slate-700 text-slate-300"
+            }`}
+            title="Включить или приостановить запись логов"
+          >
+            <span className="material-symbols-outlined text-sm">
+              {recording ? "fiber_manual_record" : "pause"}
+            </span>
+            {recording ? "Запись идёт" : "Пауза записи"}
+          </button>
 
+          {/* Refresh */}
+          <button
+            onClick={fetchServerLogs}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-[10px] font-bold uppercase transition disabled:opacity-50"
+          >
+            <span className={`material-symbols-outlined text-sm ${loading ? "animate-spin" : ""}`}>refresh</span>
+            Обновить
+          </button>
+
+          {/* Clear */}
+          <button
+            onClick={() => { setRecordedBuffer([]); setServerLines([]); }}
+            className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[10px] font-bold uppercase transition"
+            title="Очистить буфер экрана"
+          >
+            Очистить
+          </button>
+
+          {/* Download */}
           <button
             onClick={download}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wide transition"
-            title="Скачать отфильтрованные логи"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wide transition"
           >
             <span className="material-symbols-outlined text-sm">download</span>
-            Выгрузить
+            Выгрузить .log
           </button>
         </div>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-0.5 text-xs custom-scrollbar">
+      {/* Log content */}
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto space-y-0.5 text-[11px] leading-relaxed scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent"
+      >
         {filtered.length === 0 ? (
-          <p className="opacity-40 italic">
-            {logs.length === 0 ? "Ожидание системных событий..." : "Ничего не найдено по фильтру"}
-          </p>
+          <div className="text-slate-500 italic py-8 text-center">
+            {loading ? "Загрузка журнала с сервера..." : "Логи пока пусты — нажмите «Обновить» или запустите событие на дорожке."}
+          </div>
         ) : (
           filtered.map((log, i) => {
             const lv = levelOf(log);
-            const color =
-              lv === "ERROR" ? "text-rose-400" : lv === "WARN" ? "text-amber-300" : "text-emerald-500";
+            const color = lv === "ERROR" ? "text-rose-400" : lv === "WARN" ? "text-amber-300" : "text-emerald-400";
             return (
-              <div key={i} className="flex gap-3 hover:bg-white/5 px-2 py-0.5 rounded transition-colors">
+              <div key={i} className="px-2 py-0.5 hover:bg-white/5 rounded">
                 <span className={`break-all ${color}`}>{log}</span>
               </div>
             );
           })
         )}
+      </div>
+
+      {/* Footer status */}
+      <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-500">
+        <span>Автообновление каждые 3 сек • Максимум 2000 строк в буфере</span>
+        <label className="flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" checked={autoScroll} onChange={(e) => setAutoScroll(e.target.checked)} className="rounded" />
+          Автопрокрутка
+        </label>
       </div>
     </div>
   );

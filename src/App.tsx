@@ -631,12 +631,6 @@ export default function App() {
                     if (isMobile) setSidebarMobileOpen(false);
                     return;
                   }
-                  if (item.id === "server-logs") {
-                    if (window.location.pathname !== "/server") history.pushState({}, "", "/server");
-                    setActiveTab("server");
-                    if (isMobile) setSidebarMobileOpen(false);
-                    return;
-                  }
                   if (window.location.pathname !== path) history.pushState({}, "", path);
                   setActiveTab("admin");
                   setAdminSection(item.id as AdminSection);
@@ -676,7 +670,7 @@ export default function App() {
             { id: "messages",    icon: "campaign", label: "Объявления и рекорды" },
           ].map(item => {
             const path = `/admin/${item.id}`;
-            const isActive = item.id === "server-logs" ? activeTab === "server" : (activeTab === "admin" && adminSection === item.id);
+            const isActive = activeTab === "admin" && adminSection === item.id;
             return (
               <button key={item.id}
                 onClick={() => {
@@ -721,19 +715,23 @@ export default function App() {
             {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">Оборудование и FBox</span>}
           </button>
           {[
-            { id: "settings", icon: "settings", label: "Настройки клуба" },
-            { id: "system",   icon: "dns",      label: "Сервер и БД" },
+            { id: "settings",    icon: "settings", label: "Настройки клуба" },
+            { id: "system",      icon: "dns",      label: "Сервер и БД" },
             { id: "server-logs", icon: "terminal", label: "Логи сервера и выгрузка" },
-            { id: "server",   icon: "terminal", label: "Логи сервера и выгрузка" },
           ].map(item => {
-            const path = `/admin/${item.id}`;
-            const isActive = activeTab === "admin" && adminSection === item.id;
+            const isLogs = item.id === "server-logs";
+            const path = isLogs ? "/server" : `/admin/${item.id}`;
+            const isActive = isLogs ? activeTab === "server" : (activeTab === "admin" && adminSection === item.id);
             return (
               <button key={item.id}
                 onClick={() => {
                   if (window.location.pathname !== path) history.pushState({}, "", path);
-                  setActiveTab("admin");
-                  setAdminSection(item.id as AdminSection);
+                  if (isLogs) {
+                    setActiveTab("server");
+                  } else {
+                    setActiveTab("admin");
+                    setAdminSection(item.id as AdminSection);
+                  }
                   if (isMobile) setSidebarMobileOpen(false);
                 }}
                 title={!(!sidebarCollapsed || isMobile) ? item.label : undefined}

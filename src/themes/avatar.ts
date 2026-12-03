@@ -29,10 +29,10 @@ const avatar_theme: ThemePlugin = {
     fontFamily: "font-sans tracking-wide",
     fxClass: "tv-theme-fx--avatar",
     customCss: `
-      /* ═══ AVATAR PANDORA ULTRA+ FX (3-слойные разнообразные частицы) ═══ */
+      /* ═══ AVATAR PANDORA ULTRA+ FX — 5 ЧЁТКИХ УРОВНЕЙ GPU (data-quality 1..5) ═══ */
       @keyframes pandoraDustSlow {
         0%   { background-position: 0% 100%, 40% 85%, 80% 95%, 20% 70%; opacity: 0.55; }
-        50%  { background-position: 8% 45%, 34% 38%, 74% 42%, 26% 25%; opacity: 0.9; }
+        50%  { background-position: 8% 45%, 34% 38%, 74% 42%, 26% 25%; opacity: 0.92; }
         100% { background-position: 0% -10%, 40% -15%, 80% -12%, 20% -20%; opacity: 0.55; }
       }
       @keyframes pandoraSparksWave {
@@ -41,21 +41,46 @@ const avatar_theme: ThemePlugin = {
         100% { background-position: 10% -18%, 55% -22%, 85% -15%, 30% -25%, 70% -12%; transform: translateX(0px); opacity: 0.75; }
       }
       @keyframes pandoraSeedsFloat {
-        0%   { background-position: 16% 108%, 64% 115%, 88% 102%; transform: translateY(0px) scale(0.96); opacity: 0.7; }
-        50%  { background-position: 12% 46%, 69% 52%, 82% 38%; transform: translateY(-10px) scale(1.04); opacity: 1; }
-        100% { background-position: 16% -16%, 64% -12%, 88% -20%; transform: translateY(0px) scale(0.96); opacity: 0.7; }
+        0%   { background-position: 16% 108%, 64% 115%, 88% 102%; transform: translateY(0px) scale(0.96); opacity: 0.75; }
+        50%  { background-position: 12% 46%, 69% 52%, 82% 38%; transform: translateY(-10px) scale(1.05); opacity: 1; }
+        100% { background-position: 16% -16%, 64% -12%, 88% -20%; transform: translateY(0px) scale(0.96); opacity: 0.75; }
       }
       @keyframes pandoraRowPulse {
         0%, 100% { box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.25), 0 0 18px rgba(139, 92, 246, 0.25); }
         50%      { box-shadow: inset 0 0 38px rgba(168, 85, 247, 0.38), 0 0 28px rgba(34, 211, 238, 0.45); }
       }
+
       .tv-theme-fx--avatar {
         position: absolute;
         inset: 0;
         pointer-events: none;
         z-index: 35;
         overflow: hidden;
-        /* Слой 1: мелкая мерцающая пыльца Пандоры (бирюзовая, сиреневая, изумрудная, золотая) */
+      }
+
+      /* GPU 1: Полная статика без частиц и анимаций (максимальный FPS) */
+      [data-quality="1"] .tv-theme-fx--avatar {
+        display: none !important;
+      }
+      [data-quality="1"] .tv-theme-avatar .tv-avatar-active-row {
+        animation: none !important;
+      }
+
+      /* GPU 2: Статичное биолюминесцентное сияние без движения частиц */
+      [data-quality="2"] .tv-theme-fx--avatar {
+        background-image:
+          radial-gradient(circle at 18% 72%, rgba(34, 211, 238, 0.16) 0%, transparent 34%),
+          radial-gradient(circle at 82% 28%, rgba(168, 85, 247, 0.16) 0%, transparent 36%);
+        animation: none !important;
+      }
+      [data-quality="2"] .tv-theme-avatar .tv-avatar-active-row {
+        animation: none !important;
+      }
+
+      /* GPU 3 (Стандарт): Слой 1 — мелкая мерцающая пыльца Пандоры + пульсация активной строки */
+      [data-quality="3"] .tv-theme-fx--avatar,
+      [data-quality="4"] .tv-theme-fx--avatar,
+      [data-quality="5"] .tv-theme-fx--avatar {
         background-image:
           radial-gradient(1.5px 1.5px at 12% 22%, #67e8f9 70%, transparent 100%),
           radial-gradient(2px 2px at 44% 64%, #e879f9 70%, transparent 100%),
@@ -64,12 +89,19 @@ const avatar_theme: ThemePlugin = {
         background-size: 210px 210px, 250px 250px, 190px 190px, 290px 290px;
         animation: pandoraDustSlow 14s ease-in-out infinite;
       }
-      .tv-theme-fx--avatar::before {
+      [data-quality="3"] .tv-theme-avatar .tv-avatar-active-row,
+      [data-quality="4"] .tv-theme-avatar .tv-avatar-active-row,
+      [data-quality="5"] .tv-theme-avatar .tv-avatar-active-row {
+        animation: pandoraRowPulse 3.2s ease-in-out infinite;
+      }
+
+      /* GPU 4 (Высокий): + Слой 2 — средние биолюминесцентные искры с волновым параллаксом */
+      [data-quality="4"] .tv-theme-fx--avatar::before,
+      [data-quality="5"] .tv-theme-fx--avatar::before {
         content: "";
         position: absolute;
         inset: 0;
         pointer-events: none;
-        /* Слой 2: средние биолюминесцентные искры с мягким ореолом */
         background-image:
           radial-gradient(3.5px 3.5px at 19% 58%, #a5f3fc 45%, rgba(34, 211, 238, 0.3) 75%, transparent 100%),
           radial-gradient(4px 4px at 51% 24%, #d8b4fe 45%, rgba(168, 85, 247, 0.3) 75%, transparent 100%),
@@ -79,21 +111,19 @@ const avatar_theme: ThemePlugin = {
         background-size: 360px 360px, 410px 410px, 330px 330px, 390px 390px, 440px 440px;
         animation: pandoraSparksWave 18s ease-in-out infinite;
       }
-      .tv-theme-fx--avatar::after {
+
+      /* GPU 5 (ULTRA+): + Слой 3 — крупные светящиеся семена Древа Душ с двойным гало */
+      [data-quality="5"] .tv-theme-fx--avatar::after {
         content: "";
         position: absolute;
         inset: 0;
         pointer-events: none;
-        /* Слой 3: крупные светящиеся семена Древа Душ с двойным гало */
         background-image:
           radial-gradient(9px 9px at 24% 46%, rgba(236, 254, 255, 0.95) 18%, rgba(34, 211, 238, 0.45) 45%, rgba(34, 211, 238, 0.08) 75%, transparent 100%),
           radial-gradient(11px 11px at 67% 32%, rgba(250, 245, 255, 0.95) 18%, rgba(192, 132, 252, 0.42) 45%, rgba(168, 85, 247, 0.08) 75%, transparent 100%),
           radial-gradient(8px 8px at 84% 72%, rgba(236, 253, 245, 0.95) 18%, rgba(52, 211, 153, 0.42) 45%, rgba(16, 185, 129, 0.08) 75%, transparent 100%);
         background-size: 540px 540px, 620px 620px, 580px 580px;
         animation: pandoraSeedsFloat 23s ease-in-out infinite;
-      }
-      .tv-theme-avatar .tv-avatar-active-row {
-        animation: pandoraRowPulse 3.2s ease-in-out infinite;
       }
     `,
   },

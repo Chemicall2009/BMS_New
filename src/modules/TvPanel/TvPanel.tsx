@@ -3012,6 +3012,8 @@ React.useEffect(() => {
       } as React.CSSProperties}
      data-quality={settings?.tvSettings?.quality ?? 3}
      data-players={players.length}>
+      {(theme as any).customCss && <style dangerouslySetInnerHTML={{ __html: (theme as any).customCss }} />}
+      {(theme as any).fxClass && <div className={(theme as any).fxClass} aria-hidden="true" />}
       {tvQuality >= 3 && <div className={cn("tv-theme-fx", `tv-theme-fx--${activeThemeId}`)} />}
       {/* Status Overlays */}
       <AnimatePresence>

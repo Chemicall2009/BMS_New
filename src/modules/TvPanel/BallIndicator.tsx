@@ -469,6 +469,49 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
   }
 
 
+  // ═══ FOOTBALL SCOREBOARD ═══
+  if (style === "football-scoreboard") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#06200d]/95 border-2 border-[#00e676]/75 shadow-[0_0_24px_rgba(0,230,118,0.45)] select-none" data-ball={state} data-indicator-style="football-scoreboard">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-full flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-gradient-to-br from-[#00e676] to-[#15803d] border-[#fde047] text-[#041408] shadow-[0_0_16px_rgba(0,230,118,0.85)] scale-105":m?"bg-amber-950/80 border-amber-400 text-amber-300":a?"bg-white/15 border-white text-white shadow-[0_0_14px_rgba(255,255,255,0.7)] animate-pulse":"bg-[#041408] border-emerald-500/35 text-emerald-200/40"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"🏆":t.symbol):m?"🟨":a?"⚽":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#86efac]">⚽ ТАЙМ {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ HANDOFF YARDS ═══
+  if (style === "handoff-yards") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#064E3B]/95 border-2 border-[#FBBF24] shadow-[0_4px_0_#B45309,0_0_20px_rgba(251,191,36,0.45)] select-none" data-ball={state} data-indicator-style="handoff-yards">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-lg flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-[#FBBF24] border-white text-[#064E3B] shadow-[0_0_16px_rgba(251,191,36,0.85)] scale-105":m?"bg-rose-950/85 border-rose-500 text-rose-300":a?"bg-[#DC2626] border-white text-white animate-pulse":"bg-[#04392b] border-[#FBBF24]/35 text-[#FEF3C7]/45"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"🔥":t.symbol):m?"🚩":a?"🏈":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#FCD34D]">🏈 DOWN {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ PROLEAGUE BROADCAST ═══
+  if (style === "proleague-broadcast") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#0f172a]/95 border-2 border-[#e11d48] shadow-[0_4px_20px_rgba(15,23,42,0.45)] select-none" data-ball={state} data-indicator-style="proleague-broadcast">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-lg flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-gradient-to-br from-[#e11d48] to-[#f59e0b] border-white text-white shadow-[0_0_16px_rgba(225,29,72,0.75)] scale-105":m?"bg-slate-800 border-slate-600 text-slate-400":a?"bg-[#e11d48]/25 border-[#fb7185] text-white animate-pulse":"bg-slate-900 border-slate-700 text-slate-500"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"🥇":t.symbol):a?"🎯":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#fb7185]">🏆 PRO FRAME {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+
   // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
     <div className={[

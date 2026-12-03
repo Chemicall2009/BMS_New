@@ -214,16 +214,6 @@ class ShotController:
 
         self._single_beam_tasks[lane_id] = asyncio.create_task(_timer_task())
 
-    # ---------- Notify helper ----------
-    async def _notify(self, event_type: str, payload: Any) -> None:
-        """Централизованная отправка событий в broadcast_callback (TV, WebSocket).
-        Ошибки не пробрасываются, чтобы не ломать ход обработки броска."""
-        if self.broadcast_callback is None:
-            return
-        try:
-            await self.broadcast_callback(event_type, payload)
-        except Exception as e:
-            logger.warning("broadcast_callback failed for %s: %s", event_type, e)
 
     # ---------- Settings helpers ----------
     def _ensure_settings(self):
@@ -881,24 +871,6 @@ class ShotController:
             or lane.get("_last_bd1_at")
             or 0
         )
-        # Single-Beam Fallback: BD1 blocked -> accept solo BD2_TRIP
-        _blk_bd2 = self._blocked_sensor(lane)
-        if lane.get("shot_state") == ShotStatus.IDLE and _blk_bd2 == "BD1":
-            _bb_at = float((lane.get("beam_blocked") or {}).get("at") or 0)
-            if (time.time() - _bb_at) > 0.8 and not lane.get("_shot_processing"):
-                if lane.get("game_over"):
-                    await self._start_new_game(lane, lane_id)
-                lane["_shot_processing"] = True
-                lane["shot_state"] = ShotStatus.BD2_WAIT
-                lane["spd_cms"] = spd if spd > 0 else 800
-                to_ms = int(event.params.get("to", 0) or 450)
-                lane["to_pins_ms"] = to_ms
-                logger.warning("Lane %d: SINGLE-BEAM BD2_TRIP (BD1 blocked) -> SHOT_NOW in %dms", lane_id, to_ms)
-                self._schedule_single_beam_shot(lane_id, to_ms, reason="bd1_blocked_single_bd2", spd_cms=lane["spd_cms"])
-                await self._notify("SHOT_EVENT", {"lane_id": lane_id, "state": "BD2_WAIT", "single_beam": True})
-                await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
-                return
-
         # SINGLE_BEAM_V2: BD1 blocked → accept solo BD2_TRIP
         _blk_bd2 = self._blocked_sensor(lane)
         if lane.get("shot_state") == ShotStatus.IDLE and _blk_bd2 == "BD1":
@@ -1444,40 +1416,69 @@ class ShotController:
 
     # ---------- Discovery ----------
     async def handle_discovery_event(self, event: FBoxEvent):
-        """Обработка discovery-событий от FBox (PONG/SERVER_SET).
-
-        На PONG отправляем SET_SERVER с адресом сервера, чтобы FBox знал,
-        куда слать игровые события. На EVT_SERVER_SET просто логируем —
-        прошивка подтвердила, что адрес принят.
-        """
+        """Обработка discovery-событий от FBox (PONG/SERVER_SET)."""
         ip = event.source_ip
         if not ip:
             return
         if event.name == EVT_PONG:
             self.registry_mgr.handle_pong(ip)
             discovery_cfg = self.config.get("discovery", {}) or {}
-            if not discovery_cfg.get("enabled", True):
-                return
-            server_ip = None
-            try:
-                import socket as _dsock
-                _s = _dsock.socket(_dsock.AF_INET, _dsock.SOCK_DGRAM)
-                _s.connect((ip, 8890))
-                server_ip = _s.getsockname()[0]
-                _s.close()
-            except Exception:
-                server_ip = discovery_cfg.get("server_ip")
-            server_port = int(discovery_cfg.get("server_port", 8888))
-            if not server_ip:
-                logger.debug("FBox %s: PONG received, server_ip not configured — skip SET_SERVER", ip)
-                return
-            try:
-                if hasattr(self.udp_sender, "set_server"):
-                    self.udp_sender.set_server(ip, server_ip, server_port)
-                    logger.info("SET_SERVER -> fbox %s (%s:%d)", ip, server_ip, server_port)
-                else:
-                    logger.warning("UDPSender.set_server() not implemented — cannot push SET_SERVER to %s", ip)
-            except Exception as e:
-                logger.warning("Failed to send SET_SERVER to %s: %s", ip, e)
+            if discovery_cfg.get("auto_send_set_server", True):
+                server_ip = None
+                try:
+                    import socket as _dsock
+                    _s = _dsock.socket(_dsock.AF_INET, _dsock.SOCK_DGRAM)
+                    _s.connect((ip, 8890))
+                    server_ip = _s.getsockname()[0]
+                    _s.close()
+                except Exception:
+                    server_ip = discovery_cfg.get("server_ip", "192.168.2.99")
+                if server_ip:
+                    logger.info("[Discovery] Sending SET_SERVER:%s to %s", server_ip, ip)
+                    self.udp_sender.send_command(ip, f"SET_SERVER:{server_ip}", port=8890)
+                    if ip in self.registry_mgr.pending_devices:
+                        self.registry_mgr.pending_devices[ip]["state"] = "set_server_sent"
+            await self._notify("DISCOVERY_UPDATE", {
+                "pending": list(self.registry_mgr.pending_devices.values()),
+                "registered": [d for d in self.registry_mgr.devices.values() if d.get("status") == "ok"]
+            })
         elif event.name == EVT_SERVER_SET:
-            logger.info("FBox %s acknowledged server config: %s", ip, event.params)
+            self.registry_mgr.handle_server_set(ip)
+            await self._notify("DISCOVERY_UPDATE", {
+                "pending": list(self.registry_mgr.pending_devices.values())
+            })
+
+    async def _notify(self, event_type: str, data: Any):
+        if isinstance(data, dict) and isinstance(data.get("lane"), dict):
+            _lane = data["lane"]
+            _out = lane_to_camel(_lane)
+            if "theme" not in _out:
+                _th = None
+                if isinstance(_lane, dict) and "theme" in _lane:
+                    _th = _lane.get("theme")
+                if _th is None:
+                    try:
+                        _lid = _out.get("id")
+                        if _lid is None and isinstance(_lane, dict):
+                            _lid = _lane.get("id")
+                        if _lid is None:
+                            for _k, _v in self.state_mgr.lanes.items():
+                                if _v is _lane:
+                                    _lid = _k
+                                    break
+                        if _lid is not None:
+                            _st = self.state_mgr.lanes.get(int(_lid), {})
+                            if isinstance(_st, dict):
+                                _th = _st.get("theme")
+                            if _th is None:
+                                _th = (self.registry_mgr.static_lanes or {}).get(str(_lid), {}).get("theme")
+                    except Exception:
+                        _th = None
+                if _th is not None:
+                    _out["theme"] = _th
+            data = {**data, "lane": _out}
+        if self.broadcast_callback:
+            try:
+                await self.broadcast_callback(event_type, data)
+            except Exception as e:
+                logger.error("Error in broadcast callback: %s", e)

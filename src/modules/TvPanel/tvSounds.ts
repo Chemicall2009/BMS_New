@@ -30,47 +30,14 @@ const EVENT_ALIASES: Record<string,string> = {
 interface ToneOpts { wave?: OscillatorType; filter?: number; filterEnd?: number; attack?: number; release?: number; detune?: number; pan?: number; }
 
 const PROFILES: Record<string, ThemeProfile> = {
-  "mario":            { leadWave:"square",   subWave:"triangle", fx:"mario_coin",     reverbMix:0.12, rhythmStyle:"arcade",   scale:[523,659,784,1047,1319,1568,2093,2637] },
-  "pacman":           { leadWave:"triangle", subWave:"square",   fx:"pacman_waka",    reverbMix:0.10, rhythmStyle:"arcade",   scale:[494,523,622,659,740,784,988,1046] },
-  "zohan":            { leadWave:"sawtooth", subWave:"sine",     fx:"zohan_disco",    reverbMix:0.24, rhythmStyle:"disco",    scale:[330,349,415,440,494,523,622,659] },
-  "kill-bill":        { leadWave:"sawtooth", subWave:"triangle", fx:"katana_taiko",   reverbMix:0.26, rhythmStyle:"action",   scale:[247,262,294,330,392,440,494,587] },
-  "gta6":             { leadWave:"sawtooth", subWave:"sine",     fx:"vice_synth",     reverbMix:0.30, rhythmStyle:"synth",    scale:[261,329,392,523,659,784,988,1175] },
-  "mortal-kombat":    { leadWave:"sawtooth", subWave:"sawtooth", fx:"mk_gong",        reverbMix:0.25, rhythmStyle:"action",   scale:[220,247,262,294,330,349,392,440] },
-  "wot":              { leadWave:"square",   subWave:"sawtooth", fx:"tank_cannon",    reverbMix:0.20, rhythmStyle:"action",   scale:[196,262,330,392,440,523,659,784] },
-  "military":         { leadWave:"triangle", subWave:"sine",     fx:"tank_cannon",    reverbMix:0.16, rhythmStyle:"action",   scale:[262,330,349,392,440,523,659,698] },
-  "jdm":              { leadWave:"sawtooth", subWave:"sawtooth", fx:"jdm_turbo",      reverbMix:0.18, rhythmStyle:"synth",    scale:[330,440,554,659,740,880,988,1109] },
-  "japan":            { leadWave:"sine",     subWave:"sine",     fx:"japan_koto",     reverbMix:0.22, rhythmStyle:"oriental", scale:[294,330,349,440,494,587,659,740] },
-  "prince-of-persia": { leadWave:"sine",     subWave:"triangle", fx:"persia_sands",   reverbMix:0.24, rhythmStyle:"oriental", scale:[294,311,370,392,440,466,587,740] },
-  "minecraft":        { leadWave:"sine",     subWave:"triangle", fx:"craft_xp",       reverbMix:0.16, rhythmStyle:"playful",  scale:[370,440,554,659,740,880,988,1109] },
-  "football":         { leadWave:"triangle", subWave:"sine",     fx:"stadium_horn",   reverbMix:0.22, rhythmStyle:"royal",    scale:[392,523,659,784,880,1047,1175,1319] },
-  "handoff":          { leadWave:"sawtooth", subWave:"triangle", fx:"stadium_horn",   reverbMix:0.18, rhythmStyle:"royal",    scale:[440,554,659,880,988,1109,1319,1480] },
-  "pro-league":       { leadWave:"triangle", subWave:"sine",     fx:"stadium_horn",   reverbMix:0.20, rhythmStyle:"royal",    scale:[330,440,587,659,784,880,988,1175] },
-  "kuban":            { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.18, rhythmStyle:"disco",    scale:[392,494,587,659,784,880,988,1175] },
-  "russia":           { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.20, rhythmStyle:"royal",    scale:[262,330,349,392,440,494,523,659] },
-  "royal-gold":       { leadWave:"triangle", subWave:"sine",     fx:"royal_brass",    reverbMix:0.26, rhythmStyle:"royal",    scale:[392,494,587,784,988,1175,1319,1568] },
-  "cyber-neon":       { leadWave:"sawtooth", subWave:"sine",     fx:"laser_zap",      reverbMix:0.22, rhythmStyle:"synth",    scale:[330,392,494,659,784,988,1175,1318] },
-  "neon-night":       { leadWave:"triangle", subWave:"sine",     fx:"vice_synth",     reverbMix:0.20, rhythmStyle:"disco",    scale:[294,330,440,587,740,880,988,1175] },
-  "matrix-green":     { leadWave:"sawtooth", subWave:"sine",     fx:"matrix_blip",    reverbMix:0.14, rhythmStyle:"synth",    scale:[220,262,330,392,440,523,659,784] },
-  "cosmic":           { leadWave:"sine",     subWave:"sine",     fx:"cosmic_pad",     reverbMix:0.28, rhythmStyle:"warm",     scale:[261,330,440,523,659,784,988,1318] },
-  "avatar":           { leadWave:"sine",     subWave:"triangle", fx:"cosmic_pad",     reverbMix:0.26, rhythmStyle:"oriental", scale:[330,370,494,659,740,880,988,1175] },
-  "ocean":            { leadWave:"sine",     subWave:"sine",     fx:"bubble_pop",     reverbMix:0.24, rhythmStyle:"warm",     scale:[262,330,392,494,587,659,784,988] },
-  "fixies":           { leadWave:"square",   subWave:"triangle", fx:"gear_click",     reverbMix:0.12, rhythmStyle:"playful",  scale:[587,659,784,880,988,1047,1175,1318] },
-  "kolobok":          { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.14, rhythmStyle:"playful",  scale:[392,440,494,523,587,659,784,880] },
-  "labubu":           { leadWave:"sine",     subWave:"triangle", fx:"bubble_pop",     reverbMix:0.16, rhythmStyle:"playful",  scale:[659,784,988,1175,1318,1397,1568,1760] },
-  "popit":            { leadWave:"sine",     subWave:"triangle", fx:"bubble_pop",     reverbMix:0.12, rhythmStyle:"playful",  scale:[523,587,659,698,784,880,988,1046] },
-  "new-year":         { leadWave:"sine",     subWave:"triangle", fx:"sleigh_bell",    reverbMix:0.20, rhythmStyle:"royal",    scale:[523,587,659,698,784,880,988,1047] },
-  "kids-pop":         { leadWave:"sine",     subWave:"triangle", fx:"cartoon_boing",  reverbMix:0.12, rhythmStyle:"playful",  scale:[523,587,659,784,880,1047,1175,1318] },
-  "kids-cartoon":     { leadWave:"triangle", subWave:"sine",     fx:"cartoon_boing",  reverbMix:0.12, rhythmStyle:"playful",  scale:[587,659,740,784,880,988,1047,1175] },
-  "cartoon-modern":   { leadWave:"triangle", subWave:"sine",     fx:"arcade_fanfare", reverbMix:0.14, rhythmStyle:"arcade",   scale:[440,494,587,740,880,988,1175,1318] },
-  "lego-classic":     { leadWave:"square",   subWave:"triangle", fx:"mario_coin",     reverbMix:0.12, rhythmStyle:"arcade",   scale:[523,659,784,880,1047,1175,1319,1568] },
-  "retro-8bit":       { leadWave:"square",   subWave:"square",   fx:"arcade_fanfare", reverbMix:0.10, rhythmStyle:"arcade",   scale:[262,294,330,392,440,523,587,659] },
+
   "classic-wood":     { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.16, rhythmStyle:"warm",     scale:[330,370,415,494,554,659,740,831] },
-  "leather":          { leadWave:"triangle", subWave:"sine",     fx:"wood_knock",     reverbMix:0.18, rhythmStyle:"warm",     scale:[294,330,370,440,494,554,659,740] },
-  "paper":            { leadWave:"sine",     subWave:"sine",     fx:"crystal_chime",  reverbMix:0.12, rhythmStyle:"warm",     scale:[523,587,659,698,784,880,988,1047] },
-  "circuit":          { leadWave:"square",   subWave:"sine",     fx:"matrix_blip",    reverbMix:0.14, rhythmStyle:"synth",    scale:[440,523,659,880,1046,1318,1568,1760] },
-  "mechanism":        { leadWave:"square",   subWave:"sawtooth", fx:"gear_click",     reverbMix:0.16, rhythmStyle:"action",   scale:[220,277,330,440,554,659,880,1109] },
+
   "modern-dark":      { leadWave:"triangle", subWave:"sine",     fx:"arcade_fanfare", reverbMix:0.15, rhythmStyle:"synth",    scale:[440,494,554,659,740,880,988,1109] },
+
   "minimal-light":    { leadWave:"sine",     subWave:"sine",     fx:"crystal_chime",  reverbMix:0.10, rhythmStyle:"warm",     scale:[587,659,740,880,988,1175,1318,1480] },
+
+  "neon-night":       { leadWave:"triangle", subWave:"sine",     fx:"vice_synth",     reverbMix:0.20, rhythmStyle:"disco",    scale:[294,330,440,587,740,880,988,1175] }
 };
 
 function getProfile(id: string): ThemeProfile { return PROFILES[id] || PROFILES["modern-dark"]; }

@@ -151,6 +151,7 @@ class ShotController:
         self._rake_tasks: Dict[int, asyncio.Task] = {}
         self._early_guard_tasks: Dict[int, asyncio.Task] = {}
         self._foul_countdown_tasks: Dict[int, asyncio.Task] = {}
+        self._single_beam_tasks: Dict[int, asyncio.Task] = {}  # SINGLE_BEAM_V2
 
     # ---------- Notify helper ----------
     async def _notify(self, event_type: str, payload: Any) -> None:
@@ -592,8 +593,13 @@ class ShotController:
             logger.warning("Lane %d: BEAM_BLOCKED (%s)", lane_id, sensor)
             await self._notify("BEAM_BLOCKED", {"lane_id": lane_id, **lane["beam_blocked"]})
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+            # SINGLE_BEAM_V2: arm fallback
+            if lane.get("shot_state") in (ShotStatus.BD1_WAIT, ShotStatus.BD2_WAIT) and not lane.get("_shot_now_processing"):
+                to_ms = self._single_beam_delay_ms(lane, sensor)
+                self._schedule_single_beam_shot(lane_id, to_ms, reason=f"beam_blocked_{sensor}")
             return
         elif event.name == "BEAM_CLEAR":
+            self._cancel_single_beam_timer(lane_id)
             if lane.pop("beam_blocked", None):
                 logger.info("Lane %d: BEAM_CLEAR", lane_id)
                 await self._notify("BEAM_CLEAR", {"lane_id": lane_id})
@@ -636,6 +642,13 @@ class ShotController:
         elif event.name == EVT_SHOT_NOW:
             await self._handle_shot_now(lane, lane_id, event, fbox_ip)
         elif event.name == EVT_BD2_TIMEOUT:
+            # SINGLE_BEAM_V2: если игра активна — засчитываем по BD1
+            if lane.get("status") in ("busy", "paused") and lane.get("shot_state") == ShotStatus.BD1_WAIT and not lane.get("_shot_now_processing"):
+                logger.warning("Lane %d: BD2 Timeout while busy -> SINGLE-BEAM SHOT_NOW!", lane_id)
+                lane["beam_blocked"] = {"sensor": "BD2", "at": time.time(), "fallback": True, "message": "BD2 перекрыт — резервный режим по BD1"}
+                syn_evt = FBoxEvent(name=EVT_SHOT_NOW, params={"spd": 800, "_fallback": "bd2_timeout"}, lane_id=f"lane{lane_id}", source_ip=fbox_ip or "fallback", raw="[FALLBACK] SHOT_NOW")
+                await self._handle_shot_now(lane, lane_id, syn_evt, fbox_ip)
+                return
             logger.warning("Lane %d: BD2 Timeout (ball stuck or false BD1)", lane_id)
             lane["_shot_processing"] = False
             lane["shot_state"] = ShotStatus.IDLE
@@ -773,6 +786,10 @@ class ShotController:
                     "Lane %d: BD1 woke machine (frame %s, ball %s) — skipping duplicate POWER_ON",
                     lane_id, lane.get("current_frame"), lane.get("ball_in_frame"))
 
+        _blk = self._blocked_sensor(lane)
+        if _blk == "BD2":
+            to_ms = self._single_beam_delay_ms(lane, "BD2")
+            self._schedule_single_beam_shot(lane_id, to_ms, reason="bd2_blocked_single_bd1")
         await self._notify("SHOT_EVENT", {"lane_id": lane_id, "state": "BD1_WAIT"})
 
     async def _handle_bd2_trip(self, lane, lane_id: int, event: FBoxEvent, fbox_ip):
@@ -814,6 +831,24 @@ class ShotController:
                 await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
                 return
 
+        # SINGLE_BEAM_V2: BD1 blocked → accept solo BD2_TRIP
+        _blk_bd2 = self._blocked_sensor(lane)
+        if lane.get("shot_state") == ShotStatus.IDLE and _blk_bd2 == "BD1":
+            _bb_at = float((lane.get("beam_blocked") or {}).get("at") or 0)
+            if (time.time() - _bb_at) > 0.8 and not lane.get("_shot_processing"):
+                if lane.get("game_over"):
+                    await self._start_new_game(lane, lane_id)
+                lane["_shot_processing"] = True
+                lane["shot_state"] = ShotStatus.BD2_WAIT
+                lane["spd_cms"] = spd if spd > 0 else 800
+                raw_to = int(event.params.get("to", 0) or 0)
+                to_ms = self._single_beam_delay_ms(lane, "BD1", packet_to_ms=raw_to)
+                lane["to_pins_ms"] = to_ms
+                logger.warning("Lane %d: SINGLE-BEAM BD2_TRIP (BD1 blocked) -> SHOT_NOW in %dms", lane_id, to_ms)
+                self._schedule_single_beam_shot(lane_id, to_ms, reason="bd1_blocked_single_bd2", spd_cms=lane["spd_cms"])
+                await self._notify("SHOT_EVENT", {"lane_id": lane_id, "state": "BD2_WAIT", "single_beam": True})
+                await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+                return
         # PIN_FLYOUT_V2
         if lane.get("shot_state") == ShotStatus.IDLE and (
             (float(last_shot_at) > 0 and 0 <= (time.time() - float(last_shot_at)) < 8.5) or lane.get("rake_busy")
@@ -959,6 +994,10 @@ class ShotController:
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
             return
 
+        self._cancel_single_beam_timer(lane_id)
+        if not event.params.get("_fallback") and lane.pop("beam_blocked", None):
+            logger.info("Lane %d: healthy SHOT_NOW -> auto-cleared beam_blocked", lane_id)
+            await self._notify("BEAM_CLEAR", {"lane_id": lane_id})
         lane["_shot_now_processing"] = True
         lane["_shot_now_started_at"] = time.time()
 

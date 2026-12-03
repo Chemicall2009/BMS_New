@@ -168,6 +168,115 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
     );
   }
 
+  // ═══ MARIO BLOCKS: золотые ?-блоки ═══
+  if (style === "mario-blocks") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#b91c1c]/95 border-[3px] border-[#facc15] shadow-[0_4px_0_#1e3a8a,0_0_20px_rgba(250,204,21,0.45)] select-none"
+        data-ball={state} data-indicator-style="mario-blocks">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => {
+            const isClosed = t.status === "closed", isMiss = t.status === "miss", isAim = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-10 h-10 rounded-md flex items-center justify-center border-[3px] font-black transition-all duration-300",
+                isClosed ? "bg-[#fde047] border-white text-[#9a3412] shadow-[0_3px_0_#9a3412] scale-105"
+                : isMiss ? "bg-stone-700 border-stone-900 text-stone-300 opacity-80"
+                : isAim ? "bg-[#facc15] border-black text-black shadow-[0_3px_0_#000] animate-bounce"
+                : "bg-[#d97706] border-[#78350f] text-[#fef08a] opacity-80"].join(" ")}>
+                <span className="text-sm leading-none">{isClosed ? (t.symbol === "X" ? "⭐" : t.symbol) : isAim ? "?" : t.symbol}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight">
+          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#fef08a]">🍄 WORLD {frame}-10</div>
+          <div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div>
+        </div>
+      </div>
+    );
+  }
+
+  // ═══ PACMAN MAZE: лабиринт и энерджайзеры ═══
+  if (style === "pacman-maze") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-black/95 border-2 border-[#2563eb] shadow-[0_0_22px_rgba(37,99,235,0.6)] font-mono select-none"
+        data-ball={state} data-indicator-style="pacman-maze">
+        <div className="flex items-center gap-2.5">
+          {slots.map((t) => {
+            const isClosed = t.status === "closed", isMiss = t.status === "miss", isAim = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 border-2",
+                isClosed ? "bg-[#2563eb]/30 border-[#facc15] text-[#facc15] shadow-[0_0_14px_rgba(250,204,21,0.75)] scale-105"
+                : isMiss ? "bg-rose-950/80 border-rose-500 text-rose-300"
+                : isAim ? "bg-[#facc15] border-white text-black shadow-[0_0_18px_#facc15] animate-pulse"
+                : "bg-black border-[#2563eb]/60 text-[#60a5fa]"].join(" ")}>
+                <span className="text-xs font-black leading-none">{isClosed ? (t.symbol === "X" ? "🍒" : t.symbol) : isMiss ? "👻" : isAim ? "😮" : "•"}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight">
+          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#60a5fa]">🟡 STAGE {frame}/10</div>
+          <div className="text-xs font-black uppercase tracking-wider text-[#facc15] mt-0.5">{caption}</div>
+        </div>
+      </div>
+    );
+  }
+
+  // ═══ MINECRAFT BLOCKS: воксельные блоки ═══
+  if (style === "minecraft-blocks") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-none bg-[#1e1e1e]/95 border-4 border-[#558B2F] shadow-[4px_4px_0_#000] font-mono select-none"
+        data-ball={state} data-indicator-style="minecraft-blocks">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => {
+            const isClosed = t.status === "closed", isMiss = t.status === "miss", isAim = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-9 h-9 rounded-none flex items-center justify-center border-2 font-black transition-all duration-300",
+                isClosed ? "bg-[#06b6d4]/25 border-[#22d3ee] text-[#a5f3fc] shadow-[0_0_12px_rgba(34,211,238,0.65)]"
+                : isMiss ? "bg-[#2e1065] border-[#7e22ce] text-rose-400"
+                : isAim ? "bg-[#7CB342] border-[#AEEA00] text-black animate-pulse"
+                : "bg-[#3f3f46] border-[#71717a] text-slate-300"].join(" ")}>
+                <span className="text-xs leading-none">{isClosed ? (t.symbol === "X" ? "💎" : t.symbol) : isAim ? "⛏️" : t.symbol}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight">
+          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#AEEA00]">⛏️ LVL {frame}/10</div>
+          <div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div>
+        </div>
+      </div>
+    );
+  }
+
+  // ═══ RETRO HEARTS: пиксельные сердечки жизни ═══
+  if (style === "retro-hearts") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-lg bg-black/95 border-2 border-[#4ade80] shadow-[0_0_18px_rgba(74,222,128,0.45)] font-mono select-none"
+        data-ball={state} data-indicator-style="retro-hearts">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => {
+            const isClosed = t.status === "closed", isMiss = t.status === "miss", isAim = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-9 h-9 rounded flex items-center justify-center border font-black transition-all duration-300",
+                isClosed ? "bg-[#4ade80]/20 border-[#4ade80] text-[#4ade80] scale-105"
+                : isMiss ? "bg-rose-950/60 border-rose-500 text-rose-400"
+                : isAim ? "bg-[#facc15]/20 border-[#facc15] text-[#facc15] animate-pulse"
+                : "bg-zinc-900 border-zinc-700 text-zinc-400"].join(" ")}>
+                <span className="text-sm leading-none">{isClosed ? (t.symbol === "X" ? "❤️" : t.symbol) : isMiss ? "💔" : isAim ? "👾" : t.symbol}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight">
+          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#4ade80]">👾 1UP • {frame}/10</div>
+          <div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div>
+        </div>
+      </div>
+    );
+  }
+
+
   // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
     <div className={[

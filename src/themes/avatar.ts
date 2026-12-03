@@ -143,7 +143,7 @@ const avatar_theme: ThemePlugin = {
     fx: "cosmic_pad",
     reverbMix: 0.32,
     rhythmStyle: "oriental",
-    scale:,
+    scale: [330, 370, 494, 659, 740, 880, 988, 1175],
   },
 };
 

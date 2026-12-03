@@ -70,6 +70,150 @@ function ChartCard({
   );
 }
 
+
+function GitUpdateCard() {
+  const [status, setStatus] = React.useState<any>(null);
+  const [checking, setChecking] = React.useState(false);
+  const [updating, setUpdating] = React.useState(false);
+  const [updateLog, setUpdateLog] = React.useState<string>("");
+
+  const checkStatus = React.useCallback(async () => {
+    setChecking(true);
+    try {
+      const r = await fetch("/api/system/update-status", { cache: "no-store" });
+      if (r.ok) setStatus(await r.json());
+    } catch {
+      setStatus({ ok: false, fetch_error: "Нет связи с сервером" });
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    checkStatus();
+  }, [checkStatus]);
+
+  const runUpdate = async () => {
+    if (!window.confirm("Скачать обновления с GitHub, пересобрать интерфейс и перезапустить сервер?")) return;
+    setUpdating(true);
+    setUpdateLog("Запуск обновления: git pull origin main && npm run build...");
+    try {
+      const r = await fetch("/api/system/update-run", { method: "POST" });
+      const d = await r.json();
+      setUpdateLog(d?.log || "Готово");
+      if (d?.restarting) {
+        setUpdateLog((prev) => prev + "\n⏳ Служба bowsys.service перезапускается, страница обновится через 5 сек...");
+        setTimeout(() => window.location.reload(), 5000);
+      }
+    } catch (e: any) {
+      setUpdateLog("Ошибка запроса обновления: " + (e?.message || "сеть"));
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border-2 border-blue-200 p-5 shadow-sm mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-blue-600">cloud_sync</span>
+            <h3 className="text-base font-black text-slate-900 uppercase tracking-wide">
+              Обновление системы с GitHub и статус сервера
+            </h3>
+            {status?.service && (
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
+                  status.service === "active"
+                    ? "bg-emerald-100 text-emerald-700"
+                    : "bg-rose-100 text-rose-700"
+                }`}
+              >
+                bowsys: {status.service}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Оборудование: Wi-Fi (192.168.2.99) • Интернет: LAN (192.168.43.1)
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            onClick={checkStatus}
+            disabled={checking || updating}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black uppercase tracking-wide transition disabled:opacity-50"
+          >
+            <span className={`material-symbols-outlined text-base ${checking ? "animate-spin" : ""}`}>
+              sync
+            </span>
+            {checking ? "Проверка..." : "Проверить статус"}
+          </button>
+
+          <button
+            onClick={runUpdate}
+            disabled={updating || checking}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase tracking-wide shadow-sm transition disabled:opacity-50"
+          >
+            <span className={`material-symbols-outlined text-base ${updating ? "animate-spin" : ""}`}>
+              system_update_alt
+            </span>
+            {updating ? "Обновление..." : "Обновить и перезапустить"}
+          </button>
+        </div>
+      </div>
+
+      {status && (
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div className="text-[10px] font-black uppercase text-slate-400">Текущая сборка на сервере</div>
+            <div className="font-mono font-bold text-slate-900 mt-1">
+              {status.local_commit || "—"}
+            </div>
+            <div className="text-[11px] text-slate-600 truncate mt-0.5" title={status.local_msg}>
+              {status.local_msg || "Нет данных"}
+            </div>
+          </div>
+
+          <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div className="text-[10px] font-black uppercase text-slate-400">Репозиторий GitHub (main)</div>
+            {status.has_updates ? (
+              <div className="font-bold text-amber-600 mt-1">
+                Доступно обновлений: {status.behind} ({status.remote_commit})
+              </div>
+            ) : (
+              <div className="font-bold text-emerald-600 mt-1">
+                {status.fetch_ok === false ? "Нет доступа к GitHub" : "Установлена актуальная версия"}
+              </div>
+            )}
+            <div className="text-[11px] text-slate-600 truncate mt-0.5" title={status.remote_msg || status.fetch_error}>
+              {status.fetch_error || status.remote_msg || "—"}
+            </div>
+          </div>
+
+          <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div className="text-[10px] font-black uppercase text-slate-400">Сеть и интерфейсы</div>
+            <div className="font-bold text-slate-800 mt-1">
+              Шлюз LAN: <span className={status.lan_gw === "OK" ? "text-emerald-600" : "text-rose-600"}>{status.lan_gw || "—"}</span>
+              {" • "}
+              Интернет: <span className={status.internet === "OK" ? "text-emerald-600" : "text-rose-600"}>{status.internet || "—"}</span>
+            </div>
+            <div className="text-[11px] font-mono text-slate-600 truncate mt-0.5">
+              {(status.interfaces || []).join(" | ") || "—"}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {updateLog && (
+        <pre className="mt-3 p-3 rounded-xl bg-slate-950 text-emerald-400 font-mono text-[11px] max-h-56 overflow-y-auto whitespace-pre-wrap">
+          {updateLog}
+        </pre>
+      )}
+    </div>
+  );
+}
+
 export const SystemPanel: React.FC = () => {
   const [info, setInfo] = useState<any>(null);
   const [monitor, setMonitor] = useState<any>(null);
@@ -310,6 +454,7 @@ export const SystemPanel: React.FC = () => {
 
   return (
     <div className="p-4 md:p-6 space-y-4 bg-slate-950 min-h-full text-slate-100">
+      <GitUpdateCard />
 
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">

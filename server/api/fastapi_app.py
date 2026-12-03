@@ -1843,6 +1843,76 @@ def create_app(
             r["error"] = str(e)
         return r
 
+
+    @app.get("/api/system/update-status")
+    async def system_update_status():
+        """Проверка Git, обновлений, статуса службы и сети."""
+        import subprocess, asyncio
+        repo_dir = "/home/bowling/BoWSys" if pathlib.Path("/home/bowling/BoWSys").exists() else "."
+
+        def _run(cmd, timeout=12):
+            try:
+                p = subprocess.run(cmd, shell=True, cwd=repo_dir, capture_output=True, text=True, timeout=timeout)
+                return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
+            except Exception as e:
+                return 1, "", str(e)
+
+        def _probe():
+            _, svc, _ = _run("systemctl is-active bowsys.service", 5)
+            _, ips, _ = _run("ip -4 -o addr show | awk '{print $2\": \"$4}'", 5)
+            _, gw, _ = _run("ping -c1 -W1 192.168.43.1 >/dev/null 2>&1 && echo OK || echo FAIL", 4)
+            _, inet, _ = _run("ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 && echo OK || echo FAIL", 4)
+            has_git = pathlib.Path(repo_dir, ".git").exists()
+            if not has_git:
+                return {"ok":True,"service":svc or "unknown","git_initialized":False,
+                        "local_commit":"no-git","local_msg":"Git не инициализирован",
+                        "remote_commit":"","remote_msg":"","behind":0,"has_updates":True,
+                        "interfaces":ips.splitlines(),"lan_gw":gw,"internet":inet}
+            rc_f,_,err_f = _run("git fetch origin main", 15)
+            _,lh,_ = _run("git rev-parse --short HEAD", 5)
+            _,lm,_ = _run("git log -1 --pretty=format:'%s (%ci)'", 5)
+            _,rh,_ = _run("git rev-parse --short origin/main", 5)
+            _,rm,_ = _run("git log -1 origin/main --pretty=format:'%s (%ci)'", 5)
+            _,bs,_ = _run("git rev-list --count HEAD..origin/main", 5)
+            behind = int(bs) if bs.isdigit() else 0
+            return {"ok":True,"service":svc or "unknown","git_initialized":True,
+                    "fetch_ok":rc_f==0,"fetch_error":err_f if rc_f!=0 else "",
+                    "local_commit":lh,"local_msg":lm,"remote_commit":rh,"remote_msg":rm,
+                    "behind":behind,"has_updates":behind>0,
+                    "interfaces":ips.splitlines(),"lan_gw":gw,"internet":inet}
+        return await asyncio.to_thread(_probe)
+
+    @app.post("/api/system/update-run")
+    async def system_update_run():
+        """git reset --hard origin/main + npm build + restart."""
+        import subprocess, asyncio
+        repo_dir = "/home/bowling/BoWSys" if pathlib.Path("/home/bowling/BoWSys").exists() else "."
+        def _do():
+            logs = []
+            def step(title, cmd, timeout=120):
+                logs.append(f"=== {title} ===")
+                p = subprocess.run(cmd, shell=True, cwd=repo_dir, capture_output=True, text=True, timeout=timeout)
+                if p.stdout: logs.append(p.stdout.strip())
+                if p.stderr: logs.append(p.stderr.strip())
+                logs.append(f"[exit={p.returncode}]")
+                return p.returncode == 0
+            if not pathlib.Path(repo_dir, ".git").exists():
+                step("Init Git", "git init && git remote add origin https://github.com/Chemicall2009/BMS_New.git")
+            if not step("Fetch & Reset", "git fetch origin main && git checkout -B main && git reset --hard origin/main", 45):
+                return False, "\n".join(logs)
+            if not step("Build", "npm run build", 120):
+                return False, "\n".join(logs)
+            logs.append("=== Перезапуск через 1.5 сек ===")
+            return True, "\n".join(logs)
+        ok, log = await asyncio.to_thread(_do)
+        if ok:
+            async def _restart():
+                await asyncio.sleep(1.5)
+                subprocess.Popen("sudo systemctl restart bowsys.service", shell=True)
+            asyncio.create_task(_restart())
+        return {"ok": ok, "restarting": ok, "log": log}
+
+
     @app.get("/api/system/logs")
     async def system_logs(lines: int = 30):
         from pathlib import Path as _P

@@ -412,6 +412,63 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
   }
 
 
+  // ═══ COSMIC ORBITS ═══
+  if (style === "cosmic-orbits") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-[#020617]/95 border-2 border-[#818cf8]/65 shadow-[0_0_24px_rgba(99,102,241,0.55)] select-none" data-ball={state} data-indicator-style="cosmic-orbits">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-full flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-gradient-to-br from-[#6366f1] to-[#c084fc] border-[#e0e7ff] text-white shadow-[0_0_18px_rgba(129,140,248,0.85)] scale-105":m?"bg-slate-950 border-rose-500/70 text-rose-300":a?"bg-[#312e81] border-[#a5b4fc] text-[#e0e7ff] shadow-[0_0_16px_#818cf8] animate-pulse":"bg-[#090d24] border-indigo-500/30 text-indigo-300/40"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"🌟":t.symbol):m?"☄️":a?"🪐":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#a5b4fc]">🚀 ORBIT {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ OCEAN PEARLS ═══
+  if (style === "ocean-pearls") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-[#083344]/95 border-2 border-[#22d3ee]/65 shadow-[0_0_24px_rgba(6,182,212,0.5)] select-none" data-ball={state} data-indicator-style="ocean-pearls">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-full flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-gradient-to-br from-[#06b6d4] to-[#2dd4bf] border-[#ecfeff] text-white shadow-[0_0_16px_rgba(34,211,238,0.85)] scale-105":m?"bg-[#042f2e] border-rose-400/70 text-rose-200":a?"bg-[#155e75] border-[#67e8f9] text-[#ecfeff] animate-pulse":"bg-[#062836] border-cyan-500/30 text-cyan-200/40"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"🦪":t.symbol):m?"🌊":a?"🫧":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#67e8f9]">🐠 DEPTH {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ PERSIA HOURGLASS ═══
+  if (style === "persia-hourglass") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#231206]/95 border-2 border-[#f59e0b]/75 shadow-[0_0_24px_rgba(245,158,11,0.5)] select-none" data-ball={state} data-indicator-style="persia-hourglass">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-lg rotate-45 flex items-center justify-center border-2 font-black transition-all duration-300 mx-0.5",c?"bg-gradient-to-br from-[#f59e0b] to-[#0d9488] border-[#fef3c7] text-white shadow-[0_0_16px_rgba(245,158,11,0.85)] scale-105":m?"bg-[#3d210b] border-rose-500/70 text-rose-300":a?"bg-[#0d9488]/30 border-[#2dd4bf] text-[#fef3c7] animate-pulse":"bg-[#1a0d04] border-amber-500/35 text-amber-200/40"].join(" ")}>
+              <span className="-rotate-45 text-sm leading-none">{c?(t.symbol==="X"?"🗡️":t.symbol):m?"🌪️":a?"⏳":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#2dd4bf]">⏳ SANDS {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-[#fef3c7] mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ JAPAN LANTERNS ═══
+  if (style === "japan-lanterns") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#1a0d1f]/95 border-2 border-[#f472b6]/70 shadow-[0_0_24px_rgba(244,114,182,0.5)] select-none" data-ball={state} data-indicator-style="japan-lanterns">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-xl flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-gradient-to-b from-[#f43f5e] to-[#db2777] border-[#fbcfe8] text-white shadow-[0_0_16px_rgba(244,114,182,0.85)] scale-105":m?"bg-[#2d1436] border-rose-400/60 text-rose-200":a?"bg-[#f472b6]/25 border-[#fbcfe8] text-[#fdf2f8] animate-pulse":"bg-[#140a18] border-pink-400/30 text-pink-200/40"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"🏮":t.symbol):m?"🍃":a?"🌸":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#fbcfe8]">⛩️ FUJI {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+
   // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
     <div className={[

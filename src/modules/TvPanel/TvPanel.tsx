@@ -2557,10 +2557,6 @@ React.useEffect(() => {
     }
   }, [_isRakeNow]);
   const pgCfg = POSTGAME_CONFIGS[activeThemeId] || POSTGAME_CONFIGS["modern-dark"];
-    // POSTGAME_ENHANCED_V1: subtitle + winnerBadge из плагин-темы
-    const pluginPg = (typeof PLUGIN_THEMES !== "undefined" ? PLUGIN_THEMES[activeThemeId]?.postGame : null) || {};
-    const pgSubtitle = (pluginPg as any).subtitle || "";
-    const pgWinnerBadge = (pluginPg as any).winnerBadge || "🏆 ЧЕМПИОН";
   const tvQuality = Math.max(1, Math.min(5, Number((tvSettings as any)?.quality ?? 3)));
   const tvResolution = String((tvSettings as any)?.resolution || "1920x1080");
   const foulPending = (lane as any)?.foulPending as { deadline?: number; windowSec?: number; token?: string } | undefined;
@@ -3079,7 +3075,7 @@ React.useEffect(() => {
         <div className={`absolute inset-0 z-[100] tv-postgame flex flex-col items-center justify-center px-4 py-6 overflow-y-auto ${pgCfg?.bg || ""}`}>
           <div className="tv-postgame-halo" />
           <div className="flex flex-col items-center text-center relative z-10">
-            <div className="tv-postgame-trophy drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">{pgCfg?.trophy ? <span className="text-7xl leading-none">{pgCfg.trophy}</span> : <IconTrophy className="w-1/2 h-1/2" />}</div>
+            <div className="tv-postgame-trophy">{pgCfg?.trophy ? <span className="text-7xl leading-none">{pgCfg.trophy}</span> : <IconTrophy className="w-1/2 h-1/2" />}</div>
             <h2 className={`${pgCfg?.titleClass || "text-white"} font-black uppercase italic tracking-tight leading-tight px-4 max-w-[92vw] break-words`} style={{ fontSize: "clamp(22px, 3.4vw, 52px)" }}>
               {(lane as any)?.mode === "game" && (lane as any)?.gameCountLeft === 0
                 ? "ТУРНИР ЗАВЕРШЁН"

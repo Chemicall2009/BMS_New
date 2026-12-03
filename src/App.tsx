@@ -621,10 +621,16 @@ export default function App() {
             { id: "prices",    icon: "payments",     label: "Тарифы и цены" },
           ].map(item => {
             const path = item.id === "lanes" ? "/admin" : `/admin/${item.id}`;
-            const isActive = activeTab === "admin" && adminSection === item.id;
+            const isActive = item.id === "server" ? activeTab === "server" : (activeTab === "admin" && adminSection === item.id);
             return (
               <button key={item.id}
                 onClick={() => {
+                  if (item.id === "server") {
+                    if (window.location.pathname !== "/server") history.pushState({}, "", "/server");
+                    setActiveTab("server");
+                    if (isMobile) setSidebarMobileOpen(false);
+                    return;
+                  }
                   if (window.location.pathname !== path) history.pushState({}, "", path);
                   setActiveTab("admin");
                   setAdminSection(item.id as AdminSection);
@@ -710,7 +716,8 @@ export default function App() {
           </button>
           {[
             { id: "settings", icon: "settings", label: "Настройки клуба" },
-            { id: "system",   icon: "dns",      label: "Сервер, БД и логи" },
+            { id: "system",   icon: "dns",      label: "Сервер и БД" },
+            { id: "server",   icon: "terminal", label: "Логи сервера и выгрузка" },
           ].map(item => {
             const path = `/admin/${item.id}`;
             const isActive = activeTab === "admin" && adminSection === item.id;

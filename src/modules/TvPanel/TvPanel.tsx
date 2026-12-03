@@ -3076,7 +3076,7 @@ React.useEffect(() => {
           <div className="tv-postgame-halo" />
           <div className="flex flex-col items-center text-center relative z-10">
             <div className="tv-postgame-trophy">{pgCfg?.trophy ? <span className="text-7xl leading-none">{pgCfg.trophy}</span> : <IconTrophy className="w-1/2 h-1/2" />}</div>
-            <h2 className={`${pgCfg?.titleClass || "text-white"} font-black uppercase italic tracking-tighter`} style={{ fontSize: "clamp(24px, 3.8vw, 58px)" }}>
+            <h2 className={`${pgCfg?.titleClass || "text-white"} font-black uppercase italic tracking-tight leading-tight px-4 max-w-[92vw] break-words`} style={{ fontSize: "clamp(22px, 3.4vw, 52px)" }}>
               {(lane as any)?.mode === "game" && (lane as any)?.gameCountLeft === 0
                 ? "ТУРНИР ЗАВЕРШЁН"
                 : (lane as any)?.mode === "game" && (lane as any)?.gameCountLeft > 0
@@ -3242,7 +3242,7 @@ React.useEffect(() => {
                 const _meta = _pl ? { emoji: _pl.emoji, name: _pl.name } : (_baseNames[activeThemeId] || { emoji: "🎨", name: activeThemeId });
                 return (
                   <span
-                    className={cn("inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-white/20 bg-black/30 backdrop-blur-md", theme.accentText)}
+                    className={cn("inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-white/20 bg-black/35 backdrop-blur-md whitespace-nowrap shrink-0", theme.accentText)}
                     title="Активная тема оформления"
                   >
                     <span>{_meta.emoji}</span>
@@ -3364,8 +3364,13 @@ React.useEffect(() => {
       )}
       
         {/* Score Table */}
-        <div className={cn("flex-1 border rounded-[2rem] overflow-hidden backdrop-blur-sm flex flex-col shadow-2xl", theme.cardBg, theme.cardBorder)}>
-          <table className="w-full h-full border-collapse tv-score-table">
+        <div className={cn(
+          "border rounded-[2rem] overflow-hidden backdrop-blur-sm flex flex-col shadow-2xl",
+          players.length <= 2 ? "my-auto w-full" : "flex-1",
+          theme.cardBg,
+          theme.cardBorder
+        )}>
+          <table className={cn("w-full border-collapse tv-score-table", players.length > 2 && "h-full")}>
             <colgroup>
               <col style={{ width: "32%" }} />
               {Array.from({ length: 10 }).map((_, i) => <col key={i} style={{ width: "6%" }} />)}
@@ -3395,6 +3400,7 @@ React.useEffect(() => {
                       transition={{ duration: 0 }}
                       className={cn(
                         "border-b border-white/5 transition-colors group",
+                        players.length <= 2 && "h-28 xl:h-32",
                         isCurrent ? cn(theme.tableRowActive, "tv-row-current") : theme.tableRowHover
                       )}
                     >
@@ -3642,22 +3648,26 @@ React.useEffect(() => {
           </div>
 
           {/* Next Player Widget */}
-          <div className={cn("col-span-2 border rounded-2xl p-3 flex items-center justify-between", theme.cardBg, theme.cardBorder)}>
-            <div className="flex items-center gap-6">
-              <div className={cn("size-11 rounded-full border-2 overflow-hidden", theme.accent.replace("bg-", "border-") + "/30")}>
-                <span className={cn("text-2xl font-black uppercase", theme.textPrimary)}>
+          <div className={cn("col-span-2 border rounded-2xl p-3 flex items-center justify-between gap-4 min-w-0", theme.cardBg, theme.cardBorder)}>
+            <div className="flex items-center gap-4 min-w-0 flex-1">
+              <div className={cn("size-11 shrink-0 rounded-full border-2 flex items-center justify-center overflow-hidden", theme.accent.replace("bg-", "border-") + "/30")}>
+                <span className={cn("text-xl font-black uppercase leading-none", theme.textPrimary)}>
                   {String(currentPlayer?.name ?? "?").trim().slice(0, 2)}
                 </span>
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Сейчас играет</p>
-                <p className="text-3xl font-black italic uppercase tracking-tight">{currentPlayer?.name != null ? String(currentPlayer.name) : "—"}</p>
+                <p className="text-2xl xl:text-3xl font-black italic uppercase tracking-tight truncate" title={currentPlayer?.name != null ? String(currentPlayer.name) : ""}>
+                  {currentPlayer?.name != null ? String(currentPlayer.name) : "—"}
+                </p>
               </div>
             </div>
-            <div className="w-px h-12 bg-white/10" />
-            <div className="text-right">
+            <div className="w-px h-12 shrink-0 bg-white/10" />
+            <div className="text-right min-w-0 max-w-[38%]">
               <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Следующий</p>
-              <p className={cn("text-xl font-bold", theme.textSecondary)}>{nextPlayer?.name || "—"}</p>
+              <p className={cn("text-lg xl:text-xl font-bold truncate", theme.textSecondary)} title={nextPlayer?.name || ""}>
+                {nextPlayer?.name || "—"}
+              </p>
             </div>
           </div>
         </footer>

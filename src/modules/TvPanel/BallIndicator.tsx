@@ -277,6 +277,36 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
   }
 
 
+  // ═══ MK DRAGON: медальоны Дракона ═══
+  if (style === "mk-dragon") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#140404]/95 via-[#2a0707]/95 to-[#090505]/95 border-2 border-[#f59e0b]/75 shadow-[0_0_26px_rgba(220,38,38,0.6)] select-none" data-ball={state} data-indicator-style="mk-dragon">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => {
+            const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-10 h-10 rounded-full flex items-center justify-center border-2 font-black transition-all duration-300",
+                c ? "bg-gradient-to-br from-[#f59e0b] via-[#dc2626] to-[#7f1d1d] border-[#fde047] text-white shadow-[0_0_18px_rgba(245,158,11,0.9)] scale-105"
+                : m ? "bg-black border-rose-800 text-rose-500 opacity-85"
+                : a ? "bg-black border-[#ef4444] text-[#fde047] shadow-[0_0_18px_rgba(239,68,68,0.85)] animate-pulse"
+                : "bg-zinc-950 border-amber-900/60 text-amber-500/50"].join(" ")}>
+                <span className="absolute inset-1 rounded-full border border-[#f59e0b]/35 pointer-events-none" />
+                <span className="relative z-10 text-sm leading-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                  {c ? (t.symbol === "X" ? "🐉" : t.symbol) : m ? "💀" : a ? "🔥" : t.symbol}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight">
+          <div className="text-[9px] font-black uppercase tracking-[0.22em] text-[#f59e0b]">🐉 ROUND {frame}/10</div>
+          <div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div>
+        </div>
+      </div>
+    );
+  }
+
+
   // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
     <div className={[

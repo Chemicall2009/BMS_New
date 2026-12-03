@@ -1,56 +1,83 @@
-import React, { useState, useEffect } from "react";
-import { APP_VERSION, FBOX_MIN_VERSION } from "../../version";
+import React, { useEffect, useState } from "react";
 
-export function VersionBadge() {
-  const [path, setPath] = useState<string>(() =>
-    typeof window !== "undefined" ? window.location.pathname : ""
-  );
-  const [srv, setSrv] = useState<any>(null);
-  const [err, setErr] = useState(false);
+function normVer(v?: string): string {
+  if (!v) return "";
+  const clean = String(v).trim().replace(/^v/i, "");
+  const parts = clean.split(".");
+  while (parts.length < 3) parts.push("0");
+  return parts.slice(0, 3).join(".");
+}
+
+export const VersionBadge: React.FC<{ onOpenSystem?: () => void }> = ({ onOpenSystem }) => {
+  const [serverVer, setServerVer] = useState<string>("");
+  const [adminVer, setAdminVer] = useState<string>("5.30.0");
+  const [behindCount, setBehindCount] = useState<number>(0);
 
   useEffect(() => {
-    const tick = () => {
-      if (window.location.pathname !== path) setPath(window.location.pathname);
+    let alive = true;
+
+    const checkAll = async () => {
+      try {
+        const r = await fetch("/api/version", { cache: "no-store" });
+        if (r.ok && alive) {
+          const d = await r.json();
+          const sv = normVer(d?.server || d?.version || "");
+          const av = normVer(d?.admin || "5.30.0");
+          if (sv) setServerVer(sv);
+          if (av) setAdminVer(av);
+        }
+      } catch {}
+
+      try {
+        const ru = await fetch("/api/system/update-status", { cache: "no-store" });
+        if (ru.ok && alive) {
+          const du = await ru.json();
+          setBehindCount(Number(du?.behind || 0));
+        }
+      } catch {}
     };
-    const t = setInterval(tick, 500);
-    window.addEventListener("popstate", tick);
-    return () => { clearInterval(t); window.removeEventListener("popstate", tick); };
-  }, [path]);
 
-  useEffect(() => {
-    if (!path.startsWith("/admin")) return;
-    fetch("/api/version")
-      .then(r => r.json())
-      .then(d => setSrv(d))
-      .catch(() => setErr(true));
-  }, [path]);
+    checkAll();
+    const timer = setInterval(checkAll, 60000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
 
-  if (!path.startsWith("/admin")) return null;
+  const isMismatch = Boolean(serverVer && adminVer && serverVer !== adminVer);
+  const hasGitUpdate = behindCount > 0;
+  const isAlert = isMismatch || hasGitUpdate;
 
-  const serverV = srv?.server || (err ? "offline" : "…");
-  const mismatched = srv?.server && srv.server !== APP_VERSION;
+  const badgeText = isMismatch
+    ? `server v${serverVer} · admin v${adminVer} · MISMATCH`
+    : hasGitUpdate
+      ? `v${serverVer || adminVer} · ДОСТУПНО ОБНОВЛЕНИЕ (+${behindCount})`
+      : `server v${serverVer || adminVer} · admin v${adminVer}`;
 
   return (
-    <div className="fixed bottom-2 right-2 z-40 select-none">
-      <div
-        className={
-          "px-2.5 py-1 rounded-full text-[10px] font-mono flex items-center gap-2 shadow-lg backdrop-blur-sm border " +
-          (mismatched
-            ? "bg-rose-900/85 border-rose-400/60 text-rose-100"
-            : "bg-slate-900/85 border-white/15 text-slate-200")
-        }
-        title={
-          mismatched
-            ? `Расхождение: сервер v${srv.server}, админка v${APP_VERSION}`
-            : `Сервер: v${serverV} · Админка: v${APP_VERSION} · FBox min: v${FBOX_MIN_VERSION}`
-        }
-      >
-        <span className={"inline-block size-1.5 rounded-full " + (err ? "bg-rose-500" : srv ? "bg-emerald-400" : "bg-amber-400 animate-pulse")} />
-        <span>server <b className="text-emerald-300">v{serverV}</b></span>
-        <span className="opacity-40">·</span>
-        <span>admin <b className="text-sky-300">v{APP_VERSION}</b></span>
-        {mismatched && <span className="text-rose-300 font-black">MISMATCH</span>}
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={onOpenSystem}
+      title={
+        isMismatch
+          ? "Версии сервера и интерфейса не совпадают — обновите страницу или перезапустите сервер"
+          : hasGitUpdate
+            ? `На GitHub доступно обновлений: ${behindCount}. Нажмите, чтобы перейти в Сервер и БД`
+            : "Версии сервера и интерфейса совпадают, обновлений на GitHub нет"
+      }
+      className={`fixed bottom-3 right-4 z-50 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-xs font-bold shadow-lg border transition-all ${
+        isAlert
+          ? "bg-rose-900/95 border-rose-400 text-white animate-pulse cursor-pointer"
+          : "bg-slate-900/90 border-slate-700 text-slate-200 hover:border-slate-500"
+      }`}
+    >
+      <span
+        className={`size-2 rounded-full ${
+          isAlert ? "bg-amber-400" : "bg-emerald-400"
+        }`}
+      />
+      <span>{badgeText}</span>
+    </button>
   );
-}
+};

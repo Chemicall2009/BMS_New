@@ -59,7 +59,7 @@ const cyberSamuraiTheme: ThemePlugin = {
     { emoji: "⚔️", anim: "float", quotes: ["Сосредоточься на цели!", "Путь к 300 очкам открыт!"] },
   ],
   ballIndicator: {
-    style: "katana-slash",
+    style: "cyber-katanas",
     frameBg: "bg-[#120410]/95",
     frameBorder: "border-[#f43f5e]/55",
     closedBg: "bg-gradient-to-br from-[#f43f5e] to-[#f59e0b]",

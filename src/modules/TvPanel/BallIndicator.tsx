@@ -8,13 +8,11 @@ export function detectBallState(lane: any): BallState | null {
   if (lane.status === "free") return null;
   if (lane.gameOver || lane.game_over) return null;
   if (!lane.players || lane.players.length === 0) return null;
-
   const frame = Number(lane.currentFrame ?? lane.current_frame ?? 1);
   const ball = Number(lane.ballInFrame ?? lane.ball_in_frame ?? 1);
   const playerIdx = Number(lane.currentPlayerIndex ?? lane.current_player_idx ?? 0);
   const player = (lane.players || [])[playerIdx] || {};
   const frames: any[] = player.frames || [];
-
   if (frame === 10) {
     const f10 = frames.find((f: any) => Number(f.frame ?? f.frames) === 10) || frames[9];
     const rolls: number[] = (f10 && (f10.rolls || f10.frame_rolls)) || [];
@@ -23,20 +21,13 @@ export function detectBallState(lane: any): BallState | null {
     if (ball === 1) return "FIRST";
     return "SECOND";
   }
-
   if (ball === 3) return "BONUS";
   if (ball === 2) return "SECOND";
   return "FIRST";
 }
 
 type TargetStatus = "closed" | "miss" | "aim" | "ready";
-
-interface BiathlonTarget {
-  idx: number;
-  label: string;
-  status: TargetStatus;
-  symbol: string;
-}
+interface ShotSlot { idx: number; label: string; status: TargetStatus; symbol: string; }
 
 export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }) {
   const state = detectBallState(lane);
@@ -44,6 +35,7 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
 
   const resolvedThemeId = themeId || (lane as any)?.theme || "modern-dark";
   const themeCfg = PLUGIN_THEMES[resolvedThemeId]?.ballIndicator || {};
+  const style = themeCfg.style || "biathlon";
 
   const frame = Number(lane.currentFrame ?? lane.current_frame ?? 1);
   const ball = Number(lane.ballInFrame ?? lane.ball_in_frame ?? 1);
@@ -51,134 +43,165 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
   const player = (lane.players || [])[playerIdx] || {};
   const frames: any[] = Array.isArray(player.frames) ? player.frames : [];
   const curFrameObj = frames[Math.max(0, Math.min(9, frame - 1))] || {};
-  const rolls: number[] = Array.isArray(curFrameObj)
-    ? curFrameObj
-    : Array.isArray(curFrameObj.rolls)
-      ? curFrameObj.rolls
-      : Array.isArray(curFrameObj.frame_rolls)
-        ? curFrameObj.frame_rolls
-        : [];
+  const rolls: number[] = Array.isArray(curFrameObj) ? curFrameObj
+    : Array.isArray(curFrameObj.rolls) ? curFrameObj.rolls
+    : Array.isArray(curFrameObj.frame_rolls) ? curFrameObj.frame_rolls : [];
   const globalStart = typeof curFrameObj?.global_start === "number" ? curFrameObj.global_start : -1;
   const foulRolls: number[] = Array.isArray(player.foul_rolls) ? player.foul_rolls : [];
 
   const is10th = frame === 10;
-  const hasBonusSlot =
-    is10th && (ball === 3 || rolls.length >= 2 && (rolls[0] === 10 || (rolls[0] + (rolls[1] ?? 0)) >= 10));
+  const hasBonusSlot = is10th && (ball === 3 || (rolls.length >= 2 && (rolls[0] === 10 || (rolls[0] + (rolls[1] ?? 0)) >= 10)));
   const totalTargets = hasBonusSlot ? 3 : 2;
 
-  
-  const isOrbs = themeCfg.style === "pandora-orbs";
-  const isKatana = themeCfg.style === "katana-slash";
-  const targets: BiathlonTarget[] = [];
+  const slots: ShotSlot[] = [];
   for (let i = 0; i < totalTargets; i++) {
     const numLabel = i === 2 ? "★" : String(i + 1);
     const hasRoll = i < rolls.length;
     const isFoul = hasRoll && globalStart >= 0 && foulRolls.includes(globalStart + i);
-
     if (hasRoll) {
       const val = Number(rolls[i] ?? 0);
-      if (isFoul) {
-        targets.push({ idx: i, label: numLabel, status: "miss", symbol: "F" });
-      } else if (val === 0) {
-        targets.push({ idx: i, label: numLabel, status: "miss", symbol: "-" });
-      } else if (val === 10) {
-        targets.push({ idx: i, label: numLabel, status: "closed", symbol: themeCfg.closedIcon || "X" });
-      } else if (i > 0 && Number(rolls[i - 1] ?? 0) !== 10 && Number(rolls[i - 1] ?? 0) + val === 10) {
-        targets.push({ idx: i, label: numLabel, status: "closed", symbol: "/" });
-      } else {
-        targets.push({ idx: i, label: numLabel, status: "closed", symbol: String(val) });
-      }
+      if (isFoul) slots.push({ idx: i, label: numLabel, status: "miss", symbol: "F" });
+      else if (val === 0) slots.push({ idx: i, label: numLabel, status: "miss", symbol: "-" });
+      else if (val === 10) slots.push({ idx: i, label: numLabel, status: "closed", symbol: "X" });
+      else if (i > 0 && Number(rolls[i-1] ?? 0) !== 10 && Number(rolls[i-1] ?? 0) + val === 10)
+        slots.push({ idx: i, label: numLabel, status: "closed", symbol: "/" });
+      else slots.push({ idx: i, label: numLabel, status: "closed", symbol: String(val) });
     } else if (i === ball - 1) {
-      targets.push({ idx: i, label: numLabel, status: "aim", symbol: numLabel });
+      slots.push({ idx: i, label: numLabel, status: "aim", symbol: numLabel });
     } else {
-      targets.push({ idx: i, label: numLabel, status: "ready", symbol: numLabel });
+      slots.push({ idx: i, label: numLabel, status: "ready", symbol: numLabel });
     }
   }
 
-  const caption =
-    state === "BONUS"
-      ? "БОНУСНЫЙ ВЫСТРЕЛ"
-      : state === "SECOND"
-        ? "2-Й БРОСОК"
-        : "1-Й БРОСОК";
+  const caption = state === "BONUS" ? "БОНУСНЫЙ ШАР" : state === "SECOND" ? "2-Й БРОСОК" : "1-Й БРОСОК";
 
+  // ═══ PANDORA SEEDS: медузы-семена Древа Душ ═══
+  if (style === "pandora-seeds") {
+    return (
+      <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#03152b]/95 via-[#072242]/95 to-[#160e33]/95 border border-cyan-400/50 shadow-[0_0_25px_rgba(34,211,238,0.35)] backdrop-blur-md select-none"
+        data-ball={state} data-indicator-style="pandora-seeds">
+        <div className="flex items-center gap-2.5">
+          {slots.map((t) => {
+            const isClosed = t.status === "closed";
+            const isMiss = t.status === "miss";
+            const isAim = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-10 h-11 flex items-center justify-center transition-all duration-300",
+                isAim ? "scale-110 animate-pulse" : isClosed ? "scale-105" : "opacity-65"].join(" ")}>
+                <svg viewBox="0 0 44 48" className="absolute inset-0 w-full h-full overflow-visible">
+                  <defs>
+                    <radialGradient id={`eywa-${t.idx}`} cx="50%" cy="38%" r="55%">
+                      <stop offset="0%" stopColor={isMiss ? "#fda4af" : isClosed ? "#ffffff" : isAim ? "#a5f3fc" : "#38bdf8"} />
+                      <stop offset="55%" stopColor={isMiss ? "#e11d48" : isClosed ? "#22d3ee" : isAim ? "#8b5cf6" : "#0369a1"} />
+                      <stop offset="100%" stopColor="transparent" />
+                    </radialGradient>
+                  </defs>
+                  {(isAim || isClosed) && <circle cx="22" cy="18" r="17" fill={`url(#eywa-${t.idx})`} opacity={isClosed ? 0.75 : 0.55} />}
+                  <path d="M9 20 C9 10, 35 10, 35 20 C35 24, 29 25, 22 25 C15 25, 9 24, 9 20 Z"
+                    fill={isMiss ? "rgba(159,18,57,0.75)" : isClosed ? "rgba(34,211,238,0.92)" : isAim ? "rgba(139,92,246,0.85)" : "rgba(14,116,144,0.45)"}
+                    stroke={isMiss ? "#fb7185" : isClosed ? "#ecfeff" : isAim ? "#67e8f9" : "#38bdf8"} strokeWidth="1.6" />
+                  <path d="M14 25 Q12 34 15 43 M19 25 Q18 36 20 45 M25 25 Q26 36 24 45 M30 25 Q32 34 29 43"
+                    fill="none" stroke={isMiss ? "#fb7185" : isClosed ? "#a5f3fc" : isAim ? "#c084fc" : "#38bdf8"}
+                    strokeWidth="1.4" strokeLinecap="round" opacity={isAim || isClosed ? 0.95 : 0.45} />
+                </svg>
+                <span className={["relative z-10 -mt-2 font-black tabular-nums leading-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]",
+                  isClosed ? "text-slate-950 text-sm" : isMiss ? "text-rose-200 text-xs" : "text-white text-xs"].join(" ")}>
+                  {t.symbol}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight pr-1">
+          <div className="text-[9px] font-black uppercase tracking-[0.22em] text-cyan-300/80">ЭЙВА • ФРЕЙМ {frame}/10</div>
+          <div className="text-xs font-black uppercase tracking-wider text-white mt-0.5 drop-shadow-[0_0_8px_rgba(34,211,238,0.75)]">{caption}</div>
+        </div>
+      </div>
+    );
+  }
+
+  // ═══ CYBER KATANAS: клинки и печати сёгуна ═══
+  if (style === "cyber-katanas") {
+    const kanjiMap: Record<string, string> = { "1": "一", "2": "二", "★": "龍" };
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#12030d]/95 via-[#1f0618]/95 to-[#09090b]/95 border border-[#f43f5e]/60 shadow-[0_0_24px_rgba(244,63,94,0.4)] backdrop-blur-md select-none"
+        data-ball={state} data-indicator-style="cyber-katanas">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => {
+            const isClosed = t.status === "closed";
+            const isMiss = t.status === "miss";
+            const isAim = t.status === "aim";
+            const displaySymbol = (isAim || t.status === "ready") ? (kanjiMap[t.symbol] || t.symbol) : t.symbol;
+            return (
+              <div key={t.idx} className={[
+                "relative w-10 h-10 flex items-center justify-center transition-all duration-300 -skew-x-12 border-2",
+                isClosed ? "bg-gradient-to-br from-[#f43f5e] to-[#f59e0b] border-[#fde047] text-white shadow-[0_0_18px_rgba(244,63,94,0.85)] scale-105"
+                : isMiss ? "bg-zinc-950 border-rose-700 text-rose-500 opacity-85"
+                : isAim ? "bg-black border-[#fde047] text-[#fde047] shadow-[0_0_18px_rgba(253,224,71,0.75)] animate-pulse"
+                : "bg-zinc-950/90 border-rose-900/70 text-rose-300/50",
+              ].join(" ")}>
+                {/* Диагональный разрез катаны на закрытой печати */}
+                {isClosed && (
+                  <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full pointer-events-none">
+                    <line x1="4" y1="36" x2="36" y2="4" stroke="#fde047" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
+                    <line x1="6" y1="38" x2="38" y2="6" stroke="#fff" strokeWidth="0.8" strokeLinecap="round" opacity="0.5" />
+                  </svg>
+                )}
+                {/* Энергетическая кромка активного клинка */}
+                {isAim && (
+                  <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full pointer-events-none">
+                    <rect x="1" y="1" width="38" height="38" fill="none" stroke="#fde047" strokeWidth="1" opacity="0.6" rx="2" />
+                    <line x1="0" y1="20" x2="40" y2="20" stroke="#fde047" strokeWidth="0.5" opacity="0.4" />
+                    <line x1="20" y1="0" x2="20" y2="40" stroke="#fde047" strokeWidth="0.5" opacity="0.4" />
+                  </svg>
+                )}
+                <span className="relative z-10 font-black text-sm skew-x-12 leading-none">{displaySymbol}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight">
+          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#fda4af]/80">⚔️ КАТАНА • ФРЕЙМ {frame}/10</div>
+          <div className="text-xs font-black uppercase tracking-wider text-[#fde047] mt-0.5">{caption}</div>
+        </div>
+      </div>
+    );
+  }
+
+  // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
-    <div
-      className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-2xl bg-slate-950/85 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.55)] backdrop-blur-md select-none"
-      data-ball={state}
-      data-indicator-style={themeCfg.style || "biathlon"}
-      title={`Фрейм ${frame}/10 · ${caption}`}
-    >
-      {/* Биатлонная планка с мишенями */}
+    <div className={[
+      "inline-flex items-center gap-3 px-3.5 py-1.5 rounded-2xl border shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_6px_18px_rgba(0,0,0,0.55)] backdrop-blur-md select-none transition-all duration-300",
+      themeCfg.frameBg || "bg-slate-950/85",
+      themeCfg.frameBorder || "border-white/20",
+    ].join(" ")} data-ball={state} data-indicator-style={style} title={`Фрейм ${frame}/10 · ${caption}`}>
       <div className="flex items-center gap-2 px-2 py-1 rounded-xl bg-slate-900/95 border border-slate-700/80 shadow-inner">
-        {targets.map((t) => {
+        {slots.map((t) => {
           const isClosed = t.status === "closed";
           const isMiss = t.status === "miss";
           const isAim = t.status === "aim";
-
           return (
-            <div
-              key={t.idx}
-              className={[
-                "relative size-9 rounded-full flex items-center justify-center transition-all duration-300 border-2",
-                isClosed
-                  ? "bg-white border-emerald-400 text-slate-950 shadow-[0_0_14px_rgba(255,255,255,0.85)] scale-105"
-                  : isMiss
-                    ? "bg-zinc-950 border-rose-500 text-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.45)]"
-                    : isAim
-                      ? "bg-zinc-950 border-amber-400 text-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.65)] animate-pulse"
-                      : "bg-zinc-950 border-slate-500/70 text-slate-400 opacity-75",
-              ].join(" ")}
-            >
-              {/* Внутреннее кольцо мишени (для открытых/незакрытых) */}
-              {!isClosed && (
-                <span
-                  className={[
-                    "absolute inset-1 rounded-full border pointer-events-none",
-                    isAim ? "border-amber-400/50" : isMiss ? "border-rose-500/40" : themeCfg.frameBorder || "border-white/20",
-                  ].join(" ")}
-                />
-              )}
-
-              {/* Прицельное перекрестие для активного броска */}
-              {isAim && (
-                <>
-                  <span className="absolute inset-x-1.5 h-[1.5px] bg-amber-400/75 pointer-events-none" />
-                  <span className="absolute inset-y-1.5 w-[1.5px] bg-amber-400/75 pointer-events-none" />
-                </>
-              )}
-
-              {/* Иконка / цифра */}
-              <span
-                className={[
-                  "relative z-10 font-black tabular-nums leading-none",
-                  isClosed ? "text-base" : "text-xs",
-                ].join(" ")}
-              >
-                {t.symbol}
-              </span>
+            <div key={t.idx} className={[
+              "relative size-9 rounded-full flex items-center justify-center transition-all duration-300 border-2",
+              isClosed ? [themeCfg.closedBg || "bg-white", themeCfg.closedBorder || "border-emerald-400", themeCfg.closedText || "text-slate-950", "shadow-[0_0_14px_rgba(255,255,255,0.85)] scale-105"].join(" ")
+              : isMiss ? "bg-zinc-950 border-rose-500 text-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.45)]"
+              : isAim ? ["bg-zinc-950 animate-pulse", themeCfg.aimBorder || "border-amber-400", themeCfg.aimText || "text-amber-300", "shadow-[0_0_16px_rgba(251,191,36,0.65)]"].join(" ")
+              : "bg-zinc-950 border-slate-500/70 text-slate-400 opacity-75",
+            ].join(" ")}>
+              {!isClosed && <span className={["absolute inset-1 rounded-full border pointer-events-none", isAim ? "border-amber-400/50" : isMiss ? "border-rose-500/40" : "border-white/20"].join(" ")} />}
+              {isAim && (<>
+                <span className={["absolute inset-x-1.5 h-[1.5px] pointer-events-none", themeCfg.aimCrosshair || "bg-amber-400/75"].join(" ")} />
+                <span className={["absolute inset-y-1.5 w-[1.5px] pointer-events-none", themeCfg.aimCrosshair || "bg-amber-400/75"].join(" ")} />
+              </>)}
+              <span className={["relative z-10 font-black tabular-nums leading-none", isClosed ? "text-base" : "text-xs"].join(" ")}>{t.symbol}</span>
             </div>
           );
         })}
       </div>
-
-      {/* Подпись справа: Фрейм и текущий бросок */}
       <div className="text-left leading-tight">
-        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
-          ФРЕЙМ {frame}/10
-        </div>
-        <div
-          className={[
-            "text-xs font-black uppercase tracking-wider mt-0.5",
-            state === "BONUS"
-              ? themeCfg.aimText || themeCfg.bonusText || "text-amber-300"
-              : state === "SECOND"
-                ? "text-cyan-300"
-                : "text-white",
-          ].join(" ")}
-        >
-          {caption}
-        </div>
+        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">ФРЕЙМ {frame}/10</div>
+        <div className={["text-xs font-black uppercase tracking-wider mt-0.5",
+          state === "BONUS" ? (themeCfg.bonusText || "text-amber-300") : state === "SECOND" ? (themeCfg.aimText || "text-cyan-300") : "text-white"].join(" ")}>{caption}</div>
       </div>
     </div>
   );

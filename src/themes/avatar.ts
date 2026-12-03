@@ -175,7 +175,7 @@ const avatar_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "pandora-orbs",
+    style: "pandora-seeds",
     frameBg: "bg-[#041830]/90",
     frameBorder: "border-cyan-400/45",
     closedBg: "bg-gradient-to-br from-[#22d3ee] to-[#8b5cf6]",

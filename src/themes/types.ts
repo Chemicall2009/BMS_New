@@ -34,7 +34,7 @@ export interface ThemeAudioConfig {
   scale: number[];
 }
 export interface ThemeBallIndicatorConfig {
-  style?: "biathlon" | "neon-hud" | "arcade-hearts" | "pandora-orbs" | "katana-slash" | "royal-crest";
+  style?: "biathlon" | "pandora-seeds" | "cyber-katanas" | "neon-hud" | "arcade-hearts" | "royal-crest";
   frameBg?: string;
   frameBorder?: string;
   closedBg?: string;

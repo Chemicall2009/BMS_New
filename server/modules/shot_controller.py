@@ -783,8 +783,12 @@ class ShotController:
             pwr_on = device.get("relays", {}).get("PWR", 0) if device else 0
             if not pwr_on:
                 logger.info(
-                    "Lane %d: BD1 woke machine (frame %s, ball %s) — skipping duplicate POWER_ON",
+                    "Lane %d: BD1 woke machine from sleep (frame %s, ball %s) — arming wake fallback snapshot",
                     lane_id, lane.get("current_frame"), lane.get("ball_in_frame"))
+                if device and isinstance(device.get("relays"), dict):
+                    device["relays"]["PWR"] = 1
+                # Если FBox при пробуждении проглотит BD2 из-за blanking реле PWR — через 2.2с гарантированно сделаем снимок и цикл
+                self._schedule_single_beam_shot(lane_id, 2200, reason="wake_from_sleep_bd1", spd_cms=780)
 
         _blk = self._blocked_sensor(lane)
         if _blk == "BD2":

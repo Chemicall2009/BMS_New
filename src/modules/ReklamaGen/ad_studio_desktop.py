@@ -771,8 +771,19 @@ PRESETS.update({
 def _coerce_cfg(data):
     base = P()
     for k, v in (data or {}).items():
-        if not k.startswith("_"):
-            base[k] = v
+        if k.startswith("_"):
+            continue
+        try:
+            if k in ("quality", "duration", "logo_size", "qr_size"):
+                base[k] = int(v)
+            elif k in ("kids", "tv_safe", "qr_enabled", "qr_rounded", "logo_glow"):
+                base[k] = bool(v)
+            elif k == "effects":
+                base[k] = [e for e in (v or []) if isinstance(e, str) and e in EFFECTS]
+            else:
+                base[k] = v
+        except (TypeError, ValueError):
+            pass
     return base
 
 
@@ -1207,9 +1218,13 @@ def contrast(c1, c2):
 def run_qa(cfg):
     qa = []
     phone = cfg.get("phone", "")
-    ok_phone = re.sub(r"\D", "", phone) == "79189404009"
-    qa.append({"level": "g" if ok_phone else "r",
-               "text": ("Телефон верный: " + phone) if ok_phone else "ПРОВЕРЬ: " + phone})
+    digits = re.sub(r"\D", "", phone)
+    ok_phone = len(digits) == 11 and digits[0] in "78"
+    if ok_phone:
+        qa.append({"level": "g", "text": "Телефон верный: " + phone})
+    else:
+        qa.append({"level": "r",
+                   "text": "ПРОВЕРЬ телефон (нужен +7/8 + 10 цифр): " + phone})
     cr = contrast(cfg["fg"], cfg["bg"])
     lvl = "g" if cr >= 4.5 else ("y" if cr >= 3 else "r")
     note = "WCAG AA >=4.5" if cr >= 4.5 else ("крупный >=3.0" if cr >= 3 else "НИЗКИЙ — смени цвета!")
@@ -2035,7 +2050,8 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getOpenFileName(self, "Открыть JSON", "", "JSON (*.json)")
         if not path: return
         try:
-            obj = json.load(open(path, encoding="utf-8"))
+            with open(path, encoding="utf-8") as fh:
+                obj = json.load(fh)
             if "cfg" in obj:
                 self.cfg = _coerce_cfg(obj["cfg"])
                 self.preset_key = obj.get("preset", "custom")
@@ -2054,8 +2070,9 @@ class MainWindow(QMainWindow):
         if not path: return
         try:
             self.cfg = self._collect()
-            json.dump({"preset": self.preset_key, "cfg": self.cfg},
-                      open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump({"preset": self.preset_key, "cfg": self.cfg},
+                          fh, ensure_ascii=False, indent=2)
             self._status("Сохранено: %s" % path)
         except Exception as e:
             QMessageBox.critical(self, "Ошибка", str(e))
@@ -2098,10 +2115,11 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Не готово", "Для записи MP4 нужны:\n\n" + why); return
         import tempfile
         self.cfg = self._collect()
-        tmp_html = os.path.join(tempfile.gettempdir(), "ad_studio_record.html")
-        open(tmp_html, "w", encoding="utf-8").write(build_ad_html(self.cfg, preview=False))
         path, _ = QFileDialog.getSaveFileName(self, "Куда сохранить MP4", "ad_video.mp4", "MP4 (*.mp4)")
         if not path: return
+        tmp_html = os.path.join(tempfile.gettempdir(), "ad_studio_record.html")
+        with open(tmp_html, "w", encoding="utf-8") as f:
+            f.write(build_ad_html(self.cfg, preview=False))
         dlg = QDialog(self); dlg.setWindowTitle("Рендер MP4…")
         v = QVBoxLayout(dlg)
         lbl = QLabel("Подготовка…"); v.addWidget(lbl)
@@ -2265,6 +2283,58 @@ class MainWindow(QMainWindow):
         self._populate_presets()
 
 
+DARK_QSS = """
+QWidget { background:#1B1B22; color:#D8D8E0; font-size:13px; }
+QMainWindow { background:#14141A; }
+QLabel { background:transparent; }
+QLineEdit, QTextEdit, QSpinBox, QComboBox {
+    background:#26262F; border:1px solid #3A3A46; border-radius:5px; padding:4px 6px; color:#EAEAEF;
+}
+QLineEdit:focus, QTextEdit:focus, QSpinBox:focus, QComboBox:focus { border-color:#F26C00; }
+QComboBox QAbstractItemView { background:#26262F; color:#EAEAEF; selection-background-color:#F26C00; }
+QPushButton {
+    background:#F26C00; color:#FFFFFF; border:none; border-radius:5px;
+    padding:6px 14px; font-weight:600;
+}
+QPushButton:hover { background:#FF8C42; }
+QPushButton:pressed { background:#D95C00; }
+QPushButton:disabled { background:#4A4A55; color:#8A8A95; }
+QPushButton#secondary { background:#33333E; color:#D8D8E0; }
+QPushButton#secondary:hover { background:#41414E; }
+QPushButton#danger { background:#5A2020; color:#FFB0A0; }
+QPushButton#danger:hover { background:#7A2A2A; }
+QListWidget {
+    background:#20202A; border:1px solid #3A3A46; border-radius:5px; color:#D8D8E0;
+}
+QListWidget::item { padding:5px 8px; }
+QListWidget::item:selected { background:#F26C00; color:#FFFFFF; }
+QTabWidget::pane { border:1px solid #3A3A46; border-radius:4px; background:#1E1E26; }
+QTabBar::tab {
+    background:#26262F; color:#9A9AA8; padding:6px 14px; margin-right:2px;
+    border-top-left-radius:4px; border-top-right-radius:4px;
+}
+QTabBar::tab:selected { background:#1E1E26; color:#FF8C42; }
+QTableWidget { background:#20202A; gridline-color:#33333E; color:#D8D8E0; }
+QHeaderView::section { background:#26262F; color:#9A9AA8; border:none; padding:4px; }
+QTextEdit[readOnly="true"] { background:#20202A; }
+QStatusBar { background:#14141A; color:#9A9AA8; }
+QToolBar { background:#14141A; border:none; spacing:4px; }
+QToolBar QToolButton { background:transparent; color:#D8D8E0; padding:4px 8px; border-radius:4px; }
+QToolBar QToolButton:hover { background:#33333E; }
+QMenuBar { background:#14141A; color:#D8D8E0; }
+QMenuBar::item:selected { background:#33333E; }
+QMenu { background:#26262F; color:#D8D8E0; border:1px solid #3A3A46; }
+QMenu::item:selected { background:#F26C00; color:#FFF; }
+QSplitter::handle { background:#2A2A34; }
+QScrollArea { border:none; }
+QScrollBar:vertical { background:#1B1B22; width:10px; }
+QScrollBar::handle:vertical { background:#3A3A46; border-radius:5px; min-height:30px; }
+QScrollBar::add-line, QScrollBar::sub-line { height:0; }
+QProgressBar { background:#26262F; border:1px solid #3A3A46; border-radius:4px; color:#FFF; text-align:center; }
+QProgressBar::chunk { background:#F26C00; border-radius:3px; }
+"""
+
+
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -2275,11 +2345,6 @@ def main():
     w.show()
     sys.exit(app.exec())
 
-
-if __name__ == "__main__":
-    if _tv_cli_v5(sys.argv[1:]):
-        sys.exit(0)
-    main()
 
 # ═══════════════════════════════════════════════════════════════════
 # _tv_cli_v5: CLI для генерации / валидации
@@ -2348,3 +2413,8 @@ def _tv_cli_v5(argv):
     return True
 
 
+
+if __name__ == "__main__":
+    if _tv_cli_v5(sys.argv[1:]):
+        sys.exit(0)
+    main()

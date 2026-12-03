@@ -34,7 +34,7 @@ from ..modules.lane_utils import lane_to_camel, lane_payload, compute_tv_mode
 from ..modules.android_tv_manager import android_tv_mgr
 
 # BoWSys версии
-SERVER_VERSION = "5.20.0"
+SERVER_VERSION = "5.20"
 FBOX_MIN_VERSION = "6.3.0"
 
 logger = logging.getLogger("BoWSys.FastAPI")

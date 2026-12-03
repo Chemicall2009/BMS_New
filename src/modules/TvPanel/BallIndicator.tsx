@@ -355,6 +355,63 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
   }
 
 
+  // ═══ GTA WANTED ═══
+  if (style === "gta-wanted") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#190826]/95 via-[#3b0d4c]/95 to-[#082f49]/95 border-2 border-[#ff2a85] shadow-[0_0_24px_rgba(255,42,133,0.6)] select-none" data-ball={state} data-indicator-style="gta-wanted">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-lg flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-gradient-to-br from-[#ff2a85] to-[#00f0ff] border-white text-white shadow-[0_0_16px_#ff2a85] scale-105":m?"bg-rose-950/90 border-rose-500 text-rose-300":a?"bg-[#00f0ff]/20 border-[#00f0ff] text-[#00f0ff] shadow-[0_0_16px_#00f0ff] animate-pulse":"bg-black/60 border-fuchsia-500/35 text-fuchsia-300/40"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"⭐":t.symbol):m?"🚓":a?"🚨":"☆"}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#00f0ff]">🌴 VICE {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ JDM TACHOMETER ═══
+  if (style === "jdm-tachometer") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#090d16]/95 border-2 border-[#ef4444] shadow-[0_0_22px_rgba(239,68,68,0.55)] font-mono select-none" data-ball={state} data-indicator-style="jdm-tachometer">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-10 h-10 rounded-full flex items-center justify-center border-2 font-black transition-all duration-300",c?"bg-gradient-to-tr from-[#ef4444] to-[#f97316] border-[#fde047] text-white shadow-[0_0_16px_#ef4444] scale-105":m?"bg-zinc-900 border-slate-600 text-slate-400":a?"bg-[#38bdf8]/20 border-[#38bdf8] text-[#38bdf8] shadow-[0_0_16px_#38bdf8] animate-pulse":"bg-slate-950 border-red-900/60 text-red-500/40"].join(" ")}>
+              <span className="text-sm leading-none">{c?(t.symbol==="X"?"🔥":t.symbol):m?"💨":a?"🏎️":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#f87171]">🏎️ GEAR {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ CYBER HUD ═══
+  if (style === "cyber-hud") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-lg bg-[#050818]/95 border border-cyan-400/70 shadow-[0_0_24px_rgba(34,211,238,0.5)] font-mono select-none" data-ball={state} data-indicator-style="cyber-hud">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-9 h-9 rounded flex items-center justify-center border font-black transition-all duration-300",c?"bg-cyan-500/25 border-cyan-300 text-cyan-200 shadow-[0_0_14px_rgba(34,211,238,0.85)]":m?"bg-fuchsia-950/70 border-fuchsia-500 text-fuchsia-300":a?"bg-fuchsia-500/25 border-fuchsia-400 text-white animate-pulse":"bg-slate-950 border-cyan-500/30 text-cyan-400/40"].join(" ")}>
+              <span className="text-xs leading-none">{c?(t.symbol==="X"?"⚡":t.symbol):a?"🎯":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-300">⚡ HUD {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-fuchsia-300 mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+  // ═══ MATRIX CODE ═══
+  if (style === "matrix-code") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-lg bg-[#020a04]/95 border border-emerald-500/75 shadow-[0_0_22px_rgba(16,185,129,0.55)] font-mono select-none" data-ball={state} data-indicator-style="matrix-code">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => { const c=t.status==="closed",m=t.status==="miss",a=t.status==="aim"; return (
+            <div key={t.idx} className={["relative w-9 h-9 rounded flex items-center justify-center border font-black transition-all duration-300",c?"bg-emerald-500/30 border-emerald-300 text-emerald-100 shadow-[0_0_16px_rgba(16,185,129,0.9)]":m?"bg-rose-950/70 border-rose-500 text-rose-400":a?"bg-emerald-400/20 border-emerald-400 text-[#6ee7b7] animate-pulse":"bg-black border-emerald-900/70 text-emerald-600"].join(" ")}>
+              <span className="text-xs leading-none">{c?(t.symbol==="X"?"💊":t.symbol):a?"01":t.symbol}</span>
+            </div>);})}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400">💊 NODE {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-emerald-100 mt-0.5">{caption}</div></div>
+      </div>);
+  }
+
+
   // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
     <div className={[

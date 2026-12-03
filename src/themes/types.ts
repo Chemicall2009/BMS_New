@@ -34,7 +34,7 @@ export interface ThemeAudioConfig {
   scale: number[];
 }
 export interface ThemeBallIndicatorConfig {
-  style?: "biathlon" | "pandora-seeds" | "cyber-katanas" | "mk-dragon" | "killbill-katana" | "wot-shells" | "mario-blocks" | "pacman-maze" | "minecraft-blocks" | "retro-hearts" | "neon-hud" | "royal-crest";
+  style?: "biathlon" | "pandora-seeds" | "cyber-katanas" | "mk-dragon" | "killbill-katana" | "wot-shells" | "gta-wanted" | "jdm-tachometer" | "cyber-hud" | "matrix-code" | "mario-blocks" | "pacman-maze" | "minecraft-blocks" | "retro-hearts" | "neon-hud" | "royal-crest";
   frameBg?: string;
   frameBorder?: string;
   closedBg?: string;

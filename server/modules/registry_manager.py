@@ -176,7 +176,7 @@ class RegistryManager:
                 "lane_id": lane_id,
                 "ip": "",
                 "mac": "",
-                "version": "5.1.0",
+                "version": "5.30",
                 "uptime_s": 0,
                 "last_seen": 0,
                 "status": "unknown",

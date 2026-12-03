@@ -598,7 +598,7 @@ export default function App() {
           {(!sidebarCollapsed || isMobile) && (
             <div className="min-w-0 flex-1">
               <h1 className="font-bold text-base leading-tight tracking-tight truncate">{settings.clubName}</h1>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">BoWSys v5.20</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">BoWSys v5.30</p>
             </div>
           )}
           {isMobile && (

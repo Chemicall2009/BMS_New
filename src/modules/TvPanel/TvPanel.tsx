@@ -3547,56 +3547,64 @@ React.useEffect(() => {
               const remainingCount = (standing || []).length;
               return (
                 <>
-                  <div className="relative w-16 h-16 flex flex-col items-center justify-center gap-1">
-                    <div className="flex gap-3">
-                      {[7, 8, 9, 10].map(p => (
-                        <div
-                          key={p}
-                          className={cn(
-                            "size-3 rounded-full",
-                            isStanding(p)
-                              ? cn("shadow-sm tv-pin-stand-anim", theme.accent)
-                              : "bg-rose-500/40 tv-pin-fall-anim"
-                          )}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex gap-3">
-                      {[4, 5, 6].map(p => (
-                        <div
-                          key={p}
-                          className={cn(
-                            "size-3 rounded-full",
-                            isStanding(p)
-                              ? cn("shadow-sm tv-pin-stand-anim", theme.accent)
-                              : "bg-rose-500/40 tv-pin-fall-anim"
-                          )}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex gap-3">
-                      {[2, 3].map(p => (
-                        <div
-                          key={p}
-                          className={cn(
-                            "size-3 rounded-full",
-                            isStanding(p)
-                              ? cn("shadow-sm tv-pin-stand-anim", theme.accent)
-                              : "bg-rose-500/40 tv-pin-fall-anim"
-                          )}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex">
+                  <div className="relative w-24 h-20 flex flex-col items-center justify-end pb-1 select-none">
+                    {/* Перспективная площадка пиндека (вид спереди и сверху) */}
+                    <div
+                      className="absolute inset-x-1 bottom-0.5 h-14 rounded-xl border border-white/15 bg-gradient-to-b from-white/[0.04] to-white/[0.12] pointer-events-none"
+                      style={{ transform: "perspective(140px) rotateX(48deg)", transformOrigin: "bottom center" }}
+                    />
+                    {/* 4 ряда от дальнего (7-10) к переднему (1) с нарастающим масштабом */}
+                    {[
+                      { pins:, scale: 0.76, gap: "gap-2", mb: "-mb-1.5", z: "z-10" },
+                      { pins:,     scale: 0.84, gap: "gap-2.5", mb: "-mb-1.5", z: "z-20" },
+                      { pins:,        scale: 0.92, gap: "gap-3", mb: "-mb-1.5", z: "z-30" },
+                      { pins:,           scale: 1.00, gap: "gap-0", mb: "mb-0", z: "z-40" },
+                    ].map((row, rIdx) => (
                       <div
-                        className={cn(
-                          "size-3 rounded-full",
-                          isStanding(1)
-                            ? cn("shadow-sm tv-pin-stand-anim", theme.accent)
-                            : "bg-rose-500/40 tv-pin-fall-anim"
-                        )}
-                      />
-                    </div>
+                        key={rIdx}
+                        className={cn("relative flex items-center justify-center", row.gap, row.mb, row.z)}
+                        style={{ transform: `scale(${row.scale})` }}
+                      >
+                        {row.pins.map((p) => {
+                          const up = isStanding(p);
+                          return (
+                            <div
+                              key={p}
+                              title={`Кегля ${p}: ${up ? "стоит" : "сбита"}`}
+                              className={cn(
+                                "relative flex flex-col items-center transition-all duration-300",
+                                up ? "tv-pin-stand-anim opacity-100" : "tv-pin-fall-anim opacity-30 scale-75"
+                              )}
+                            >
+                              {/* Силуэт кегли (вид спереди-сверху) */}
+                              <svg viewBox="0 0 24 38" className="w-4 h-6 drop-shadow-[0_3px_4px_rgba(0,0,0,0.65)]">
+                                <ellipse cx="12" cy="35" rx="7" ry="2.3" fill="rgba(0,0,0,0.45)" />
+                                <path
+                                  d="M12 2 C9.2 2 8.2 5 8.5 8.5 C8.8 11 9.5 13 9.2 15.5 C8.6 19 6.2 23 6.2 28.5 C6.2 32.5 8.5 34.5 12 34.5 C15.5 34.5 17.8 32.5 17.8 28.5 C17.8 23 15.4 19 14.8 15.5 C14.5 13 15.2 11 15.5 8.5 C15.8 5 14.8 2 12 2 Z"
+                                  fill={up ? "#f8fafc" : "#64748b"}
+                                  stroke={up ? "#cbd5e1" : "#475569"}
+                                  strokeWidth="1.2"
+                                />
+                                {/* Красные полоски на горлышке */}
+                                <rect x="9.1" y="11.2" width="5.8" height="1.3" rx="0.6" fill={up ? "#ef4444" : "#94a3b8"} />
+                                <rect x="9.0" y="13.4" width="6.0" height="1.3" rx="0.6" fill={up ? "#ef4444" : "#94a3b8"} />
+                                {/* Номер кегли */}
+                                <text
+                                  x="12"
+                                  y="27.5"
+                                  textAnchor="middle"
+                                  fontSize="7.5"
+                                  fontWeight="900"
+                                  fill={up ? "#0f172a" : "#e2e8f0"}
+                                >
+                                  {p}
+                                </text>
+                              </svg>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
                   <div>
                     {/* "Кегли (FBox32)" убран v5.6.2 */}

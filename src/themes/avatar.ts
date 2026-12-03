@@ -39,21 +39,40 @@ const avatar_theme: ThemePlugin = {
         0%, 100% { box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.25), 0 0 18px rgba(139, 92, 246, 0.25); }
         50%      { box-shadow: inset 0 0 38px rgba(168, 85, 247, 0.38), 0 0 28px rgba(34, 211, 238, 0.45); }
       }
+      @keyframes pandoraSporesForeground {
+        0%   { background-position: 0% 100%, 35% 90%, 70% 105%, 15% 95%, 85% 88%; opacity: 0.65; }
+        50%  { background-position: 6% 42%, 29% 35%, 76% 48%, 22% 38%, 79% 30%; opacity: 1; }
+        100% { background-position: 0% -15%, 35% -20%, 70% -10%, 15% -25%, 85% -18%; opacity: 0.65; }
+      }
       .tv-theme-fx--avatar {
         position: absolute;
         inset: 0;
         pointer-events: none;
-        z-index: 1;
+        z-index: 35;
+        overflow: hidden;
         background-image:
-          radial-gradient(circle at 18% 72%, rgba(34, 211, 238, 0.28) 0%, transparent 28%),
-          radial-gradient(circle at 82% 28%, rgba(168, 85, 247, 0.26) 0%, transparent 32%),
-          radial-gradient(circle at 52% 88%, rgba(16, 185, 129, 0.22) 0%, transparent 30%),
-          radial-gradient(2px 2px at 15% 25%, #67e8f9 60%, transparent 100%),
-          radial-gradient(2.5px 2.5px at 38% 68%, #c084fc 60%, transparent 100%),
-          radial-gradient(2px 2px at 66% 42%, #5eead4 60%, transparent 100%),
-          radial-gradient(3px 3px at 86% 76%, #38bdf8 60%, transparent 100%);
-        background-size: 100% 100%, 100% 100%, 100% 100%, 260px 260px, 320px 320px, 280px 280px, 340px 340px;
-        animation: pandoraSporesDrift 14s ease-in-out infinite;
+          radial-gradient(circle at 18% 72%, rgba(34, 211, 238, 0.14) 0%, transparent 32%),
+          radial-gradient(circle at 82% 28%, rgba(168, 85, 247, 0.14) 0%, transparent 35%),
+          radial-gradient(2.5px 2.5px at 14% 25%, rgba(103, 232, 249, 0.95) 55%, transparent 100%),
+          radial-gradient(3px 3px at 38% 68%, rgba(192, 132, 252, 0.95) 55%, transparent 100%),
+          radial-gradient(2.5px 2.5px at 66% 42%, rgba(94, 234, 212, 0.95) 55%, transparent 100%),
+          radial-gradient(3.5px 3.5px at 86% 76%, rgba(56, 189, 248, 0.95) 55%, transparent 100%);
+        background-size: 100% 100%, 100% 100%, 240px 240px, 310px 310px, 270px 270px, 330px 330px;
+        animation: pandoraSporesDrift 13s ease-in-out infinite;
+      }
+      .tv-theme-fx--avatar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          radial-gradient(4px 4px at 22% 55%, rgba(165, 243, 252, 0.9) 45%, rgba(34, 211, 238, 0.25) 75%, transparent 100%),
+          radial-gradient(3.5px 3.5px at 54% 28%, rgba(216, 180, 254, 0.9) 45%, rgba(168, 85, 247, 0.25) 75%, transparent 100%),
+          radial-gradient(4.5px 4.5px at 78% 64%, rgba(153, 246, 228, 0.9) 45%, rgba(16, 185, 129, 0.25) 75%, transparent 100%),
+          radial-gradient(3px 3px at 41% 82%, rgba(125, 211, 252, 0.95) 50%, transparent 100%),
+          radial-gradient(3.5px 3.5px at 91% 34%, rgba(192, 132, 252, 0.9) 50%, transparent 100%);
+        background-size: 380px 380px, 420px 420px, 350px 350px, 290px 290px, 360px 360px;
+        animation: pandoraSporesForeground 17s ease-in-out infinite;
       }
       .tv-theme-avatar .tv-avatar-active-row {
         animation: pandoraRowPulse 3.2s ease-in-out infinite;

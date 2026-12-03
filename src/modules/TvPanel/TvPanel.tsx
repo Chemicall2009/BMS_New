@@ -3547,18 +3547,18 @@ React.useEffect(() => {
               const remainingCount = (standing || []).length;
               return (
                 <>
-                  <div className="relative w-24 h-20 flex flex-col items-center justify-end pb-1 select-none">
-                    {/* Перспективная площадка пиндека (вид спереди и сверху) */}
+                  <div className="relative w-32 h-24 flex flex-col items-center justify-end pb-1 select-none shrink-0">
+                    {/* Более низкий фронтально-перспективный ракурс пиндека */}
                     <div
-                      className="absolute inset-x-1 bottom-0.5 h-14 rounded-xl border border-white/15 bg-gradient-to-b from-white/[0.04] to-white/[0.12] pointer-events-none"
-                      style={{ transform: "perspective(140px) rotateX(48deg)", transformOrigin: "bottom center" }}
+                      className="absolute inset-x-0.5 bottom-0.5 h-12 rounded-xl border border-white/15 bg-gradient-to-b from-white/[0.03] to-white/[0.14] pointer-events-none"
+                      style={{ transform: "perspective(180px) rotateX(28deg)", transformOrigin: "bottom center" }}
                     />
-                    {/* 4 ряда от дальнего (7-10) к переднему (1) с нарастающим масштабом */}
+                    {/* 4 ряда от дальнего (7-10) к переднему (1) — низкий ракурс и крупные кегли */}
                     {[
-                      { pins: Array.of(7, 8, 9, 10), scale: 0.76, gap: "gap-2", mb: "-mb-1.5", z: "z-10" },
-                      { pins: Array.of(4, 5, 6),     scale: 0.84, gap: "gap-2.5", mb: "-mb-1.5", z: "z-20" },
-                      { pins: Array.of(2, 3),        scale: 0.92, gap: "gap-3", mb: "-mb-1.5", z: "z-30" },
-                      { pins: Array.of(1),           scale: 1.00, gap: "gap-0", mb: "mb-0", z: "z-40" },
+                      { pins: Array.of(7, 8, 9, 10), scale: 0.72, gap: "gap-2.5", mb: "-mb-3.5", z: "z-10" },
+                      { pins: Array.of(4, 5, 6),     scale: 0.84, gap: "gap-3",   mb: "-mb-3.5", z: "z-20" },
+                      { pins: Array.of(2, 3),        scale: 0.96, gap: "gap-3.5", mb: "-mb-3.5", z: "z-30" },
+                      { pins: Array.of(1),           scale: 1.08, gap: "gap-0",   mb: "mb-0",    z: "z-40" },
                     ].map((row, rIdx) => (
                       <div
                         key={rIdx}
@@ -3576,8 +3576,8 @@ React.useEffect(() => {
                                 up ? "tv-pin-stand-anim opacity-100" : "tv-pin-fall-anim opacity-30 scale-75"
                               )}
                             >
-                              {/* Силуэт кегли (вид спереди-сверху) */}
-                              <svg viewBox="0 0 24 38" className="w-4 h-6 drop-shadow-[0_3px_4px_rgba(0,0,0,0.65)]">
+                              {/* Крупный силуэт кегли с низким углом обзора */}
+                              <svg viewBox="0 0 24 38" className="w-5 h-8 drop-shadow-[0_4px_5px_rgba(0,0,0,0.75)]">
                                 <ellipse cx="12" cy="35" rx="7" ry="2.3" fill="rgba(0,0,0,0.45)" />
                                 <path
                                   d="M12 2 C9.2 2 8.2 5 8.5 8.5 C8.8 11 9.5 13 9.2 15.5 C8.6 19 6.2 23 6.2 28.5 C6.2 32.5 8.5 34.5 12 34.5 C15.5 34.5 17.8 32.5 17.8 28.5 C17.8 23 15.4 19 14.8 15.5 C14.5 13 15.2 11 15.5 8.5 C15.8 5 14.8 2 12 2 Z"

@@ -866,6 +866,9 @@ class ShotController:
         _sf = lane.get("sensor_fault") or {}
         spd = int(event.params.get("spd", 0) or 0)
         dt = int(event.params.get("dt", 0) or 0)
+        if spd == 0 and 10 <= dt <= 6000:
+            spd = int(round((30.0 * 1000.0) / float(dt)))
+            logger.info("Lane %d: recalculated speed from dt=%dms -> spd=%d cm/s", lane_id, dt, spd)
         if _sf and _sf.get("sensor") != "FOL" and spd > 0:
             logger.info("Lane %d: sensors recovered — fault cleared on healthy BD2", lane_id)
             lane["sensor_fault"] = None
@@ -1455,8 +1458,16 @@ class ShotController:
             discovery_cfg = self.config.get("discovery", {}) or {}
             if not discovery_cfg.get("enabled", True):
                 return
-            server_ip = discovery_cfg.get("server_ip")
-            server_port = int(discovery_cfg.get("server_port", 5005))
+            server_ip = None
+            try:
+                import socket as _dsock
+                _s = _dsock.socket(_dsock.AF_INET, _dsock.SOCK_DGRAM)
+                _s.connect((ip, 8890))
+                server_ip = _s.getsockname()[0]
+                _s.close()
+            except Exception:
+                server_ip = discovery_cfg.get("server_ip")
+            server_port = int(discovery_cfg.get("server_port", 8888))
             if not server_ip:
                 logger.debug("FBox %s: PONG received, server_ip not configured — skip SET_SERVER", ip)
                 return

@@ -153,6 +153,67 @@ class ShotController:
         self._foul_countdown_tasks: Dict[int, asyncio.Task] = {}
         self._single_beam_tasks: Dict[int, asyncio.Task] = {}  # SINGLE_BEAM_V2
 
+
+    # ---------- Single-Beam & Wake-from-Sleep Fallback Helpers ----------
+    def _blocked_sensor(self, lane: dict) -> Optional[str]:
+        bb = lane.get("beam_blocked")
+        if isinstance(bb, dict):
+            s = str(bb.get("sensor") or "").upper()
+            if s in ("BD1", "BD2"):
+                return s
+        sf = lane.get("sensor_fault")
+        if isinstance(sf, dict):
+            s = str(sf.get("sensor") or "").upper()
+            if s in ("BD1", "BD2"):
+                return s
+        return None
+
+    def _single_beam_delay_ms(self, lane: dict, blocked_sensor: str, packet_to_ms: int = 0) -> int:
+        if packet_to_ms and packet_to_ms > 0:
+            return max(350, min(6000, int(packet_to_ms)))
+        is_kids = (lane.get("tone") == "kids")
+        if blocked_sensor == "BD2":
+            return 4300 if is_kids else 3800
+        return 3900 if is_kids else 3400
+
+    def _cancel_single_beam_timer(self, lane_id: int) -> None:
+        t = self._single_beam_tasks.pop(lane_id, None)
+        if t and not t.done():
+            t.cancel()
+
+    def _schedule_single_beam_shot(self, lane_id: int, delay_ms: int, reason: str = "single_beam", spd_cms: int = 800) -> None:
+        self._cancel_single_beam_timer(lane_id)
+        delay_s = max(0.3, float(delay_ms) / 1000.0)
+
+        async def _timer_task():
+            try:
+                await asyncio.sleep(delay_s)
+                lane = self.state_mgr.lanes.get(lane_id)
+                if not lane or lane.get("status") not in ("busy", "paused"):
+                    return
+                if lane.get("_shot_now_processing"):
+                    return
+                if lane.get("shot_state") not in (ShotStatus.BD1_WAIT, ShotStatus.BD2_WAIT, ShotStatus.GUARD_DOWN):
+                    return
+                fbox_ip = self.registry_mgr.get_fbox_ip_for_lane(lane_id)
+                logger.warning("Lane %d: firing fallback SHOT_NOW after %dms (%s)", lane_id, delay_ms, reason)
+                syn_evt = FBoxEvent(
+                    name=EVT_SHOT_NOW,
+                    params={"spd": int(spd_cms or 800), "_fallback": reason},
+                    lane_id=f"lane{lane_id}",
+                    source_ip=fbox_ip or "fallback",
+                    raw=f"[FALLBACK:{reason}] SHOT_NOW",
+                )
+                await self._handle_shot_now(lane, lane_id, syn_evt, fbox_ip)
+            except asyncio.CancelledError:
+                pass
+            except Exception as e:
+                logger.warning("Lane %d: single-beam fallback failed: %s", lane_id, e)
+            finally:
+                self._single_beam_tasks.pop(lane_id, None)
+
+        self._single_beam_tasks[lane_id] = asyncio.create_task(_timer_task())
+
     # ---------- Notify helper ----------
     async def _notify(self, event_type: str, payload: Any) -> None:
         """Централизованная отправка событий в broadcast_callback (TV, WebSocket).

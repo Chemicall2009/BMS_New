@@ -29,20 +29,25 @@ const avatar_theme: ThemePlugin = {
     fontFamily: "font-sans tracking-wide",
     fxClass: "tv-theme-fx--avatar",
     customCss: `
-      /* ═══ AVATAR PANDORA ULTRA+ FX ═══ */
-      @keyframes pandoraSporesDrift {
-        0%   { background-position: 0% 100%, 20% 80%, 75% 90%, 50% 60%; opacity: 0.55; }
-        50%  { background-position: 8% 45%, 28% 30%, 68% 35%, 55% 20%; opacity: 0.95; }
-        100% { background-position: 0% 0%, 20% -10%, 75% -15%, 50% -20%; opacity: 0.55; }
+      /* ═══ AVATAR PANDORA ULTRA+ FX (3-слойные разнообразные частицы) ═══ */
+      @keyframes pandoraDustSlow {
+        0%   { background-position: 0% 100%, 40% 85%, 80% 95%, 20% 70%; opacity: 0.55; }
+        50%  { background-position: 8% 45%, 34% 38%, 74% 42%, 26% 25%; opacity: 0.9; }
+        100% { background-position: 0% -10%, 40% -15%, 80% -12%, 20% -20%; opacity: 0.55; }
+      }
+      @keyframes pandoraSparksWave {
+        0%   { background-position: 10% 105%, 55% 95%, 85% 100%, 30% 90%, 70% 110%; transform: translateX(0px); opacity: 0.75; }
+        50%  { background-position: 18% 42%, 48% 35%, 92% 48%, 38% 30%, 62% 44%; transform: translateX(12px); opacity: 1; }
+        100% { background-position: 10% -18%, 55% -22%, 85% -15%, 30% -25%, 70% -12%; transform: translateX(0px); opacity: 0.75; }
+      }
+      @keyframes pandoraSeedsFloat {
+        0%   { background-position: 16% 108%, 64% 115%, 88% 102%; transform: translateY(0px) scale(0.96); opacity: 0.7; }
+        50%  { background-position: 12% 46%, 69% 52%, 82% 38%; transform: translateY(-10px) scale(1.04); opacity: 1; }
+        100% { background-position: 16% -16%, 64% -12%, 88% -20%; transform: translateY(0px) scale(0.96); opacity: 0.7; }
       }
       @keyframes pandoraRowPulse {
         0%, 100% { box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.25), 0 0 18px rgba(139, 92, 246, 0.25); }
         50%      { box-shadow: inset 0 0 38px rgba(168, 85, 247, 0.38), 0 0 28px rgba(34, 211, 238, 0.45); }
-      }
-      @keyframes pandoraSporesForeground {
-        0%   { background-position: 0% 100%, 35% 90%, 70% 105%, 15% 95%, 85% 88%; opacity: 0.65; }
-        50%  { background-position: 6% 42%, 29% 35%, 76% 48%, 22% 38%, 79% 30%; opacity: 1; }
-        100% { background-position: 0% -15%, 35% -20%, 70% -10%, 15% -25%, 85% -18%; opacity: 0.65; }
       }
       .tv-theme-fx--avatar {
         position: absolute;
@@ -50,29 +55,42 @@ const avatar_theme: ThemePlugin = {
         pointer-events: none;
         z-index: 35;
         overflow: hidden;
+        /* Слой 1: мелкая мерцающая пыльца Пандоры (бирюзовая, сиреневая, изумрудная, золотая) */
         background-image:
-          radial-gradient(circle at 18% 72%, rgba(34, 211, 238, 0.14) 0%, transparent 32%),
-          radial-gradient(circle at 82% 28%, rgba(168, 85, 247, 0.14) 0%, transparent 35%),
-          radial-gradient(2.5px 2.5px at 14% 25%, rgba(103, 232, 249, 0.95) 55%, transparent 100%),
-          radial-gradient(3px 3px at 38% 68%, rgba(192, 132, 252, 0.95) 55%, transparent 100%),
-          radial-gradient(2.5px 2.5px at 66% 42%, rgba(94, 234, 212, 0.95) 55%, transparent 100%),
-          radial-gradient(3.5px 3.5px at 86% 76%, rgba(56, 189, 248, 0.95) 55%, transparent 100%);
-        background-size: 100% 100%, 100% 100%, 240px 240px, 310px 310px, 270px 270px, 330px 330px;
-        animation: pandoraSporesDrift 13s ease-in-out infinite;
+          radial-gradient(1.5px 1.5px at 12% 22%, #67e8f9 70%, transparent 100%),
+          radial-gradient(2px 2px at 44% 64%, #e879f9 70%, transparent 100%),
+          radial-gradient(1.5px 1.5px at 73% 31%, #6ee7b7 70%, transparent 100%),
+          radial-gradient(2px 2px at 88% 79%, #fde047 65%, transparent 100%);
+        background-size: 210px 210px, 250px 250px, 190px 190px, 290px 290px;
+        animation: pandoraDustSlow 14s ease-in-out infinite;
+      }
+      .tv-theme-fx--avatar::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        /* Слой 2: средние биолюминесцентные искры с мягким ореолом */
+        background-image:
+          radial-gradient(3.5px 3.5px at 19% 58%, #a5f3fc 45%, rgba(34, 211, 238, 0.3) 75%, transparent 100%),
+          radial-gradient(4px 4px at 51% 24%, #d8b4fe 45%, rgba(168, 85, 247, 0.3) 75%, transparent 100%),
+          radial-gradient(3px 3px at 79% 68%, #5eead4 50%, rgba(16, 185, 129, 0.28) 78%, transparent 100%),
+          radial-gradient(3.5px 3.5px at 34% 84%, #7dd3fc 48%, rgba(56, 189, 248, 0.28) 76%, transparent 100%),
+          radial-gradient(3px 3px at 92% 36%, #fef08a 45%, rgba(250, 204, 21, 0.22) 75%, transparent 100%);
+        background-size: 360px 360px, 410px 410px, 330px 330px, 390px 390px, 440px 440px;
+        animation: pandoraSparksWave 18s ease-in-out infinite;
       }
       .tv-theme-fx--avatar::after {
         content: "";
         position: absolute;
         inset: 0;
         pointer-events: none;
+        /* Слой 3: крупные светящиеся семена Древа Душ с двойным гало */
         background-image:
-          radial-gradient(4px 4px at 22% 55%, rgba(165, 243, 252, 0.9) 45%, rgba(34, 211, 238, 0.25) 75%, transparent 100%),
-          radial-gradient(3.5px 3.5px at 54% 28%, rgba(216, 180, 254, 0.9) 45%, rgba(168, 85, 247, 0.25) 75%, transparent 100%),
-          radial-gradient(4.5px 4.5px at 78% 64%, rgba(153, 246, 228, 0.9) 45%, rgba(16, 185, 129, 0.25) 75%, transparent 100%),
-          radial-gradient(3px 3px at 41% 82%, rgba(125, 211, 252, 0.95) 50%, transparent 100%),
-          radial-gradient(3.5px 3.5px at 91% 34%, rgba(192, 132, 252, 0.9) 50%, transparent 100%);
-        background-size: 380px 380px, 420px 420px, 350px 350px, 290px 290px, 360px 360px;
-        animation: pandoraSporesForeground 17s ease-in-out infinite;
+          radial-gradient(9px 9px at 24% 46%, rgba(236, 254, 255, 0.95) 18%, rgba(34, 211, 238, 0.45) 45%, rgba(34, 211, 238, 0.08) 75%, transparent 100%),
+          radial-gradient(11px 11px at 67% 32%, rgba(250, 245, 255, 0.95) 18%, rgba(192, 132, 252, 0.42) 45%, rgba(168, 85, 247, 0.08) 75%, transparent 100%),
+          radial-gradient(8px 8px at 84% 72%, rgba(236, 253, 245, 0.95) 18%, rgba(52, 211, 153, 0.42) 45%, rgba(16, 185, 129, 0.08) 75%, transparent 100%);
+        background-size: 540px 540px, 620px 620px, 580px 580px;
+        animation: pandoraSeedsFloat 23s ease-in-out infinite;
       }
       .tv-theme-avatar .tv-avatar-active-row {
         animation: pandoraRowPulse 3.2s ease-in-out infinite;

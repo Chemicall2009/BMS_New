@@ -3227,9 +3227,31 @@ React.useEffect(() => {
           </div>
           <div>
             <h1 className={cn("text-2xl font-black uppercase tracking-tighter italic", ["kill-bill","pro-league","fixies","military","kolobok","avatar","new-year"].includes(activeThemeId) && "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)")}><ClubLogo settings={settings} />{settings.clubName}</h1>
-            <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {lane.id} • {lane.tariff?.name || "Стандарт"}{(lane as any)?.mode === "game" && ((lane as any)?.gameCountPlayed + (lane as any)?.gameCountLeft) > 0 && (
-                <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-black uppercase tracking-widest" title="Турнир">🏆 {(lane as any).gameCountPlayed}/{(lane as any).gameCountPlayed + (lane as any).gameCountLeft}</span>
-              )}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-0.5">
+              <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {lane.id} • {lane.tariff?.name || "Стандарт"}</p>
+              {(() => {
+                const _pl = PLUGIN_THEMES[activeThemeId];
+                const _baseNames: Record<string, { emoji: string; name: string }> = {
+                  "modern-dark": { emoji: "🎳", name: "Современная тёмная" },
+                  "classic-wood": { emoji: "🍺", name: "Классика" },
+                  "neon-night": { emoji: "⚡", name: "Неоновая ночь" },
+                  "minimal-light": { emoji: "⚪", name: "Светлый минимализм" },
+                };
+                const _meta = _pl ? { emoji: _pl.emoji, name: _pl.name } : (_baseNames[activeThemeId] || { emoji: "🎨", name: activeThemeId });
+                return (
+                  <span
+                    className={cn("inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-white/20 bg-black/30 backdrop-blur-md", theme.accentText)}
+                    title="Активная тема оформления"
+                  >
+                    <span>{_meta.emoji}</span>
+                    <span>{_meta.name}</span>
+                  </span>
+                );
+              })()}
+              {(lane as any)?.mode === "game" && ((lane as any)?.gameCountPlayed + (lane as any)?.gameCountLeft) > 0 && (
+                <span className="px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-black uppercase tracking-widest" title="Турнир">🏆 {(lane as any).gameCountPlayed}/{(lane as any).gameCountPlayed + (lane as any).gameCountLeft}</span>
+              )}
+            </div>
           </div>
         </div>
 

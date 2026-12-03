@@ -42,7 +42,14 @@ const handoff_theme: ThemePlugin = {
     cta: "Прорвись в зачётную зону!",
     emoji: "🏈" },
   standby: { color: "#fbbf24", rgb: "251,191,36", second: "#10b981", gradient: "from-amber-200 via-yellow-400 to-emerald-400" },
-  postGame: { bg: "bg-[#064E3B]", trophy: "🏆", title: "TOUCHDOWN • МАТЧ ЗАВЕРШЁН!", titleClass: "text-yellow-300 font-black uppercase" },
+  postGame: {
+    bg: "bg-[#064E3B]",
+    trophy: "🏆",
+    title: "TOUCHDOWN! МАТЧ ЗАВЕРШЁН!",
+    subtitle: "ПОБЕДНЫЙ ПРОРЫВ В ЗАЧЁТНУЮ ЗОНУ!",
+    winnerBadge: "🏈 MVP МАТЧА",
+    titleClass: "text-[#FCD34D]",
+  },
   banners: {
     border: "#fbbf24", glow: "rgba(251,191,36,0.85)", badge: "🏈 SUPER TOUCHDOWN", anim: "spark",
     emojis: { STRIKE: ["🏈","🔥","🏆","🎉"], _any: ["🏈","🔥"] },

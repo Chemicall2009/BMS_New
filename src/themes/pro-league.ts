@@ -42,7 +42,14 @@ const pro_league_theme: ThemePlugin = {
     cta: "Поборись за Кубок Про-Лиги!",
     emoji: "🏆" },
   standby: { color: "#e11d48", rgb: "225,29,72", second: "#f59e0b", gradient: "from-rose-400 via-red-500 to-amber-400" },
-  postGame: { bg: "bg-slate-100", trophy: "🏆", title: "ФИНАЛ ПРО-ЛИГИ • МАТЧ ОКОНЧЕН!", titleClass: "text-slate-900 font-black uppercase" },
+  postGame: {
+    bg: "bg-slate-100",
+    trophy: "🥇",
+    title: "ФИНАЛ ПРО-ЛИГИ",
+    subtitle: "ОФИЦИАЛЬНЫЙ ПРОТОКОЛ ЧЕМПИОНАТА",
+    winnerBadge: "🥇 ЧЕМПИОН ПРО-ЛИГИ",
+    titleClass: "text-white",
+  },
   banners: {
     border: "#e11d48", glow: "rgba(225,29,72,0.75)", badge: "🏆 PRO TOURNAMENT", anim: "spark",
     emojis: { STRIKE: ["🏆","🎯","🥇","🔥"], _any: ["🏆","🎯"] },

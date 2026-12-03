@@ -31,7 +31,14 @@ const labubu_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]", textClass: "text-[#6ee7b7]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🧸", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]", trophy: "🧸", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#6ee7b7] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]",
+    trophy: "🧸",
+    title: "ОБНИМАШКИ ПОБЕДИТЕЛЮ!",
+    subtitle: "ЛАБУБУ В ВОСТОРГЕ ОТ ИГРЫ!",
+    winnerBadge: "🧸 ЛЮБИМЧИК ЛАБУБУ",
+    titleClass: "text-[#6ee7b7]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🧸 Лабубу · Плюш",
     emojis: { STRIKE: ["🧸","💖","✨","🌟"], _any: ["🧸","💖"] },

@@ -39,7 +39,14 @@ const retro_8bit_theme: ThemePlugin = {
     cta: "Побей аркадный рекорд!",
     emoji: "👾" },
   standby: { color: "#4ade80", rgb: "74,222,128", second: "#facc15", gradient: "from-green-300 via-emerald-400 to-yellow-400" },
-  postGame: { bg: "bg-black", trophy: "👾", title: "NEW HIGH SCORE • GAME OVER", titleClass: "text-green-400 font-mono tracking-widest" },
+  postGame: {
+    bg: "bg-black",
+    trophy: "👾",
+    title: "GAME OVER • NEW HIGH SCORE!",
+    subtitle: "ВПИШИ ИМЯ В ЗАЛ СЛАВЫ 8-BIT!",
+    winnerBadge: "🕹️ ARCADE LEGEND",
+    titleClass: "text-[#4ade80]",
+  },
   banners: {
     border: "#4ade80", glow: "rgba(74,222,128,0.85)", badge: "👾 8-BIT COMBO", anim: "spark",
     emojis: { STRIKE: ["👾","🕹️","❤️","⚡"], _any: ["👾","🕹️"] },

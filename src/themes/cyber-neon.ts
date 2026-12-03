@@ -42,7 +42,14 @@ const cyber_neon_theme: ThemePlugin = {
     cta: "Активируй кибер-бросок!",
     emoji: "⚡" },
   standby: { color: "#22d3ee", rgb: "34,211,238", second: "#d946ef", gradient: "from-cyan-300 via-blue-500 to-fuchsia-500" },
-  postGame: { bg: "bg-[#050818]", trophy: "⚡", title: "КИБЕР-РАУНД ЗАВЕРШЁН!", titleClass: "text-cyan-300 font-mono" },
+  postGame: {
+    bg: "bg-[#050818]",
+    trophy: "⚡",
+    title: "СИМУЛЯЦИЯ ЗАВЕРШЕНА!",
+    subtitle: "ПРОТОКОЛ ЧЕМПИОНА АКТИВИРОВАН!",
+    winnerBadge: "⚡ CYBER LORD",
+    titleClass: "text-cyan-300",
+  },
   banners: {
     border: "#22d3ee", glow: "rgba(34,211,238,0.85)", badge: "⚡ CYBER OVERDRIVE", anim: "spark",
     emojis: { STRIKE: ["⚡","🤖","💠","🔥"], _any: ["⚡","💠"] },

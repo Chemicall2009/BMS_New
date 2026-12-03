@@ -42,7 +42,14 @@ const football_theme: ThemePlugin = {
     cta: "Забей решающий пенальти!",
     emoji: "⚽" },
   standby: { color: "#00e676", rgb: "0,230,118", second: "#facc15", gradient: "from-emerald-300 via-green-400 to-yellow-400" },
-  postGame: { bg: "bg-[#062810]", trophy: "🏆", title: "ФИНАЛЬНЫЙ СВИСТОК • ПОБЕДА!", titleClass: "text-[#00e676] font-black uppercase" },
+  postGame: {
+    bg: "bg-[#062810]",
+    trophy: "🏆",
+    title: "ФИНАЛЬНЫЙ СВИСТОК! КУБОК НАШ!",
+    subtitle: "ТРИБУНЫ ЛИКУЮТ!",
+    winnerBadge: "⚽ ОБЛАДАТЕЛЬ КУБКА",
+    titleClass: "text-[#00e676]",
+  },
   banners: {
     border: "#00e676", glow: "rgba(0,230,118,0.85)", badge: "⚽ CHAMPIONS GOAL", anim: "spark",
     emojis: { STRIKE: ["⚽","🏆","🔥","🎉"], _any: ["⚽","🥅"] },

@@ -41,7 +41,14 @@ const mario_theme: ThemePlugin = {
     cta: "Собери все золотые монетки!",
     emoji: "🍄" },
   standby: { color: "#facc15", rgb: "250,204,21", second: "#ef4444", gradient: "from-yellow-300 via-amber-400 to-red-500" },
-  postGame: { bg: "bg-gradient-to-b from-[#1d4ed8] to-[#1e3a8a]", trophy: "⭐", title: "COURSE CLEAR! ПОБЕДА!", titleClass: "text-[#facc15] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-b from-[#1d4ed8] to-[#1e3a8a]",
+    trophy: "⭐",
+    title: "COURSE CLEAR! УРОВЕНЬ ПРОЙДЕН!",
+    subtitle: "ВСЕ ЗОЛОТЫЕ ЗВЁЗДЫ СОБРАНЫ!",
+    winnerBadge: "🍄 SUPER CHAMPION",
+    titleClass: "text-[#facc15]",
+  },
   banners: {
     border: "#facc15", glow: "rgba(250,204,21,0.85)", badge: "🍄 SUPER BOWLING", anim: "spark",
     emojis: { STRIKE: ["🍄","⭐","🪙","🔥"], _any: ["🪙","🍄","⭐"] },

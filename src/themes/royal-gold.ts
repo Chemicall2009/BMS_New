@@ -31,7 +31,14 @@ const royal_gold_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]", textClass: "text-amber-300", ballClass: "bg-white/20 border-2 border-white/50", emoji: "👑", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#fbbf24", rgb: "56,189,248", second: "#f59e0b", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]", trophy: "👑", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-amber-300 font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]",
+    trophy: "👑",
+    title: "КОРОЛЕВСКИЙ ТРИУМФ!",
+    subtitle: "КОРОНА И КУБОК — ПОБЕДИТЕЛЮ!",
+    winnerBadge: "👑 ЕГО ВЕЛИЧЕСТВО",
+    titleClass: "text-amber-300",
+  },
   banners: {
     border: "#fbbf24", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "👑 Королевское Золото",
     emojis: { STRIKE: ["👑","💎","✨","🏆"], _any: ["👑","💎"] },

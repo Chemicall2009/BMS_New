@@ -42,7 +42,14 @@ const ocean_theme: ThemePlugin = {
     cta: "Нырни в бездну идеального броска!",
     emoji: "🌊" },
   standby: { color: "#22d3ee", rgb: "34,211,238", second: "#2dd4bf", gradient: "from-cyan-300 via-teal-400 to-blue-500" },
-  postGame: { bg: "bg-[#083344]", trophy: "🌊", title: "ВОЛНА ПОБЕДЫ!", titleClass: "text-cyan-200" },
+  postGame: {
+    bg: "bg-[#083344]",
+    trophy: "🦪",
+    title: "ЖЕМЧУЖИНА ОКЕАНА НАЙДЕНА!",
+    subtitle: "ПОВЕЛИТЕЛЬ МОРСКИХ ГЛУБИН!",
+    winnerBadge: "🔱 ВЛАДЫКА ОКЕАНА",
+    titleClass: "text-cyan-200",
+  },
   banners: {
     border: "#22d3ee", glow: "rgba(6,182,212,0.85)", badge: "🌊 DEEP STRIKE", anim: "spark",
     emojis: { STRIKE: ["🌊","🐬","🦪","🫧"], _any: ["🌊","🐠"] },

@@ -43,7 +43,14 @@ const cyber_samurai_theme: ThemePlugin = {
     cta: "Нанеси молниеносный удар катаной!",
     emoji: "👹" },
   standby: { color: "#f43f5e", rgb: "244,63,94", second: "#fde047", gradient: "from-rose-400 via-red-500 to-amber-400" },
-  postGame: { bg: "bg-gradient-to-br from-[#09050f] to-[#0f172a]", trophy: "⚔️", title: "ЧЕСТЬ И СЛАВА СЁГУНУ!", titleClass: "text-[#fde047] font-sans font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#09050f] to-[#0f172a]",
+    trophy: "⚔️",
+    title: "ЧЕСТЬ И СЛАВА СЁГУНУ!",
+    subtitle: "ПУТЬ КЛИНКА ПРИВЁЛ К ПОБЕДЕ!",
+    winnerBadge: "👹 ВЕРХОВНЫЙ СЁГУН",
+    titleClass: "text-[#fde047]",
+  },
   banners: {
     border: "#f43f5e", glow: "rgba(244,63,94,0.85)", badge: "👹 NEO-TOKYO BLADE", anim: "spark",
     emojis: { STRIKE: ["⚔️","👹","🌸","🔥"], _any: ["⚔️","🌸"] },

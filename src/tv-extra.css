@@ -23085,3 +23085,27 @@ td[data-active-frame="true"]::after {
 }
 .tv-pin-stand-anim { animation: tvPinStand 2s ease-in-out infinite; }
 .tv-pin-fall-anim { animation: tvPinFall 0.4s ease-out forwards; }
+
+
+/* ═══ POSTGAME_HD_READABILITY: крупный контраст для 32" 720p/1080p ═══ */
+.tv-postgame h2, .tv-postgame h1 {
+  text-shadow: 0 3px 10px rgba(0,0,0,0.9), 0 1px 3px rgba(0,0,0,0.8) !important;
+}
+.tv-postgame .tv-result-card {
+  backdrop-filter: blur(12px);
+  border-width: 2px !important;
+}
+.tv-postgame .tv-result-card td {
+  text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+}
+.tv-postgame .tv-rank {
+  min-width: 2rem;
+  min-height: 2rem;
+  font-size: 1rem !important;
+}
+@media (max-height: 800px) {
+  .tv-postgame { padding: 0.75rem !important; gap: 0.5rem !important; }
+  .tv-postgame h2 { font-size: clamp(1.25rem, 3.5vw, 2.5rem) !important; }
+  .tv-postgame .tv-result-card { padding: 0.5rem !important; }
+  .tv-postgame .tv-result-card td { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+}

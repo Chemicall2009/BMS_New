@@ -31,7 +31,14 @@ const circuit_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-[#020617]", textClass: "text-cyan-300", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🔌", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#22d3ee", rgb: "56,189,248", second: "#d946ef", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-[#020617]", trophy: "🔌", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-cyan-300 font-black uppercase" },
+  postGame: {
+    bg: "bg-[#020617]",
+    trophy: "🔌",
+    title: "ВЫЧИСЛЕНИЯ ЗАВЕРШЕНЫ • 100%!",
+    subtitle: "ПРОЦЕССОР ПОБЕДЫ БЕЗ СБОЕВ!",
+    winnerBadge: "⚡ ROOT АДМИН",
+    titleClass: "text-cyan-300",
+  },
   banners: {
     border: "#22d3ee", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🔌 Микросхема · Плата",
     emojis: { STRIKE: ["🔌","🤖","💡","⚡"], _any: ["🔌","🤖"] },

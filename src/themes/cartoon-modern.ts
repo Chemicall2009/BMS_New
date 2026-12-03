@@ -31,7 +31,14 @@ const cartoon_modern_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-br from-[#FFF5E1] via-[#FFE0F0] to-[#E0F7FF]", textClass: "text-[#FF3D7F]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🎨", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-br from-[#FFF5E1] via-[#FFE0F0] to-[#E0F7FF]", trophy: "🎨", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#FF3D7F] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#FFF5E1] via-[#FFE0F0] to-[#E0F7FF]",
+    trophy: "🎨",
+    title: "СУПЕР-ФИНАЛ! БРАВО!",
+    subtitle: "САМАЯ ЯРКАЯ ПАРТИЯ СЕГОДНЯ!",
+    winnerBadge: "🎨 ЗВЕЗДА ЭКРАНА",
+    titleClass: "text-[#FF3D7F]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🎨 Современный Мульт",
     emojis: { STRIKE: ["🎨","😎","✨","🎉"], _any: ["🎨","😎"] },

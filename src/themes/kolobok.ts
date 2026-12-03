@@ -31,7 +31,14 @@ const kolobok_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", textClass: "text-[#92400e]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🥯", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", trophy: "🥯", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#92400e] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
+    trophy: "🥯",
+    title: "ВОТ И СКАЗОЧКЕ КОНЕЦ!",
+    subtitle: "КТО ВЫБИЛ БОЛЬШЕ — ТОТ МОЛОДЕЦ!",
+    winnerBadge: "🥯 ГЕРОЙ СКАЗКИ",
+    titleClass: "text-[#fef08a]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🥯 Колобок · Сказка",
     emojis: { STRIKE: ["🥯","🦊","🐻","🌟"], _any: ["🥯","🦊"] },

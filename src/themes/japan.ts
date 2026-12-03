@@ -42,7 +42,14 @@ const japan_theme: ThemePlugin = {
     cta: "Сакура благословляет твой бросок!",
     emoji: "🌸" },
   standby: { color: "#f472b6", rgb: "244,114,182", second: "#fbbf24", gradient: "from-pink-300 via-rose-400 to-amber-300" },
-  postGame: { bg: "bg-[#1e1024]", trophy: "🌸", title: "ПУТЬ ПРОЙДЕН! ЧЕСТЬ!", titleClass: "text-[#fbcfe8] font-serif" },
+  postGame: {
+    bg: "bg-[#1e1024]",
+    trophy: "⛩️",
+    title: "ПОЧЁТ И СЛАВА МАСТЕРУ!",
+    subtitle: "САКУРА ОСЫПАЕТ ПОБЕДИТЕЛЯ!",
+    winnerBadge: "🌸 МАСТЕР ДЗЭН",
+    titleClass: "text-[#fbcfe8]",
+  },
   banners: {
     border: "#f472b6", glow: "rgba(244,114,182,0.85)", badge: "🌸 SAKURA STRIKE", anim: "spark",
     emojis: { STRIKE: ["🌸","⛩️","🏮","🎴"], _any: ["🌸","✨"] },

@@ -31,7 +31,14 @@ const new_year_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]", textClass: "text-[#fbbf24]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🎄", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]", trophy: "🎄", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#fbbf24] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]",
+    trophy: "🎄",
+    title: "С НОВЫМ ГОДОМ И ПОБЕДОЙ!",
+    subtitle: "ДЕД МОРОЗ ВРУЧАЕТ КУБОК!",
+    winnerBadge: "🎅 ЧЕМПИОН ЗИМЫ",
+    titleClass: "text-[#fde047]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🎄 Новый Год · Сказка",
     emojis: { STRIKE: ["🎅","🎄","❄️","✨"], _any: ["🎅","🎄"] },

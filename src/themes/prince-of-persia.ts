@@ -42,7 +42,14 @@ const prince_of_persia_theme: ThemePlugin = {
     cta: "Переверни песочные часы и выбей страйк!",
     emoji: "⏳" },
   standby: { color: "#f59e0b", rgb: "245,158,11", second: "#2dd4bf", gradient: "from-amber-300 via-yellow-500 to-teal-400" },
-  postGame: { bg: "bg-[#231206]", trophy: "⏳", title: "ВРЕМЯ ПОКОРЕНО!", titleClass: "text-[#fcd34d] font-serif" },
+  postGame: {
+    bg: "bg-[#231206]",
+    trophy: "⏳",
+    title: "ПЕСКИ ВРЕМЕНИ ПОКОРЕНЫ!",
+    subtitle: "СУЛТАН ВАВИЛОНА ПРИВЕТСТВУЕТ!",
+    winnerBadge: "🗡️ ПРИНЦ ВАВИЛОНА",
+    titleClass: "text-[#fcd34d]",
+  },
   banners: {
     border: "#f59e0b", glow: "rgba(245,158,11,0.85)", badge: "⏳ SANDS OF TIME", anim: "spark",
     emojis: { STRIKE: ["⏳","🗡️","🏜️","✨"], _any: ["⏳","✨"] },

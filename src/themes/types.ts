@@ -15,6 +15,8 @@ export interface ThemeStandbyAccent {
 }
 export interface ThemePostGameConfig {
   bg: string; trophy: string; title: string; titleClass: string;
+  subtitle?: string;
+  winnerBadge?: string;
 }
 export interface ThemeBannerConfig {
   border?: string; glow?: string;

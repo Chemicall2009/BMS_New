@@ -31,7 +31,14 @@ const russia_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", textClass: "text-[#D52B1E]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🇷🇺", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", trophy: "🇷🇺", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#D52B1E] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]",
+    trophy: "🇷🇺",
+    title: "ПОБЕДА! СЛАВА ЧЕМПИОНАМ!",
+    subtitle: "БОГАТЫРСКАЯ СИЛА И ТОЧНОСТЬ!",
+    winnerBadge: "🇷🇺 ЧЕМПИОН РОССИИ",
+    titleClass: "text-[#0039A6]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🇷🇺 Россия · Триколор",
     emojis: { STRIKE: ["🇷🇺","🐻","⭐","🏆"], _any: ["🇷🇺","🐻"] },

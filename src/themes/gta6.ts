@@ -42,7 +42,14 @@ const gta6_theme: ThemePlugin = {
     cta: "Подними уровень розыска до 5 звёзд!",
     emoji: "🌴" },
   standby: { color: "#ff2a85", rgb: "255,42,133", second: "#00f0ff", gradient: "from-pink-400 via-fuchsia-500 to-cyan-400" },
-  postGame: { bg: "bg-[#190826]", trophy: "🌴", title: "MISSION PASSED! +RESPECT", titleClass: "text-[#00f0ff] font-black italic" },
+  postGame: {
+    bg: "bg-[#190826]",
+    trophy: "🌴",
+    title: "MISSION PASSED! +RESPECT",
+    subtitle: "КОРОЛЬ ВАЙС-СИТИ ЗАБРАЛ ВСЁ!",
+    winnerBadge: "★★★★★ KING OF VICE",
+    titleClass: "text-[#00f0ff]",
+  },
   banners: {
     border: "#ff2a85", glow: "rgba(255,42,133,0.85)", badge: "🌴 VICE CITY ★★★★★", anim: "spark",
     emojis: { STRIKE: ["🌴","🦩","🏎️","💵"], _any: ["🌴","✨"] },

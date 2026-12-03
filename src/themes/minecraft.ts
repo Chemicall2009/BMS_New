@@ -39,7 +39,14 @@ const minecraft_theme: ThemePlugin = {
     cta: "Скрафти идеальный страйк!",
     emoji: "⛏️" },
   standby: { color: "#aeea00", rgb: "174,234,0", second: "#22d3ee", gradient: "from-lime-300 via-green-500 to-cyan-400" },
-  postGame: { bg: "bg-[#27272A]", trophy: "💎", title: "УРОВЕНЬ ПРОЙДЕН! +XP", titleClass: "text-[#AEEA00] font-mono uppercase" },
+  postGame: {
+    bg: "bg-[#27272A]",
+    trophy: "💎",
+    title: "УРОВЕНЬ ПРОЙДЕН! +1000 XP",
+    subtitle: "АЛМАЗНАЯ ЛИГА ПОКОРЕНА!",
+    winnerBadge: "💎 АЛМАЗНЫЙ МАСТЕР",
+    titleClass: "text-[#AEEA00]",
+  },
   banners: {
     border: "#aeea00", glow: "rgba(174,234,0,0.8)", badge: "⛏️ CRAFT STRIKE", anim: "spark",
     emojis: { STRIKE: ["⛏️","💎","🟩","✨"], _any: ["⛏️","🟩"] },

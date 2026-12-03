@@ -31,7 +31,14 @@ const lego_classic_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-[#FFF8E7]", textClass: "text-[#0057A8]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🧱", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-[#FFF8E7]", trophy: "🧱", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#0057A8] font-black uppercase" },
+  postGame: {
+    bg: "bg-[#FFF8E7]",
+    trophy: "🧱",
+    title: "ПОСТРОЙКА ЗАВЕРШЕНА!",
+    subtitle: "МАСТЕР-СТРОИТЕЛЬ СОБРАЛ МАКСИМУМ!",
+    winnerBadge: "👷 MASTER BUILDER",
+    titleClass: "text-[#FFD500]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🧱 Лего Классик",
     emojis: { STRIKE: ["🧱","👷","🏆","⭐"], _any: ["🧱","👷"] },

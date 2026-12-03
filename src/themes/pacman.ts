@@ -40,7 +40,14 @@ const pacman_theme: ThemePlugin = {
     cta: "Съешь все кегли!",
     emoji: "🟡" },
   standby: { color: "#facc15", rgb: "250,204,21", second: "#2563eb", gradient: "from-yellow-300 via-amber-400 to-blue-600" },
-  postGame: { bg: "bg-black", trophy: "🟡", title: "HIGH SCORE! GAME OVER", titleClass: "text-[#facc15] font-mono uppercase" },
+  postGame: {
+    bg: "bg-black",
+    trophy: "🟡",
+    title: "NEW HIGH SCORE! STAGE CLEAR!",
+    subtitle: "ВСЕ ПРИЗРАКИ ПОВЕРЖЕНЫ!",
+    winnerBadge: "🟡 PAC-MASTER",
+    titleClass: "text-[#facc15]",
+  },
   banners: {
     border: "#facc15", glow: "rgba(250,204,21,0.85)", badge: "🟡 WAKA-WAKA", anim: "spark",
     emojis: { STRIKE: ["🟡","🍒","👻","⭐"], _any: ["🟡","👻"] },

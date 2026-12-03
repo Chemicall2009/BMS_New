@@ -31,7 +31,14 @@ const mechanism_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-[#0b0f14]", textClass: "text-amber-300", ballClass: "bg-white/20 border-2 border-white/50", emoji: "⚙️", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#fbbf24", rgb: "56,189,248", second: "#f59e0b", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-[#0b0f14]", trophy: "⚙️", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-amber-300 font-black uppercase" },
+  postGame: {
+    bg: "bg-[#0b0f14]",
+    trophy: "⚙️",
+    title: "МЕХАНИЗМ ОТРАБОТАЛ ИДЕАЛЬНО!",
+    subtitle: "ВСЕ ШЕСТЕРЁНКИ СОШЛИСЬ!",
+    winnerBadge: "⚙️ ГРАНД-ИНЖЕНЕР",
+    titleClass: "text-amber-300",
+  },
   banners: {
     border: "#fbbf24", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "⚙️ Стимпанк · Механизм",
     emojis: { STRIKE: ["⚙️","🔧","🚂","💡"], _any: ["⚙️","🔧"] },

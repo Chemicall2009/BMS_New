@@ -31,7 +31,14 @@ const kids_pop_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-br from-[#ff9ad5] via-[#ffd166] to-[#5ee7ff]", textClass: "text-fuchsia-600", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🦄", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#ec4899", rgb: "56,189,248", second: "#facc15", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-br from-[#ff9ad5] via-[#ffd166] to-[#5ee7ff]", trophy: "🦄", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-fuchsia-600 font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#ff9ad5] via-[#ffd166] to-[#5ee7ff]",
+    trophy: "🦄",
+    title: "УРА! ВОЛШЕБНАЯ ПОБЕДА!",
+    subtitle: "САЛЮТ ИЗ ЗВЁЗДОЧЕК И КОНФЕТТИ!",
+    winnerBadge: "🦄 СУПЕР-ЗВЕЗДА",
+    titleClass: "text-fuchsia-600",
+  },
   banners: {
     border: "#ec4899", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🦄 Детский Поп",
     emojis: { STRIKE: ["🦄","🌈","⭐","🎉"], _any: ["🦄","🌈"] },

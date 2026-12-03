@@ -31,7 +31,14 @@ const kuban_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-b from-[#075985] via-[#0369a1] to-[#78350f]", textClass: "text-[#fde047]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🌻", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-b from-[#075985] via-[#0369a1] to-[#78350f]", trophy: "🌻", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#fde047] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-b from-[#075985] via-[#0369a1] to-[#78350f]",
+    trophy: "🌻",
+    title: "СЛАВА КУБАНИ — ПОБЕДА!",
+    subtitle: "ЩЕДРЫЙ УРОЖАЙ СТРАЙКОВ!",
+    winnerBadge: "🌻 АТАМАН ДОРОЖКИ",
+    titleClass: "text-[#fde047]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🌻 Кубань · Золотой Колос",
     emojis: { STRIKE: ["🌻","🌾","☀️","🏆"], _any: ["🌻","🌾"] },

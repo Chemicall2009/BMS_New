@@ -43,7 +43,14 @@ const mortal_kombat_theme: ThemePlugin = {
     cta: "Выйди на арену!",
     emoji: "🐉" },
   standby: { color: "#f59e0b", rgb: "245,158,11", second: "#dc2626", gradient: "from-amber-300 via-orange-500 to-red-700" },
-  postGame: { bg: "bg-[#090505]", trophy: "🐉", title: "FLAWLESS VICTORY!", titleClass: "text-[#f59e0b] font-serif uppercase" },
+  postGame: {
+    bg: "bg-[#090505]",
+    trophy: "🐉",
+    title: "FLAWLESS VICTORY! FATALITY!",
+    subtitle: "ЧЕМПИОН СМЕРТЕЛЬНОЙ БИТВЫ!",
+    winnerBadge: "🐉 GRAND CHAMPION",
+    titleClass: "text-[#f59e0b]",
+  },
   banners: {
     border: "#f59e0b", glow: "rgba(220,38,38,0.9)", badge: "🐉 FATALITY STRIKE", anim: "spark",
     emojis: { STRIKE: ["🐉","🔥","⚡","💀"], _any: ["🐉","🔥"] },

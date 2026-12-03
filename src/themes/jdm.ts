@@ -42,7 +42,14 @@ const jdm_theme: ThemePlugin = {
     cta: "Врубай закись азота!",
     emoji: "🏎️" },
   standby: { color: "#ef4444", rgb: "239,68,68", second: "#38bdf8", gradient: "from-red-400 via-orange-500 to-sky-400" },
-  postGame: { bg: "bg-[#090d16]", trophy: "🏎️", title: "ФИНИШ! РЕКОРД ТРАССЫ!", titleClass: "text-[#f87171] font-mono uppercase" },
+  postGame: {
+    bg: "bg-[#090d16]",
+    trophy: "🏎️",
+    title: "ФИНИШ! РЕКОРД ТРАССЫ!",
+    subtitle: "БЕЗУПРЕЧНЫЙ ДРИФТ И МАКСИМАЛЬНЫЙ БУСТ!",
+    winnerBadge: "🏎️ DRIFT KING",
+    titleClass: "text-[#f87171]",
+  },
   banners: {
     border: "#ef4444", glow: "rgba(239,68,68,0.85)", badge: "🏎️ TURBO BOOST", anim: "spark",
     emojis: { STRIKE: ["🏎️","💨","🔥","🇯🇵"], _any: ["🏎️","💨"] },

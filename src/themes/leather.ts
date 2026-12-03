@@ -31,7 +31,14 @@ const leather_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-[#1a120b]", textClass: "text-[#e6c27a]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🥃", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-[#1a120b]", trophy: "🥃", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#e6c27a] font-black uppercase" },
+  postGame: {
+    bg: "bg-[#1a120b]",
+    trophy: "🥃",
+    title: "ДЖЕНТЛЬМЕНСКАЯ ПОБЕДА!",
+    subtitle: "ИМЯ В КЛУБНОЙ КНИГЕ ПОЧЁТА!",
+    winnerBadge: "🎩 ПОЧЁТНЫЙ ЧЛЕН КЛУБА",
+    titleClass: "text-[#e6c27a]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🥃 Кожа и Виски · Клуб",
     emojis: { STRIKE: ["🥃","🎩","✨","🏆"], _any: ["🥃","🎩"] },

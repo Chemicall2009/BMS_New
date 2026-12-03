@@ -31,7 +31,14 @@ const popit_theme: ThemePlugin = {
   },
   idle: { bgClass: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]", textClass: "text-[#facc15]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🫧", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: { bg: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]", trophy: "🫧", title: "ПАРТИЯ ЗАВЕРШЕНА!", titleClass: "text-[#facc15] font-black uppercase" },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]",
+    trophy: "🫧",
+    title: "ВСЕ ПУПЫРКИ ЛОПНУЛИ!",
+    subtitle: "МАКСИМАЛЬНЫЙ АНТИСТРЕСС!",
+    winnerBadge: "🫧 POP-IT ЧЕМПИОН",
+    titleClass: "text-[#facc15]",
+  },
   banners: {
     border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🫧 Поп-Ит · Антистресс",
     emojis: { STRIKE: ["🫧","🎈","🌈","⭐"], _any: ["🫧","🎈"] },

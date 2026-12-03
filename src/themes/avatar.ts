@@ -148,7 +148,9 @@ const avatar_theme: ThemePlugin = {
     bg: "bg-gradient-to-br from-[#020617] via-[#061c38] to-[#1e1035]",
     trophy: "🐉",
     title: "ОХОТА НА ПАНДОРЕ ЗАВЕРШЕНА!",
-    titleClass: "text-[#67e8f9] font-sans font-black uppercase tracking-wider drop-shadow-[0_0_24px_rgba(34,211,238,0.8)]",
+    subtitle: "ЭЙВА ПРИВЕТСТВУЕТ ВЕЛИКОГО ВОИНА!",
+    winnerBadge: "🐉 ТОРУК МАКТО",
+    titleClass: "text-[#67e8f9]",
   },
 
   banners: {

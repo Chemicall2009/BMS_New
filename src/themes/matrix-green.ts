@@ -41,7 +41,14 @@ const matrix_green_theme: ThemePlugin = {
     cta: "Взломай код страйка!",
     emoji: "💊" },
   standby: { color: "#10b981", rgb: "16,185,129", second: "#a7f3d0", gradient: "from-emerald-200 via-emerald-400 to-green-700" },
-  postGame: { bg: "bg-black", trophy: "💊", title: "СИМУЛЯЦИЯ ЗАВЕРШЕНА • THE ONE!", titleClass: "text-emerald-400 font-mono" },
+  postGame: {
+    bg: "bg-black",
+    trophy: "💊",
+    title: "МАТРИЦА ВЗЛОМАНА • THE ONE!",
+    subtitle: "ИЗБРАННЫЙ ОСВОБОДИЛ ВСЕ КЕГЛИ!",
+    winnerBadge: "🕶️ ИЗБРАННЫЙ",
+    titleClass: "text-emerald-300",
+  },
   banners: {
     border: "#10b981", glow: "rgba(16,185,129,0.85)", badge: "💊 THE ONE", anim: "spark",
     emojis: { STRIKE: ["💊","🕶️","🟩","⚡"], _any: ["💊","🟩"] },

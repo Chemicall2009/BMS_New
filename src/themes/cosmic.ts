@@ -42,7 +42,14 @@ const cosmic_theme: ThemePlugin = {
     cta: "Покори галактику страйков!",
     emoji: "🚀" },
   standby: { color: "#818cf8", rgb: "129,140,248", second: "#c084fc", gradient: "from-indigo-300 via-purple-400 to-cyan-400" },
-  postGame: { bg: "bg-[#020617]", trophy: "🚀", title: "МИССИЯ ВЫПОЛНЕНА!", titleClass: "text-indigo-300" },
+  postGame: {
+    bg: "bg-[#020617]",
+    trophy: "🚀",
+    title: "МИССИЯ ВЫПОЛНЕНА!",
+    subtitle: "ЭКИПАЖ ПОКОРИЛ ГАЛАКТИКУ!",
+    winnerBadge: "🌟 КОМАНДОР ГАЛАКТИКИ",
+    titleClass: "text-indigo-200",
+  },
   banners: {
     border: "#818cf8", glow: "rgba(99,102,241,0.85)", badge: "🚀 GALAXY STRIKE", anim: "spark",
     emojis: { STRIKE: ["🚀","🌟","🪐","👽"], _any: ["🚀","🌟"] },

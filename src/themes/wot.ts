@@ -42,7 +42,14 @@ const wot_theme: ThemePlugin = {
     cta: "Пробей броню всех 10 кеглей!",
     emoji: "🪖" },
   standby: { color: "#fb923c", rgb: "251,146,60", second: "#84cc16", gradient: "from-lime-300 via-amber-400 to-orange-500" },
-  postGame: { bg: "bg-[#1a2216]", trophy: "🪖", title: "БОЙ ОКОНЧЕН! ПОБЕДА!", titleClass: "text-[#fb923c] font-mono uppercase" },
+  postGame: {
+    bg: "bg-[#1a2216]",
+    trophy: "🪖",
+    title: "БОЙ ОКОНЧЕН! ПОБЕДА!",
+    subtitle: "ВСЕ ЦЕЛИ УНИЧТОЖЕНЫ!",
+    winnerBadge: "🎖️ АС ТАНКОВЫХ БОЁВ",
+    titleClass: "text-[#fb923c]",
+  },
   banners: {
     border: "#f97316", glow: "rgba(249,115,22,0.85)", badge: "🪖 ЕСТЬ ПРОБИТИЕ!", anim: "spark",
     emojis: { STRIKE: ["🪖","💥","🎯","🔥"], _any: ["🪖","💥"] },

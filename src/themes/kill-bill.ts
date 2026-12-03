@@ -42,7 +42,14 @@ const kill_bill_theme: ThemePlugin = {
     cta: "Рассеки все 10 кеглей!",
     emoji: "⚔️" },
   standby: { color: "#facc15", rgb: "250,204,21", second: "#dc2626", gradient: "from-yellow-300 via-amber-400 to-red-600" },
-  postGame: { bg: "bg-[#facc15]", trophy: "⚔️", title: "МЕСТЬ СВЕРШИЛАСЬ!", titleClass: "text-[#09090b] font-black uppercase" },
+  postGame: {
+    bg: "bg-[#facc15]",
+    trophy: "⚔️",
+    title: "МЕСТЬ СВЕРШИЛАСЬ! ФИНАЛ!",
+    subtitle: "МАСТЕР КАТАНЫ НЕ ЗНАЕТ ПОРАЖЕНИЙ!",
+    winnerBadge: "⚔️ BLACK MAMBA",
+    titleClass: "text-[#facc15]",
+  },
   banners: {
     border: "#09090b", glow: "rgba(220,38,38,0.85)", badge: "⚔️ HATTORI HANZO", anim: "spark",
     emojis: { STRIKE: ["⚔️","🩸","🐉","⚡"], _any: ["⚔️","💛"] },

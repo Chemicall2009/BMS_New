@@ -3555,10 +3555,10 @@ React.useEffect(() => {
                     />
                     {/* 4 ряда от дальнего (7-10) к переднему (1) с нарастающим масштабом */}
                     {[
-                      { pins:, scale: 0.76, gap: "gap-2", mb: "-mb-1.5", z: "z-10" },
-                      { pins:,     scale: 0.84, gap: "gap-2.5", mb: "-mb-1.5", z: "z-20" },
-                      { pins:,        scale: 0.92, gap: "gap-3", mb: "-mb-1.5", z: "z-30" },
-                      { pins:,           scale: 1.00, gap: "gap-0", mb: "mb-0", z: "z-40" },
+                      { pins: Array.of(7, 8, 9, 10), scale: 0.76, gap: "gap-2", mb: "-mb-1.5", z: "z-10" },
+                      { pins: Array.of(4, 5, 6),     scale: 0.84, gap: "gap-2.5", mb: "-mb-1.5", z: "z-20" },
+                      { pins: Array.of(2, 3),        scale: 0.92, gap: "gap-3", mb: "-mb-1.5", z: "z-30" },
+                      { pins: Array.of(1),           scale: 1.00, gap: "gap-0", mb: "mb-0", z: "z-40" },
                     ].map((row, rIdx) => (
                       <div
                         key={rIdx}

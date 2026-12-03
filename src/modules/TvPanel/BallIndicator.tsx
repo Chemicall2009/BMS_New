@@ -307,6 +307,54 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
   }
 
 
+  // ═══ KILLBILL KATANA ═══
+  if (style === "killbill-katana") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-lg bg-[#09090b]/95 border-2 border-[#facc15] shadow-[4px_4px_0_#dc2626] select-none" data-ball={state} data-indicator-style="killbill-katana">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => {
+            const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-10 h-10 flex items-center justify-center -skew-x-12 border-2 font-black transition-all duration-300",
+                c ? "bg-[#facc15] border-[#dc2626] text-[#09090b] shadow-[0_0_16px_rgba(250,204,21,0.85)] scale-105"
+                : m ? "bg-[#450a0a] border-[#dc2626] text-rose-300"
+                : a ? "bg-[#dc2626] border-[#facc15] text-white animate-pulse"
+                : "bg-zinc-900 border-zinc-700 text-zinc-400"].join(" ")}>
+                {c && <span className="absolute inset-x-[-3px] h-[2.5px] bg-[#dc2626] -rotate-45 pointer-events-none" />}
+                <span className="relative z-10 skew-x-12 text-sm leading-none">{c ? (t.symbol === "X" ? "⚔️" : t.symbol) : m ? "🩸" : a ? "⚡" : t.symbol}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#facc15]">⚔️ VOL.{frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div></div>
+      </div>
+    );
+  }
+
+  // ═══ WOT SHELLS ═══
+  if (style === "wot-shells") {
+    return (
+      <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-lg bg-[#141a11]/95 border-2 border-[#65a30d] shadow-[0_0_20px_rgba(101,163,13,0.45)] font-mono select-none" data-ball={state} data-indicator-style="wot-shells">
+        <div className="flex items-center gap-2">
+          {slots.map((t) => {
+            const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+            return (
+              <div key={t.idx} className={["relative w-10 h-10 rounded flex items-center justify-center border-2 font-black transition-all duration-300",
+                c ? "bg-[#ea580c]/30 border-[#f97316] text-[#fed7aa] shadow-[0_0_14px_rgba(249,115,22,0.75)] scale-105"
+                : m ? "bg-zinc-900 border-slate-500 text-slate-300"
+                : a ? "bg-[#3f6212] border-[#bef264] text-[#fef08a] animate-pulse"
+                : "bg-[#1a2216] border-[#3f6212]/60 text-[#a3e635]/50"].join(" ")}>
+                <span className="text-sm leading-none">{c ? (t.symbol === "X" ? "💥" : t.symbol) : m ? "🛡️" : a ? "🎯" : t.symbol}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left leading-tight"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#a3e635]">🪖 ЗАЛП {frame}/10</div><div className="text-xs font-black uppercase tracking-wider text-[#fb923c] mt-0.5">{caption}</div></div>
+      </div>
+    );
+  }
+
+
   // ═══ BIATHLON: классическая мишенная установка (default) ═══
   return (
     <div className={[

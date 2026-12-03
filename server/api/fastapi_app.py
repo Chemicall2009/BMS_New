@@ -1848,7 +1848,8 @@ def create_app(
     async def system_update_status():
         """Проверка Git, обновлений, статуса службы и сети."""
         import subprocess, asyncio
-        repo_dir = "/home/bowling/BoWSys" if pathlib.Path("/home/bowling/BoWSys").exists() else "."
+        from pathlib import Path as _UP
+        repo_dir = "/home/bowling/BoWSys" if _UP("/home/bowling/BoWSys").exists() else "."
 
         def _run(cmd, timeout=12):
             try:
@@ -1862,7 +1863,7 @@ def create_app(
             _, ips, _ = _run("ip -4 -o addr show | awk '{print $2\": \"$4}'", 5)
             _, gw, _ = _run("ping -c1 -W1 192.168.43.1 >/dev/null 2>&1 && echo OK || echo FAIL", 4)
             _, inet, _ = _run("ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 && echo OK || echo FAIL", 4)
-            has_git = pathlib.Path(repo_dir, ".git").exists()
+            has_git = _UP(repo_dir, ".git").exists()
             if not has_git:
                 return {"ok":True,"service":svc or "unknown","git_initialized":False,
                         "local_commit":"no-git","local_msg":"Git не инициализирован",
@@ -1886,7 +1887,8 @@ def create_app(
     async def system_update_run():
         """git reset --hard origin/main + npm build + restart."""
         import subprocess, asyncio
-        repo_dir = "/home/bowling/BoWSys" if pathlib.Path("/home/bowling/BoWSys").exists() else "."
+        from pathlib import Path as _UP
+        repo_dir = "/home/bowling/BoWSys" if _UP("/home/bowling/BoWSys").exists() else "."
         def _do():
             logs = []
             def step(title, cmd, timeout=120):
@@ -1896,7 +1898,7 @@ def create_app(
                 if p.stderr: logs.append(p.stderr.strip())
                 logs.append(f"[exit={p.returncode}]")
                 return p.returncode == 0
-            if not pathlib.Path(repo_dir, ".git").exists():
+            if not _UP(repo_dir, ".git").exists():
                 step("Init Git", "git init && git remote add origin https://github.com/Chemicall2009/BMS_New.git")
             if not step("Fetch & Reset", "git fetch origin main && git checkout -B main && git reset --hard origin/main", 45):
                 return False, "\n".join(logs)

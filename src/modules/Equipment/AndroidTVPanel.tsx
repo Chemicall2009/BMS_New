@@ -11,6 +11,21 @@ type TV = {
 type Discovered = { ip: string; model?: string; android?: string; adb_ok?: boolean; source?: string };
 type Info = { model?: string; android?: string; uptime_sec?: number; mac?: string; battery?: string };
 
+const APK_BENCHMARK_PROFILES: Record<number, {
+  level: number; name: string; shortTitle: string;
+  nodeCount: number; physicsSubsteps: number; glowPasses: number; targetFps: number;
+  webDomLimit: string; webScriptRequirements: string; webMediaRequirements: string;
+  animTargetFps: string; animTechnologies: string; animEffectsAndBlur: string; animParticlesAndLayers: string;
+  avoidList: string[]; recommendedFpsLabel: string; recommendedMemoryResetMinutes: number;
+}> = {
+  1: { level:1, name:"Уровень 1 • Минимальный", shortTitle:"Минимальный", nodeCount:120, physicsSubsteps:1, glowPasses:0, targetFps:30, webDomLimit:"До 400 DOM-узлов, ≤8 уровней.", webScriptRequirements:"Минимум JS, обновление раз в 5–10 сек, CPU <15%.", webMediaRequirements:"WebP/JPEG до 1080p, 1–2 шрифта, без видео.", animTargetFps:"30 FPS", animTechnologies:"CSS transform/opacity.", animEffectsAndBlur:"Без blur, без многослойных теней.", animParticlesAndLayers:"≤120 частиц, ≤4 GPU-слоёв.", avoidList:["SPA с постоянным vDOM","backdrop-filter: blur","Анимация width/height"], recommendedFpsLabel:"30 FPS", recommendedMemoryResetMinutes:20 },
+  2: { level:2, name:"Уровень 2 • Лёгкий", shortTitle:"Лёгкий", nodeCount:280, physicsSubsteps:1, glowPasses:0, targetFps:40, webDomLimit:"До 800 DOM-узлов, ≤12 уровней.", webScriptRequirements:"Лёгкий JS, API раз в 2–5 сек.", webMediaRequirements:"До 3 шрифтов, 1 видео ≤720p.", animTargetFps:"30–45 FPS", animTechnologies:"CSS Keyframes, SVG, лёгкий Canvas.", animEffectsAndBlur:"Плоские тени ≤4dp.", animParticlesAndLayers:"≤280 частиц, ≤8 слоёв.", avoidList:["setInterval(<100мс)","Несжатые PNG","SVG blur на весь экран"], recommendedFpsLabel:"30 FPS", recommendedMemoryResetMinutes:30 },
+  3: { level:3, name:"Уровень 3 • Стандартный", shortTitle:"Стандартный", nodeCount:500, physicsSubsteps:1, glowPasses:1, targetFps:50, webDomLimit:"До 1500 DOM-узлов.", webScriptRequirements:"Async fetch/SSE 1–2 Гц, rAF батчинг.", webMediaRequirements:"WOFF2 до 4 семейств, 1 FHD H.264.", animTargetFps:"45–60 FPS", animTechnologies:"CSS GPU, SVG, Lottie, Canvas.", animEffectsAndBlur:"Умеренные тени, 1–2 свечения.", animParticlesAndLayers:"≤500 узлов, ≤14 слоёв.", avoidList:["Blur поверх Canvas","Утечки WebSocket","Пересчёт таблиц каждый кадр"], recommendedFpsLabel:"60 FPS", recommendedMemoryResetMinutes:45 },
+  4: { level:4, name:"Уровень 4 • Повышенный", shortTitle:"Повышенный", nodeCount:800, physicsSubsteps:2, glowPasses:2, targetFps:55, webDomLimit:"До 3000 DOM-узлов.", webScriptRequirements:"Web Workers, 5–10 Гц.", webMediaRequirements:"Несколько 1080p, SVG-спрайты.", animTargetFps:"55–60 FPS", animTechnologies:"CSS 3D, Lottie, WebGL лёгкий.", animEffectsAndBlur:"Свечение ≤2 проходов, blur ≤25%.", animParticlesAndLayers:"≤800 частиц, ≤24 слоёв.", avoidList:["Alloc в цикле 60Гц","Fullscreen blur поверх WebGL","Нет виртуализации >300 строк"], recommendedFpsLabel:"60 FPS", recommendedMemoryResetMinutes:45 },
+  5: { level:5, name:"Уровень 5 • Высокий", shortTitle:"Высокий", nodeCount:1150, physicsSubsteps:2, glowPasses:3, targetFps:60, webDomLimit:"До 5000 DOM-узлов.", webScriptRequirements:"OffscreenCanvas, телеметрия 15–30 Гц.", webMediaRequirements:"1080p60 или 4K30, атласы.", animTargetFps:"60 FPS стабильно", animTechnologies:"WebGL/Three.js, SVG, Lottie.", animEffectsAndBlur:"3 прохода свечения, glassmorphism.", animParticlesAndLayers:"≤1150 узлов, 2x физика, ≤36 слоёв.", avoidList:["Layout thrashing","Тяжёлые шейдеры","Нет сброса памяти 24/7"], recommendedFpsLabel:"60 FPS", recommendedMemoryResetMinutes:60 },
+  6: { level:6, name:"Уровень 6 • Максимальный", shortTitle:"Максимальный", nodeCount:1600, physicsSubsteps:2, glowPasses:4, targetFps:60, webDomLimit:"5000+ без ограничений.", webScriptRequirements:"WebGL2/WASM, <8мс/кадр.", webMediaRequirements:"4K UHD, многослойная графика.", animTargetFps:"60–120 FPS", animTechnologies:"WebGL2/Three.js, шейдеры, CSS 3D.", animEffectsAndBlur:"4 прохода bloom, стекло.", animParticlesAndLayers:"1600+ узлов, 2x физика, 40+ слоёв.", avoidList:["Нет очистки WebGL-буферов","Нет троттлинга фона","JSON парсинг в UI-потоке"], recommendedFpsLabel:"Без ограничений", recommendedMemoryResetMinutes:90 },
+};
+
 const API_BASE = "/api/android-tv";
 const QR_API = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=";
 
@@ -30,6 +45,7 @@ export function AndroidTVPanel() {
   const [busy, setBusy] = useState(false);
   const [installingId, setInstallingId] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
+  const [inspectedBenchLevel, setInspectedBenchLevel] = useState<number | null>(null);
   const [benchReport, setBenchReport] = useState<{ tv: TV; report: any } | null>(null);
   const [remoteFor, setRemoteFor] = useState<TV | null>(null);
   const [msg, setMsg] = useState("");
@@ -625,7 +641,7 @@ export function AndroidTVPanel() {
       {/* Benchmark Report Modal */} 
       {benchReport && (
         <div className="fixed inset-0 z-[320] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setBenchReport(null)}>
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-3xl p-6 max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-black text-slate-900 uppercase">📊 Отчёт теста производительности</h3>
               <button onClick={() => setBenchReport(null)} className="size-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
@@ -646,24 +662,47 @@ export function AndroidTVPanel() {
             </div>
 
             <p className="text-xs text-slate-600 italic">
-            {/* 6-level FPS results */}
-            {benchReport.report.recorded_levels && Object.keys(benchReport.report.recorded_levels).length > 0 && (
-              <div className="space-y-2">
-                <div className="text-[10px] font-black uppercase text-slate-400">Результаты 6 уровней нагрузки</div>
-                <div className="grid grid-cols-6 gap-1.5 text-xs">
-                  {[1,2,3,4,5,6].map((lvl) => {
-                    const fps = benchReport.report.recorded_levels[String(lvl)];
-                    const ok = typeof fps === "number" && fps >= 45;
-                    return (
-                      <div key={lvl} className={`p-2 rounded-xl border text-center ${fps == null ? "bg-slate-50 border-slate-200 text-slate-400" : ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-amber-50 border-amber-200 text-amber-800"}`}>
-                        <div className="font-black">Ур.{lvl}</div>
-                        <div className="font-bold">{fps != null ? `${fps}` : "—"}</div>
-                      </div>
-                    );
-                  })}
+            {/* 6-level interactive specs */}
+            {(() => {
+              const activeLvl = inspectedBenchLevel ?? benchReport.report.recommended_quality ?? 2;
+              const spec = APK_BENCHMARK_PROFILES[activeLvl] || APK_BENCHMARK_PROFILES[2];
+              return (
+                <div className="space-y-3">
+                  <div className="text-[10px] font-black uppercase text-slate-400">Уровни нагрузки (нажмите для описания)</div>
+                  <div className="grid grid-cols-6 gap-1.5 text-xs">
+                    {[1,2,3,4,5,6].map((lvl) => {
+                      const fps = benchReport.report.recorded_levels?.[String(lvl)];
+                      const pm = APK_BENCHMARK_PROFILES[lvl];
+                      const ok = typeof fps === "number" && fps >= 45;
+                      const isSel = activeLvl === lvl;
+                      return (
+                        <button key={lvl} type="button" onClick={() => setInspectedBenchLevel(lvl)}
+                          className={`p-2 rounded-xl border-2 transition text-center ${isSel ? "ring-2 ring-indigo-500 border-indigo-600 bg-indigo-50/70" : fps == null ? "bg-slate-50 border-slate-200 text-slate-500" : ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-amber-50 border-amber-200 text-amber-800"}`}>
+                          <div className="font-black">Ур.{lvl}</div>
+                          <div className="text-[9px]">{pm?.shortTitle}</div>
+                          <div className="font-bold">{fps != null ? `${fps}` : "—"}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-sm text-slate-900">{spec.name}</span>
+                      <span className="text-[10px] font-bold text-slate-500">{spec.nodeCount} узлов · {spec.animTargetFps}</span>
+                    </div>
+                    <div className="text-[10px] text-indigo-700 font-bold">Киоск: {spec.recommendedFpsLabel}, сброс памяти каждые {spec.recommendedMemoryResetMinutes} мин</div>
+                    <div className="grid grid-cols-1 gap-1.5 text-[11px] text-slate-700">
+                      <div><span className="font-bold text-slate-500">DOM:</span> {spec.webDomLimit}</div>
+                      <div><span className="font-bold text-slate-500">CPU:</span> {spec.webScriptRequirements}</div>
+                      <div><span className="font-bold text-slate-500">Технологии:</span> {spec.animTechnologies}</div>
+                      <div><span className="font-bold text-slate-500">Эффекты:</span> {spec.animEffectsAndBlur} {spec.animParticlesAndLayers}</div>
+                    </div>
+                    <div className="text-[10px] text-rose-700"><span className="font-bold">Избегать:</span> {spec.avoidList.join(" • ")}</div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
+
             {/* Diagnostics checklist */}
             {benchReport.report.diagnostics?.checks && (
               <div className="space-y-1.5">

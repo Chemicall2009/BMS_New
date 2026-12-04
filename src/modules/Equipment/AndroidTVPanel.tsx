@@ -156,10 +156,17 @@ export function AndroidTVPanel() {
     setBusy(true);
     try {
       const tvId = bindName.trim() || `tv-${bindLane}`;
-      await fetch(`${API_BASE}/${encodeURIComponent(tvId)}/bind`, {
+      const r = await fetch(`${API_BASE}/${encodeURIComponent(tvId)}/bind`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lane: bindLane, name: bindName || `TV-${bindLane}`, ip }),
       });
+      const j = await r.json().catch(() => ({}));
+      const targetUrl = j.tv_url || `${serverOrigin}/tv/${bindLane}`;
+      await fetch(`${API_BASE}/${encodeURIComponent(tvId)}/command`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cmd: "open_url", ip, url: targetUrl }),
+      });
+      setMsg(`✅ Привязано к Дорожке ${bindLane} • Открыто: ${targetUrl}`);
       setBindFor(null); setBindName(""); setBindIp(""); load();
     } finally { setBusy(false); }
   }
@@ -377,6 +384,7 @@ export function AndroidTVPanel() {
                     disabled={busy}
                     className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 font-bold text-[11px]"
                   >
+                    <option value={0}>— Не привязана —</option>
                     {lanesList.map((n) => (
                       <option key={n} value={n}>№ {n}</option>
                     ))}
@@ -521,22 +529,6 @@ export function AndroidTVPanel() {
         </div>
       )}
 
-      {/* Screenshot modal */}
-      {screenshotFor && (
-        <div className="fixed inset-0 z-[300] bg-black/80 flex items-center justify-center p-4" onClick={() => setScreenshotFor(null)}>
-          <div className="bg-white rounded-2xl p-3 max-w-3xl w-full" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-black uppercase text-slate-900">📷 Скриншот</h3>
-              <button onClick={() => setScreenshotFor(null)} className="text-slate-400 hover:text-slate-700">✕</button>
-            </div>
-            <img src={`${API_BASE}/${encodeURIComponent(screenshotFor)}/screenshot?t=${Date.now()}`} alt="screenshot" className="w-full rounded" />
-          </div>
-        </div>
-      )}
-    </div>
-  );
-
-
       {/* Benchmark Report Modal */}
       {benchReport && (
         <div className="fixed inset-0 z-[320] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setBenchReport(null)}>
@@ -573,5 +565,22 @@ export function AndroidTVPanel() {
           </div>
         </div>
       )}
+
+      {/* Screenshot modal */}
+      {screenshotFor && (
+        <div className="fixed inset-0 z-[300] bg-black/80 flex items-center justify-center p-4" onClick={() => setScreenshotFor(null)}>
+          <div className="bg-white rounded-2xl p-3 max-w-3xl w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-black uppercase text-slate-900">📷 Скриншот</h3>
+              <button onClick={() => setScreenshotFor(null)} className="text-slate-400 hover:text-slate-700">✕</button>
+            </div>
+            <img src={`${API_BASE}/${encodeURIComponent(screenshotFor)}/screenshot?t=${Date.now()}`} alt="screenshot" className="w-full rounded" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+
 
 }

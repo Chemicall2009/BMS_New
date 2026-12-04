@@ -3048,8 +3048,8 @@ React.useEffect(() => {
 
   const rawSpdCms = typeof activeLane.spd_cms === 'number' && !isNaN(activeLane.spd_cms) ? activeLane.spd_cms : 700;
   const speedScale = Number((settings as any)?.gameSettings?.ballSpeedScale ?? 1) || 1;
-  const speedKmh = ((typeof (lane as any).speedKmh === 'number' && !isNaN((lane as any).speedKmh))
-    ? Number((lane as any).speedKmh)
+  const speedKmh = ((typeof (activeLane as any).speedKmh === 'number' && !isNaN((activeLane as any).speedKmh))
+    ? Number((activeLane as any).speedKmh)
     : ((rawSpdCms * 3.6) / 100)) * speedScale;
   const speedDisplay = isNaN(speedKmh) ? "24.5" : speedKmh.toFixed(1);
   const speedBarWidth = isNaN(rawSpdCms) ? 50 : Math.min(100, Math.max(10, (rawSpdCms / 1200) * 100));
@@ -3133,14 +3133,14 @@ React.useEffect(() => {
           <div className="flex flex-col items-center text-center relative z-10">
             <div className="tv-postgame-trophy">{pgCfg?.trophy ? <span className="text-7xl leading-none">{pgCfg.trophy}</span> : <IconTrophy className="w-1/2 h-1/2" />}</div>
             <h2 className={`${pgCfg?.titleClass || "text-white"} font-black uppercase italic tracking-tight leading-tight px-4 max-w-[92vw] break-words`} style={{ fontSize: "clamp(22px, 3.4vw, 52px)" }}>
-              {(lane as any)?.mode === "game" && (lane as any)?.gameCountLeft === 0
+              {(activeLane as any)?.mode === "game" && (activeLane as any)?.gameCountLeft === 0
                 ? "ТУРНИР ЗАВЕРШЁН"
-                : (lane as any)?.mode === "game" && (lane as any)?.gameCountLeft > 0
-                  ? `ПАРТИЯ ${(lane as any).gameCountPlayed}/${(lane as any).gameCountPlayed + (lane as any).gameCountLeft}`
+                : (activeLane as any)?.mode === "game" && (activeLane as any)?.gameCountLeft > 0
+                  ? `ПАРТИЯ ${(activeLane as any).gameCountPlayed}/${(activeLane as any).gameCountPlayed + (activeLane as any).gameCountLeft}`
                   : (pgCfg?.title || "Партия завершена")}
             </h2>
             <p className="uppercase tracking-[0.35em] text-amber-300/90 font-bold" style={{ fontSize: "clamp(9px, 0.8vw, 13px)" }}>
-              Дорожка {(lane as any)?.id}
+              Дорожка {(activeLane as any)?.id}
             </p>
           </div>
 
@@ -3150,7 +3150,7 @@ React.useEffect(() => {
               <h3>Итоги партии</h3>
               <table className="w-full">
                 <tbody>
-                  {((lane as any)?.gameResults || []).map((r: any) => (
+                  {((activeLane as any)?.gameResults || []).map((r: any) => (
                     <tr key={r.slot} className={r.place === 1 ? "text-amber-300" : "text-white"}>
                       <td className="py-1.5 w-9 text-center">
                         <span className={cn("tv-rank", r.place === 1 && "tv-rank--1", r.place === 2 && "tv-rank--2", r.place === 3 && "tv-rank--3")}>{r.place}</span>
@@ -3165,7 +3165,7 @@ React.useEffect(() => {
 
             <div className="tv-result-card tv-result-card--sky">
               <h3>Турнир · текущий заказ</h3>
-              {Array.isArray((lane as any)?.tournamentRanking) && (lane as any).tournamentRanking.length > 0 ? (
+              {Array.isArray((activeLane as any)?.tournamentRanking) && (activeLane as any).tournamentRanking.length > 0 ? (
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-slate-400 text-[10px] uppercase">
@@ -3177,7 +3177,7 @@ React.useEffect(() => {
                     </tr>
                   </thead>
                   <tbody>
-                    {(lane as any).tournamentRanking.slice(0, 5).map((t: any) => (
+                    {(activeLane as any).tournamentRanking.slice(0, 5).map((t: any) => (
                       <tr key={t.name} className="border-t border-white/10">
                         <td className="py-1"><span className="tv-rank tv-rank--sm">{t.rank}</span></td>
                         <td className="py-1 font-black uppercase italic truncate">{t.name}</td>
@@ -3193,10 +3193,10 @@ React.useEffect(() => {
 
             <div className="tv-result-card tv-result-card--rose">
               <h3>Рекорды клуба</h3>
-              {Array.isArray((lane as any)?.clubRecords?.best) && (lane as any).clubRecords.best.length > 0 ? (
+              {Array.isArray((activeLane as any)?.clubRecords?.best) && (activeLane as any).clubRecords.best.length > 0 ? (
                 <table className="w-full text-sm">
                   <tbody>
-                    {(lane as any).clubRecords.best.slice(0, 5).map((b: any, i: number) => (
+                    {(activeLane as any).clubRecords.best.slice(0, 5).map((b: any, i: number) => (
                       <tr key={i} className="border-t border-white/10">
                         <td className="py-1 w-7"><span className="tv-rank tv-rank--sm">{i + 1}</span></td>
                         <td className="py-1 font-black uppercase italic truncate">{b.name}</td>
@@ -3211,14 +3211,14 @@ React.useEffect(() => {
 
           {/* POSTGAME_INVITE_PLAYER_V2 */}
           {(() => {
-            const firstPlayerRaw = ((lane as any)?.players || [])[0];
+            const firstPlayerRaw = ((activeLane as any)?.players || [])[0];
             const firstPlayerName = (typeof firstPlayerRaw === "string"
               ? firstPlayerRaw
               : firstPlayerRaw?.name) || "Игрок 1";
-            const isTournamentFinished = (lane as any)?.mode === "game" && Number((lane as any)?.gameCountLeft) === 0;
-            const isTournamentNext = (lane as any)?.mode === "game" && Number((lane as any)?.gameCountLeft) > 0;
+            const isTournamentFinished = (activeLane as any)?.mode === "game" && Number((activeLane as any)?.gameCountLeft) === 0;
+            const isTournamentNext = (activeLane as any)?.mode === "game" && Number((activeLane as any)?.gameCountLeft) > 0;
             const nextSetText = isTournamentNext
-              ? `${firstPlayerName}, катите шар — начнётся партия ${(lane as any).gameCountPlayed + 1}/${(lane as any).gameCountPlayed + (lane as any).gameCountLeft}!`
+              ? `${firstPlayerName}, катите шар — начнётся партия ${(activeLane as any).gameCountPlayed + 1}/${(activeLane as any).gameCountPlayed + (activeLane as any).gameCountLeft}!`
               : `${firstPlayerName}, катите шар — начнётся новая игра!`;
 
             return (
@@ -3256,7 +3256,7 @@ React.useEffect(() => {
       {typeof document !== "undefined" && document.body && activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && createPortal(
         <>
           {isShatterType(activeBanner.type) && tvQuality >= 2 && <Shatter />}
-          <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (lane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} playerName={activeBanner.playerName} />
+          <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (activeLane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} playerName={activeBanner.playerName} />
         </>,
         document.body
       )}
@@ -3306,15 +3306,15 @@ React.useEffect(() => {
                   </span>
                 );
               })()}
-              {(lane as any)?.mode === "game" && ((lane as any)?.gameCountPlayed + (lane as any)?.gameCountLeft) > 0 && (
-                <span className="px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-black uppercase tracking-widest" title="Турнир">🏆 {(lane as any).gameCountPlayed}/{(lane as any).gameCountPlayed + (lane as any).gameCountLeft}</span>
+              {(activeLane as any)?.mode === "game" && ((activeLane as any)?.gameCountPlayed + (activeLane as any)?.gameCountLeft) > 0 && (
+                <span className="px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-black uppercase tracking-widest" title="Турнир">🏆 {(activeLane as any).gameCountPlayed}/{(activeLane as any).gameCountPlayed + (activeLane as any).gameCountLeft}</span>
               )}
             </div>
           </div>
         </div>
 
         {/* Верхний футер: предупреждение о граблях или таймер */}
-        {(lane as any)?.rakeBusy && activeLane.status === "busy" ? (
+        {(activeLane as any)?.rakeBusy && activeLane.status === "busy" ? (
           <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 z-30 tv-rake-chip">
             <span className="text-lg">🚫</span>
             <span className="tv-rake-chip-text">НЕ БРОСАЙ ШАР · ГРАБЛИ РАБОТАЮТ</span>
@@ -3353,7 +3353,7 @@ React.useEffect(() => {
         )}
 
         <div className="flex items-center gap-4">
-          {(lane as any)?.tone === "adult" && (
+          {(activeLane as any)?.tone === "adult" && (
             <div className="tv-adult-badge" title="Взрослый режим: нецензурная лексика">
               <span className="tv-adult-18">18+</span>
               <span className="tv-adult-text">НЕЦЕНЗУРНАЯ ЛЕКСИКА</span>
@@ -3523,7 +3523,7 @@ React.useEffect(() => {
                         return (
                           <td 
                           key={fIdx} 
-                          data-active-frame={isCurrent && fIdx === ((activeLane.currentFrame ?? (lane as any).current_frame ?? 1) - 1) ? "true" : "false"} 
+                          data-active-frame={isCurrent && fIdx === ((activeLane.currentFrame ?? (activeLane as any).current_frame ?? 1) - 1) ? "true" : "false"} 
                           className="border-l border-white/5 text-center"
                         >
                             <div className="flex flex-col items-center justify-center gap-1">
@@ -3733,15 +3733,15 @@ React.useEffect(() => {
         <AdPlayer lane={activeLane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
 </main>
 
-      {((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} themeId={activeThemeId} /> : null}
+      {((activeLane as any)?.equipment_busy || (activeLane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(activeLane?._force_rake_indicator)) ? <RakeIndicator active={true} themeId={activeThemeId} /> : null}
 
 
       
 
-      {tickerMsgs.length > 0 && (tvSettings as any)?.showTicker !== false && <TickerBar laneId={lane?.id} theme={theme} />}
+      {tickerMsgs.length > 0 && (tvSettings as any)?.showTicker !== false && <TickerBar laneId={activeLane?.id} theme={theme} />}
 
 {/* WELCOME_SCREEN_V1 (MAIN) */}
-      {welcomeData && lane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
+      {welcomeData && activeLane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
         <NewGameWelcomeOverlay
           data={welcomeData}
           themeId={activeThemeId}
@@ -3910,9 +3910,9 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
     const pSig = Array.isArray(lane && lane.players)
       ? lane.players.map((p: any) => (p && p.name) + ":" + (p && p.totalScore) + ":" + (p && Array.isArray(p.rolls) ? p.rolls.length : 0)).join("|")
       : "";
-    return lane + "|" + (lane && activeLane.id) + "|" + (lane && activeLane.status) + "|" + (lane && lane.currentPlayerIndex) + "|" + (lane && activeLane.currentFrame) + "|" + pSig + "|" + ((lane && (lane as any).last_event_time) || (lane && (lane as any).lastEventTime) || "");
+    return lane + "|" + (lane && lane.id) + "|" + (lane && lane.status) + "|" + (lane && lane.currentPlayerIndex) + "|" + (lane && lane.currentFrame) + "|" + pSig + "|" + ((lane && (lane as any).last_event_time) || (lane && (lane as any).lastEventTime) || "");
   }, [
-    lane && activeLane.id, lane && activeLane.status, lane && lane.currentPlayerIndex, lane && activeLane.currentFrame,
+    lane && lane.id, lane && lane.status, lane && lane.currentPlayerIndex, lane && lane.currentFrame,
     lane && lane.players,
     lane && (lane as any).last_event_time, lane && (lane as any).lastEventTime,
   ]);
@@ -3940,7 +3940,7 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
   const idleSec = Math.max(0, Math.floor(now - lastActivityRef.current));
   const themeKey = activeThemeId || "modern-dark";
   const chars: any[] = (IDLE_CHARACTERS[themeKey] || IDLE_CHARACTERS["modern-dark"] || []);
-  const statusOk = !!lane && (activeLane.status === "free" || activeLane.status === "busy" || activeLane.status === "time_expired");
+  const statusOk = !!lane && (lane.status === "free" || lane.status === "busy" || lane.status === "time_expired");
   const noActiveShot = lane && !lane._shot_processing && !lane._shot_now_processing && !lane.gameOver;
   const shouldShow = enabled && idleSec >= delaySec && chars.length > 0 && statusOk && noActiveShot && !hasModal;
 
@@ -3965,7 +3965,7 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
 
   const quoteStep = Math.floor(idleSec / 5);
   const curIdx = (lane && typeof lane.currentPlayerIndex === "number") ? lane.currentPlayerIndex : 0;
-  const curPlayer = (lane && activeLane.status === "busy" && Array.isArray(lane.players)) ? lane.players[curIdx] : null;
+  const curPlayer = (lane && lane.status === "busy" && Array.isArray(lane.players)) ? lane.players[curIdx] : null;
   const curPlayerName = curPlayer && curPlayer.name ? curPlayer.name : "";
 
   const card = (
@@ -4012,7 +4012,7 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
       <div className="tv-idle-char-status">
         {dismissing
           ? "🎳 Отличный бросок!"
-          : `Пауза ${idleSec} с · ${(lane && activeLane.status === "free") ? "дорожка свободна" : "ждём бросок"}`}
+          : `Пауза ${idleSec} с · ${(lane && lane.status === "free") ? "дорожка свободна" : "ждём бросок"}`}
       </div>
     </div>
   );

@@ -27,13 +27,13 @@ const pro_league_theme: ThemePlugin = {
     customCss: `@keyframes plSweep{0%{background-position:-240px 0%,0 0}100%{background-position:125% 0%,0 0}}
 @keyframes plFlash{0%,100%{opacity:.4;transform:scale(.98)}50%{opacity:.95;transform:scale(1.03)}}
 @keyframes plRow{0%,100%{box-shadow:inset 0 0 18px rgba(225,29,72,.22)}50%{box-shadow:inset 0 0 30px rgba(245,158,11,.28)}}
-.tv-theme-fx--pro-league{position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+.tv-theme-fx--pro-league{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--pro-league{display:none!important}
 [data-quality="2"] .tv-theme-fx--pro-league{background-image:linear-gradient(90deg,rgba(15,23,42,.04) 1px,transparent 1px),linear-gradient(rgba(15,23,42,.04) 1px,transparent 1px);background-size:48px 48px}
-[data-quality="3"] .tv-theme-fx--pro-league,[data-quality="4"] .tv-theme-fx--pro-league,[data-quality="5"] .tv-theme-fx--pro-league{background-image:linear-gradient(115deg,transparent 0%,rgba(225,29,72,.14) 50%,transparent 100%),linear-gradient(90deg,rgba(15,23,42,.03) 1px,transparent 1px);background-size:280px 100%,48px 48px;background-repeat:no-repeat,repeat;animation:plSweep 5.5s linear infinite}
-[data-quality="3"] .tv-pl-active-row,[data-quality="4"] .tv-pl-active-row,[data-quality="5"] .tv-pl-active-row{animation:plRow 2.8s ease-in-out infinite}
-[data-quality="4"] .tv-theme-fx--pro-league::before,[data-quality="5"] .tv-theme-fx--pro-league::before{content:"";position:absolute;inset:0;background-image:radial-gradient(ellipse 220px 60px at 14% 96%,rgba(225,29,72,.22) 0%,transparent 70%),radial-gradient(ellipse 220px 60px at 86% 96%,rgba(245,158,11,.22) 0%,transparent 70%);animation:plFlash 3.8s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--pro-league::after{content:"";position:absolute;inset:0;background-image:radial-gradient(11px 11px at 20% 24%,#fff 30%,rgba(225,29,72,.35) 65%,transparent),radial-gradient(11px 11px at 80% 24%,#fef08a 30%,rgba(245,158,11,.35) 65%,transparent);animation:plFlash 2.6s ease-in-out infinite}`,
+[data-quality="3"] .tv-theme-fx--pro-league,[data-quality="4"] .tv-theme-fx--pro-league,[data-quality="5"] .tv-theme-fx--pro-league, [data-quality="6"] .tv-theme-fx--pro-league {background-image:linear-gradient(115deg,transparent 0%,rgba(225,29,72,.14) 50%,transparent 100%),linear-gradient(90deg,rgba(15,23,42,.03) 1px,transparent 1px);background-size:280px 100%,48px 48px;background-repeat:no-repeat,repeat;animation:plSweep 5.5s linear infinite}
+[data-quality="3"] .tv-pl-active-row,[data-quality="4"] .tv-pl-active-row,[data-quality="5"] .tv-pl-active-row, [data-quality="6"] .tv-pl-active-row {animation:plRow 2.8s ease-in-out infinite}
+[data-quality="4"] .tv-theme-fx--pro-league::before,[data-quality="5"] .tv-theme-fx--pro-league::before, [data-quality="6"] .tv-theme-fx--pro-league::before {content:"";position:absolute;inset:0;background-image:radial-gradient(ellipse 220px 60px at 14% 96%,rgba(225,29,72,.22) 0%,transparent 70%),radial-gradient(ellipse 220px 60px at 86% 96%,rgba(245,158,11,.22) 0%,transparent 70%);animation:plFlash 3.8s ease-in-out infinite}
+[data-quality="5"] .tv-theme-fx--pro-league::after, [data-quality="6"] .tv-theme-fx--pro-league::after {content:"";position:absolute;inset:0;background-image:radial-gradient(11px 11px at 20% 24%,#fff 30%,rgba(225,29,72,.35) 65%,transparent),radial-gradient(11px 11px at 80% 24%,#fef08a 30%,rgba(245,158,11,.35) 65%,transparent);animation:plFlash 2.6s ease-in-out infinite}`,
   },
   idle: { bgClass: "bg-slate-100",
     textClass: "text-slate-900 font-sans",

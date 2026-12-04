@@ -50,7 +50,7 @@ const avatar_theme: ThemePlugin = {
         50%      { box-shadow: inset 0 0 38px rgba(168, 85, 247, 0.38), 0 0 28px rgba(34, 211, 238, 0.45); }
       }
 
-      .tv-theme-fx--avatar {
+      .tv-theme-fx--avatar {transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;
         position: absolute;
         inset: 0;
         pointer-events: none;
@@ -80,7 +80,7 @@ const avatar_theme: ThemePlugin = {
       /* GPU 3 (Стандарт): Слой 1 — мелкая мерцающая пыльца Пандоры + пульсация активной строки */
       [data-quality="3"] .tv-theme-fx--avatar,
       [data-quality="4"] .tv-theme-fx--avatar,
-      [data-quality="5"] .tv-theme-fx--avatar {
+      [data-quality="5"] .tv-theme-fx--avatar , [data-quality="6"] .tv-theme-fx--avatar  {
         background-image:
           radial-gradient(1.5px 1.5px at 12% 22%, #67e8f9 70%, transparent 100%),
           radial-gradient(2px 2px at 44% 64%, #e879f9 70%, transparent 100%),
@@ -91,13 +91,13 @@ const avatar_theme: ThemePlugin = {
       }
       [data-quality="3"] .tv-theme-avatar .tv-avatar-active-row,
       [data-quality="4"] .tv-theme-avatar .tv-avatar-active-row,
-      [data-quality="5"] .tv-theme-avatar .tv-avatar-active-row {
+      [data-quality="5"] .tv-theme-avatar .tv-avatar-active-row , [data-quality="6"] .tv-theme-avatar .tv-avatar-active-row  {
         animation: pandoraRowPulse 3.2s ease-in-out infinite;
       }
 
       /* GPU 4 (Высокий): + Слой 2 — средние биолюминесцентные искры с волновым параллаксом */
       [data-quality="4"] .tv-theme-fx--avatar::before,
-      [data-quality="5"] .tv-theme-fx--avatar::before {
+      [data-quality="5"] .tv-theme-fx--avatar::before , [data-quality="6"] .tv-theme-fx--avatar::before  {
         content: "";
         position: absolute;
         inset: 0;
@@ -113,7 +113,7 @@ const avatar_theme: ThemePlugin = {
       }
 
       /* GPU 5 (ULTRA+): + Слой 3 — крупные светящиеся семена Древа Душ с двойным гало */
-      [data-quality="5"] .tv-theme-fx--avatar::after {
+      [data-quality="5"] .tv-theme-fx--avatar::after , [data-quality="6"] .tv-theme-fx--avatar::after  {
         content: "";
         position: absolute;
         inset: 0;

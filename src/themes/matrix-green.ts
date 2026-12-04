@@ -24,7 +24,7 @@ export const theme: ThemeConfig = {
   fxClass: "tv-theme-fx--matrix-green",
   customCss: `
     .tv-theme-matrix-green{background:#010804}
-    .tv-theme-fx--matrix-green{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+    .tv-theme-fx--matrix-green{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 
     /* GPU 1: чистый высококонтрастный терминал */
     [data-quality="1"] .tv-theme-fx--matrix-green{display:none}
@@ -49,7 +49,7 @@ export const theme: ThemeConfig = {
     }
 
     /* GPU 5: правый каскад кода + яркий неоновый контур терминала */
-    [data-quality="5"] .tv-theme-fx--matrix-green{border:3px solid rgba(110,231,183,.90)}
+    [data-quality="5"] .tv-theme-fx--matrix-green, [data-quality="6"] .tv-theme-fx--matrix-green {border:3px solid rgba(110,231,183,.90)}
     [data-quality="5"] .tv-theme-fx--matrix-green::after,
     [data-quality="6"] .tv-theme-fx--matrix-green::after{
       content:"";position:absolute;top:0;bottom:0;right:0;width:24px;

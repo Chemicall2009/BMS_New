@@ -23119,3 +23119,34 @@ td[data-active-frame="true"]::after {
   will-change: transform;
   transform: translate3d(0,0,0);
 }
+
+
+/* ═══ AMLOGIC_ALL_THEMES_GPU_OPT_V3 ═══
+   Единая оптимизация всех 38+ тем для Amlogic S905W2 / Mali-G31:
+   - zero-repaint для таблицы счёта, шапки и футера
+   - аппаратное ускорение .tv-theme-fx и бегущей строки
+   - полная поддержка Уровня GPU 6 (ULTRA+) во всех темах */
+.tv-root[data-quality="6"] { --fx-speed: 0.85; --fx-intensity: 1.35; }
+.tv-root[data-quality="6"] .tv-theme-fx { opacity: 1 !important; }
+.tv-root .tv-score-table,
+.tv-root .tv-score-table *,
+.tv-root .tv-score-table *::before,
+.tv-root .tv-score-table *::after {
+  animation: none !important;
+  filter: none !important;
+}
+.tv-root[data-quality="3"] td[data-active-frame="true"]::after,
+.tv-root[data-quality="4"] td[data-active-frame="true"]::after,
+.tv-root[data-quality="5"] td[data-active-frame="true"]::after,
+.tv-root[data-quality="6"] td[data-active-frame="true"]::after {
+  animation: tvFrameOpacityOnly 1.6s ease-in-out infinite !important;
+  will-change: opacity;
+  transform: translateZ(0);
+}
+.tv-root .tv-theme-fx,
+.tv-root .tv-theme-fx::before,
+.tv-root .tv-theme-fx::after {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: opacity, transform;
+}

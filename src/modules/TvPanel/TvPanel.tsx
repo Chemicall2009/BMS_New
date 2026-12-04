@@ -2981,7 +2981,8 @@ React.useEffect(() => {
     return () => clearTimeout(t);
   }, [tvMode]);
 
-  if (!lane || lane.status === "free") {
+  const isDemoBoard = Boolean(urlParams && urlParams.get("demo") === "1");
+  if ((!lane || lane.status === "free") && !isDemoBoard) {
     return (
       <div className="fixed inset-0 w-screen h-screen overflow-hidden flex flex-col">
         <div className="flex-1 w-full h-full min-h-0 overflow-hidden relative">
@@ -3010,7 +3011,15 @@ React.useEffect(() => {
   const isTimeExpired = lane.status === "time_expired";
   const isExpiredNow = isFinished || isTimeExpired;
 
-  const players = Array.isArray(lane.players) ? lane.players : [];
+  const demoPlayers = [
+    { id: "d1", name: "НЕО", totalScore: 184, frames: [{ frameNumber: 1, rolls: ["X"], score: 30, isStrike: true }, { frameNumber: 2, rolls: ["X"], score: 60, isStrike: true }, { frameNumber: 3, rolls: ["9", "/"], score: 80, isSpare: true }] },
+    { id: "d2", name: "ТРИНИТИ", totalScore: 162, frames: [{ frameNumber: 1, rolls: ["9", "/"], score: 20, isSpare: true }, { frameNumber: 2, rolls: ["X"], score: 48, isStrike: true }, { frameNumber: 3, rolls: ["8", "1"], score: 57 }] },
+    { id: "d3", name: "МОРФЕУС", totalScore: 149, frames: [{ frameNumber: 1, rolls: ["8", "/"], score: 19, isSpare: true }, { frameNumber: 2, rolls: ["7", "2"], score: 28 }, { frameNumber: 3, rolls: ["X"], score: 48, isStrike: true }] },
+    { id: "d4", name: "АГЕНТ СМИТ", totalScore: 135, frames: [{ frameNumber: 1, rolls: ["7", "1"], score: 8 }, { frameNumber: 2, rolls: ["9", "/"], score: 27, isSpare: true }, { frameNumber: 3, rolls: ["8", "1"], score: 36 }] },
+  ];
+  const players = (isDemoBoard && (!Array.isArray(lane?.players) || lane.players.length === 0))
+    ? demoPlayers
+    : (Array.isArray(lane?.players) ? lane.players : []);
 
   const expiredRows = tvRankingRows(players);
   const sortedPlayers = [...players].sort((a, b) => {

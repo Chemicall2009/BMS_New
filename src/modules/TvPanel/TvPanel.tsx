@@ -2580,7 +2580,7 @@ React.useEffect(() => {
       frames++;
       if (now - lastTs >= 3000) {
         const fps = (frames * 1000) / (now - lastTs);
-        try { (window as any).__BOWSYS_TV_FPS__ = Math.round(fps); document.documentElement.dataset.tvFps = String(Math.round(fps)); } catch {}
+        try { (window as any).__BOWSYS_TV_FPS__ = Math.round(fps); document.documentElement.dataset.tvFps = String(Math.round(fps)); console.log('TV_RAF_FPS=' + Math.round(fps) + ' q=' + tvQuality); } catch {}
         frames = 0;
         lastTs = now;
         if (fps < 20) {
@@ -3053,8 +3053,9 @@ React.useEffect(() => {
      data-quality={tvQuality}
      data-players={players.length}>
       {(theme as any).customCss && <style dangerouslySetInnerHTML={{ __html: (theme as any).customCss }} />}
-      {(theme as any).fxClass && <div className={(theme as any).fxClass} aria-hidden="true" />}
-      {tvQuality >= 3 && <div className={cn("tv-theme-fx", `tv-theme-fx--${activeThemeId}`)} />}
+      {(theme as any).fxClass
+        ? <div className={cn("tv-theme-fx", (theme as any).fxClass)} aria-hidden="true" />
+        : (tvQuality >= 3 && <div className={cn("tv-theme-fx", `tv-theme-fx--${activeThemeId}`)} aria-hidden="true" />)}
       {/* Status Overlays */}
       <AnimatePresence>
         {isPaused && (

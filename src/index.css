@@ -382,3 +382,9 @@
 [data-quality="3"] .blur-xl {
   filter: none !important;
 }
+
+
+/* Если у темы есть собственный .tv-theme-fx, убираем лишние 3 слоя .tv-ambient для экономии fillrate GPU */
+.tv-root:has(.tv-theme-fx) .tv-ambient {
+  display: none !important;
+}

@@ -1596,25 +1596,62 @@ def create_app(
     
 
     @app.post("/api/android-tv/{tv_id}/bind")
-
-    
-
-    async def api_android_tv_bind(tv_id: str, payload: Dict[str, Any] = Body(default={})):
-
-    
-
-        return android_tv_mgr.bind_lane(
+    async def api_android_tv_bind(tv_id: str, payload: Dict[str, Any] = Body(default={}), request: Request = None):
+        lane_val = (payload or {}).get("lane")
+        ip_val = str((payload or {}).get("ip") or "").strip()
+        rec = android_tv_mgr.bind_lane(
             tv_id,
-            lane=(payload or {}).get("lane"),
+            lane=lane_val,
             name=str((payload or {}).get("name") or tv_id),
-            ip=str((payload or {}).get("ip") or ""),
+            ip=ip_val,
         )
+        lane_num = rec.get("lane")
+        target_ip = (rec.get("ip") or ip_val).strip()
+        tv_url = ""
+        if lane_num:
+            srv_host = ""
+            if request is not None:
+                hdr_host = (request.headers.get("host") or "").strip()
+                if hdr_host and not hdr_host.startswith("127.") and not hdr_host.startswith("localhost"):
+                    srv_host = hdr_host
+            if not srv_host:
+                import socket as _sk
+                try:
+                    _s = _sk.socket(_sk.AF_INET, _sk.SOCK_DGRAM)
+                    _s.connect((target_ip or "192.168.2.1", 80))
+                    _local_ip = _s.getsockname()[0]
+                    _s.close()
+                    if _local_ip and not _local_ip.startswith("127."):
+                        srv_host = f"{_local_ip}:3000"
+                except Exception:
+                    pass
+            if not srv_host:
+                canon = str((settings_mgr.get().get("networkSettings") or {}).get("canonicalIp") or "192.168.2.99").strip()
+                srv_host = f"{canon}:3000"
 
-    
+            tv_url = f"http://{srv_host}/tv/{int(lane_num)}"
+            bench = rec.get("bench_report") or {}
+            if bench.get("recommended_quality"):
+                q = int(bench["recommended_quality"])
+                res = str(bench.get("recommended_resolution") or "1920x1080")
+                tv_url = f"{tv_url}?kiosk=1&quality={q}&res={res}"
 
-    
+            android_tv_mgr.upsert(tv_id, {"last_url": tv_url})
+            android_tv_mgr.queue_command(tv_id, {"cmd": "open_url", "url": tv_url, "lane": int(lane_num)})
+            if target_ip:
+                try:
+                    await android_tv_mgr.open_url(target_ip, tv_url)
+                except Exception as _oe:
+                    logger.warning("[AndroidTV] auto open_url failed for %s: %s", target_ip, _oe)
 
-    
+        return {**rec, "tv_url": tv_url}
+
+    @app.post("/api/android-tv/{tv_id}/unbind")
+    async def api_android_tv_unbind(tv_id: str):
+        res = android_tv_mgr.unbind_lane(tv_id)
+        if res is None:
+            raise HTTPException(status_code=404, detail="Приставка не найдена")
+        return {"ok": True, "device": res}
 
     @app.delete("/api/android-tv/{tv_id}")
 
@@ -1703,7 +1740,17 @@ def create_app(
 
     
 
+            if cmd == "stop_kiosk": return await android_tv_mgr.stop_kiosk(ip)
             if cmd == "home":       return await android_tv_mgr.keyevent(ip, "HOME")
+            if cmd == "dpad_up":    return await android_tv_mgr.keyevent(ip, "DPAD_UP")
+            if cmd == "dpad_down":  return await android_tv_mgr.keyevent(ip, "DPAD_DOWN")
+            if cmd == "dpad_left":  return await android_tv_mgr.keyevent(ip, "DPAD_LEFT")
+            if cmd == "dpad_right": return await android_tv_mgr.keyevent(ip, "DPAD_RIGHT")
+            if cmd == "dpad_ok":    return await android_tv_mgr.keyevent(ip, "DPAD_CENTER")
+            if cmd == "menu":       return await android_tv_mgr.keyevent(ip, "MENU")
+            if cmd == "vol_up":     return await android_tv_mgr.keyevent(ip, "VOLUME_UP")
+            if cmd == "vol_down":   return await android_tv_mgr.keyevent(ip, "VOLUME_DOWN")
+            if cmd == "mute":       return await android_tv_mgr.keyevent(ip, "VOLUME_MUTE")
 
     
 
@@ -5227,6 +5274,17 @@ def create_app(
         dst.write_bytes(data)
         return {"ok": True, "size_mb": round(len(data) / (1024 * 1024), 2), "url": "/downloads/bowsys-kiosk.apk"}
 
+
+    @app.post("/api/android-tv/{tv_id}/pull-benchmark")
+    async def api_android_tv_pull_benchmark(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+        tv = android_tv_mgr.get(tv_id) or {}
+        ip = str((payload or {}).get("ip") or tv.get("ip") or "").strip()
+        if not ip:
+            raise HTTPException(status_code=400, detail="Не указан IP-адрес приставки")
+        res = await android_tv_mgr.pull_benchmark(ip, tv_id=tv_id)
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error") or "Не удалось получить отчёт с приставки")
+        return res
 
     @app.post("/api/android-tv/{tv_id}/benchmark")
     async def api_android_tv_benchmark(tv_id: str, payload: Dict[str, Any] = Body(default={})):

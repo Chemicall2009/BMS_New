@@ -5,6 +5,7 @@ type TV = {
   id: string; name: string; ip: string; lane: number | null;
   online: boolean; last_seen_ago?: number | null; last_url?: string;
   model?: string; android?: string; mac?: string; uptime_sec?: number; rssi?: number;
+  role?: string; fps?: number; gpu_level?: number; ram_mb?: number;
 };
 type Discovered = { ip: string; model?: string; android?: string; adb_ok?: boolean; source?: string };
 type Info = { model?: string; android?: string; uptime_sec?: number; mac?: string; battery?: string };
@@ -41,7 +42,7 @@ export function AndroidTVPanel() {
   const [groupLane, setGroupLane] = useState(1);
   const apkInputRef = useRef<HTMLInputElement | null>(null);
 
-  const serverOrigin = typeof window !== "undefined" ? window.location.origin : "http://192.168.2.134:3000";
+  const serverOrigin = typeof window !== "undefined" ? window.location.origin : "http://192.168.2.99:3000";
   const apkDownloadUrl = `${serverOrigin}/downloads/bowsys-kiosk.apk`;
 
   async function loadApkInfo() {
@@ -158,6 +159,29 @@ export function AndroidTVPanel() {
       });
       setBindFor(null); setBindName(""); setBindIp(""); load();
     } finally { setBusy(false); }
+  }
+
+  async function changeLane(tv: TV, newLane: number) {
+    setBusy(true);
+    try {
+      await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/bind`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lane: newLane, name: tv.name, ip: tv.ip }),
+      });
+      const targetUrl = `${serverOrigin}/tv/${newLane}`;
+      await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/command`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cmd: "open_url", ip: tv.ip, url: targetUrl }),
+      });
+      setMsg(`✅ ${tv.name}: назначена Дорожка ${newLane}`);
+      load();
+    } catch (e: any) {
+      setMsg(`❌ ${tv.name}: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function unbind(tv: TV) {
@@ -287,12 +311,34 @@ export function AndroidTVPanel() {
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={`size-2.5 rounded-full shrink-0 ${tv.online ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
                   <span className="text-sm font-black text-slate-900 truncate">{tv.name}</span>
+                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${tv.role === "MASTER" ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}>
+                    {tv.role || "SLAVE"}
+                  </span>
                 </div>
                 <button onClick={() => unbind(tv)} className="text-slate-300 hover:text-rose-500 text-xs" title="Удалить">🗑</button>
               </div>
               <div className="space-y-0.5 text-[11px] text-slate-500 font-mono mb-3">
                 <p>IP: {tv.ip || "—"}</p>
-                <p>Дорожка: {tv.lane ?? "—"}</p>
+                <div className="flex items-center gap-2 py-0.5">
+                  <span>Дорожка:</span>
+                  <select
+                    value={tv.lane ?? 1}
+                    onChange={(e) => changeLane(tv, parseInt(e.target.value, 10))}
+                    disabled={busy}
+                    className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 font-bold text-[11px]"
+                  >
+                    {lanesList.map((n) => (
+                      <option key={n} value={n}>№ {n}</option>
+                    ))}
+                  </select>
+                </div>
+                {(tv.fps != null || tv.gpu_level != null || tv.ram_mb != null) && (
+                  <p className="text-indigo-700 font-bold">
+                    {tv.fps != null ? `FPS: ${tv.fps} · ` : ""}
+                    {tv.gpu_level != null ? `GPU: Ур.${tv.gpu_level} · ` : ""}
+                    {tv.ram_mb != null ? `RAM: ${tv.ram_mb} МБ` : ""}
+                  </p>
+                )}
                 {(tv.model || inf.model) && <p>Модель: {tv.model || inf.model}</p>}
                 {(tv.android || inf.android) && <p>Android: {tv.android || inf.android}</p>}
                 {tv.online && tv.last_seen_ago != null && <p>Был: {Math.round(tv.last_seen_ago)} с назад</p>}
@@ -302,11 +348,19 @@ export function AndroidTVPanel() {
                 {tv.last_url && <p className="truncate">URL: {tv.last_url.split("/").slice(-2).join("/")}</p>}
               </div>
 
-              <button type="button" onClick={() => installApkToDevice(tv.id, tv.ip, tv.name)}
-                disabled={isInst || !tv.ip}
-                className="w-full mb-2 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5">
-                {isInst ? "⏳ Установка APK..." : "📲 Установить / Обновить APK"}
-              </button>
+              <div className="grid grid-cols-3 gap-1.5 mb-2">
+                <button type="button" onClick={() => installApkToDevice(tv.id, tv.ip, tv.name)}
+                  disabled={isInst || !tv.ip}
+                  className="col-span-2 py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1">
+                  {isInst ? "⏳ Установка..." : "📲 Обновить APK"}
+                </button>
+                <button type="button" onClick={() => cmd(tv, "launch_kiosk")}
+                  disabled={busy || !tv.ip}
+                  className="py-2 px-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
+                  title="Запустить BoWSys Kiosk и выдать права автостарта">
+                  🚀 Киоск
+                </button>
+              </div>
 
               <div className="grid grid-cols-6 gap-1">
                 <button onClick={() => cmd(tv, "info")} disabled={busy || !tv.ip}

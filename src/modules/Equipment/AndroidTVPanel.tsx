@@ -251,18 +251,26 @@ export function AndroidTVPanel() {
     finally { setTestingId(null); }
   }
 
-  async function applyRecommendedProfile(tv: TV, report: any) {
+  async function applyRecommendedProfile(tv: TV, report: any, overrideLevel?: number) {
     const lane = tv.lane || 1;
-    const q = report.recommended_quality || 3;
-    const res = report.recommended_resolution || "1920x1080";
-    const url = `${typeof window !== "undefined" ? window.location.origin : ""}/tv/${lane}?kiosk=1&quality=${q}&res=${res}`;
+    const lvl = Math.max(1, Math.min(6, overrideLevel ?? report.recommended_quality ?? 3));
+    const q = Math.max(1, Math.min(5, lvl));
+    const res = q <= 2 ? "1280x720" : (report.recommended_resolution || "1920x1080");
+    const url = `${serverOrigin}/tv/${lane}?kiosk=1&quality=${q}&res=${res}`;
     try {
+      if (tv.ip) {
+        await fetch(`http://${tv.ip}:3000/api/command`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "applyBenchmarkLevel", level: lvl }),
+        }).catch(() => {});
+      }
       await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/command`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cmd: "open_url", ip: tv.ip, url }),
       });
-      setMsg(`✅ ${tv.name}: GPU ${q} (${res}) → Дорожка ${lane}`);
+      setMsg(`✅ ${tv.name}: Уровень ${lvl} (GPU ${q}, ${res}) → Дорожка ${lane}`);
       setBenchReport(null);
+      load();
     } catch (e: any) { setMsg(`❌ Применение: ${e.message}`); }
   }
 
@@ -719,11 +727,11 @@ export function AndroidTVPanel() {
             {benchReport.report.recommendation_reason}</p>
 
             <div className="flex gap-3 pt-2">
-              <button onClick={() => runBenchmark(benchReport.tv)} disabled={testingId === benchReport.tv.id}
+              <button onClick={() => { setBenchReport(null); runDeviceStressBenchmark(benchReport.tv); }} disabled={testingId === benchReport.tv.id}
                 className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black uppercase">🔄 Повторить</button>
-              <button onClick={() => applyRecommendedProfile(benchReport.tv, benchReport.report)}
+              <button onClick={() => applyRecommendedProfile(benchReport.tv, benchReport.report, inspectedBenchLevel ?? benchReport.report.recommended_quality)}
                 className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase shadow-md">
-                ✅ Применить GPU {benchReport.report.recommended_quality} к Дорожке №{benchReport.tv.lane || 1}
+                ✅ Применить Ур.{inspectedBenchLevel ?? benchReport.report.recommended_quality} к Дорожке №{benchReport.tv.lane || 1}
               </button>
             </div>
           </div>

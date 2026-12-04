@@ -562,7 +562,7 @@ class AndroidTVManager:
             elif total_ram_mb <= 2150 or measured_fps < 46: rec_level = 2
             elif measured_fps < 55 or total_ram_mb <= 3200: rec_level = 3
             else: rec_level = 4
-        rec_q = max(1, min(5, int(rec_level)))
+        rec_q = max(1, min(6, int(rec_level)))
         rec_res = "1280x720" if rec_q <= 2 else "1920x1080"
         source_note = "Из хранилища kioskBowsys" if parsed else "Системные метрики + лог приложения"
         report = {
@@ -686,7 +686,7 @@ class AndroidTVManager:
         if ceiling_level is None:
             passed = [int(k) for k, v in recorded_levels.items() if int(v) >= 45]
             ceiling_level = max(passed) if passed else 1
-        rec_q = max(1, min(5, int(ceiling_level)))
+        rec_q = max(1, min(6, int(ceiling_level)))
         if diag["total_ram_mb"] <= 1200 and rec_q > 1: rec_q = 1
         elif diag["total_ram_mb"] <= 2100 and rec_q > 2: rec_q = 2
         rec_res = "1280x720" if rec_q <= 2 else "1920x1080"

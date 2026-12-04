@@ -254,7 +254,7 @@ export function AndroidTVPanel() {
   async function applyRecommendedProfile(tv: TV, report: any, overrideLevel?: number) {
     const lane = tv.lane || 1;
     const lvl = Math.max(1, Math.min(6, overrideLevel ?? report.recommended_quality ?? 3));
-    const q = Math.max(1, Math.min(5, lvl));
+    const q = Math.max(1, Math.min(6, lvl));
     const res = q <= 2 ? "1280x720" : (report.recommended_resolution || "1920x1080");
     const url = `${serverOrigin}/tv/${lane}?kiosk=1&quality=${q}&res=${res}`;
     try {

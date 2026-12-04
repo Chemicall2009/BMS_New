@@ -2557,7 +2557,7 @@ React.useEffect(() => {
     }
   }, [_isRakeNow]);
   const pgCfg = POSTGAME_CONFIGS[activeThemeId] || POSTGAME_CONFIGS["modern-dark"];
-  const tvQuality = Math.max(1, Math.min(5, Number((tvSettings as any)?.quality ?? 3)));
+  const tvQuality = Math.max(1, Math.min(6, Number((tvSettings as any)?.quality ?? 3)));
   const tvResolution = String((tvSettings as any)?.resolution || "1920x1080");
   const foulPending = (lane as any)?.foulPending as { deadline?: number; windowSec?: number; token?: string } | undefined;
   const [foulLeft, setFoulLeft] = React.useState(0);

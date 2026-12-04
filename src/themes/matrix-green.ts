@@ -20,10 +20,10 @@ export const theme: ThemeConfig = {
   pinHit: "bg-emerald-950 border border-emerald-800/45 text-emerald-700/50",
   ballActive: "bg-emerald-400",
   ballInactive: "bg-emerald-950 border border-emerald-800/50",
-  fontFamily: "font-mono",
+  fontFamily: "font-sans",
   fxClass: "tv-theme-fx--matrix-green",
   customCss: `
-    .tv-theme-matrix-green{background:#010804;box-shadow:inset 0 0 0 3px rgba(52,211,153,.55)}
+    .tv-theme-matrix-green{background:#010804}
     .tv-theme-fx--matrix-green{transform:translateZ(0);backface-visibility:hidden;will-change:opacity;position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 
     [data-quality="1"] .tv-theme-fx--matrix-green{display:none}
@@ -60,8 +60,6 @@ export const theme: ThemeConfig = {
       background-size:340px 360px,400px 420px,320px 340px;
       animation:mxCodeFlickerB 1.7s ease-in-out infinite;
     }
-
-    [data-quality="6"].tv-theme-matrix-green{box-shadow:inset 0 0 0 4px #6ee7b7}
 
     @keyframes mxCodeFlickerA{0%,100%{opacity:.45}50%{opacity:1}}
     @keyframes mxCodeFlickerB{0%,100%{opacity:1}50%{opacity:.42}}

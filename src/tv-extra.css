@@ -23150,3 +23150,11 @@ td[data-active-frame="true"]::after {
   backface-visibility: hidden;
   will-change: opacity, transform;
 }
+
+
+/* ═══ AMLOGIC_MATRIX_GREEN_FAST_PATH ═══ */
+.tv-theme-matrix-green,
+.tv-theme-matrix-green * {
+  text-shadow: none !important;
+  box-shadow: none !important;
+}

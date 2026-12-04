@@ -96,19 +96,30 @@ async def periodic_maintenance(registry_mgr: RegistryManager, state_mgr: StateMa
                         except Exception:
                             pass
 
-            # 2. Every 60 seconds decrement active lane game time
+            # 2. Каждые 10с проверяем time_expired/finished, каждые 60с списываем минуту
             minute_counter += 10
-            if minute_counter >= 60:
+            tick_minute = (minute_counter >= 60)
+            if tick_minute:
                 minute_counter = 0
-                for lane_id in list(state_mgr.lanes.keys()):
-                    lane = state_mgr.lanes[lane_id]
-                    if lane["status"] == "busy":
-                        if lane["mode"] == "time" and lane["time_left_min"] > 0:
+
+            any_changed = False
+            for lane_id in list(state_mgr.lanes.keys()):
+                lane = state_mgr.lanes[lane_id]
+                st = lane.get("status")
+                if st == "busy":
+                    if tick_minute:
+                        if lane.get("mode") == "time" and lane.get("time_left_min", 0) > 0:
                             lane["time_left_min"] -= 1
-                        
-                        # Use tariff engine for limit checks (auto power off, finish frame etc)
                         await tariff_engine.check_lane_limits(lane_id)
                         await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+                        any_changed = True
+                elif st in ("time_expired", "finished"):
+                    prev_st = st
+                    await tariff_engine.check_lane_limits(lane_id)
+                    if lane.get("status") != prev_st or tick_minute:
+                        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+                        any_changed = True
+            if tick_minute or any_changed:
                 state_mgr.save_snapshot()
         except asyncio.CancelledError:
             break

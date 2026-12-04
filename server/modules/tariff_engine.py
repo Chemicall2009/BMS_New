@@ -29,22 +29,22 @@ class TariffEngine:
             return
 
         if lane["mode"] == "time":
-            if lane["time_left_min"] <= 0 or lane["status"] == "time_expired":
-                if lane["payment_type"] == "prepaid":
-                    if not lane["allow_current_frame"]:
-                        lane["allow_current_frame"] = True
-                        lane["status"] = "time_expired"
-                        logger.info("Lane %d: Time expired, allowing current frame to finish", lane_id)
+            if lane.get("time_left_min", 0) <= 0 or lane.get("status") == "time_expired":
+                if lane.get("payment_type", "prepaid") == "prepaid":
+                    # Сначала проверяем: фрейм завершён? → сразу POWER_OFF
+                    if self._is_frame_completed(lane):
+                        await self.stop_lane_power(lane_id)
+                        lane["status"] = "finished"
+                        lane["allow_current_frame"] = False
+                        logger.info("Lane %d: Time expired + frame complete → FBox POWER_OFF", lane_id)
                         if self.broadcast_callback:
                             await self.broadcast_callback("STATUS", {"lane_id": lane_id, "lane": lane})
-                    else:
-                        if self._is_frame_completed(lane):
-                            await self.stop_lane_power(lane_id)
-                            lane["status"] = "finished"
-                            lane["allow_current_frame"] = False
-                            logger.info("Lane %d: Time expired and frame complete, power off", lane_id)
-                            if self.broadcast_callback:
-                                await self.broadcast_callback("STATUS", {"lane_id": lane_id, "lane": lane})
+                    elif not lane.get("allow_current_frame"):
+                        lane["allow_current_frame"] = True
+                        lane["status"] = "time_expired"
+                        logger.info("Lane %d: Time expired, allowing current frame (FBox hw sleep armed)", lane_id)
+                        if self.broadcast_callback:
+                            await self.broadcast_callback("STATUS", {"lane_id": lane_id, "lane": lane})
                 else:
                     lane["owed_minutes"] += 1
         

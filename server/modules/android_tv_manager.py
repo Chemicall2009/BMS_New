@@ -378,62 +378,115 @@ class AndroidTVManager:
         idx = raw.find(png_sig)
         return raw[idx:] if idx >= 0 else b""
 
-    async def discover(self, subnet: str = "192.168.2.0/24") -> List[Dict[str, Any]]:
-        found: List[Dict[str, Any]] = []
+    async def discover(self, subnet: str = "") -> List[Dict[str, Any]]:
+        """Универсальный поиск ATV в любой сети: HTTP :3000 + ADB :5555 + mDNS + ARP."""
+        import ipaddress, urllib.request, subprocess
+        found_map: Dict[str, Dict[str, Any]] = {}
 
+        def _add(ip: str, source: str, extra: Optional[Dict[str, Any]] = None):
+            ip = (ip or "").strip()
+            if not ip or ip.endswith(".0") or ip.endswith(".255") or ip.startswith("127."): return
+            if ip not in found_map:
+                found_map[ip] = {"ip": ip, "model": "", "android": "", "source": source, "adb_ok": False, "http_ok": False}
+            elif source not in found_map[ip]["source"]:
+                found_map[ip]["source"] += f"+{source}"
+            if extra:
+                for k, v in extra.items():
+                    if v and not found_map[ip].get(k): found_map[ip][k] = v
+
+        # Heartbeat registry
         for tv in self.list():
             if tv.get("ip"):
-                found.append({
-                    "ip": tv["ip"],
-                    "model": tv.get("model", ""),
-                    "android": tv.get("android", ""),
-                    "source": "heartbeat",
-                    "adb_ok": False,
-                })
+                _add(tv["ip"], "heartbeat", {"model": tv.get("model",""), "android": tv.get("android",""), "tv_id": tv.get("id",""), "lane": tv.get("lane")})
 
+        # mDNS
         try:
-            r = await self._run(ADB, "mdns", "services", timeout=8)
-            for line in r["out"].decode(errors="replace").split("\n"):
+            r = await self._run(ADB, "mdns", "services", timeout=6)
+            for line in r["out"].decode(errors="replace").splitlines():
                 if "_adb" in line or "_androidtvremote" in line:
-                    parts = line.split()
-                    if parts:
-                        addr = parts[-1]
-                        ip = addr.split(":")[0]
-                        if not any(x["ip"] == ip for x in found):
-                            found.append({"ip": ip, "source": "mdns"})
-        except Exception:
-            pass
+                    m = re.search(r"(\d+\.\d+\.\d+\.\d+)", line)
+                    if m: _add(m.group(1), "mdns")
+        except Exception: pass
 
+        # ARP
         try:
-            r = await self._run("arp", "-an", timeout=5)
-            for line in r["out"].decode(errors="replace").split("\n"):
-                if "192.168." in line:
-                    m = re.search(r"(\d+\.\d+\.\d+\.\d+)\s+at\s+([0-9a-f:]+)", line)
-                    if m:
-                        ip = m.group(1)
-                        if not any(x["ip"] == ip for x in found):
-                            found.append({"ip": ip, "source": "arp"})
-        except Exception:
-            pass
+            r = await self._run("arp", "-an", timeout=4)
+            for line in r["out"].decode(errors="replace").splitlines():
+                m = re.search(r"(\d+\.\d+\.\d+\.\d+)", line)
+                if m: _add(m.group(1), "arp")
+        except Exception: pass
 
-        async def _probe(item: Dict[str, Any]) -> None:
-            ip = item.get("ip", "")
-            if not ip or ip.endswith(".255") or ip.endswith(".1"):
-                item["adb_ok"] = False
-                return
+        # Active subnet scan
+        nets = set()
+        if subnet:
+            try: nets.add(str(ipaddress.ip_network(subnet, strict=False)))
+            except: pass
+        try:
+            out = subprocess.check_output(["ip", "-4", "-o", "addr", "show", "scope", "global"], timeout=3).decode(errors="replace")
+            for line in out.splitlines():
+                m = re.search(r"inet\s+(\d+\.\d+\.\d+\.\d+)/(\d+)", line)
+                if m:
+                    ip_str = m.group(1)
+                    if not ip_str.startswith("127."):
+                        nets.add(str(ipaddress.ip_network(f"{ip_str}/24", strict=False)))
+        except: pass
+        if not nets: nets.add("192.168.2.0/24")
+
+        local_ip = self._detect_local_ip_for("8.8.8.8")
+        scan_ips = []
+        for sn in nets:
+            try:
+                net = ipaddress.ip_network(sn, strict=False)
+                for host in net.hosts():
+                    hs = str(host)
+                    if hs != local_ip and not hs.endswith(".1"): scan_ips.append(hs)
+            except: pass
+
+        sem = asyncio.Semaphore(64)
+        async def _scan(target_ip: str):
+            async with sem:
+                kiosk_open = adb_open = False
+                for port in (3000, 5555):
+                    try:
+                        _, w = await asyncio.wait_for(asyncio.open_connection(target_ip, port), timeout=0.35)
+                        w.close()
+                        try: await w.wait_closed()
+                        except: pass
+                        if port == 3000: kiosk_open = True
+                        else: adb_open = True
+                    except: pass
+                if kiosk_open:
+                    def _fetch(ip_a=target_ip):
+                        try:
+                            with urllib.request.urlopen(f"http://{ip_a}:3000/api/state", timeout=0.9) as resp:
+                                if resp.status == 200: return json.loads(resp.read().decode())
+                        except: pass
+                        return None
+                    st = await asyncio.to_thread(_fetch)
+                    if isinstance(st, dict) and ("deviceRole" in st or "currentFps" in st or "slides" in st):
+                        _add(target_ip, "kiosk_http", {"http_ok": True, "model": str(st.get("deviceModel","")), "role": str(st.get("deviceRole","")).upper()})
+                if adb_open: _add(target_ip, "adb_scan")
+
+        if scan_ips: await asyncio.gather(*[_scan(h) for h in scan_ips])
+
+        # ADB probe all candidates
+        async def _probe(item):
+            ip = item.get("ip","")
+            if not ip: return
             c = await self.adb_connect(ip)
             item["adb_ok"] = c["ok"]
             if c["ok"]:
                 try:
-                    item["model"] = await self.getprop(ip, "ro.product.model")
-                    item["android"] = await self.getprop(ip, "ro.build.version.release")
-                except Exception:
-                    pass
+                    m = await self.getprop(ip, "ro.product.model")
+                    a = await self.getprop(ip, "ro.build.version.release")
+                    if m: item["model"] = m
+                    if a: item["android"] = a
+                except: pass
 
-        await asyncio.gather(*[_probe(it) for it in found])
-        return found
-
-
+        candidates = list(found_map.values())
+        await asyncio.gather(*[_probe(it) for it in candidates])
+        verified = [it for it in candidates if it.get("adb_ok") or it.get("http_ok") or "heartbeat" in it.get("source","") or "mdns" in it.get("source","")]
+        return sorted(verified, key=lambda x: (x.get("lane") or 999, x.get("ip","")))
 
     async def benchmark(self, ip: str, tv_id: str = "") -> Dict[str, Any]:
         """Аппаратный и графический тест Android TV приставки по ADB."""
@@ -590,7 +643,9 @@ class AndroidTVManager:
 
 
 
-    async def run_diagnostics(self, ip: str, server_ip: str = "192.168.2.99") -> Dict[str, Any]:
+    async def run_diagnostics(self, ip: str, server_ip: str = "") -> Dict[str, Any]:
+        if not server_ip:
+            server_ip = self._detect_local_ip_for(ip)
         """Полная аппаратная и сетевая диагностика приставки."""
         c = await self.adb_connect(ip)
         if not c.get("ok"):
@@ -650,7 +705,7 @@ class AndroidTVManager:
                 "total_ram_mb": total_ram_mb, "avail_ram_mb": avail_ram_mb, "storage_free": storage_free,
                 "temp_c": temp_c, "webview": webview_ver, "ping_ms": ping_ms, "checks": checks}
 
-    async def run_device_benchmark(self, ip: str, tv_id: str = "", server_ip: str = "192.168.2.99") -> Dict[str, Any]:
+    async def run_device_benchmark(self, ip: str, tv_id: str = "", server_ip: str = "") -> Dict[str, Any]:
         """6-уровневый стресс-тест на приставке + диагностика."""
         diag = await self.run_diagnostics(ip, server_ip=server_ip)
         if not diag.get("ok"): return diag

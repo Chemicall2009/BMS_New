@@ -10,7 +10,7 @@ function normVer(v?: string): string {
 
 export const VersionBadge: React.FC<{ onOpenSystem?: () => void }> = ({ onOpenSystem }) => {
   const [serverVer, setServerVer] = useState<string>("");
-  const [adminVer, setAdminVer] = useState<string>("5.31.0");
+  const [adminVer, setAdminVer] = useState<string>("5.32.0");
   const [behindCount, setBehindCount] = useState<number>(0);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export const VersionBadge: React.FC<{ onOpenSystem?: () => void }> = ({ onOpenSy
         if (r.ok && alive) {
           const d = await r.json();
           const sv = normVer(d?.server || d?.version || "");
-          const av = normVer(d?.admin || "5.31.0");
+          const av = normVer(d?.admin || "5.32.0");
           if (sv) setServerVer(sv);
           if (av) setAdminVer(av);
         }

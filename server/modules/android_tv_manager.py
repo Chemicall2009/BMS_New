@@ -79,6 +79,40 @@ class AndroidTVManager:
         self._save()
         return self._tvs[tv_id]
 
+
+    def bind_lane(self, tv_id: str, lane: Optional[int], name: str = "", ip: str = "") -> Dict[str, Any]:
+        """Привязка к дорожке с очисткой дублей по IP."""
+        clean_ip = (ip or "").strip()
+        clean_lane = int(lane) if (lane is not None and str(lane).isdigit() and int(lane) > 0) else None
+        if clean_ip:
+            for oid in list(self._tvs.keys()):
+                if oid != tv_id and (self._tvs[oid].get("ip") or "").strip() == clean_ip:
+                    old = self._tvs.pop(oid)
+                    if tv_id not in self._tvs:
+                        self._tvs[tv_id] = old
+                        self._tvs[tv_id]["id"] = tv_id
+        if clean_lane is not None:
+            for oid, otv in self._tvs.items():
+                if oid != tv_id and otv.get("lane") == clean_lane:
+                    otv["lane"] = None
+        if tv_id not in self._tvs:
+            self._tvs[tv_id] = {"id": tv_id, "name": name or tv_id, "ip": clean_ip, "lane": clean_lane, "first_seen": time.time()}
+        else:
+            if name: self._tvs[tv_id]["name"] = name
+            if clean_ip: self._tvs[tv_id]["ip"] = clean_ip
+            self._tvs[tv_id]["lane"] = clean_lane
+        self._tvs[tv_id]["updated_at"] = time.time()
+        self._save()
+        return self._tvs[tv_id]
+
+    def unbind_lane(self, tv_id: str) -> Optional[Dict[str, Any]]:
+        """Отвязать от дорожки, оставив в реестре."""
+        if tv_id not in self._tvs: return None
+        self._tvs[tv_id]["lane"] = None
+        self._tvs[tv_id]["updated_at"] = time.time()
+        self._save()
+        return self._tvs[tv_id]
+
     def remove(self, tv_id: str) -> bool:
         if tv_id in self._tvs:
             del self._tvs[tv_id]

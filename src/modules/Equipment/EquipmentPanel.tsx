@@ -157,6 +157,39 @@ function RakeCalibrationCard() {
           <button onClick={() => setPoints([])} className="font-bold hover:text-rose-600">Сбросить метки</button>
         )}
       </div>
+      {/* STEP 6: ANDROID TV */}
+      {(activeStep === 6 || activeStep === "all") && (
+        <div className={cn("bg-white rounded-2xl border p-5 space-y-4 shadow-sm", checks.tv ? "border-emerald-200" : "border-amber-200")}>
+          <div className="flex items-center gap-3">
+            <span className={cn("size-7 rounded-full flex items-center justify-center text-xs font-black text-white", checks.tv ? "bg-emerald-600" : "bg-amber-500")}>6</span>
+            <div><h3 className="font-black text-slate-900 uppercase text-sm">ТВ-приставка (Android TV)</h3><p className="text-xs text-slate-500">Привязка, роль SLAVE, профиль GPU</p></div>
+            {laneTv && <span className={cn("ml-auto px-2.5 py-1 rounded-lg text-[10px] font-black uppercase", laneTv.online ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700")}>{laneTv.online ? "● ONLINE" : "● OFFLINE"}</span>}
+          </div>
+          {laneTv ? (
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">Приставка / Роль</div><div className="font-bold mt-1">{laneTv.name} ({laneTv.role || "SLAVE"})</div></div>
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">IP</div><div className="font-bold mt-1">{laneTv.ip || "—"}</div></div>
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">FPS</div><div className="font-bold mt-1">{laneTv.fps != null ? `${laneTv.fps} FPS` : "Не замерялся"}</div></div>
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">GPU / RAM</div><div className="font-bold mt-1">{laneTv.gpu_level ? `Ур.${laneTv.gpu_level}` : "Авто"}{laneTv.ram_mb ? ` · ${laneTv.ram_mb} МБ` : ""}</div></div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-500">К дорожке {lane} не привязана ТВ-приставка.</p>
+              {(androidTvs || []).filter((t: any) => !t.lane).map((ft: any) => (
+                <button key={ft.id} type="button" onClick={async () => {
+                  await fetch(`/api/android-tv/${encodeURIComponent(ft.id)}/bind`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lane, name: ft.name, ip: ft.ip }) });
+                  onRefreshTvs?.();
+                }} className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Привязать {ft.name} ({ft.ip})</button>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2 pt-2">
+            {laneTv?.ip && <button type="button" onClick={async () => { await fetch(`/api/android-tv/${encodeURIComponent(laneTv.id)}/command`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cmd: "launch_kiosk", ip: laneTv.ip }) }); }} className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">🚀 Киоск</button>}
+            {onOpenTvTab && <button type="button" onClick={onOpenTvTab} className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">📺 Управление ТВ →</button>}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
@@ -1172,7 +1205,7 @@ function TimersPanel({ settings, onUpdateSettings }: { settings: any; onUpdateSe
     </div>
   );
 }
-function WizardPanel({ settings, onUpdateSettings, cameraConfig, bcms, onOpenCalibration, onOpenBinding }: any) {
+function WizardPanel({ settings, onUpdateSettings, cameraConfig, bcms, androidTvs = [], onRefreshTvs, onOpenTvTab, onOpenCalibration, onOpenBinding }: any) {
   // SETUP_WIZARD_STEPPER_V1
   const [lane, setLane] = React.useState(1);
   const [activeStep, setActiveStep] = React.useState<number | "all">(1);
@@ -1191,6 +1224,7 @@ function WizardPanel({ settings, onUpdateSettings, cameraConfig, bcms, onOpenCal
 
   const gs = settings?.gameSettings || {};
   const bcm: any = (bcms || []).find((b: any) => Number(b.laneId ?? b.lane_id ?? b.lane) === Number(lane));
+  const laneTv: any = (androidTvs || []).find((t: any) => Number(t.lane) === Number(lane));
 
   React.useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 10000);
@@ -1285,9 +1319,10 @@ function WizardPanel({ settings, onUpdateSettings, cameraConfig, bcms, onOpenCal
     rake: !!(rake?.configured && rake?.in_place),
     timers: true,
     fbox: !!bcm,
+    tv: !!(laneTv && laneTv.online),
   };
   const okCount = Object.values(checks).filter(Boolean).length;
-  const totalSteps = 5;
+  const totalSteps = 6;
   const warnCount = totalSteps - okCount;
 
   const stepsMeta = [
@@ -1295,7 +1330,8 @@ function WizardPanel({ settings, onUpdateSettings, cameraConfig, bcms, onOpenCal
     { n: 2, key: "pins", label: "Кегли", icon: "gps_fixed", ok: checks.pins },
     { n: 3, key: "rake", label: "Грабли", icon: "straighten", ok: checks.rake },
     { n: 4, key: "timers", label: "Таймеры", icon: "timer", ok: checks.timers },
-    { n: 5, key: "fbox", label: "FBox", icon: "settings_input_component", ok: checks.fbox },
+    { n: 5, key: "fbox", label: "FBox", icon: "settings_input_component", ok: checks.fbox },,
+    { n: 6, key: "tv", label: "ТВ-панель", icon: "tv", ok: checks.tv },
   ];
 
   const copyReport = () => {
@@ -1807,6 +1843,11 @@ export const EquipmentPanel = ({
   const [activeBindingLane, setActiveBindingLane] = useState<number | null>(null);
   const [laneTestResults, setLaneTestResults] = useState<Record<number, any>>({});
   const [laneTesting, setLaneTesting] = useState<Record<number, boolean>>({});
+  const [androidTvs, setAndroidTvs] = useState<any[]>([]);
+  const refreshAndroidTvs = useCallback(() => {
+    fetch("/api/android-tv/list").then(r => r.ok ? r.json() : null).then(j => { if (j?.devices) setAndroidTvs(j.devices); }).catch(() => {});
+  }, []);
+  useEffect(() => { refreshAndroidTvs(); const t = setInterval(refreshAndroidTvs, 15000); return () => clearInterval(t); }, [refreshAndroidTvs]);
 
   const laneCount = settings?.laneCount || Object.keys(lanes).length || 4;
   const laneList = Array.from({ length: Math.max(4, laneCount) }, (_, i) => i + 1);
@@ -2362,7 +2403,10 @@ export const EquipmentPanel = ({
 
         {activeSubTab === "wizard" && (
           <WizardPanel
-            settings={settings as any}
+
+            androidTvs={androidTvs}
+            onRefreshTvs={refreshAndroidTvs}
+            onOpenTvTab={() => setActiveSubTab("android-tv")}            settings={settings as any}
             onUpdateSettings={onUpdateSettings}
             cameraConfig={cameraConfig}
             bcms={bcmsSafe}
@@ -2511,6 +2555,8 @@ export const EquipmentPanel = ({
                   const fboxOnline = fbox?.status === "online";
                   const camReady = Boolean(cam?.url);
                   const camCalib = Boolean(cam?.is_calibrated);
+                  const tvBox: any = (androidTvs || []).find((t: any) => Number(t.lane) === laneNum);
+                  const tvOnline = Boolean(tvBox && tvBox.online);
                   const fboxIp = fbox?.ipAddress || fbox?.ip || "";
                   const fboxVer = fbox?.firmwareVersion || fbox?.ver || "?";
                   return (
@@ -2519,7 +2565,7 @@ export const EquipmentPanel = ({
                         <span className="text-sm font-black italic text-slate-900">ДОРОЖКА {String(laneNum).padStart(2, "0")}</span>
                         <span className={cn(
                           "size-2.5 rounded-full",
-                          fboxOnline && camCalib ? "bg-emerald-500" : (fboxOnline || camReady) ? "bg-amber-400" : "bg-slate-300"
+                          fboxOnline && camCalib && tvOnline ? "bg-emerald-500" : (fboxOnline || camReady || tvOnline) ? "bg-amber-400" : "bg-slate-300"
                         )} />
                       </div>
 
@@ -2569,6 +2615,14 @@ export const EquipmentPanel = ({
                         )}>
                           {camCalib ? "CAL" : camReady ? "SET" : "—"}
                         </span>
+                      </div>
+                      {/* Android TV Row */}
+                      <div onClick={() => setActiveSubTab("android-tv")} className="p-2.5 rounded-lg bg-white border border-slate-100 hover:border-indigo-300 cursor-pointer transition-colors flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <MaterialIcon name="tv" className={cn("text-base shrink-0", tvOnline ? "text-indigo-600" : "text-slate-400")} />
+                          <div className="min-w-0"><div className="text-[11px] font-bold text-slate-800 truncate">{tvBox ? `${tvBox.name}${tvBox.fps ? ` · ${tvBox.fps} FPS` : ""}` : "ТВ не привязана"}</div><div className="text-[10px] text-slate-500 truncate">{tvBox?.ip ? `${tvBox.ip}${tvBox.gpu_level ? ` · GPU ${tvBox.gpu_level}` : ""}` : "Привязать приставку"}</div></div>
+                        </div>
+                        <span className={cn("px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0", tvOnline ? "bg-indigo-50 text-indigo-700" : tvBox ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500")}>{tvOnline ? "TV" : tvBox ? "OFF" : "—"}</span>
                       </div>
                     </div>
                   );

@@ -223,6 +223,15 @@ export function AndroidTVPanel() {
     } catch (e: any) { setMsg(`❌ Применение: ${e.message}`); }
   }
 
+  async function unbindLane(tv: TV) {
+    setBusy(true);
+    try {
+      const r = await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/unbind`, { method: "POST" });
+      if (r.ok) { setMsg(`🔓 ${tv.name}: отвязана от дорожки`); load(); }
+    } catch (e: any) { setMsg(`❌ ${tv.name}: ${e.message}`); }
+    finally { setBusy(false); }
+  }
+
   async function unbind(tv: TV) {
     if (!confirm(`Удалить ${tv.name}?`)) return;
     await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}`, { method: "DELETE" });
@@ -309,7 +318,8 @@ export function AndroidTVPanel() {
           <span className="text-[10px] font-bold text-slate-500 uppercase">Групповые:</span>
           <select value={groupLane} onChange={(e) => setGroupLane(parseInt(e.target.value))}
             className="px-2 py-1 rounded border border-slate-200 text-xs font-bold">
-            {lanesList.map((n) => (<option key={n} value={n}>Дорожка {n}</option>))}
+            <option value={0}>— Не привязана —</option>
+                    {lanesList.map((n) => (<option key={n} value={n}>Дорожка {n}</option>))}
           </select>
           <button onClick={() => groupCmd("open_url", { url: `${serverOrigin}/tv/${groupLane}` })} disabled={busy || onlineCount === 0}
             className="px-2.5 py-1 rounded bg-blue-600 text-white text-[10px] font-bold disabled:opacity-40">🌐 Все → /tv/{groupLane}</button>
@@ -354,15 +364,16 @@ export function AndroidTVPanel() {
                     {tv.role || "SLAVE"}
                   </span>
                 </div>
-                <button onClick={() => unbind(tv)} className="text-slate-300 hover:text-rose-500 text-xs" title="Удалить">🗑</button>
+                <button onClick={() => unbindLane(tv)} className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold mr-1" title="Отвязать от дорожки">⛓️‍💥</button>
+                  <button onClick={() => unbind(tv)} className="text-slate-300 hover:text-rose-500 text-xs" title="Удалить">🗑</button>
               </div>
               <div className="space-y-0.5 text-[11px] text-slate-500 font-mono mb-3">
                 <p>IP: {tv.ip || "—"}</p>
                 <div className="flex items-center gap-2 py-0.5">
                   <span>Дорожка:</span>
                   <select
-                    value={tv.lane ?? 1}
-                    onChange={(e) => changeLane(tv, parseInt(e.target.value, 10))}
+                    value={tv.lane ?? 0}
+                    onChange={(e) => { const v = parseInt(e.target.value, 10); if (v === 0) unbindLane(tv); else changeLane(tv, v); }}
                     disabled={busy}
                     className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 font-bold text-[11px]"
                   >

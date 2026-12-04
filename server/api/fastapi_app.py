@@ -1603,7 +1603,12 @@ def create_app(
 
     
 
-        return android_tv_mgr.upsert(tv_id, {"lane": (payload or {}).get("lane"), "name": (payload or {}).get("name") or tv_id, "ip": (payload or {}).get("ip") or ""})
+        return android_tv_mgr.bind_lane(
+            tv_id,
+            lane=(payload or {}).get("lane"),
+            name=str((payload or {}).get("name") or tv_id),
+            ip=str((payload or {}).get("ip") or ""),
+        )
 
     
 

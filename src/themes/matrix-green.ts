@@ -32,41 +32,47 @@ export const theme: ThemeConfig = {
     /* GPU 2: статичная неоновая рамка терминала */
     [data-quality="2"] .tv-theme-fx--matrix-green{border:2px solid rgba(16,185,129,.45)}
 
-    /* GPU 3: яркий изумрудный контур терминала */
-    [data-quality="3"] .tv-theme-fx--matrix-green{border:2px solid rgba(52,211,153,.65)}
+    /* GPU 3: яркий изумрудный контур + цифровые узлы */
+    [data-quality="3"] .tv-theme-fx--matrix-green{
+      border:2px solid rgba(52,211,153,.65);
+      background-image:
+        radial-gradient(2px 6px at 14% 22%,#34d399 75%,transparent),
+        radial-gradient(2px 8px at 48% 64%,#10b981 75%,transparent),
+        radial-gradient(2px 6px at 84% 34%,#6ee7b7 75%,transparent);
+      background-size:260px 280px,320px 340px,280px 300px;
+      animation:mxCodeFlickerA 2.8s ease-in-out infinite;
+    }
 
-    /* GPU 4: левый каскад кода Матрицы (только узкая полоска 24px, без 1080p овердрава) */
-    [data-quality="4"] .tv-theme-fx--matrix-green{border:3px solid rgba(52,211,153,.75)}
-    [data-quality="4"] .tv-theme-fx--matrix-green::before,
+    /* GPU 4: каскады кода Матрицы по всему экрану (GPU radial-gradient, 36-40 FPS на Mali-G31) */
+    [data-quality="4"] .tv-theme-fx--matrix-green,
+    [data-quality="5"] .tv-theme-fx--matrix-green,
+    [data-quality="6"] .tv-theme-fx--matrix-green{
+      border:3px solid rgba(52,211,153,.78);
+      background-image:
+        radial-gradient(2.5px 9px at 10% 18%,#ecfdf5 45%,#34d399 80%,transparent),
+        radial-gradient(2px 11px at 34% 58%,#a7f3d0 45%,#10b981 80%,transparent),
+        radial-gradient(2.5px 9px at 66% 28%,#ecfdf5 45%,#34d399 80%,transparent),
+        radial-gradient(2px 10px at 88% 74%,#6ee7b7 45%,#059669 80%,transparent);
+      background-size:240px 260px,300px 320px,260px 280px,310px 330px;
+      animation:mxCodeFlickerA 2.2s ease-in-out infinite;
+    }
+
+    /* GPU 5-6: второй встречный поток цифровых глифов ULTRA+ */
     [data-quality="5"] .tv-theme-fx--matrix-green::before,
     [data-quality="6"] .tv-theme-fx--matrix-green::before{
-      content:"";position:absolute;top:0;bottom:0;left:0;width:24px;
-      will-change:opacity;transform:translateZ(0);
-      background:
-        repeating-linear-gradient(180deg,transparent 0px,rgba(16,185,129,.26) 18px,#34d399 38px,#ecfdf5 42px,transparent 46px,transparent 110px) 5px 0 / 4px 100% repeat-y,
-        repeating-linear-gradient(180deg,transparent 0px,rgba(5,150,105,.22) 28px,#10b981 52px,#a7f3d0 56px,transparent 60px,transparent 140px) 15px 0 / 3px 100% repeat-y;
-      animation:mxCodeFlickerA 2.4s ease-in-out infinite;
+      content:"";position:absolute;inset:0;
+      background-image:
+        radial-gradient(3px 10px at 22% 44%,#ffffff 40%,#6ee7b7 78%,transparent),
+        radial-gradient(2.5px 12px at 56% 16%,#d1fae5 40%,#34d399 78%,transparent),
+        radial-gradient(3px 10px at 78% 62%,#ffffff 40%,#10b981 78%,transparent);
+      background-size:340px 360px,400px 420px,320px 340px;
+      animation:mxCodeFlickerB 1.7s ease-in-out infinite;
     }
 
-    /* GPU 5: правый каскад кода + яркий неоновый контур терминала */
-    [data-quality="5"] .tv-theme-fx--matrix-green, [data-quality="6"] .tv-theme-fx--matrix-green {border:3px solid rgba(110,231,183,.90)}
-    [data-quality="5"] .tv-theme-fx--matrix-green::after,
-    [data-quality="6"] .tv-theme-fx--matrix-green::after{
-      content:"";position:absolute;top:0;bottom:0;right:0;width:24px;
-      will-change:opacity;transform:translateZ(0);
-      background:
-        repeating-linear-gradient(180deg,transparent 0px,rgba(52,211,153,.28) 22px,#6ee7b7 44px,#ffffff 48px,transparent 52px,transparent 120px) 5px 0 / 4px 100% repeat-y,
-        repeating-linear-gradient(180deg,transparent 0px,rgba(16,185,129,.24) 14px,#34d399 34px,#d1fae5 38px,transparent 42px,transparent 95px) 15px 0 / 3px 100% repeat-y;
-      animation:mxCodeFlickerB 1.8s ease-in-out infinite;
-    }
-
-    /* GPU 6: ULTRA+ максимальный контраст Избранного */
     [data-quality="6"] .tv-theme-fx--matrix-green{border:4px solid #6ee7b7}
-    [data-quality="6"] .tv-theme-fx--matrix-green::before{animation-duration:1.5s}
-    [data-quality="6"] .tv-theme-fx--matrix-green::after{animation-duration:1.2s}
 
-    @keyframes mxCodeFlickerA{0%,100%{opacity:.32}50%{opacity:1}}
-    @keyframes mxCodeFlickerB{0%,100%{opacity:1}50%{opacity:.28}}
+    @keyframes mxCodeFlickerA{0%,100%{opacity:.45}50%{opacity:1}}
+    @keyframes mxCodeFlickerB{0%,100%{opacity:1}50%{opacity:.42}}
   `,
 };
 export default theme;

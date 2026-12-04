@@ -23107,3 +23107,15 @@ td[data-active-frame="true"]::after {
 .tv-root .tv-ambient {
   display: none !important;
 }
+
+
+/* ═══ AMLOGIC_MALI_G31_ZERO_TABLE_REPAINT_V2 ═══ */
+.tv-root .tv-player-name,
+.tv-root .tv-avatar,
+.tv-root .tv-score-table * {
+  animation: none !important;
+}
+.tv-root .tv-ticker > * {
+  will-change: transform;
+  transform: translate3d(0,0,0);
+}

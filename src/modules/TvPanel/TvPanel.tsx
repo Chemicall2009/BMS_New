@@ -2580,6 +2580,7 @@ React.useEffect(() => {
       frames++;
       if (now - lastTs >= 3000) {
         const fps = (frames * 1000) / (now - lastTs);
+        try { (window as any).__BOWSYS_TV_FPS__ = Math.round(fps); document.documentElement.dataset.tvFps = String(Math.round(fps)); } catch {}
         frames = 0;
         lastTs = now;
         if (fps < 20) {

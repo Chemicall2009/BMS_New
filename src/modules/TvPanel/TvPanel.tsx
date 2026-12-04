@@ -3555,18 +3555,18 @@ React.useEffect(() => {
               const remainingCount = (standing || []).length;
               return (
                 <>
-                  <div className="relative w-32 h-24 flex flex-col items-center justify-end pb-2 overflow-visible select-none shrink-0">
+                  <div className="relative w-32 h-24 flex flex-col items-center justify-center py-1 select-none shrink-0">
                     {/* Более низкий фронтально-перспективный ракурс пиндека */}
                     <div
                       className="absolute inset-x-0.5 bottom-1 h-12 rounded-xl border border-white/15 bg-gradient-to-b from-white/[0.03] to-white/[0.14] pointer-events-none"
                       style={{ transform: "perspective(180px) rotateX(28deg)", transformOrigin: "bottom center" }}
                     />
-                    {/* 4 ряда от дальнего (7-10) к переднему (1) — без обрезки 1-й кегли снизу */}
+                    {/* 4 плотных ряда от дальнего (7-10) к переднему (1) — без обрезки сверху и снизу */}
                     {[
-                      { pins: Array.of(7, 8, 9, 10), scale: 0.68, gap: "gap-2.5", mb: "-mb-2.5", z: "z-10" },
-                      { pins: Array.of(4, 5, 6),     scale: 0.78, gap: "gap-3",   mb: "-mb-2.5", z: "z-20" },
-                      { pins: Array.of(2, 3),        scale: 0.88, gap: "gap-3.5", mb: "-mb-2.5", z: "z-30" },
-                      { pins: Array.of(1),           scale: 0.96, gap: "gap-0",   mb: "mb-0",    z: "z-40" },
+                      { pins: Array.of(7, 8, 9, 10), scale: 0.68, gap: "gap-2.5", mb: "-mb-4", z: "z-10" },
+                      { pins: Array.of(4, 5, 6),     scale: 0.78, gap: "gap-3",   mb: "-mb-4", z: "z-20" },
+                      { pins: Array.of(2, 3),        scale: 0.88, gap: "gap-3.5", mb: "-mb-4", z: "z-30" },
+                      { pins: Array.of(1),           scale: 0.96, gap: "gap-0",   mb: "mb-0",  z: "z-40" },
                     ].map((row, rIdx) => (
                       <div
                         key={rIdx}

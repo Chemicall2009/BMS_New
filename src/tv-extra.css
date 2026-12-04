@@ -23072,3 +23072,7 @@ td[data-active-frame="true"]::after {
 
 /* GPU_MALI_G31_FAST_PATH: отключаем полноэкранный Gaussian blur при анимациях для 45-50 FPS на Android TV */
 .tv-root .tv-ambient__layer--b { filter: none !important; }
+
+
+/* Отключаем устаревшие 3 полноэкранных background-position слоя .tv-ambient--matrix-green (заменены на быстрый GPU fxClass в src/themes/matrix-green.ts) */
+.tv-ambient--matrix-green { display: none !important; }

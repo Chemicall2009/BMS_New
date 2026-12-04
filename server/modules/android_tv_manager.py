@@ -291,28 +291,30 @@ class AndroidTVManager:
         await self.adb_shell(ip, "reboot", timeout=5)
         return {"ok": True, "msg": f"reboot sent to {ip}"}
 
-    async def open_url(self, ip: str, url: str) -> Dict[str, Any]:
-        # 1. Прямой HTTP API киоска (без перезапуска Activity)
+    async def open_url(self, ip: str, url: str, title: str = "") -> Dict[str, Any]:
+        import re as _re
+        m_lane = _re.search(r"/tv/(\d+)", url)
+        lane_num = int(m_lane.group(1)) if m_lane else None
+        slide_title = title.strip() or (f"Дорожка {lane_num}" if lane_num else "BoWSys Табло")
+        slide_id = f"bowsys-lane-{lane_num}" if lane_num else "bowsys-main"
+        # 1. replacePlaylist через HTTP API киоска
         http_ok = False
         try:
             import urllib.request
-            req = urllib.request.Request(
-                f"http://{ip}:3000/api/command",
-                data=json.dumps({"action": "launchUrl", "url": url, "useProxy": False}).encode("utf-8"),
-                headers={"Content-Type": "application/json"}, method="POST")
+            payload = {"action": "replacePlaylist", "slides": [{"id": slide_id, "title": slide_title, "type": "URL", "url": url, "durationSec": 86400, "useProxy": False, "cacheOffline": False, "enabled": True}]}
+            req = urllib.request.Request(f"http://{ip}:3000/api/command", data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
             with urllib.request.urlopen(req, timeout=3) as resp:
                 if resp.status == 200: http_ok = True
+            req2 = urllib.request.Request(f"http://{ip}:3000/api/command", data=json.dumps({"action": "enterKiosk"}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+            urllib.request.urlopen(req2, timeout=2).close()
         except Exception: pass
-        # 2. Адресный Intent строго в пакет киоска
+        # 2. Адресный Intent с title и useProxy=false
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": http_ok, "out": "http_ok" if http_ok else (c.get("out") or c.get("err") or "adb fail")}
         pkg = "com.aistudio.kioskplayerpro.vxqrmk"
-        out = await self.adb_shell(ip, "am", "start", "-n", f"{pkg}/com.example.MainActivity",
-            "-a", "android.intent.action.VIEW", "-d", url, "--es", "url", url, timeout=10)
+        out = await self.adb_shell(ip, "am", "start", "-n", f"{pkg}/com.example.MainActivity", "-a", "android.intent.action.VIEW", "-d", url, "--es", "url", url, "--es", "title", slide_title, "--ez", "useProxy", "false", timeout=10)
         return {"ok": http_ok or (bool(out) and "Error" not in out), "out": out}
-        out = await self.adb_shell(ip, "am", "start", "-a", "android.intent.action.VIEW", "-d", url, timeout=10)
-        return {"ok": bool(out) and "Error" not in out, "out": out}
 
     async def keyevent(self, ip: str, key: str) -> Dict[str, Any]:
         c = await self.adb_connect(ip)

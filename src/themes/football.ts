@@ -24,7 +24,7 @@ const football_theme: ThemePlugin = {
     glowColor: "rgba(0,230,118,0.24)",
     fontFamily: "font-sans",
     fxClass: "tv-theme-fx--football",
-    customCss: `@keyframes fbConfetti{0%{background-position:10% -10%,45% -16%,80% -12%,28% -20%,0 0;opacity:.8}50%{background-position:18% 48%,38% 42%,86% 52%,34% 46%,0 0;opacity:1}100%{background-position:10% 108%,45% 112%,80% 106%,28% 115%,0 0;opacity:.8}}
+    customCss: `@keyframes fbConfetti{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes fbLights{0%,100%{opacity:.45;transform:scale(.98)}50%{opacity:.95;transform:scale(1.03)}}
 @keyframes fbRow{0%,100%{box-shadow:inset 0 0 20px rgba(0,230,118,.38)}50%{box-shadow:inset 0 0 36px rgba(250,204,21,.45)}}
 .tv-theme-fx--football{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

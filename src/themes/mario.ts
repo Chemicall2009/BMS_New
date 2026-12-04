@@ -24,8 +24,8 @@ const mario_theme: ThemePlugin = {
     glowColor: "rgba(250,204,21,0.28)",
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--mario",
-    customCss: `@keyframes marioClouds{0%{background-position:0px 12%,220px 26%,480px 16%,0 100%}100%{background-position:640px 12%,860px 26%,1120px 16%,0 100%}}
-@keyframes marioCoins{0%{background-position:14% 105%,48% 95%,82% 110%;opacity:.75}50%{background-position:18% 45%,44% 38%,86% 48%;opacity:1}100%{background-position:14% -15%,48% -20%,82% -12%;opacity:.75}}
+    customCss: `@keyframes marioClouds{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes marioCoins{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes marioStars{0%,100%{transform:translateY(0) scale(.95);opacity:.8}50%{transform:translateY(-10px) scale(1.06);opacity:1}}
 .tv-theme-fx--mario{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--mario{display:none!important}

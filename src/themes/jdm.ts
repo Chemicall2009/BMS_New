@@ -24,7 +24,7 @@ const jdm_theme: ThemePlugin = {
     glowColor: "rgba(239,68,68,0.25)",
     fontFamily: "font-mono",
     fxClass: "tv-theme-fx--jdm",
-    customCss: `@keyframes jdmSpeed{0%{background-position:-160px 18%,-220px 54%,-140px 84%;opacity:.75}100%{background-position:120% 18%,125% 54%,118% 84%;opacity:.95}}
+    customCss: `@keyframes jdmSpeed{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes jdmSmoke{0%{transform:translateX(0) scale(.96);opacity:.45}50%{transform:translateX(18px) scale(1.04);opacity:.85}100%{transform:translateX(0) scale(.96);opacity:.45}}
 @keyframes jdmRow{0%,100%{box-shadow:inset 0 0 20px rgba(239,68,68,.4)}50%{box-shadow:inset 0 0 34px rgba(56,189,248,.45)}}
 .tv-theme-fx--jdm{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

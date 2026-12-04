@@ -24,7 +24,7 @@ const handoff_theme: ThemePlugin = {
     glowColor: "rgba(251,191,36,0.24)",
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--handoff",
-    customCss: `@keyframes hoSparks{0%{background-position:14% 106%,48% 96%,82% 108%,0 0;opacity:.75}50%{background-position:18% 42%,44% 36%,86% 48%,0 0;opacity:1}100%{background-position:14% -16%,48% -22%,82% -14%,0 0;opacity:.75}}
+    customCss: `@keyframes hoSparks{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes hoGlow{0%,100%{opacity:.45;transform:scale(.98)}50%{opacity:.95;transform:scale(1.03)}}
 @keyframes hoRow{0%,100%{box-shadow:inset 0 0 20px rgba(251,191,36,.4)}50%{box-shadow:inset 0 0 36px rgba(220,38,38,.45)}}
 .tv-theme-fx--handoff{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

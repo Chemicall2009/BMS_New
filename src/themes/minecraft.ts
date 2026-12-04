@@ -24,7 +24,7 @@ const minecraft_theme: ThemePlugin = {
     glowColor: "rgba(124,179,66,0.22)",
     fontFamily: "font-mono uppercase",
     fxClass: "tv-theme-fx--minecraft",
-    customCss: `@keyframes mcXp{0%{background-position:12% 105%,48% 95%,82% 110%,0 0;opacity:.7}50%{background-position:16% 42%,44% 35%,78% 46%,0 0;opacity:1}100%{background-position:12% -15%,48% -20%,82% -12%,0 0;opacity:.7}}
+    customCss: `@keyframes mcXp{0%,100%{opacity:.45}50%{opacity:1}}
 .tv-theme-fx--minecraft{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--minecraft{display:none!important}
 [data-quality="2"] .tv-theme-fx--minecraft{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:32px 32px}

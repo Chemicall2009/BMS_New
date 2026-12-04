@@ -24,7 +24,7 @@ const pacman_theme: ThemePlugin = {
     glowColor: "rgba(37,99,235,0.28)",
     fontFamily: "font-mono uppercase",
     fxClass: "tv-theme-fx--pacman",
-    customCss: `@keyframes pacDots{0%{background-position:0px 22%,0px 78%,0 0}100%{background-position:240px 22%,-240px 78%,0 0}}
+    customCss: `@keyframes pacDots{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes pacPower{0%,100%{opacity:.6;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
 .tv-theme-fx--pacman{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--pacman{display:none!important}

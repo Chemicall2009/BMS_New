@@ -24,7 +24,7 @@ const japan_theme: ThemePlugin = {
     glowColor: "rgba(244,114,182,0.25)",
     fontFamily: "font-serif",
     fxClass: "tv-theme-fx--japan",
-    customCss: `@keyframes jpnSakura{0%{background-position:10% -10%,44% -16%,78% -6%,26% -20%;opacity:.7}50%{background-position:20% 46%,36% 40%,86% 52%,18% 44%;opacity:1}100%{background-position:8% 110%,48% 114%,72% 106%,34% 118%;opacity:.7}}
+    customCss: `@keyframes jpnSakura{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes jpnLanterns{0%,100%{opacity:.5;transform:translateY(0)}50%{opacity:.9;transform:translateY(-8px)}}
 @keyframes jpnRow{0%,100%{box-shadow:inset 0 0 20px rgba(244,114,182,.3)}50%{box-shadow:inset 0 0 34px rgba(251,191,36,.35)}}
 .tv-theme-fx--japan{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

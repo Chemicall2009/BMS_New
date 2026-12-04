@@ -24,7 +24,7 @@ const wot_theme: ThemePlugin = {
     glowColor: "rgba(101,163,13,0.22)",
     fontFamily: "font-mono uppercase",
     fxClass: "tv-theme-fx--wot",
-    customCss: `@keyframes wotTracers{0%{background-position:-120px 28%,-180px 68%,0 0;opacity:.75}50%{background-position:55% 28%,48% 68%,0 0;opacity:1}100%{background-position:115% 28%,110% 68%,0 0;opacity:.75}}
+    customCss: `@keyframes wotTracers{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes wotBoom{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:.95;transform:scale(1.04)}}
 @keyframes wotRow{0%,100%{box-shadow:inset 0 0 18px rgba(163,230,53,.3)}50%{box-shadow:inset 0 0 32px rgba(249,115,22,.42)}}
 .tv-theme-fx--wot{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

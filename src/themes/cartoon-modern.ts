@@ -24,7 +24,7 @@ const cartoon_modern_theme: ThemePlugin = {
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--cartoon-modern",
     accentGlow: "shadow-lg",
-    customCss: `@keyframes cartoonmodernFall{0%{background-position:10% -10%,45% -16%,80% -12%;opacity:.8}50%{background-position:18% 48%,38% 42%,86% 52%;opacity:1}100%{background-position:10% 108%,45% 112%,80% 106%;opacity:.8}}
+    customCss: `@keyframes cartoonmodernFall{0%,100%{opacity:.45}50%{opacity:1}}
 .tv-theme-fx--cartoonmodern{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--cartoonmodern{display:none!important}
 [data-quality="3"] .tv-theme-fx--cartoonmodern,[data-quality="4"] .tv-theme-fx--cartoonmodern,[data-quality="5"] .tv-theme-fx--cartoonmodern, [data-quality="6"] .tv-theme-fx--cartoonmodern {background-image:radial-gradient(4px 3px at 14% 22%,#38bdf8 75%,transparent),radial-gradient(4px 3px at 48% 62%,#f472b6 75%,transparent),radial-gradient(4px 3px at 82% 34%,#fde047 75%,transparent);background-size:240px 280px,300px 320px,260px 300px;animation:cartoonmodernFall 12s linear infinite}`,

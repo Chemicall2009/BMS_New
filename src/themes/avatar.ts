@@ -30,21 +30,9 @@ const avatar_theme: ThemePlugin = {
     fxClass: "tv-theme-fx--avatar",
     customCss: `
       /* ═══ AVATAR PANDORA ULTRA+ FX — 5 ЧЁТКИХ УРОВНЕЙ GPU (data-quality 1..5) ═══ */
-      @keyframes pandoraDustSlow {
-        0%   { background-position: 0% 100%, 40% 85%, 80% 95%, 20% 70%; opacity: 0.55; }
-        50%  { background-position: 8% 45%, 34% 38%, 74% 42%, 26% 25%; opacity: 0.92; }
-        100% { background-position: 0% -10%, 40% -15%, 80% -12%, 20% -20%; opacity: 0.55; }
-      }
-      @keyframes pandoraSparksWave {
-        0%   { background-position: 10% 105%, 55% 95%, 85% 100%, 30% 90%, 70% 110%; transform: translateX(0px); opacity: 0.75; }
-        50%  { background-position: 18% 42%, 48% 35%, 92% 48%, 38% 30%, 62% 44%; transform: translateX(12px); opacity: 1; }
-        100% { background-position: 10% -18%, 55% -22%, 85% -15%, 30% -25%, 70% -12%; transform: translateX(0px); opacity: 0.75; }
-      }
-      @keyframes pandoraSeedsFloat {
-        0%   { background-position: 16% 108%, 64% 115%, 88% 102%; transform: translateY(0px) scale(0.96); opacity: 0.75; }
-        50%  { background-position: 12% 46%, 69% 52%, 82% 38%; transform: translateY(-10px) scale(1.05); opacity: 1; }
-        100% { background-position: 16% -16%, 64% -12%, 88% -20%; transform: translateY(0px) scale(0.96); opacity: 0.75; }
-      }
+      @keyframes pandoraDustSlow{0%,100%{opacity:.45}50%{opacity:1}}
+      @keyframes pandoraSparksWave{0%,100%{opacity:.45}50%{opacity:1}}
+      @keyframes pandoraSeedsFloat{0%,100%{opacity:.45}50%{opacity:1}}
       @keyframes pandoraRowPulse {
         0%, 100% { box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.25), 0 0 18px rgba(139, 92, 246, 0.25); }
         50%      { box-shadow: inset 0 0 38px rgba(168, 85, 247, 0.38), 0 0 28px rgba(34, 211, 238, 0.45); }

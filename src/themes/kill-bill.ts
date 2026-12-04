@@ -24,7 +24,7 @@ const kill_bill_theme: ThemePlugin = {
     glowColor: "rgba(220,38,38,0.25)",
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--kill-bill",
-    customCss: `@keyframes kbBlood{0%{background-position:12% -10%,48% -18%,82% -12%,0 0;opacity:.85}70%{background-position:12% 58%,48% 64%,82% 52%,0 0;opacity:.95}100%{background-position:12% 110%,48% 115%,82% 108%,0 0;opacity:.25}}
+    customCss: `@keyframes kbBlood{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes kbSlash{0%,100%{opacity:.5;transform:scale(.99)}50%{opacity:1;transform:scale(1.01)}}
 @keyframes kbRow{0%,100%{box-shadow:inset 0 0 18px rgba(220,38,38,.35)}50%{box-shadow:inset 0 0 34px rgba(9,9,11,.35)}}
 .tv-theme-fx--kill-bill{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

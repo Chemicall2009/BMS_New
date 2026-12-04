@@ -24,8 +24,8 @@ const cyber_samurai_theme: ThemePlugin = {
     glowColor: "rgba(244,63,94,0.32)",
     fontFamily: "font-sans tracking-wide",
     fxClass: "tv-theme-fx--cyber-samurai",
-    customCss: `@keyframes csSakura{0%{background-position:10% -10%,45% -15%,78% -5%;opacity:.75}50%{background-position:18% 48%,38% 42%,85% 52%;opacity:1}100%{background-position:8% 108%,48% 112%,74% 105%;opacity:.75}}
-@keyframes csSparks{0%{background-position:15% 105%,60% 98%,85% 108%;opacity:.7}50%{background-position:24% 40%,52% 35%,78% 45%;opacity:1}100%{background-position:15% -15%,60% -20%,85% -12%;opacity:.7}}
+    customCss: `@keyframes csSakura{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes csSparks{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes csSlash{0%,100%{opacity:.45;transform:scale(.98)}50%{opacity:.95;transform:scale(1.02)}}
 @keyframes csRow{0%,100%{box-shadow:inset 0 0 22px rgba(244,63,94,.35)}50%{box-shadow:inset 0 0 38px rgba(253,224,71,.42)}}
 .tv-theme-fx--cyber-samurai{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

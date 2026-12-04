@@ -24,7 +24,7 @@ const prince_of_persia_theme: ThemePlugin = {
     glowColor: "rgba(245,158,11,0.25)",
     fontFamily: "font-serif",
     fxClass: "tv-theme-fx--prince-of-persia",
-    customCss: `@keyframes popSands{0%{background-position:14% -10%,46% -18%,80% -8%,28% -22%;opacity:.7}65%{background-position:18% 52%,42% 64%,84% 48%,32% 58%;opacity:1}100%{background-position:14% 112%,46% 118%,80% 108%,28% 122%;opacity:.3}}
+    customCss: `@keyframes popSands{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes popDagger{0%,100%{opacity:.4;transform:scale(.98)}50%{opacity:.9;transform:scale(1.02)}}
 @keyframes popRow{0%,100%{box-shadow:inset 0 0 20px rgba(245,158,11,.35)}50%{box-shadow:inset 0 0 34px rgba(45,212,191,.4)}}
 .tv-theme-fx--prince-of-persia{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

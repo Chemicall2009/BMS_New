@@ -24,7 +24,7 @@ const retro_8bit_theme: ThemePlugin = {
     glowColor: "rgba(74,222,128,0.25)",
     fontFamily: "font-mono uppercase",
     fxClass: "tv-theme-fx--retro-8bit",
-    customCss: `@keyframes retroStars{0%{background-position:0% 0%,25% 0%,60% 0%,85% 0%}100%{background-position:0% 100%,25% 100%,60% 100%,85% 100%}}
+    customCss: `@keyframes retroStars{0%,100%{opacity:.45}50%{opacity:1}}
 .tv-theme-fx--retro-8bit{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--retro-8bit{display:none!important}
 [data-quality="2"] .tv-theme-fx--retro-8bit{background-image:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(74,222,128,.12) 3px,rgba(74,222,128,.12) 4px)}

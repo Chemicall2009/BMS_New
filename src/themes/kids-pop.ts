@@ -24,7 +24,7 @@ const kids_pop_theme: ThemePlugin = {
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--kids-pop",
     accentGlow: "shadow-lg",
-    customCss: `@keyframes kidspopFall{0%{background-position:10% -10%,45% -16%,80% -12%;opacity:.8}50%{background-position:18% 48%,38% 42%,86% 52%;opacity:1}100%{background-position:10% 108%,45% 112%,80% 106%;opacity:.8}}
+    customCss: `@keyframes kidspopFall{0%,100%{opacity:.45}50%{opacity:1}}
 .tv-theme-fx--kidspop{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--kidspop{display:none!important}
 [data-quality="3"] .tv-theme-fx--kidspop,[data-quality="4"] .tv-theme-fx--kidspop,[data-quality="5"] .tv-theme-fx--kidspop, [data-quality="6"] .tv-theme-fx--kidspop {background-image:radial-gradient(4px 3px at 14% 22%,#ec4899 75%,transparent),radial-gradient(4px 3px at 48% 62%,#facc15 75%,transparent),radial-gradient(4px 3px at 82% 34%,#fde047 75%,transparent);background-size:240px 280px,300px 320px,260px 300px;animation:kidspopFall 12s linear infinite}`,

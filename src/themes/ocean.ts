@@ -24,7 +24,7 @@ const ocean_theme: ThemePlugin = {
     glowColor: "rgba(6,182,212,0.25)",
     fontFamily: "font-sans",
     fxClass: "tv-theme-fx--ocean",
-    customCss: `@keyframes ocnBubbles{0%{background-position:16% 108%,48% 96%,82% 112%,30% 102%;opacity:.6}50%{background-position:20% 44%,42% 36%,78% 50%,34% 28%;opacity:1}100%{background-position:16% -16%,48% -22%,82% -14%,30% -26%;opacity:.6}}
+    customCss: `@keyframes ocnBubbles{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes ocnCaustics{0%,100%{opacity:.35;transform:scale(.98)}50%{opacity:.7;transform:scale(1.02)}}
 @keyframes ocnRow{0%,100%{box-shadow:inset 0 0 20px rgba(6,182,212,.35)}50%{box-shadow:inset 0 0 34px rgba(45,212,191,.45)}}
 .tv-theme-fx--ocean{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

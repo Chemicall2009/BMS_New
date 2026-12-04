@@ -24,8 +24,8 @@ const mortal_kombat_theme: ThemePlugin = {
     glowColor: "rgba(220,38,38,0.35)",
     fontFamily: "font-serif uppercase",
     fxClass: "tv-theme-fx--mortal-kombat",
-    customCss: `@keyframes mkBlood{0%{background-position:6% -12%,22% -25%,41% -8%,63% -20%,79% -14%,93% -28%,0 0;opacity:.9}65%{background-position:6% 52%,22% 68%,41% 45%,63% 74%,79% 58%,93% 64%,0 0;opacity:.95}100%{background-position:6% 112%,22% 118%,41% 108%,63% 120%,79% 114%,93% 122%,0 0;opacity:.2}}
-@keyframes mkEmbers{0%{background-position:14% 108%,52% 96%,84% 105%;opacity:.75}50%{background-position:20% 42%,46% 36%,78% 48%;opacity:1}100%{background-position:14% -18%,52% -22%,84% -15%;opacity:.75}}
+    customCss: `@keyframes mkBlood{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes mkEmbers{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes mkFlash{0%,88%,100%{opacity:.45}92%{opacity:1}95%{opacity:.6}}
 @keyframes mkRow{0%,100%{box-shadow:inset 0 0 22px rgba(220,38,38,.45)}50%{box-shadow:inset 0 0 38px rgba(245,158,11,.5)}}
 .tv-theme-fx--mortal-kombat{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

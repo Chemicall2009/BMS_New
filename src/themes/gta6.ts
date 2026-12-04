@@ -25,7 +25,7 @@ const gta6_theme: ThemePlugin = {
     fontFamily: "font-sans",
     fxClass: "tv-theme-fx--gta6",
     customCss: `@keyframes gtaStrobe{0%,100%{opacity:.35}25%{opacity:.95}50%{opacity:.35}75%{opacity:.95}}
-@keyframes gtaNeon{0%{background-position:12% 105%,52% 95%,86% 108%;opacity:.7}50%{background-position:18% 42%,46% 36%,80% 48%;opacity:1}100%{background-position:12% -15%,52% -20%,86% -12%;opacity:.7}}
+@keyframes gtaNeon{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes gtaRow{0%,100%{box-shadow:inset 0 0 22px rgba(255,42,133,.4)}50%{box-shadow:inset 0 0 36px rgba(0,240,255,.45)}}
 .tv-theme-fx--gta6{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--gta6{display:none!important}

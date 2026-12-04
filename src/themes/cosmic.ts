@@ -25,7 +25,7 @@ const cosmic_theme: ThemePlugin = {
     fontFamily: "font-sans",
     fxClass: "tv-theme-fx--cosmic",
     customCss: `@keyframes cosTwinkle{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes cosComets{0%{background-position:-140px 18%,115% 74%;opacity:.8}100%{background-position:118% 44%,-15% 48%;opacity:.8}}
+@keyframes cosComets{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes cosRow{0%,100%{box-shadow:inset 0 0 22px rgba(99,102,241,.38)}50%{box-shadow:inset 0 0 36px rgba(168,85,247,.48)}}
 .tv-theme-fx--cosmic{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--cosmic{display:none!important}

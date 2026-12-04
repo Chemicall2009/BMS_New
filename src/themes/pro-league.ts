@@ -24,7 +24,7 @@ const pro_league_theme: ThemePlugin = {
     glowColor: "rgba(225,29,72,0.16)",
     fontFamily: "font-sans",
     fxClass: "tv-theme-fx--pro-league",
-    customCss: `@keyframes plSweep{0%{background-position:-240px 0%,0 0}100%{background-position:125% 0%,0 0}}
+    customCss: `@keyframes plSweep{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes plFlash{0%,100%{opacity:.4;transform:scale(.98)}50%{opacity:.95;transform:scale(1.03)}}
 @keyframes plRow{0%,100%{box-shadow:inset 0 0 18px rgba(225,29,72,.22)}50%{box-shadow:inset 0 0 30px rgba(245,158,11,.28)}}
 .tv-theme-fx--pro-league{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}

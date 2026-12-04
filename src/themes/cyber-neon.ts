@@ -24,8 +24,8 @@ const cyber_neon_theme: ThemePlugin = {
     glowColor: "rgba(34,211,238,0.25)",
     fontFamily: "font-mono",
     fxClass: "tv-theme-fx--cyber-neon",
-    customCss: `@keyframes cnScan{0%{background-position:0% -10%,0 0}50%{background-position:0% 110%,0 0}100%{background-position:0% -10%,0 0}}
-@keyframes cnData{0%{background-position:18% 105%,54% 95%,84% 110%;opacity:.7}50%{background-position:18% 42%,54% 35%,84% 48%;opacity:1}100%{background-position:18% -15%,54% -20%,84% -12%;opacity:.7}}
+    customCss: `@keyframes cnScan{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes cnData{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes cnRow{0%,100%{box-shadow:inset 0 0 22px rgba(34,211,238,.35)}50%{box-shadow:inset 0 0 36px rgba(217,70,239,.45)}}
 .tv-theme-fx--cyber-neon{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--cyber-neon{display:none!important}

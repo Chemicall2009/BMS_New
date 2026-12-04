@@ -2580,7 +2580,7 @@ React.useEffect(() => {
       frames++;
       if (now - lastTs >= 3000) {
         const fps = (frames * 1000) / (now - lastTs);
-        try { (window as any).__BOWSYS_TV_FPS__ = Math.round(fps); document.documentElement.dataset.tvFps = String(Math.round(fps)); console.log('TV_RAF_FPS=' + Math.round(fps) + ' q=' + tvQuality); } catch {}
+        try { (window as any).__BOWSYS_TV_FPS__ = Math.round(fps); document.documentElement.dataset.tvFps = String(Math.round(fps)); console.log('TV_RAF_FPS=' + Math.round(fps) + ' q=' + tvQuality + ' theme=' + activeThemeId + ' rawQ=' + rawTvQuality); } catch {}
         frames = 0;
         lastTs = now;
         if (fps < 20) {

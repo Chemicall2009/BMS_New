@@ -11980,47 +11980,6 @@
 
 
 
-/* ── matrix-green: matrix-rain + typewriter ── */
-.tv-theme-matrix-green[data-quality="3"] .tv-player-name,
-.tv-theme-matrix-green[data-quality="4"] .tv-player-name,
-.tv-theme-matrix-green[data-quality="5"] .tv-player-name {
-  animation: mg-typewriter calc(var(--fx-speed, 1) * 2s) steps(20) infinite;
-}
-
-
-
-
-
-
-
-
-.tv-theme-matrix-green[data-quality="4"]::before,
-.tv-theme-matrix-green[data-quality="5"]::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background: linear-gradient(180deg, rgba(34,197,94,0.05), rgba(34,197,94,0.15), transparent);
-  background-size: 100% 100px;
-  animation: mg-matrix-rain calc(var(--fx-speed, 1) * 4s) linear infinite;
-}
-
-
-
-
-
-
-
-
-.tv-theme-matrix-green[data-quality="5"] {
-  text-shadow: 0 0 4px rgba(34,197,94,0.6);
-}
-
-
-
-
-
-
-
-
-
 /* ── cartoon-modern: comic-pop + squash ── */
 .tv-theme-cartoon-modern[data-quality="3"] .tv-row-current,
 .tv-theme-cartoon-modern[data-quality="4"] .tv-row-current,

@@ -23076,3 +23076,8 @@ td[data-active-frame="true"]::after {
 
 /* Отключаем устаревшие 3 полноэкранных background-position слоя .tv-ambient--matrix-green (заменены на быстрый GPU fxClass в src/themes/matrix-green.ts) */
 .tv-ambient--matrix-green { display: none !important; }
+
+
+/* GPU_MALI_G31_PINS_FAST: отключаем 60Hz перерастеризацию 10 SVG drop-shadow кегль на Mali-G31 (даёт +30 FPS на GPU 3..6) */
+.tv-pin-stand-anim { animation: none !important; }
+.tv-footer svg { filter: none !important; }

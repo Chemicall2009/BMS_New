@@ -3555,18 +3555,18 @@ React.useEffect(() => {
               const remainingCount = (standing || []).length;
               return (
                 <>
-                  <div className="relative w-32 h-24 flex flex-col items-center justify-end pb-1 select-none shrink-0">
+                  <div className="relative w-32 h-24 flex flex-col items-center justify-end pb-2 overflow-visible select-none shrink-0">
                     {/* Более низкий фронтально-перспективный ракурс пиндека */}
                     <div
-                      className="absolute inset-x-0.5 bottom-0.5 h-12 rounded-xl border border-white/15 bg-gradient-to-b from-white/[0.03] to-white/[0.14] pointer-events-none"
+                      className="absolute inset-x-0.5 bottom-1 h-12 rounded-xl border border-white/15 bg-gradient-to-b from-white/[0.03] to-white/[0.14] pointer-events-none"
                       style={{ transform: "perspective(180px) rotateX(28deg)", transformOrigin: "bottom center" }}
                     />
-                    {/* 4 ряда от дальнего (7-10) к переднему (1) — низкий ракурс и крупные кегли */}
+                    {/* 4 ряда от дальнего (7-10) к переднему (1) — без обрезки 1-й кегли снизу */}
                     {[
-                      { pins: Array.of(7, 8, 9, 10), scale: 0.72, gap: "gap-2.5", mb: "-mb-3.5", z: "z-10" },
-                      { pins: Array.of(4, 5, 6),     scale: 0.84, gap: "gap-3",   mb: "-mb-3.5", z: "z-20" },
-                      { pins: Array.of(2, 3),        scale: 0.96, gap: "gap-3.5", mb: "-mb-3.5", z: "z-30" },
-                      { pins: Array.of(1),           scale: 1.08, gap: "gap-0",   mb: "mb-0",    z: "z-40" },
+                      { pins: Array.of(7, 8, 9, 10), scale: 0.68, gap: "gap-2.5", mb: "-mb-2.5", z: "z-10" },
+                      { pins: Array.of(4, 5, 6),     scale: 0.78, gap: "gap-3",   mb: "-mb-2.5", z: "z-20" },
+                      { pins: Array.of(2, 3),        scale: 0.88, gap: "gap-3.5", mb: "-mb-2.5", z: "z-30" },
+                      { pins: Array.of(1),           scale: 0.96, gap: "gap-0",   mb: "mb-0",    z: "z-40" },
                     ].map((row, rIdx) => (
                       <div
                         key={rIdx}
@@ -3614,11 +3614,10 @@ React.useEffect(() => {
                       </div>
                     ))}
                   </div>
-                  <div>
-                    {/* "Кегли (FBox32)" убран v5.6.2 */}
-                    <div key={remainingCount} className="animate-[tvPinPop_0.3s_ease-out]">
-                      <p className="text-3xl font-black">{remainingCount} СТОИТ</p>
-                      <p className={cn("text-sm font-bold uppercase tracking-widest", theme.accentText)}>
+                  <div className="min-w-0 flex flex-col justify-center">
+                    <div key={remainingCount} className="animate-[tvPinPop_0.3s_ease-out] space-y-0.5">
+                      <p className="text-xl xl:text-2xl font-black leading-tight whitespace-nowrap">{remainingCount} СТОИТ</p>
+                      <p className={cn("text-xs font-bold uppercase tracking-wider leading-tight whitespace-nowrap", theme.accentText)}>
                         {remainingCount === 0 ? "Страйк / Спэр!" : `Сбито: ${10 - remainingCount}`}
                       </p>
                     </div>

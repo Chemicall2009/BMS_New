@@ -2589,7 +2589,7 @@ React.useEffect(() => {
         try { (window as any).__BOWSYS_TV_FPS__ = Math.round(fps); document.documentElement.dataset.tvFps = String(Math.round(fps)); console.log('TV_RAF_FPS=' + Math.round(fps) + ' q=' + tvQuality + ' theme=' + activeThemeId + ' rawQ=' + rawTvQuality); } catch {}
         frames = 0;
         lastTs = now;
-        if (fps < 20) {
+        if (fps < 10) {
           lowStreak++;
           if (lowStreak >= 2) {
             lowStreak = 0;

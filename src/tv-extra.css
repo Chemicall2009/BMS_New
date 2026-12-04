@@ -23081,3 +23081,29 @@ td[data-active-frame="true"]::after {
 /* GPU_MALI_G31_PINS_FAST: отключаем 60Hz перерастеризацию 10 SVG drop-shadow кегль на Mali-G31 (даёт +30 FPS на GPU 3..6) */
 .tv-pin-stand-anim { animation: none !important; }
 .tv-footer svg { filter: none !important; }
+
+
+/* ═══ AMLOGIC_MALI_G31_GPU_PIPELINE_V1 ═══
+   Переводим все фоновые и строчные эффекты GPU 3..6 в режим zero-repaint:
+   никаких анимированных box-shadow, filter и background-position на 1080p */
+.tv-root[data-quality="3"] td[data-active-frame="true"]::after,
+.tv-root[data-quality="4"] td[data-active-frame="true"]::after,
+.tv-root[data-quality="5"] td[data-active-frame="true"]::after,
+.tv-root[data-quality="6"] td[data-active-frame="true"]::after {
+  animation: tvFrameOpacityOnly 1.6s ease-in-out infinite !important;
+  will-change: opacity;
+}
+@keyframes tvFrameOpacityOnly {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 1; }
+}
+.tv-root .tv-theme-fx,
+.tv-root .tv-theme-fx::before,
+.tv-root .tv-theme-fx::after {
+  will-change: opacity, transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+.tv-root .tv-ambient {
+  display: none !important;
+}

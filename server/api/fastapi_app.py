@@ -1610,21 +1610,21 @@ def create_app(
         tv_url = ""
         if lane_num:
             srv_host = ""
-            if request is not None:
+            import socket as _sk
+            try:
+                _s = _sk.socket(_sk.AF_INET, _sk.SOCK_DGRAM)
+                _s.connect((target_ip or "192.168.2.1", 80))
+                _local_ip = _s.getsockname()[0]
+                _s.close()
+                if _local_ip and not _local_ip.startswith("127.") and _local_ip != target_ip:
+                    srv_host = f"{_local_ip}:3000"
+            except Exception:
+                pass
+            if not srv_host and request is not None:
                 hdr_host = (request.headers.get("host") or "").strip()
-                if hdr_host and not hdr_host.startswith("127.") and not hdr_host.startswith("localhost") and not hdr_host.startswith("0.0.0.0"):
+                hdr_ip = hdr_host.split(":")[0]
+                if hdr_host and not hdr_ip.startswith("127.") and hdr_ip not in ("localhost", "0.0.0.0", target_ip):
                     srv_host = hdr_host
-            if not srv_host:
-                import socket as _sk
-                try:
-                    _s = _sk.socket(_sk.AF_INET, _sk.SOCK_DGRAM)
-                    _s.connect((target_ip or "192.168.2.1", 80))
-                    _local_ip = _s.getsockname()[0]
-                    _s.close()
-                    if _local_ip and not _local_ip.startswith("127."):
-                        srv_host = f"{_local_ip}:3000"
-                except Exception:
-                    pass
             if not srv_host:
                 canon = str((settings_mgr.get().get("networkSettings") or {}).get("canonicalIp") or "192.168.2.99").strip()
                 srv_host = f"{canon}:3000"

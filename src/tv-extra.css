@@ -23187,3 +23187,25 @@ td[data-active-frame="true"]::after {
   backface-visibility: hidden !important;
   will-change: opacity !important;
 }
+
+
+/* ═══ AMLOGIC_BANNERS_AND_IDLE_GPU_V5 ═══
+   Zero-repaint для баннеров событий (СТРАЙК/СПЭА/ТЁРКИ) и заставки ожидания */
+.tv-root .tv-event-banner,
+.tv-root .tv-event-banner-text,
+.tv-root .tv-idle-root,
+.tv-root .tv-idle-stage {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+.tv-root .tv-banner-veil,
+.tv-root .tv-idle-spot,
+.tv-root .tv-idle-trail,
+.tv-root .tv-idle-lane-glow,
+.tv-root .tv-idle-orbs span,
+.tv-root .tv-idle-beams span {
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

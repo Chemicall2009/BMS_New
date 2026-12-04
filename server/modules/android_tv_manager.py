@@ -292,9 +292,25 @@ class AndroidTVManager:
         return {"ok": True, "msg": f"reboot sent to {ip}"}
 
     async def open_url(self, ip: str, url: str) -> Dict[str, Any]:
+        # 1. Прямой HTTP API киоска (без перезапуска Activity)
+        http_ok = False
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                f"http://{ip}:3000/api/command",
+                data=json.dumps({"action": "launchUrl", "url": url, "useProxy": False}).encode("utf-8"),
+                headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                if resp.status == 200: http_ok = True
+        except Exception: pass
+        # 2. Адресный Intent строго в пакет киоска
         c = await self.adb_connect(ip)
         if not c.get("ok"):
-            return {"ok": False, "out": c.get("out") or c.get("err") or "adb connect failed"}
+            return {"ok": http_ok, "out": "http_ok" if http_ok else (c.get("out") or c.get("err") or "adb fail")}
+        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        out = await self.adb_shell(ip, "am", "start", "-n", f"{pkg}/com.example.MainActivity",
+            "-a", "android.intent.action.VIEW", "-d", url, "--es", "url", url, timeout=10)
+        return {"ok": http_ok or (bool(out) and "Error" not in out), "out": out}
         out = await self.adb_shell(ip, "am", "start", "-a", "android.intent.action.VIEW", "-d", url, timeout=10)
         return {"ok": bool(out) and "Error" not in out, "out": out}
 

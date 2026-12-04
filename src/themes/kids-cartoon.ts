@@ -27,7 +27,7 @@ const kids_cartoon_theme: ThemePlugin = {
     customCss: `.tv-theme-fx--kidscartoon{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--kidscartoon{display:none!important}
 [data-quality="2"] .tv-theme-fx--kidscartoon{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
-[data-quality="3"] .tv-theme-fx--kidscartoon,[data-quality="4"] .tv-theme-fx--kidscartoon,[data-quality="5"] .tv-theme-fx--kidscartoon, [data-quality="6"] .tv-theme-fx--kidscartoon {background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
+[data-quality="3"] .tv-theme-fx--kidscartoon,[data-quality="4"] .tv-theme-fx--kidscartoon,[data-quality="5"] .tv-theme-fx--kidscartoon, [data-quality="6"] .tv-theme-fx--kidscartoon {background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:256px 256px}`,
   },
   idle: { bgClass: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]", textClass: "text-[#EA580C]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🐻", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },

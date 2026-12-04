@@ -34,8 +34,8 @@ const avatar_theme: ThemePlugin = {
       @keyframes pandoraSparksWave{0%,100%{opacity:.45}50%{opacity:1}}
       @keyframes pandoraSeedsFloat{0%,100%{opacity:.45}50%{opacity:1}}
       @keyframes pandoraRowPulse {
-        0%, 100% { box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.25), 0 0 18px rgba(139, 92, 246, 0.25); }
-        50%      { box-shadow: inset 0 0 38px rgba(168, 85, 247, 0.38), 0 0 28px rgba(34, 211, 238, 0.45); }
+        0%, 100% {  }
+        50%      {  }
       }
 
       .tv-theme-fx--avatar {transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;
@@ -74,7 +74,7 @@ const avatar_theme: ThemePlugin = {
           radial-gradient(2px 2px at 44% 64%, #e879f9 70%, transparent 100%),
           radial-gradient(1.5px 1.5px at 73% 31%, #6ee7b7 70%, transparent 100%),
           radial-gradient(2px 2px at 88% 79%, #fde047 65%, transparent 100%);
-        background-size: 210px 210px, 250px 250px, 190px 190px, 290px 290px;
+        background-size:256px 256px;
         animation: pandoraDustSlow 14s ease-in-out infinite;
       }
       [data-quality="3"] .tv-theme-avatar .tv-avatar-active-row,
@@ -96,7 +96,7 @@ const avatar_theme: ThemePlugin = {
           radial-gradient(3px 3px at 79% 68%, #5eead4 50%, rgba(16, 185, 129, 0.28) 78%, transparent 100%),
           radial-gradient(3.5px 3.5px at 34% 84%, #7dd3fc 48%, rgba(56, 189, 248, 0.28) 76%, transparent 100%),
           radial-gradient(3px 3px at 92% 36%, #fef08a 45%, rgba(250, 204, 21, 0.22) 75%, transparent 100%);
-        background-size: 360px 360px, 410px 410px, 330px 330px, 390px 390px, 440px 440px;
+        background-size:256px 256px;
         animation: pandoraSparksWave 18s ease-in-out infinite;
       }
 
@@ -110,7 +110,7 @@ const avatar_theme: ThemePlugin = {
           radial-gradient(9px 9px at 24% 46%, rgba(236, 254, 255, 0.95) 18%, rgba(34, 211, 238, 0.45) 45%, rgba(34, 211, 238, 0.08) 75%, transparent 100%),
           radial-gradient(11px 11px at 67% 32%, rgba(250, 245, 255, 0.95) 18%, rgba(192, 132, 252, 0.42) 45%, rgba(168, 85, 247, 0.08) 75%, transparent 100%),
           radial-gradient(8px 8px at 84% 72%, rgba(236, 253, 245, 0.95) 18%, rgba(52, 211, 153, 0.42) 45%, rgba(16, 185, 129, 0.08) 75%, transparent 100%);
-        background-size: 540px 540px, 620px 620px, 580px 580px;
+        background-size:256px 256px;
         animation: pandoraSeedsFloat 23s ease-in-out infinite;
       }
     `,

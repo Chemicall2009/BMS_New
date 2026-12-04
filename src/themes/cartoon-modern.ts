@@ -27,7 +27,7 @@ const cartoon_modern_theme: ThemePlugin = {
     customCss: `@keyframes cartoonmodernFall{0%,100%{opacity:.45}50%{opacity:1}}
 .tv-theme-fx--cartoonmodern{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--cartoonmodern{display:none!important}
-[data-quality="3"] .tv-theme-fx--cartoonmodern,[data-quality="4"] .tv-theme-fx--cartoonmodern,[data-quality="5"] .tv-theme-fx--cartoonmodern, [data-quality="6"] .tv-theme-fx--cartoonmodern {background-image:radial-gradient(4px 3px at 14% 22%,#38bdf8 75%,transparent),radial-gradient(4px 3px at 48% 62%,#f472b6 75%,transparent),radial-gradient(4px 3px at 82% 34%,#fde047 75%,transparent);background-size:240px 280px,300px 320px,260px 300px;animation:cartoonmodernFall 12s linear infinite}`,
+[data-quality="3"] .tv-theme-fx--cartoonmodern,[data-quality="4"] .tv-theme-fx--cartoonmodern,[data-quality="5"] .tv-theme-fx--cartoonmodern, [data-quality="6"] .tv-theme-fx--cartoonmodern {background-image:radial-gradient(4px 3px at 14% 22%,#38bdf8 75%,transparent),radial-gradient(4px 3px at 48% 62%,#f472b6 75%,transparent),radial-gradient(4px 3px at 82% 34%,#fde047 75%,transparent);background-size:256px 256px;animation:cartoonmodernFall 12s linear infinite}`,
   },
   idle: { bgClass: "bg-gradient-to-br from-[#FFF5E1] via-[#FFE0F0] to-[#E0F7FF]", textClass: "text-[#FF3D7F]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🎨", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },

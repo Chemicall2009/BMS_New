@@ -22,15 +22,15 @@ const jdm_theme: ThemePlugin = {
     tickerBg: "bg-[#090d16]",
     tickerText: "text-[#f87171]",
     glowColor: "rgba(239,68,68,0.25)",
-    fontFamily: "font-mono",
+    fontFamily: "font-sans",
     fxClass: "tv-theme-fx--jdm",
     customCss: `@keyframes jdmSpeed{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes jdmSmoke{0%{transform:translateX(0) scale(.96);opacity:.45}50%{transform:translateX(18px) scale(1.04);opacity:.85}100%{transform:translateX(0) scale(.96);opacity:.45}}
-@keyframes jdmRow{0%,100%{box-shadow:inset 0 0 20px rgba(239,68,68,.4)}50%{box-shadow:inset 0 0 34px rgba(56,189,248,.45)}}
+@keyframes jdmRow{0%,100%{}50%{}}
 .tv-theme-fx--jdm{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--jdm{display:none!important}
-[data-quality="2"] .tv-theme-fx--jdm{background-image:repeating-linear-gradient(90deg,rgba(239,68,68,.16) 0px,rgba(239,68,68,.16) 40px,transparent 40px,transparent 90px);background-size:100% 3px;background-position:0 92%;background-repeat:no-repeat}
-[data-quality="3"] .tv-theme-fx--jdm,[data-quality="4"] .tv-theme-fx--jdm,[data-quality="5"] .tv-theme-fx--jdm, [data-quality="6"] .tv-theme-fx--jdm {background-image:linear-gradient(90deg,transparent 0%,rgba(239,68,68,.85) 70%,#fef08a 100%),linear-gradient(90deg,transparent 0%,rgba(56,189,248,.85) 70%,#fff 100%),linear-gradient(90deg,transparent 0%,rgba(168,85,247,.8) 70%,#f472b6 100%);background-size:140px 2px,180px 2.5px,120px 2px;background-repeat:no-repeat;animation:jdmSpeed 2.8s linear infinite}
+[data-quality="2"] .tv-theme-fx--jdm{background-image:repeating-linear-gradient(90deg,rgba(239,68,68,.16) 0px,rgba(239,68,68,.16) 40px,transparent 40px,transparent 90px);background-size:256px 256px;background-position:0 92%;background-repeat:no-repeat}
+[data-quality="3"] .tv-theme-fx--jdm,[data-quality="4"] .tv-theme-fx--jdm,[data-quality="5"] .tv-theme-fx--jdm, [data-quality="6"] .tv-theme-fx--jdm {background-image:linear-gradient(90deg,transparent 0%,rgba(239,68,68,.85) 70%,#fef08a 100%),linear-gradient(90deg,transparent 0%,rgba(56,189,248,.85) 70%,#fff 100%),linear-gradient(90deg,transparent 0%,rgba(168,85,247,.8) 70%,#f472b6 100%);background-size:256px 256px;background-repeat:no-repeat;animation:jdmSpeed 2.8s linear infinite}
 [data-quality="3"] .tv-jdm-active-row,[data-quality="4"] .tv-jdm-active-row,[data-quality="5"] .tv-jdm-active-row, [data-quality="6"] .tv-jdm-active-row {animation:jdmRow 2.2s ease-in-out infinite}
 [data-quality="4"] .tv-theme-fx--jdm::before,[data-quality="5"] .tv-theme-fx--jdm::before, [data-quality="6"] .tv-theme-fx--jdm::before {content:"";position:absolute;inset:0;background-image:radial-gradient(ellipse 160px 55px at 22% 94%,rgba(148,163,184,.32) 0%,transparent 70%),radial-gradient(ellipse 200px 65px at 74% 96%,rgba(148,163,184,.28) 0%,transparent 70%);animation:jdmSmoke 5s ease-in-out infinite}
 [data-quality="5"] .tv-theme-fx--jdm::after, [data-quality="6"] .tv-theme-fx--jdm::after {content:"";position:absolute;inset:0;background-image:radial-gradient(14px 14px at 18% 82%,#e0f2fe 25%,rgba(56,189,248,.5) 60%,transparent),radial-gradient(14px 14px at 82% 82%,#fef08a 25%,rgba(239,68,68,.5) 60%,transparent);animation:jdmSmoke 2.4s ease-in-out infinite}`,

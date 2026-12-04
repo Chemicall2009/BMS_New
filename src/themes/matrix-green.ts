@@ -34,7 +34,7 @@ export const theme: ThemeConfig = {
         radial-gradient(2px 6px at 14% 22%,#34d399 75%,transparent),
         radial-gradient(2px 8px at 48% 64%,#10b981 75%,transparent),
         radial-gradient(2px 6px at 84% 34%,#6ee7b7 75%,transparent);
-      background-size:260px 280px,320px 340px,280px 300px;
+      background-size:256px 256px;
       animation:mxCodeFlickerA 2.8s ease-in-out infinite;
     }
 
@@ -46,7 +46,7 @@ export const theme: ThemeConfig = {
         radial-gradient(2px 11px at 34% 58%,#a7f3d0 45%,#10b981 80%,transparent),
         radial-gradient(2.5px 9px at 66% 28%,#ecfdf5 45%,#34d399 80%,transparent),
         radial-gradient(2px 10px at 88% 74%,#6ee7b7 45%,#059669 80%,transparent);
-      background-size:240px 260px,300px 320px,260px 280px,310px 330px;
+      background-size:256px 256px;
       animation:mxCodeFlickerA 2.2s ease-in-out infinite;
     }
 
@@ -57,7 +57,7 @@ export const theme: ThemeConfig = {
         radial-gradient(3px 10px at 22% 44%,#ffffff 40%,#6ee7b7 78%,transparent),
         radial-gradient(2.5px 12px at 56% 16%,#d1fae5 40%,#34d399 78%,transparent),
         radial-gradient(3px 10px at 78% 62%,#ffffff 40%,#10b981 78%,transparent);
-      background-size:340px 360px,400px 420px,320px 340px;
+      background-size:256px 256px;
       animation:mxCodeFlickerB 1.7s ease-in-out infinite;
     }
 

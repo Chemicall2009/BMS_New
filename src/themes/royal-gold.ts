@@ -27,7 +27,7 @@ const royal_gold_theme: ThemePlugin = {
     customCss: `.tv-theme-fx--royalgold{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--royalgold{display:none!important}
 [data-quality="2"] .tv-theme-fx--royalgold{background-image:radial-gradient(ellipse at 50% 50%,#fbbf2422 0%,transparent 55%)}
-[data-quality="3"] .tv-theme-fx--royalgold,[data-quality="4"] .tv-theme-fx--royalgold,[data-quality="5"] .tv-theme-fx--royalgold, [data-quality="6"] .tv-theme-fx--royalgold {background-image:radial-gradient(3px 3px at 14% 25%,#fbbf24 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f59e0b 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:240px 260px,300px 320px,260px 280px}`,
+[data-quality="3"] .tv-theme-fx--royalgold,[data-quality="4"] .tv-theme-fx--royalgold,[data-quality="5"] .tv-theme-fx--royalgold, [data-quality="6"] .tv-theme-fx--royalgold {background-image:radial-gradient(3px 3px at 14% 25%,#fbbf24 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f59e0b 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:256px 256px}`,
   },
   idle: { bgClass: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]", textClass: "text-amber-300", ballClass: "bg-white/20 border-2 border-white/50", emoji: "👑", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#fbbf24", rgb: "56,189,248", second: "#f59e0b", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },

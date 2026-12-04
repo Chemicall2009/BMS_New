@@ -22,17 +22,17 @@ const cyber_neon_theme: ThemePlugin = {
     tickerBg: "bg-[#08122e]",
     tickerText: "text-cyan-300",
     glowColor: "rgba(34,211,238,0.25)",
-    fontFamily: "font-mono",
+    fontFamily: "font-sans",
     fxClass: "tv-theme-fx--cyber-neon",
     customCss: `@keyframes cnScan{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes cnData{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes cnRow{0%,100%{box-shadow:inset 0 0 22px rgba(34,211,238,.35)}50%{box-shadow:inset 0 0 36px rgba(217,70,239,.45)}}
+@keyframes cnRow{0%,100%{}50%{}}
 .tv-theme-fx--cyber-neon{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
 [data-quality="1"] .tv-theme-fx--cyber-neon{display:none!important}
-[data-quality="2"] .tv-theme-fx--cyber-neon{background-image:linear-gradient(90deg,rgba(34,211,238,.12) 1px,transparent 1px),linear-gradient(rgba(217,70,239,.1) 1px,transparent 1px);background-size:56px 56px}
-[data-quality="3"] .tv-theme-fx--cyber-neon,[data-quality="4"] .tv-theme-fx--cyber-neon,[data-quality="5"] .tv-theme-fx--cyber-neon, [data-quality="6"] .tv-theme-fx--cyber-neon {background-image:linear-gradient(180deg,transparent 0%,rgba(34,211,238,.32) 50%,transparent 100%),linear-gradient(90deg,rgba(34,211,238,.08) 1px,transparent 1px);background-size:100% 36px,56px 56px;background-repeat:no-repeat,repeat;animation:cnScan 6.5s ease-in-out infinite}
+[data-quality="2"] .tv-theme-fx--cyber-neon{background-image:linear-gradient(90deg,rgba(34,211,238,.12) 1px,transparent 1px),linear-gradient(rgba(217,70,239,.1) 1px,transparent 1px);background-size:256px 256px}
+[data-quality="3"] .tv-theme-fx--cyber-neon,[data-quality="4"] .tv-theme-fx--cyber-neon,[data-quality="5"] .tv-theme-fx--cyber-neon, [data-quality="6"] .tv-theme-fx--cyber-neon {background-image:linear-gradient(180deg,transparent 0%,rgba(34,211,238,.32) 50%,transparent 100%),linear-gradient(90deg,rgba(34,211,238,.08) 1px,transparent 1px);background-size:256px 256px;background-repeat:no-repeat,repeat;animation:cnScan 6.5s ease-in-out infinite}
 [data-quality="3"] .tv-cn-active-row,[data-quality="4"] .tv-cn-active-row,[data-quality="5"] .tv-cn-active-row, [data-quality="6"] .tv-cn-active-row {animation:cnRow 2.6s ease-in-out infinite}
-[data-quality="4"] .tv-theme-fx--cyber-neon::before,[data-quality="5"] .tv-theme-fx--cyber-neon::before, [data-quality="6"] .tv-theme-fx--cyber-neon::before {content:"";position:absolute;inset:0;background-image:radial-gradient(3.5px 10px at 20% 60%,#22d3ee 55%,transparent),radial-gradient(3.5px 10px at 56% 32%,#e879f9 55%,transparent),radial-gradient(3.5px 10px at 84% 72%,#38bdf8 55%,transparent);background-size:340px 360px,400px 420px,320px 340px;animation:cnData 11s linear infinite}
+[data-quality="4"] .tv-theme-fx--cyber-neon::before,[data-quality="5"] .tv-theme-fx--cyber-neon::before, [data-quality="6"] .tv-theme-fx--cyber-neon::before {content:"";position:absolute;inset:0;background-image:radial-gradient(3.5px 10px at 20% 60%,#22d3ee 55%,transparent),radial-gradient(3.5px 10px at 56% 32%,#e879f9 55%,transparent),radial-gradient(3.5px 10px at 84% 72%,#38bdf8 55%,transparent);background-size:256px 256px;animation:cnData 11s linear infinite}
 [data-quality="5"] .tv-theme-fx--cyber-neon::after, [data-quality="6"] .tv-theme-fx--cyber-neon::after {content:"";position:absolute;inset:0;background-image:radial-gradient(12px 12px at 16% 28%,#cffafe 25%,rgba(34,211,238,.45) 60%,transparent),radial-gradient(12px 12px at 84% 72%,#fae8ff 25%,rgba(217,70,239,.45) 60%,transparent);animation:cnData 16s ease-in-out infinite}`,
   },
   idle: { bgClass: "bg-[#050818]",

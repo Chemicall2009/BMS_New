@@ -23158,3 +23158,32 @@ td[data-active-frame="true"]::after {
   text-shadow: none !important;
   box-shadow: none !important;
 }
+
+
+/* ═══ AMLOGIC_GLOBAL_ALL_THEMES_POT_CACHE_V4 ═══
+   Единая оптимизация всех 38+ тем для Mali-G31:
+   - отключение legacy background-position анимаций (.tv-theme-fx--*)
+   - отключение дорогих text-shadow и box-shadow во время анимаций
+   - единый 256x256 POT texture tile и GPU opacity-композитинг */
+.tv-root,
+.tv-root * {
+  text-shadow: none !important;
+}
+.tv-root .tv-score-table,
+.tv-root .tv-footer > div,
+.tv-root header {
+  box-shadow: none !important;
+}
+.tv-theme-fx--cyber-neon,
+.tv-theme-fx--royal-gold,
+.tv-theme-fx--kids-pop,
+.tv-theme-fx--matrix-green,
+.tv-theme-fx--new-year,
+.tv-theme-fx--gta6,
+.tv-theme-fx--jdm,
+.tv-theme-fx--mortal-kombat {
+  background-size: 256px 256px !important;
+  transform: translateZ(0) !important;
+  backface-visibility: hidden !important;
+  will-change: opacity !important;
+}

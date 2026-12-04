@@ -2527,6 +2527,9 @@ React.useEffect(() => {
 
   const { tvSettings } = settings;
   // BoWSys: stable theme — protect against transient lane.theme=undefined from partial updates
+  const urlParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const urlQuality = urlParams ? Number(urlParams.get("quality") || 0) : 0;
+  const urlTheme = urlParams ? (urlParams.get("theme") || "").trim() : "";
   const _rawThemeId = urlTheme || (lane as any)?.theme || tvSettings.themeId || "modern-dark";
   const themeRef = React.useRef<string>(_rawThemeId);
   const [activeThemeId, setActiveThemeId] = React.useState<string>(_rawThemeId);
@@ -2557,7 +2560,43 @@ React.useEffect(() => {
     }
   }, [_isRakeNow]);
   const pgCfg = POSTGAME_CONFIGS[activeThemeId] || POSTGAME_CONFIGS["modern-dark"];
-  const tvQuality = Math.max(1, Math.min(6, Number((tvSettings as any)?.quality ?? 3)));
+  const rawTvQuality = (urlQuality >= 1 && urlQuality <= 6)
+    ? urlQuality
+    : Math.max(1, Math.min(6, Number((tvSettings as any)?.quality ?? 3)));
+  const [autoQualityCap, setAutoQualityCap] = React.useState<number>(6);
+  const tvQuality = Math.max(1, Math.min(6, Math.min(rawTvQuality, autoQualityCap)));
+
+  React.useEffect(() => {
+    setAutoQualityCap(6);
+  }, [rawTvQuality, activeThemeId]);
+
+  React.useEffect(() => {
+    if (tvQuality <= 1) return;
+    let frames = 0;
+    let lastTs = performance.now();
+    let lowStreak = 0;
+    let rafId = 0;
+    const tick = (now: number) => {
+      frames++;
+      if (now - lastTs >= 3000) {
+        const fps = (frames * 1000) / (now - lastTs);
+        frames = 0;
+        lastTs = now;
+        if (fps < 20) {
+          lowStreak++;
+          if (lowStreak >= 2) {
+            lowStreak = 0;
+            setAutoQualityCap((prev) => Math.max(1, Math.min(prev, tvQuality) - 1));
+          }
+        } else {
+          lowStreak = 0;
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [tvQuality]);
   const tvResolution = String((tvSettings as any)?.resolution || "1920x1080");
   const foulPending = (lane as any)?.foulPending as { deadline?: number; windowSec?: number; token?: string } | undefined;
   const [foulLeft, setFoulLeft] = React.useState(0);

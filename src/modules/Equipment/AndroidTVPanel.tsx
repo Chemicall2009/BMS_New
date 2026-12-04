@@ -195,6 +195,25 @@ export function AndroidTVPanel() {
   }
 
 
+  async function runDeviceStressBenchmark(tv: TV) {
+    if (!tv.ip) { setMsg(`${tv.name}: не указан IP`); return; }
+    setTestingId(tv.id);
+    setMsg(`🧪 Запуск 6-уровневого теста + диагностика ${tv.name} (~15 сек)...`);
+    try {
+      const r = await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/run-device-benchmark`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ip: tv.ip }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) { setMsg(`❌ ${tv.name}: ${j.detail || j.error || "Ошибка"}`); }
+      else {
+        setMsg(`✅ ${tv.name}: GPU ${j.recommended_quality} (${j.recommended_resolution})`);
+        setBenchReport({ tv, report: j }); load();
+      }
+    } catch (e: any) { setMsg(`❌ ${tv.name}: ${e.message}`); }
+    finally { setTestingId(null); }
+  }
+
   async function runBenchmark(tv: TV) {
     if (!tv.ip) { setMsg(`${tv.name}: не указан IP`); return; }
     setTestingId(tv.id);
@@ -552,7 +571,39 @@ export function AndroidTVPanel() {
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 italic">{benchReport.report.recommendation_reason}</p>
+            <p className="text-xs text-slate-600 italic">
+            {/* 6-level FPS results */}
+            {benchReport.report.recorded_levels && Object.keys(benchReport.report.recorded_levels).length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[10px] font-black uppercase text-slate-400">Результаты 6 уровней нагрузки</div>
+                <div className="grid grid-cols-6 gap-1.5 text-xs">
+                  {[1,2,3,4,5,6].map((lvl) => {
+                    const fps = benchReport.report.recorded_levels[String(lvl)];
+                    const ok = typeof fps === "number" && fps >= 45;
+                    return (
+                      <div key={lvl} className={`p-2 rounded-xl border text-center ${fps == null ? "bg-slate-50 border-slate-200 text-slate-400" : ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-amber-50 border-amber-200 text-amber-800"}`}>
+                        <div className="font-black">Ур.{lvl}</div>
+                        <div className="font-bold">{fps != null ? `${fps}` : "—"}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {/* Diagnostics checklist */}
+            {benchReport.report.diagnostics?.checks && (
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-black uppercase text-slate-400">Диагностика</div>
+                {benchReport.report.diagnostics.checks.map((ch: any, i: number) => (
+                  <div key={i} className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-xs ${ch.ok ? "bg-emerald-50/60 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900"}`}>
+                    <span>{ch.ok ? "✅" : "⚠️"} {ch.name}</span>
+                    <span className="font-bold text-[11px]">{ch.detail}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {benchReport.report.recommendation_reason}</p>
 
             <div className="flex gap-3 pt-2">
               <button onClick={() => runBenchmark(benchReport.tv)} disabled={testingId === benchReport.tv.id}

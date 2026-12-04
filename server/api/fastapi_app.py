@@ -5286,6 +5286,25 @@ def create_app(
             raise HTTPException(status_code=400, detail=res.get("error") or "Не удалось получить отчёт с приставки")
         return res
 
+
+    @app.post("/api/android-tv/{tv_id}/run-device-benchmark")
+    async def api_atv_run_device_bench(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+        tv = android_tv_mgr.get(tv_id) or {}
+        ip = str((payload or {}).get("ip") or tv.get("ip") or "").strip()
+        if not ip: raise HTTPException(status_code=400, detail="Не указан IP")
+        res = await android_tv_mgr.run_device_benchmark(ip, tv_id=tv_id)
+        if not res.get("ok"): raise HTTPException(status_code=400, detail=res.get("error") or "Ошибка теста")
+        return res
+
+    @app.post("/api/android-tv/{tv_id}/diagnostics")
+    async def api_atv_diagnostics(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+        tv = android_tv_mgr.get(tv_id) or {}
+        ip = str((payload or {}).get("ip") or tv.get("ip") or "").strip()
+        if not ip: raise HTTPException(status_code=400, detail="Не указан IP")
+        res = await android_tv_mgr.run_diagnostics(ip)
+        if not res.get("ok"): raise HTTPException(status_code=400, detail=res.get("error") or "Ошибка диагностики")
+        return res
+
     @app.post("/api/android-tv/{tv_id}/benchmark")
     async def api_android_tv_benchmark(tv_id: str, payload: Dict[str, Any] = Body(default={})):
         tv = android_tv_mgr.get(tv_id) or {}

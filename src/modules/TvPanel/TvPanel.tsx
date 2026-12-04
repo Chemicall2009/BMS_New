@@ -3003,14 +3003,14 @@ React.useEffect(() => {
   return (
     <div 
       key={`tv-${activeThemeId}`}
-      className={cn("tv-root h-full flex flex-col overflow-hidden selection:bg-blue-500/30 relative", `tv-mode-${tvMode}`, theme.bg, theme.textPrimary, theme.fontFamily, densityClass, `tv-theme-${activeThemeId}`, `tv-q${(settings?.tvSettings?.quality ?? 3)}`,
+      className={cn("tv-root h-full flex flex-col overflow-hidden selection:bg-blue-500/30 relative", `tv-mode-${tvMode}`, theme.bg, theme.textPrimary, theme.fontFamily, densityClass, `tv-theme-${activeThemeId}`, `tv-q${tvQuality}`,
         activeBanner && !postGameVisible && isShatterType(activeBanner.type) && "tv-screen-shake")}
       style={{
         transform: `scale(${tvScale / 100})`,
         transformOrigin: 'top center',
         "--tv-score-font-scale": String(settings?.tvSettings?.scoreFontScale ?? 100),
       } as React.CSSProperties}
-     data-quality={settings?.tvSettings?.quality ?? 3}
+     data-quality={tvQuality}
      data-players={players.length}>
       {(theme as any).customCss && <style dangerouslySetInnerHTML={{ __html: (theme as any).customCss }} />}
       {(theme as any).fxClass && <div className={(theme as any).fxClass} aria-hidden="true" />}

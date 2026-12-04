@@ -684,7 +684,7 @@ class AndroidTVManager:
         fps_vals = [v for v in recorded_levels.values() if isinstance(v, int) and v > 0]
         avg_fps = int(round(sum(fps_vals) / len(fps_vals))) if fps_vals else 45
         if ceiling_level is None:
-            passed = [int(k) for k, v in recorded_levels.items() if int(v) >= 45]
+            passed = [int(k) for k, v in recorded_levels.items() if int(v) >= 24]
             ceiling_level = max(passed) if passed else 1
         rec_q = max(1, min(6, int(ceiling_level)))
         if diag["total_ram_mb"] <= 1200 and rec_q > 1: rec_q = 1

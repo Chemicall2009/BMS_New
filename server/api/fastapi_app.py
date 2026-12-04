@@ -34,7 +34,7 @@ from ..modules.lane_utils import lane_to_camel, lane_payload, compute_tv_mode
 from ..modules.android_tv_manager import android_tv_mgr
 
 # BoWSys версии
-SERVER_VERSION = "5.30.0"
+SERVER_VERSION = "5.31.0"
 FBOX_MIN_VERSION = "6.3.0"
 
 logger = logging.getLogger("BoWSys.FastAPI")
@@ -5221,6 +5221,18 @@ def create_app(
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(data)
         return {"ok": True, "size_mb": round(len(data) / (1024 * 1024), 2), "url": "/downloads/bowsys-kiosk.apk"}
+
+
+    @app.post("/api/android-tv/{tv_id}/benchmark")
+    async def api_android_tv_benchmark(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+        tv = android_tv_mgr.get(tv_id) or {}
+        ip = str((payload or {}).get("ip") or tv.get("ip") or "").strip()
+        if not ip:
+            raise HTTPException(status_code=400, detail="Не указан IP-адрес приставки")
+        res = await android_tv_mgr.benchmark(ip, tv_id=tv_id)
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error") or "Ошибка тестирования")
+        return res
 
     @app.post("/api/android-tv/{tv_id}/install-apk")
     async def api_android_tv_install_apk(tv_id: str, payload: Dict[str, Any] = Body(default={})):

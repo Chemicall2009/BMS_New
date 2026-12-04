@@ -6,6 +6,7 @@ type TV = {
   online: boolean; last_seen_ago?: number | null; last_url?: string;
   model?: string; android?: string; mac?: string; uptime_sec?: number; rssi?: number;
   role?: string; fps?: number; gpu_level?: number; ram_mb?: number;
+  bench_report?: any;
 };
 type Discovered = { ip: string; model?: string; android?: string; adb_ok?: boolean; source?: string };
 type Info = { model?: string; android?: string; uptime_sec?: number; mac?: string; battery?: string };
@@ -28,6 +29,8 @@ export function AndroidTVPanel() {
   const [discovered, setDiscovered] = useState<Discovered[]>([]);
   const [busy, setBusy] = useState(false);
   const [installingId, setInstallingId] = useState<string | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [benchReport, setBenchReport] = useState<{ tv: TV; report: any } | null>(null);
   const [msg, setMsg] = useState("");
   const [apkInfo, setApkInfo] = useState<{ exists: boolean; size_mb?: number; mtime?: number } | null>(null);
   const [showQr, setShowQr] = useState(false);
@@ -182,6 +185,42 @@ export function AndroidTVPanel() {
     } finally {
       setBusy(false);
     }
+  }
+
+
+  async function runBenchmark(tv: TV) {
+    if (!tv.ip) { setMsg(`${tv.name}: не указан IP`); return; }
+    setTestingId(tv.id);
+    setMsg(`📊 Тестирование ${tv.name} (${tv.ip}) — ~4 сек...`);
+    try {
+      const r = await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/benchmark`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ip: tv.ip }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) { setMsg(`❌ ${tv.name}: ${j.detail || j.error || "Ошибка"}`); }
+      else {
+        setMsg(`✅ ${tv.name}: ${j.measured_fps} FPS, GPU ${j.recommended_quality}`);
+        setBenchReport({ tv, report: j });
+        load();
+      }
+    } catch (e: any) { setMsg(`❌ ${tv.name}: ${e.message}`); }
+    finally { setTestingId(null); }
+  }
+
+  async function applyRecommendedProfile(tv: TV, report: any) {
+    const lane = tv.lane || 1;
+    const q = report.recommended_quality || 3;
+    const res = report.recommended_resolution || "1920x1080";
+    const url = `${typeof window !== "undefined" ? window.location.origin : ""}/tv/${lane}?kiosk=1&quality=${q}&res=${res}`;
+    try {
+      await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/command`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cmd: "open_url", ip: tv.ip, url }),
+      });
+      setMsg(`✅ ${tv.name}: GPU ${q} (${res}) → Дорожка ${lane}`);
+      setBenchReport(null);
+    } catch (e: any) { setMsg(`❌ Применение: ${e.message}`); }
   }
 
   async function unbind(tv: TV) {
@@ -485,4 +524,43 @@ export function AndroidTVPanel() {
       )}
     </div>
   );
+
+
+      {/* Benchmark Report Modal */}
+      {benchReport && (
+        <div className="fixed inset-0 z-[320] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setBenchReport(null)}>
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-slate-900 uppercase">📊 Отчёт теста производительности</h3>
+              <button onClick={() => setBenchReport(null)} className="size-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+            </div>
+            <p className="text-xs text-slate-500">{benchReport.tv.name} • {benchReport.report.ip} • Дорожка №{benchReport.tv.lane || 1}</p>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">Модель / Android</div><div className="font-bold mt-1">{benchReport.report.model} (Android {benchReport.report.android})</div></div>
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">SoC / ABI</div><div className="font-bold mt-1">{benchReport.report.soc} · {benchReport.report.cpu_cores} ядер ({benchReport.report.abi})</div></div>
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">GPU</div><div className="font-bold mt-1">{benchReport.report.gpu}</div></div>
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">RAM</div><div className="font-bold mt-1">{benchReport.report.total_ram_mb} МБ (свободно {benchReport.report.avail_ram_mb} МБ)</div></div>
+              <div className="bg-slate-50 rounded-xl p-3 border"><div className="text-[10px] font-black text-slate-400 uppercase">FPS / Jank</div><div className="font-bold mt-1">{benchReport.report.measured_fps} FPS · {benchReport.report.jank_percent}% jank · p90: {benchReport.report.p90_frame_ms} мс</div></div>
+              <div className={`rounded-xl p-3 border-2 ${benchReport.report.recommended_quality >= 4 ? "bg-emerald-50 border-emerald-300" : benchReport.report.recommended_quality >= 3 ? "bg-sky-50 border-sky-300" : "bg-amber-50 border-amber-300"}`}>
+                <div className="text-[10px] font-black text-slate-400 uppercase">Рекомендация</div>
+                <div className="font-black text-lg mt-1">GPU {benchReport.report.recommended_quality}</div>
+                <div className="font-bold">{benchReport.report.recommended_resolution}</div>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 italic">{benchReport.report.recommendation_reason}</p>
+
+            <div className="flex gap-3 pt-2">
+              <button onClick={() => runBenchmark(benchReport.tv)} disabled={testingId === benchReport.tv.id}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black uppercase">🔄 Повторить</button>
+              <button onClick={() => applyRecommendedProfile(benchReport.tv, benchReport.report)}
+                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase shadow-md">
+                ✅ Применить GPU {benchReport.report.recommended_quality} к Дорожке №{benchReport.tv.lane || 1}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
 }

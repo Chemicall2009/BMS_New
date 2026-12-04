@@ -349,4 +349,90 @@ class AndroidTVManager:
         return found
 
 
+
+    async def benchmark(self, ip: str, tv_id: str = "") -> Dict[str, Any]:
+        """Аппаратный и графический тест Android TV приставки по ADB."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+
+        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=8)
+        await asyncio.sleep(1.0)
+
+        model = await self.getprop(ip, "ro.product.model")
+        android = await self.getprop(ip, "ro.build.version.release")
+        abi = await self.getprop(ip, "ro.product.cpu.abi")
+        soc = (await self.getprop(ip, "ro.soc.model") or await self.getprop(ip, "ro.board.platform") or await self.getprop(ip, "ro.hardware"))
+        gles = await self.adb_shell(ip, "dumpsys SurfaceFlinger | grep -i 'GLES:' | head -n 1", timeout=8)
+        gpu_name = gles.replace("GLES:", "").strip() if gles else (await self.getprop(ip, "ro.hardware.egl") or "Integrated ATV GPU")
+
+        cpu_out = await self.adb_shell(ip, "nproc", timeout=6)
+        cpu_cores = int(cpu_out.strip()) if cpu_out.strip().isdigit() else 4
+
+        mem_out = await self.adb_shell(ip, "cat /proc/meminfo | head -n 3", timeout=6)
+        total_ram_mb, avail_ram_mb = 2048, 800
+        for line in mem_out.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                val = int(parts[1]) // 1024
+                if line.startswith("MemTotal:"): total_ram_mb = val
+                elif line.startswith("MemAvailable:"): avail_ram_mb = val
+
+        await self.adb_shell(ip, "dumpsys", "gfxinfo", pkg, "reset", timeout=6)
+        t0 = time.time()
+        await asyncio.sleep(2.5)
+        dt = max(1.0, time.time() - t0)
+        gfx = await self.adb_shell(ip, "dumpsys", "gfxinfo", pkg, timeout=8)
+
+        total_frames = janky_frames = 0
+        p90_ms = 16
+        for line in gfx.splitlines():
+            s = line.strip()
+            if s.startswith("Total frames rendered:"):
+                v = s.split(":", 1)[1].strip()
+                if v.isdigit(): total_frames = int(v)
+            elif s.startswith("Janky frames:"):
+                v = s.split(":", 1)[1].strip().split()[0]
+                if v.isdigit(): janky_frames = int(v)
+            elif s.startswith("90th percentile:"):
+                v = s.split(":", 1)[1].strip().replace("ms", "")
+                try: p90_ms = int(float(v))
+                except: pass
+
+        measured_fps = min(60, max(24, int(round(total_frames / dt)))) if total_frames >= 20 else (60 if p90_ms <= 16 else (45 if p90_ms <= 24 else 30))
+        jank_pct = int(round((janky_frames * 100) / total_frames)) if total_frames > 0 else 0
+
+        gpu_low = gpu_name.lower()
+        if total_ram_mb <= 1200 or measured_fps < 30:
+            rec_q, rec_res, reason = 1, "1280x720", f"Малый RAM ({total_ram_mb} МБ) или низкий FPS ({measured_fps})"
+        elif total_ram_mb <= 2150 or measured_fps < 46 or "mali-g31" in gpu_low or "mali-450" in gpu_low:
+            rec_q, rec_res, reason = 2, "1280x720", f"Базовый GPU ({gpu_name}), {total_ram_mb} МБ RAM"
+        elif measured_fps < 55 or total_ram_mb <= 3200:
+            rec_q, rec_res, reason = 3, "1920x1080", f"Сбалансировано ({measured_fps} FPS, {total_ram_mb} МБ)"
+        elif total_ram_mb >= 3500 and cpu_cores >= 6 and measured_fps >= 58 and jank_pct <= 5:
+            rec_q, rec_res, reason = 5, "1920x1080", f"Топ SoC ({soc}, {cpu_cores} ядер, {measured_fps} FPS) — ULTRA+"
+        else:
+            rec_q, rec_res, reason = 4, "1920x1080", f"Хорошая производительность ({measured_fps} FPS, {total_ram_mb} МБ)"
+
+        report = {
+            "ok": True, "tested_at": int(time.time()), "ip": ip,
+            "model": model or "Android TV", "android": android or "?",
+            "soc": soc or "unknown", "cpu_cores": cpu_cores, "abi": abi or "unknown",
+            "total_ram_mb": total_ram_mb, "avail_ram_mb": avail_ram_mb,
+            "gpu": gpu_name, "measured_fps": measured_fps,
+            "jank_percent": jank_pct, "p90_frame_ms": p90_ms,
+            "recommended_quality": rec_q, "recommended_resolution": rec_res,
+            "recommendation_reason": reason,
+        }
+
+        if tv_id and tv_id in self._tvs:
+            self._tvs[tv_id].update({"fps": measured_fps, "gpu_level": rec_q, "ram_mb": total_ram_mb, "bench_report": report})
+            if model: self._tvs[tv_id]["model"] = model
+            if android: self._tvs[tv_id]["android"] = android
+            self._save()
+
+        return report
+
+
 android_tv_mgr = AndroidTVManager()

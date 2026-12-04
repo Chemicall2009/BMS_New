@@ -2527,7 +2527,7 @@ React.useEffect(() => {
 
   const { tvSettings } = settings;
   // BoWSys: stable theme — protect against transient lane.theme=undefined from partial updates
-  const _rawThemeId = (lane as any)?.theme || tvSettings.themeId || "modern-dark";
+  const _rawThemeId = urlTheme || (lane as any)?.theme || tvSettings.themeId || "modern-dark";
   const themeRef = React.useRef<string>(_rawThemeId);
   const [activeThemeId, setActiveThemeId] = React.useState<string>(_rawThemeId);
   React.useEffect(() => {

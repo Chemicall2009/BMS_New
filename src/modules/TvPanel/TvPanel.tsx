@@ -2571,6 +2571,12 @@ React.useEffect(() => {
   }, [rawTvQuality, activeThemeId]);
 
   React.useEffect(() => {
+    try {
+      console.log("TV_LEVEL_ACTIVE q=" + tvQuality + " theme=" + activeThemeId);
+    } catch {}
+  }, [tvQuality, activeThemeId]);
+
+  React.useEffect(() => {
     if (tvQuality <= 1) return;
     let frames = 0;
     let lastTs = performance.now();

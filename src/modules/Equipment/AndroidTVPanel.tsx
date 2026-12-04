@@ -31,6 +31,7 @@ export function AndroidTVPanel() {
   const [installingId, setInstallingId] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
   const [benchReport, setBenchReport] = useState<{ tv: TV; report: any } | null>(null);
+  const [remoteFor, setRemoteFor] = useState<TV | null>(null);
   const [msg, setMsg] = useState("");
   const [apkInfo, setApkInfo] = useState<{ exists: boolean; size_mb?: number; mtime?: number } | null>(null);
   const [showQr, setShowQr] = useState(false);
@@ -439,6 +440,27 @@ export function AndroidTVPanel() {
                 </button>
               </div>
 
+              <div className="grid grid-cols-3 gap-1.5 mb-1.5">
+                <button type="button" onClick={() => runDeviceStressBenchmark(tv)}
+                  disabled={testingId === tv.id || !tv.ip}
+                  className="col-span-2 py-2 px-2 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
+                  title="Запустить 6-уровневый тест производительности на приставке и диагностику">
+                  {testingId === tv.id ? "⏳ Тест ТВ (~15с)..." : "🧪 Тест ТВ + Диагностика"}
+                </button>
+                <button type="button"
+                  onClick={() => tv.bench_report ? setBenchReport({ tv, report: tv.bench_report }) : runDeviceStressBenchmark(tv)}
+                  disabled={!tv.ip}
+                  className="py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1">
+                  {tv.bench_report ? `📄 GPU ${tv.bench_report.recommended_quality}` : "📄 Отчёт"}
+                </button>
+              </div>
+
+              <button type="button" onClick={() => setRemoteFor(tv)}
+                disabled={!tv.ip}
+                className="w-full mb-2 py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-40 text-slate-800 text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1">
+                🎛 Пульт D-Pad, звук и питание
+              </button>
+
               <div className="grid grid-cols-6 gap-1">
                 <button onClick={() => cmd(tv, "info")} disabled={busy || !tv.ip}
                   className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40" title="Информация ADB">ℹ Инфо</button>
@@ -548,7 +570,59 @@ export function AndroidTVPanel() {
         </div>
       )}
 
-      {/* Benchmark Report Modal */}
+
+      {/* Remote Control & Full Device Management Modal */}
+      {remoteFor && (
+        <div className="fixed inset-0 z-[325] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setRemoteFor(null)}>
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-black uppercase text-slate-900">🎛 Управление: {remoteFor.name}</h3>
+                <p className="text-xs text-slate-500 font-mono">{remoteFor.ip} • Дорожка №{remoteFor.lane || "—"}</p>
+              </div>
+              <button onClick={() => setRemoteFor(null)} className="size-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+            </div>
+
+            <div className="bg-slate-900 rounded-2xl p-4 text-white space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">Навигация пульта (D-Pad)</p>
+              <div className="grid grid-cols-3 gap-2 max-w-[220px] mx-auto pt-1">
+                <div />
+                <button onClick={() => cmd(remoteFor, "dpad_up")} className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-sm">▲</button>
+                <div />
+                <button onClick={() => cmd(remoteFor, "dpad_left")} className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-sm">◀</button>
+                <button onClick={() => cmd(remoteFor, "dpad_ok")} className="py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-black text-xs uppercase">OK</button>
+                <button onClick={() => cmd(remoteFor, "dpad_right")} className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-sm">▶</button>
+                <button onClick={() => cmd(remoteFor, "back")} className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-[10px] uppercase">↩ Назад</button>
+                <button onClick={() => cmd(remoteFor, "dpad_down")} className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-sm">▼</button>
+                <button onClick={() => cmd(remoteFor, "home")} className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-[10px] uppercase">⌂ Домой</button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Звук ТВ-приставки</p>
+              <div className="grid grid-cols-3 gap-2">
+                <button onClick={() => cmd(remoteFor, "vol_down")} className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black">🔉 Тише</button>
+                <button onClick={() => cmd(remoteFor, "mute")} className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black">🔇 Mute</button>
+                <button onClick={() => cmd(remoteFor, "vol_up")} className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black">🔊 Громче</button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Киоск и питание</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => cmd(remoteFor, "launch_kiosk")} className="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black">🚀 Запустить Киоск</button>
+                <button onClick={() => cmd(remoteFor, "stop_kiosk")} className="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black">⏹ Остановить Киоск</button>
+                <button onClick={() => cmd(remoteFor, "wake")} className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">💡 Разбудить ТВ</button>
+                <button onClick={() => cmd(remoteFor, "sleep")} className="py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-black">🌙 Сон ТВ</button>
+                <button onClick={() => { setScreenshotFor(remoteFor.id); setRemoteFor(null); }} className="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black">📷 Скриншот</button>
+                <button onClick={() => cmd(remoteFor, "reboot")} className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black">🔄 Перезагрузить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Benchmark Report Modal */} 
       {benchReport && (
         <div className="fixed inset-0 z-[320] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setBenchReport(null)}>
           <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200 space-y-4" onClick={(e) => e.stopPropagation()}>

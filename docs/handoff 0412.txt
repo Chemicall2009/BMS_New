@@ -1,0 +1,214 @@
+Обновим всю документацию проекта в репозитории /home/rog/BoWSys до актуального состояния релиза BoWSys v5.31.0 (README.md, docs/HANDOFF.md, docs/ARCHITECTURE.md, docs/MODULES.md, docs/API_AND_HARDWARE.md) и отправим в GitHub.
+
+Что войдёт в обновлённую документацию (BoWSys v5.31.0)
+
+1. README.md (корневое описание проекта):
+	• Полное описание системы автоматизации боулинг-центра BoWSys v5.31.0 (аппаратная интеграция ESP32 FBox7, компьютерное зрение CameraClient + calibrate.py, REST/WebSocket-ядро на FastAPI, админ-панель и 42 темы ТВ-табло ULTRA+).
+	• Схема боевой сети (Wi-Fi 192.168.2.99 для оборудования + LAN 192.168.43.1 для интернета и OTA-обновлений с GitHub), быстрый старт и команды развёртывания.
+2. docs/HANDOFF.md (актуальный Handoff-документ для передачи проекта):
+	• Хронология всех ключевых релизов (v5.20 → v5.30 → v5.31.0), список всех исправленных уязвимостей (ShotController watchdog, lane_to_camel в _notify, автоопределение IP при PONG, wake_from_sleep_bd1, таймауты камеры и пинспоттера).
+	• Инструкция по обновлению боевого сервера в 2 клика из админки (Сервер и БД → Проверить статус → Обновить и перезапустить) и работе с Android TV Kiosk (com.aistudio.kioskplayerpro.vxqrmk, режимы Master / Slave, автостарт, тестирование производительности и привязка к дорожкам).
+3. docs/MODULES.md (реестр всех модулей бэкенда и фронтенда):
+	• Подробное описание каждого Python-модуля в server/modules/ (shot_controller.py, state_manager.py, camera_client.py, registry_manager.py, udp_listener.py, udp_sender.py, android_tv_manager.py, firmware_manager.py, game_rules.py, tariff_engine.py, session_manager.py, ads_manager.py, wifi_manager.py, backup_manager.py) и React-модулей в src/modules/ (Admin, TvPanel, Equipment, Server, Debug, ReklamaGen).
+4. docs/API_AND_HARDWARE.md (протоколы оборудования и REST/WS API):
+	• Спецификация UDP-протокола FBox7 (порты 8888 / 8890, команды POWER_ON/OFF, CYCLE, MOD_1_2, STRIKE_PULSE, SET_NOISE, SET_TIMERS, SET_POLARITY, GET_PINS, OTA-прошивка по воздуху).
+	• Полный справочник REST-эндпоинтов (/api/lanes/*, /api/camera/*, /api/android-tv/*, /api/system/*, /api/firmware/*, /api/ads/*) и WebSocket-событий (/ws).
+
+Создаём обновлённую документацию на DEV-ПК и отправляем в GitHub
+
+Запустите на DEV-ПК (/home/rog/BoWSys):
+bash
+cd /home/rog/BoWSys
+mkdir -p docs
+
+# ─── 1. README.md ───
+cat <<'EOF' > README.md
+# BoWSys v5.31.0 — Система автоматизации боулинг-центра
+
+**BoWSys** — единая программно-аппаратная платформа для управления боулинг-клубом, включающая:
+- **Аппаратный контроллер дорожки (`FBox7` / ESP32):** управление питанием пинспоттера (`PWR`), циклами сбрасывания (`CYCLE`, `MOD_1_2`, `STRIKE_PULSE`), опрос оптических датчиков шара (`BD1`, `BD2`), заступа (`FOL`) и второго броска (`2ND`), расчёт скорости шара и OTA-обновление прошивки по воздуху.
+- **Компьютерное зрение (`CameraClient`):** распознавание стоящих кеглей и положения граблей (`rake`) по IP-камерам (Axis, Hikvision, Dahua, ONVIF) с автокалибровкой и профилями освещения.
+- **Единый сервер (`FastAPI` + `WebSocket` на порту `3000`):** подсчёт очков по правилам боулинга (включая 10-й фрейм, турнирный рейтинг заказа, рекорды клуба, режимы *Стандарт / Детский / 18+*), биллинг по времени и партиям, управление сменами, рекламой и Android TV приставками.
+- **Веб-интерфейсы (`/admin`, `/tv/<lane_id>`, `/equipment`, `/server`):**
+  - **Панель администратора и оператора:** управление дорожками, перенос/объединение игр, редактирование счёта, конструктор рекламы, аналитика, живой журнал сервера и обновление с GitHub в 1 клик.
+  - **ТВ-табло дорожек (42 темы *ULTRA+*):** адаптивный интерфейс для 32" HD и FullHD экранов с 5 уровнями графики (`GPU 1..5`), 4 уровнями синтеза звука, сюжетными анимациями и высококонтрастными итогами партии (`GAME_OVER`).
+  - **Интеграция с Android TV Kiosk (`com.aistudio.kioskplayerpro.vxqrmk`):** развёртывание APK по ADB, автозапуск в режиме `SLAVE`, тестирование производительности приставок с отчётом и привязка к дорожкам.
+
+## Сетевая архитектура клуба
+- **Сеть оборудования (Wi-Fi):** `192.168.2.99` (сервер BoWSys) ↔ платы `FBox7` (`192.168.2.x`, UDP `8888`/`8890`), IP-камеры и Android TV приставки.
+- **Канал обновлений (LAN):** `192.168.43.1` — выход в интернет для проверки и установки обновлений из GitHub (`Chemicall2009/BMS_New`) прямо из админки (**Сервер и БД**).
+
+## Документация проекта
+- [`docs/HANDOFF.md`](docs/HANDOFF.md) — актуальный статус релиза `v5.31.0`, эксплуатация, диагностика и чек-лист запуска.
+- [`docs/MODULES.md`](docs/MODULES.md) — архитектура и описание всех модулей бэкенда (`server/`) и фронтенда (`src/`).
+- [`docs/API_AND_HARDWARE.md`](docs/API_AND_HARDWARE.md) — REST/WebSocket API, UDP-протокол `FBox7` и управление Android TV Kiosk.
+
+## Быстрый запуск (Linux / systemd)
+```bash
+# Установка зависимостей
+python3 -m venv .venv && .venv/bin/pip install -r server/requirements.txt
+npm install && npm run build
+
+# Управление службой
+sudo systemctl status bowsys.service
+sudo systemctl restart bowsys.service
+```
+EOF
+
+# ─── 2. docs/HANDOFF.md ───
+cat <<'EOF' > docs/HANDOFF.md
+# BoWSys v5.31.0 — Актуальный Handoff и руководство по эксплуатации
+
+**Дата актуализации:** 04.12.2026  
+**Актуальная версия:** `BoWSys v5.31.0` (`SERVER_VERSION = "5.31.0"`)  
+**Репозиторий сервера и интерфейса:** `https://github.com` (ветка `main`)  
+**Репозиторий Android TV Kiosk:** `https://github.com` (пакет `com.aistudio.kioskplayerpro.vxqrmk`)
+
+---
+
+## 1. Ключевые изменения и исправления (v5.20 → v5.31.0)
+
+### Бэкенд и обработка бросков (`server/modules/shot_controller.py`, `fastapi_app.py`)
+1. **Восстановлена конвертация `lane_to_camel` в `ShotController._notify()`:** устранена ошибка, из-за которой `GAME_UPDATE` уходил в `snake_case` и ТВ-панели не обновляли пирамиду кеглей и скорость после броска.
+2. **Автоопределение IP сервера при discovery (`EVT_PONG`):** при получении `PONG` сервер определяет локальный IP интерфейса в подсети FBox (`192.168.2.99` в боевой сети клуба / `192.168.2.134` на DEV-стенде) и отправляет `SET_SERVER:<ip>` на порт `8890`.
+3. **Замер скорости быстрых бросков и пробуждение из сна:**
+   - Порог `minDtMs` снижен до `15 мс` (поддержка бросков > 30 км/ч на базе 30 см между `BD1` и `BD2`), `noiseMinBdUs` установлен в `1200 мкс`.
+   - Добавлен резервный пересчёт скорости `spd_cms` по `dt`, если FBox прислал `spd=0`.
+   - Реализован `wake_from_sleep_bd1` и `Single-Beam Fallback` (`_schedule_single_beam_shot`, `_cancel_single_beam_timer`) для корректного снимка камеры при пробуждении спящей дорожки или перекрытии одного луча вылетевшей кеглей.
+4. **Защита от зависаний (`Watchdog` и тайминги оборудования):**
+   - Добавлен сторожевой таймер `_watchdog_tick()` в `ShotController` (автосброс зависшего `shot_state` через `12 сек`).
+   - Таймаут снимка камеры увеличен до `1800 мс` (`cameraSnapshotTimeoutMs = 1800`).
+   - Отключено обесточивание пинспоттера во время активной партии (`pwrSleepWhileBusy = false`, `pwrIdleTimeoutSec = 120`).
+
+### Админ-панель и диагностика (`src/modules/Server/`, `src/modules/Admin/`, `src/modules/Equipment/`)
+1. **Живой журнал сервера и выгрузка (`ServerLogs.tsx`):**
+   - Автоподгрузка `runtime/logs/server.log` (`GET /api/system/logs?lines=300`) каждые 3 сек.
+   - Сортировка **«Свежие сверху»** по умолчанию с переключателем порядка, фильтрация по уровням (`ALL / INFO / WARN / ERROR`), поиск, кнопка записи/паузы и выгрузка в `.log`.
+2. **Обновление с GitHub из админки (`SystemPanel.tsx`):**
+   - Карточка **«Обновление системы с GitHub и статус сервера»** (`GET /api/system/update-status`, `POST /api/system/update-run`) с проверкой шлюза `192.168.43.1`, интернета, статуса `bowsys.service` и обновлением в 1 клик (`git fetch && git reset --hard origin/main && npm run build && sudo systemctl restart bowsys.service`).
+   - Умный индикатор версии (`VersionBadge.tsx`): нормализует `5.31` / `5.31.0` и подсвечивается только при реальном несоответствии версий или появлении новых коммитов на GitHub.
+3. **Управление Android TV Kiosk (`AndroidTVPanel.tsx` + `android_tv_manager.py`):**
+   - Встроенный APK `public/downloads/bowsys-kiosk.apk` (`com.aistudio.kioskplayerpro.vxqrmk`) с автостартом в режиме `SLAVE`, выдачей прав `SYSTEM_ALERT_WINDOW` и исключением из сна (`deviceidle whitelist`).
+   - Прямая привязка приставок к дорожкам (`№ 1..12`) прямо в карточке, кнопка **«🚀 Киоск»** и **тестирование производительности приставок по ADB** (`POST /api/android-tv/{tv_id}/benchmark`) с подробным отчётом (`FPS`, `SoC`, `RAM`, `GPU`, просадки `jank`) и применением рекомендованного уровня графики (`GPU 1..5`).
+
+### ТВ-табло и темы (`src/modules/TvPanel/`)
+- Полный пакет из **42 тем *ULTRA+*** с сюжетными частицами на 5 уровнях качества (`GPU 1..5`), индивидуальными индикаторами шара (`BallIndicator.tsx`) и контрастными экранами итогов партии (`GAME_OVER`).
+
+---
+
+## 2. Регламент обновления боевого сервера
+1. На DEV-ПК внести изменения, проверить сборку (`npm run build` / `py_compile`) и отправить в GitHub (`git push origin main`).
+2. На боевом сервере (`http://192.168.2`) нажать **«Проверить статус»** → **«Обновить и перезапустить»**.
+3. Снимать сервер с боевой сети не требуется: Wi-Fi (`192.168.2.99`) обслуживает оборудование, LAN (`192.168.43.1`) обеспечивает доступ к GitHub.
+EOF
+
+# ─── 3. docs/MODULES.md ───
+cat <<'EOF' > docs/MODULES.md
+# Архитектура и реестр модулей BoWSys v5.31.0
+
+## 1. Серверная часть (`server/`)
+
+### Точка входа и API (`server/main.py`, `server/api/`)
+- `server/main.py` — инициализация менеджеров состояния, реестра устройств, UDP-слушателя (`8888`), камеры, контроллера бросков и запуск единого сервера `uvicorn` (`0.0.0.0:3000`).
+- `server/api/fastapi_app.py` — основной REST API (`/api/lanes/*`, `/api/camera/*`, `/api/registry/*`, `/api/android-tv/*`, `/api/system/*`, `/api/firmware/*`, `/api/ads/*`) и WebSocket-шлюз (`/ws`).
+- `server/api/ws_api.py` — `WebSocketHub` для широковещательной и адресной рассылки событий на ТВ-табло (`GAME_UPDATE`, `STATUS`, `NEW_GAME_START`, `GAME_OVER`, `TV_MESSAGE`, `TEST_SOUND`).
+- `server/api/system_api.py` — системные операции, управление службами и диагностика.
+
+### Ядро логики и оборудования (`server/modules/`)
+- `shot_controller.py` — конечный автомат обработки броска (`IDLE → BD1_WAIT → BD2_WAIT → SHOT_PROCESSING`), расчёт скорости, классификация событий (`STRIKE`, `DOUBLE`, `TURKEY`, `SPARE`, `SPLIT`, `FOUL`, `GUTTER`), принятие решения по реле пинспоттера (`_decide_action`), `Single-Beam Fallback`, пробуждение из сна (`wake_from_sleep_bd1`) и watchdog-сброс зависших состояний (`12 с`).
+- `state_manager.py` — управление состоянием всех дорожек (`free`, `busy`, `paused`, `time_expired`, `finished`), таймерами аренды, списком игроков и сохранением активных сессий на диск.
+- `game_rules.py` — `BowlingScorer` (полный расчёт фреймов 1–10 с бонусами за страйк/спэр, фолами и нестандартными режимами) и `TournamentTracker` (рейтинг игроков в рамках заказа).
+- `camera_client.py` — получение кадров с IP-камер (HTTP/Basic/Digest/RTSP), детекция 10 кеглей по калибровочным зонам (круг/эллипс), учёт профилей освещения (день/вечер) и определение положения граблей (`get_rake_state`).
+- `registry_manager.py` — реестр плат `FBox7`, привязка к дорожкам (`lane1..N`), автосинхронизация полярности датчиков (`SET_POLARITY`) и таймаутов сна (`SET_IDLE_TIMEOUT`).
+- `udp_listener.py` & `udp_sender.py` & `protocol.py` — приём событий от ESP32 по UDP `8888` (`BD1_TRIP`, `BD2_TRIP`, `SHOT_NOW`, `FOL_DETECTED`, `BEAM_BLOCKED`, `HB`, `PINS`, `PONG`) и отправка команд на UDP `8890`.
+- `fbox_ws_client.py` — WebSocket-клиент для прямого мониторинга пинов и реле FBox в реальном времени.
+- `firmware_manager.py` — хранение `.bin`-образов, компиляция скетчей через `arduino-cli` и OTA-прошивка плат `FBox7` по воздуху (`espota` / HTTP OTA) с поддержкой отката.
+- `android_tv_manager.py` — управление Android TV приставками по ADB и HTTP Heartbeat: установка/обновление APK (`com.aistudio.kioskplayerpro.vxqrmk`), выдача прав автостарта (`SYSTEM_ALERT_WINDOW`), запуск киоска (`launch_kiosk`), снятие скриншотов и аппаратный бенчмарк (`benchmark()`) с отчётом и рекомендацией `GPU 1..5`.
+Используйте код с осторожностью.
+• tariff_engine.py & session_manager.py — расчёт стоимости по тарифам, продление времени, перенос игры между дорожками (transfer_lane) и разделение состава игроков (split_roster).
+• ads_manager.py & tv_message_bus.py — управление рекламными роликами (видео, HTML5, CSS-шаблоны) и мгновенная доставка сообщений на ТВ-экраны.
+• settings_manager.py, tariffs_manager.py, stats_manager.py, club_records.py, backup_manager.py, wifi_manager.py, log_handler.py — персистентное хранение настроек, тарифов, кассовой статистики смен, рекордов клуба, резервных копий, Wi-Fi подключений и кольцевого буфера логов.
+
+2. Клиентская часть (src/)
+
+• src/App.tsx — маршрутизация (/admin, /tv/:laneId, /equipment, /server), глобальный WebSocket-клиент с автопереподключением и боковая навигация.
+• src/modules/TvPanel/ — ТВ-табло дорожки (TvPanel.tsx), пирамида кеглей (PinPyramid.tsx), тематический индикатор шара (BallIndicator.tsx), синтезатор звуков (tvSounds.ts) и 42 темы оформления (src/themes/).
+• src/modules/Admin/ — панель управления дорожками и сменами (AdminPanel.tsx), редактор счёта (ScoreEditModal.tsx), управление персоналом (StaffManagementModule.tsx), конструктор рекламы (AdsPasteModal.tsx), системная панель и обновление с GitHub (SystemPanel.tsx), индикатор версий (VersionBadge.tsx).
+• src/modules/Equipment/ — управление оборудованием (EquipmentPanel.tsx), живой поток и калибровка камер (CameraLiveView.tsx), управление Android TV приставками и тестирование производительности (AndroidTVPanel.tsx).
+• src/modules/Server/ServerLogs.tsx — консоль живых логов сервера с фильтрацией, сортировкой «Свежие сверху», записью и экспортом .log.
+• src/modules/Debug/FBoxMonitor.tsx — инженерный монитор датчиков, реле и симулятор сценариев бросков.
+EOF
+
+─── 4. docs/API_AND_HARDWARE.md ───
+
+cat <<'EOF' > docs/API_AND_HARDWARE.md
+
+Протоколы оборудования и REST / WebSocket API (BoWSys v5.31.0)
+
+
+1. UDP-протокол контроллера FBox7 (ESP32)
+
+
+События от FBox → Сервер (UDP порт 8888)
+
+• BD1_TRIP / BD2_TRIP:dt=<мс>:spd=<см/с>:to=<мс> — пересечение оптических датчиков шара.
+• SHOT_NOW:spd=<см/с>:to=<мс> — момент подлёта шара к кеглям (триггер снимка камеры).
+• FOL_DETECTED — срабатывание датчика заступа.
+• BEAM_BLOCKED:sensor=BD1|BD2 — перекрытие луча вылетевшей кеглей (активация Single-Beam Fallback).
+• HB:... — периодический heartbeat с телеметрией входов (2ND, FOL), реле (PWR) и версией прошивки.
+• PONG:... — ответ на широковещательный поиск PING.
+
+Команды от Сервер → FBox (UDP порт 8890)
+
+• POWER_ON / POWER_OFF — включение и выключение питания пинспоттера (PWR).
+• CYCLE:<ms> — запуск цикла сбрасывания и выставления кеглей.
+• MOD_1_2:<ms> — модификатор 1-го/2-го броска (для гуттера и добивания 7/10).
+• STRIKE_PULSE:<ms> — импульс страйка (LAMP) для немедленного выставления 10 кеглей в 1-й бросок.
+• SET_SERVER:<ip> — привязка IP-адреса сервера в NVS-памяти ESP32.
+• SET_LANE:<laneN> — привязка номера дорожки.
+• SET_NOISE:bd=<us>:fol=<us>:2nd=<us>:blank=<ms>:mindt=<ms>:wake=<0|1> — параметры помехозащиты (EMI-фильтр).
+• SET_TIMERS:bd2=<ms>:safety=<ms>:post=<ms>:foul=<ms>:guard=<ms> — защитные таймеры броска.
+• SET_POLARITY:... — полярность активного уровня датчиков (high / low).
+• GET_PINS — мгновенный опрос состояния входов и сырых уровней GPIO.
+
+2. Основные REST API эндпоинты (http://192.168.2.99:3000)
+
+
+Дорожки и игра
+
+• GET /api/lanes — список всех дорожек и их текущее состояние.
+• POST /api/lanes/{lane_id}/start — старт игры (players, duration, tariff, payment_type, mode, games, tone) с автоматическим POWER_ON и _run_preflight.
+• POST /api/lanes/{lane_id}/stop — завершение игры и перевод пинспоттера в режим ожидания (POWER_OFF).
+• POST /api/lanes/{lane_id}/manual_shot — ручной ввод сбитых кеглей.
+• PUT /api/lanes/{lane_id}/players/{player_idx}/rolls — редактирование бросков игрока с пересчётом фреймов.
+• POST /api/lanes/{lane_id}/extend — продление оплаченного времени.
+• POST /api/lanes/{lane_id}/transfer & /split — перенос игры или части игроков на другую дорожку.
+
+Android TV Kiosk (AndroidTVManager)
+
+• GET /api/android-tv/list — список зарегистрированных ТВ-приставок, онлайн-статус, привязанная дорожка и телеметрия (fps, gpu_level, ram_mb).
+• POST /api/android-tv/discover — поиск приставок в подсети 192.168.2.0/24 (ADB, mDNS, ARP).
+• POST /api/android-tv/{tv_id}/bind — привязка приставки к дорожке (lane, name, ip).
+• POST /api/android-tv/{tv_id}/install-apk & /install-apk-all — установка bowsys-kiosk.apk по ADB с автоматической выдачей прав SYSTEM_ALERT_WINDOW и запуском.
+• POST /api/android-tv/{tv_id}/benchmark — запуск теста производительности приставки по ADB и получение отчёта с рекомендацией GPU 1..5.
+• POST /api/android-tv/{tv_id}/command — удалённые команды (launch_kiosk, open_url, reload, wake, sleep, reboot, info).
+
+Система и обновления
+
+• GET /api/version — версия сервера и клиента (5.31.0).
+• GET /api/system/update-status — проверка коммитов GitHub (origin/main), статуса bowsys.service и сетевых интерфейсов (192.168.2.99 / 192.168.43.1).
+• POST /api/system/update-run — автоматическое обновление (git reset --hard origin/main && npm run build) и перезапуск службы.
+• GET /api/system/logs?lines=300 — чтение последних строк runtime/logs/server.log.
+EOF
+echo "═══ Проверка созданной документации ═══"
+ls -lh README.md docs/HANDOFF.md docs/MODULES.md docs/API_AND_HARDWARE.md
+echo "═══ Отправка в GitHub ═══"
+git add README.md docs/HANDOFF.md docs/MODULES.md docs/API_AND_HARDWARE.md
+git commit -m "Docs: update README, HANDOFF, MODULES and API_AND_HARDWARE to BoWSys v5.31.0"
+git push origin main
+echo "✅ Вся документация обновлена до BoWSys v5.31.0 и отправлена в GitHub!"
+
+<FollowUp>
+Запустите эту команду на DEV-ПК — она создаст и обновит **`README.md`**, **`docs/HANDOFF.md`**, **`docs/MODULES.md`** и **`docs/API_AND_HARDWARE.md`** под актуальный релиз **`BoWSys v5.31.0`** и отправит их в GitHub.
+</FollowUp>
+

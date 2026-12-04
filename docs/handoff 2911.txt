@@ -1,0 +1,172 @@
+Полный инженерный документ передачи проекта (docs/HANDOFF.md) и строгий стандарт написания безопасных патч-скриптов подготовлены ниже — их можно сразу записать в репозиторий и закоммитить.
+
+📋 docs/HANDOFF.md — Полный технический Handoff проекта BoWSys v5.20
+
+
+1. Паспорт системы и контуры развёртывания
+
+• Проект: BoWSys v5.20 (Bowling Management System) — система управления боулинг-клубом, ТВ-панелями дорожек, рекламным вещанием, персоналом/сменами и контроллерами FBox7 (ESP32-S3).
+• DEV-машина (разработка и сборка):
+	• Хост: rog@cachyos-x8664
+	• Рабочий каталог: /home/rog/BoWSys
+	• Удалённый репозиторий: git@github.com:Chemicall2009/BMS_New.git (ветка main, актуальный тег v5.20).
+• PROD-сервер (боевой контур клуба):
+	• Хост: bowling@192.168.2.134
+	• Рабочий каталог: /home/bowling/BoWSys
+	• Порт веб-сервера и API: 3000 (http://192.168.2.134:3000).
+	• Способ доставки фронтенда: сборка npm run build на DEV → rsync -az --delete dist/ bowling@192.168.2.134:/home/bowling/BoWSys/dist/ (без перезапуска Python-бэкенда, если не менялись файлы в server/).
+
+2. Актуальная архитектура и ключевые файлы
+
+
+Файл	Назначение	Критические инварианты (не нарушать!)
+src/App.tsx	Корневой роутер (History API), состояние adminSection, боковая панель v5.20	Содержит ADMIN_SECTIONS со списком всех вкладок; любая новая вкладка админки должна быть добавлена и в ADMIN_SECTIONS, и в export type AdminSection в AdminPanel.tsx.
+src/types.ts	Общие TypeScript-интерфейсы (Lane, SystemSettings, TVPanelSettings, ESP32Cam)	Все динамические поля (laneAudio, staffData, soundQuality, welcomeScreenDurationSec, idleCharactersDelaySec) должны быть объявлены опционально (?).
+src/modules/Admin/AdminPanel.tsx	Главный экран управления дорожками, аналитикой, тарифами, настройками и звуком дорожек	Однострочная шапка без дублирующих вкладок. Индивидуальные настройки звука дорожки (localLaneAudio + debounce 250 мс) сохраняются в settings.laneAudio[lane.id].
+src/modules/Admin/StaffManagementModule.tsx	Модуль «Сотрудники, смены и роли» (/admin/staff)	Сохраняет staffData через onUpdateSettings с резервированием в localStorage (bowsys_staff_v1).
+src/modules/Admin/AdsPasteModal.tsx	Конструктор рекламы (8 шаблонов, 6 переходов, 6 спецэффектов, QR, загрузка картинок) и список роликов	Открывается как по кнопке «Конструктор рекламы» в боковой панели (событие bowsys:openAdsBuilder), так и по кнопке «Ролики ТВ» в шапке.
+src/modules/TvPanel/TvPanel.tsx	Табло дорожки (/tv/:id), 39 тем оформления, стартовые экраны, экраны итогов, IdleCharacters	Содержит словари THEMES, IDLE_CONFIGS, IDLE_CHARACTERS, THEME_TITLE_STYLES, THEME_SHOT_EMOJIS, POSTGAME_CONFIGS и WELCOME_THEME_STYLES. Все 39 ключей должны присутствовать во всех словарях.
+src/modules/TvPanel/AdPlayer.tsx	Плавный плеер рекламы на ТВ (HTML, video, image)	stableIframeSrc зафиксирован через useMemo по playing.id, чтобы WebSocket-пакеты дорожки не перезагружали iframe. Ручной показ запускается через window event bowsys:forceAd.
+src/modules/TvPanel/tvSounds.ts	Звуковой движок Web Audio API (TVSoundEngine)	Содержит masterGain для плавной регулировки громкости (setTargetAtTime), 14 семейств тем для 39 тем, 4-секундные стартовые мелодии welcome() и 4 уровня качества синтеза (1..4).
+src/tv-extra.css	Стили 39 тем ТВ, экранов итогов (tv-postgame), рейтинга, рекламы и 19 анимаций персонажей	Подключается в бандл Vite; переопределения должны учитывать специфичность селекторов .tv-theme-<id>.
+src/modules/Equipment/EquipmentPanel.tsx	Мониторинг контроллеров FBox7 (ESP32-S3), калибровка датчиков и живые камеры	Использует SensorCalibrationWizard.tsx.
+
+
+3. История релиза v5.20 (что сделано и проверено)
+
+1. Админ-панель и навигация (v5.20):
+	• Боковая панель в src/App.tsx структурирована на 3 группы («Управление клубом», «ТВ, Реклама и Медиа», «Система и Оборудование»).
+	• Удалена дублирующая панель вкладок из верхней шапки AdminPanel.tsx, освобождена рабочая область экрана.
+	• В шапке добавлен индикатор активной смены сотрудника и кнопка «Ролики ТВ».
+2. Персонал, смены и роли (StaffManagementModule.tsx):
+	• Учёт смен с таймером в реальном времени, фиксацией выручки и расчётом оплаты по часовой ставке.
+	• База сотрудников с PIN-кодами и матрица ролей с 6 правами доступа.
+3. Реклама и конструктор баннеров (AdsPasteModal.tsx + AdPlayer.tsx):
+	• Устранено мерцание и перезагрузка кадров при показе рекламы на ТВ.
+	• Добавлен визуальный конструктор с 8 готовыми шаблонами боулинг-клуба, 6 переходами, 6 спецэффектами и загрузкой изображений (эффект Ken Burns).
+4. 39 тем оформления ТВ и звуковой движок (TvPanel.tsx + tvSounds.ts):
+	• Все 39 тем (включая gta6, kill-bill, jdm, japan, wot, prince-of-persia, mario, mortal-kombat, pacman, kuban, football, labubu, popit, leather) присутствуют в селекторе админки и конфигах ТВ.
+	• Добавлены индивидуальные приветственные экраны старта игры, тематические экраны итогов и рейтинга, 4-секундные стартовые мелодии и 4 уровня качества звука (1 · 8-Bit, 2 · Ретро, 3 · Полифония, 4 · Ультра).
+	• Добавлена выпадающая панель «🔊 Звук ТВ» на карточке каждой дорожки (безлаговый ползунок громкости с debounce 250 мс + masterGain, переключение качества, mute и кнопка «Тест мелодии»).
+	• Обновлены персонажи при бездействии (IdleCharacters): речевые облачка на русском языке со сменой реплик каждые 5 секунд и обращением по имени к текущему игроку.
+
+4. Известные особенности и рекомендации по эксплуатации
+
+1. Автозапуск звука в браузере на ТВ-приставках:
+	• Политика Autoplay в Chromium блокирует звук до первого жеста пользователя. На ТВ-мониторах дорожек запускать браузер с флагом:bash
+chromium --kiosk --autoplay-policy=no-user-gesture-required http://192.168.2
+Используйте код с осторожностью.
+2. Кэш браузера после обновления dist/:
+	• Поскольку имена бандлов содержат контент-хэш (index-<hash>.js), после выкатки новой сборки на .134 на открытых вкладках админки и ТВ необходимо выполнить жёсткое обновление (Ctrl + Shift + R).
+3. GitHub SSH-ключ на DEV-машине:
+	• Ключ /home/rog/.ssh/id_ed25519 перегенерирован (SHA256:rRwm9a4UBEcoFDPJC6CGYDFeXcZR0yR3czidnZ/wdeE). Для выполнения git push origin main --tags в репозиторий Chemicall2009/BMS_New.git его публичная часть (~/.ssh/id_ed25519.pub) должна быть добавлена в GitHub → Settings → SSH and GPG keys.
+
+🛠️ Стандарт и формат написания патчей в BoWSys
+
+Любой патч для кодовой базы BoWSys должен оформляться как идемпотентный bash-скрипт с встроенным Python-трансформером, соблюдающий следующие 8 обязательных правил:
+
+1. Обязательная структура патч-скрипта
+
+bash
+#!/usr/bin/env bash
+set -uo pipefail
+cd /home/rog/BoWSys
+
+# 1. Изолированный бэкап всех изменяемых файлов
+BK="_patch_backups/<patch-name>-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BK"
+cp src/path/to/File.tsx "$BK/"
+echo "📦 Backup: $BK/"
+
+# 2. Точечная модификация через Python (UTF-8, без sed -i на многострочных блоках)
+python3 <<'PYEOF'
+import pathlib, sys
+
+p = pathlib.Path("src/path/to/File.tsx")
+src = p.read_text(encoding="utf-8")
+
+# Проверка идемпотентности (чтобы повторный запуск не дублировал код)
+if "UNIQUE_MARKER_V1" in src:
+    print("  ℹ️  Патч уже применён — пропускаю")
+    sys.exit(0)
+
+anchor = "// ТОЧНЫЙ УНИКАЛЬНЫЙ ЯКОРЬ"
+if anchor not in src:
+    print("  ❌ Якорь не найден — прерываю")
+    sys.exit(1)
+
+src = src.replace(anchor, anchor + "\n// UNIQUE_MARKER_V1\n...", 1)
+p.write_text(src, encoding="utf-8")
+print("  ✅ Файл обновлён")
+PYEOF
+[ $? -ne 0 ] && { cp "$BK/File.tsx" src/path/to/File.tsx; exit 1; }
+
+# 3. Проверка критических ошибок типов (неимпортированные идентификаторы / дубли)
+npx tsc --noEmit --skipLibCheck --jsx react-jsx --module esnext --moduleResolution bundler \
+  src/App.tsx src/modules/Admin/AdminPanel.tsx src/modules/TvPanel/TvPanel.tsx 2>&1 \
+
+  | grep -E "TS2304|TS2300" && {
+    echo "  ❌ Найдены ошибки TS2304/TS2300 — откат"
+    cp "$BK/File.tsx" src/path/to/File.tsx
+    exit 1
+  }
+
+# 4. Контрольная сборка Vite с автоматическим откатом при ошибке
+if npm run build > /tmp/npm_build.log 2>&1; then
+  echo "  ✅ Build OK"
+  tail -3 /tmp/npm_build.log | sed 's/^/    /'
+else
+  echo "  ❌ Build FAILED — откат"
+  grep -nE 'error|\.tsx:[0-9]+:[0-9]+' /tmp/npm_build.log | head -12 | sed 's/^/    /'
+  cp "$BK/File.tsx" src/path/to/File.tsx
+  exit 1
+fi
+
+# 5. Синхронизация на боевой сервер PROD
+rsync -az --delete dist/ bowling@192.168.2.134:/home/bowling/BoWSys/dist/
+echo "✅ Патч успешно применён и выкачен на PROD!"
+Используйте код с осторожностью.
+
+2. Жёсткие запреты при написании патчей (выведены из практики проекта)
+
+1. Запрещено использовать жадные регулярные выражения (re.sub(r'...[\s\S]*?...', ...) ) по крупным .tsx файлам — в TvPanel.tsx (~4500 строк) жадный поиск может захватить соседние словари (IDLE_CONFIGS, THEMES) и обрезать объявления переменных. Использовать только точный поиск границ src.find(start_marker) и src.find(end_marker, s_idx) с проверкой s_idx < e_idx.
+2. Запрещено использовать set -e перед диагностическими командами grep — при нулевом количестве совпадений grep возвращает код 1 и обрывает скрипт до начала работы. Использовать set -uo pipefail и явную проверку [ $? -ne 0 ] после блока python3.
+3. Запрещено оставлять локальные React-хуки без проверки импорта — при добавлении useRef, useCallback, useMemo всегда проверять их наличие в верхней строке импорта файла или использовать квалифицированный вызов React.useRef, React.useCallback.
+4. Запрещено менять только один словарь тем в TvPanel.tsx — при добавлении новой темы ключ должен быть синхронно добавлен в AdminPanel.tsx (список и превью) и в TvPanel.tsx (THEMES, IDLE_CONFIGS, IDLE_CHARACTERS, POSTGAME_CONFIGS, WELCOME_THEME_STYLES), а также в tvSounds.ts (THEME_FAMILY).
+5. Бэкапы хранятся строго в _patch_backups/ — запрещено создавать резервные копии .bak внутри src/, так как Vite и TypeScript включают их в область сканирования.
+
+Команда для записи docs/HANDOFF.md в репозиторий
+
+Выполните на DEV-машине (/home/rog/BoWSys), чтобы сохранить этот документ в docs/HANDOFF.md и закоммитить в Git:
+bash
+cd /home/rog/BoWSys
+
+cat > docs/HANDOFF.md <<'MD_EOF'
+# 📋 HANDOFF — BoWSys v5.20 (Техническая передача и стандарт патчей)
+
+## 1. Контуры системы
+* **DEV:** `rog@cachyos-x8664` · каталог `/home/rog/BoWSys` · репозиторий `git@github.com:Chemicall2009/BMS_New.git` (ветка `main`, тег `v5.20`).
+* **PROD:** `bowling@192.168.2.134` · каталог `/home/bowling/BoWSys` · порт `3000`.
+* **Деплой фронтенда:** `npm run build` на DEV → `rsync -az --delete dist/ bowling@192.168.2.134:/home/bowling/BoWSys/dist/`.
+
+## 2. Ключевые модули v5.20
+* `src/App.tsx` — роутер `History API` и структурированная боковая панель из 3 групп с бейджем `BoWSys v5.20`.
+* `src/modules/Admin/AdminPanel.tsx` — управление дорожками, аналитика, тарифы, настройки, компактная шапка без дублей и индивидуальная панель звука на каждой карточке дорожки (`localLaneAudio` + debounce `250 мс`).
+* `src/modules/Admin/StaffManagementModule.tsx` — раздел «Сотрудники, смены и роли» (`/admin/staff`): открытие/закрытие смен с таймером, расчёт часов и оплаты, PIN-коды и матрица прав.
+* `src/modules/Admin/AdsPasteModal.tsx` + `src/modules/TvPanel/AdPlayer.tsx` — визуальный конструктор баннеров (8 шаблонов, 6 переходов, 6 спецэффектов, QR-коды, загрузка изображений) и плавный плеер без перезагрузки `iframe`.
+* `src/modules/TvPanel/TvPanel.tsx` + `src/modules/TvPanel/tvSounds.ts` — 39 тем оформления ТВ-панелей, индивидуальные экраны старта и итогов, 4-секундные стартовые мелодии, 4 уровня качества звука (`1 · 8-Bit` → `4 · Ультра`), плавный `masterGain` и персонажи при бездействии на русском языке.
+* `src/modules/Equipment/EquipmentPanel.tsx` + `SensorCalibrationWizard.tsx` — мониторинг контроллеров `FBox7` (`ESP32-S3`, прошивка `v6.5.11`), калибровка датчиков и камеры.
+
+## 3. Стандарт написания патчей в BoWSys
+1. **Бэкап перед изменением:** сохранять затрагиваемые файлы в `_patch_backups/<name>-$(date +%Y%m%d-%H%M%S)/` (никогда не создавать `.bak` внутри `src/`).
+2. **Идемпотентность:** проверять наличие уникального маркера патча перед вставкой; повторный запуск скрипта не должен дублировать код.
+3. **Точные границы вместо жадных regex:** в крупных `.tsx` файлах использовать `src.find(start)` и `src.find(end, s_idx)` вместо `re.sub` с `[\s\S]*?`.
+4. **Проверка импортов и типов:** перед сборкой проверять отсутствие `TS2304` / `TS2300` через `npx tsc --noEmit --skipLibCheck --jsx react-jsx --module esnext --moduleResolution bundler`.
+5. **Атомарная сборка с откатом:** при ошибке `npm run build` автоматически восстанавливать файлы из `$BK/` и завершать скрипт с кодом `1`.
+6. **Синхронизация словарей тем:** любая новая тема должна присутствовать одновременно в `AdminPanel.tsx` (список и превью), `TvPanel.tsx` (`THEMES`, `IDLE_CONFIGS`, `IDLE_CHARACTERS`, `POSTGAME_CONFIGS`, `WELCOME_THEME_STYLES`) и `tvSounds.ts` (`THEME_FAMILY`).
+MD_EOF
+
+git add docs/HANDOFF.md && git commit -m "Docs: update complete HANDOFF.md and patch format specification for BoWSys v5.20" && git status -s
+Используйте код с осторожностью.
+Выполните эту команду, чтобы сохранить обновлённый docs/HANDOFF.md в Git — теперь вся документация, архитектура и регламент патчей зафиксированы в репозитории.
+

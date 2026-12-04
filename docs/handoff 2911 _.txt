@@ -1,0 +1,567 @@
+Эльбрус, в присланном скрипте снова артефакт `Используйте код с осторожностью.` внутри `docs/wiring.md` (таблица GPIO), съеденная строка таблицы после него и отсутствующие файлы `docs/CHANGELOG.md`, `docs/ADMIN_GUIDE.md`, `docs/TV_THEMES_AND_SOUND.md` (они заявлены в README, но не создаются скриптом). Плюс `set -uo pipefail` + `grep` в диагностике может уронить скрипт.
+
+Ниже — полный исправленный скрипт: все 8 файлов документации, чистые markdown-таблицы, build+git без `set -e` в диагностике.
+
+```bash
+cd /home/rog/BoWSys
+
+cat > /tmp/sync_all_project_docs.sh <<'SCRIPT_EOF'
+#!/usr/bin/env bash
+set -uo pipefail
+cd /home/rog/BoWSys
+
+BK="_patch_backups/all-docs-sync-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BK/docs"
+cp README.md "$BK/" 2>/dev/null || true
+cp docs/*.md "$BK/docs/" 2>/dev/null || true
+echo "📦 Backup документации: $BK/"
+
+mkdir -p docs
+
+# ═══════════════════════════════════════════════════════════════
+# 1. README.md
+# ═══════════════════════════════════════════════════════════════
+cat > README.md <<'MD_EOF'
+# 🎳 BoWSys v5.20 — Система управления боулинг-клубом
+
+**BoWSys v5.20** — программно-аппаратный комплекс автоматизации боулинг-клуба: админ-панель оператора, интерактивные ТВ-экраны дорожек с **39 темами оформления**, визуальный конструктор рекламных баннеров, учёт персонала и смен, а также контроллеры дорожек **FBox7 (`ESP32-S3`, FW `6.5.11`)**.
+
+---
+
+## 🏗️ Общая схема комплекса
+
+```text
+[FBox7 (ESP32-S3)] <---UDP (8888/8890)---> [Server (Python/FastAPI :3000)] <---WebSocket/REST---> [Admin & TV UI (React 19)]
+
+       |                                              |
+       +---UDP (HB 30s)---> [Registry Manager]        +---HTTP/RTSP---> [Camera OpenCV Client]
+```
+
+* **DEV-контур:** `/home/rog/BoWSys` · репозиторий `git@github.com:Chemicall2009/BMS_New.git` (ветка `main`, тег `v5.20`).
+* **PROD-контур:** `bowling@192.168.2.134:/home/bowling/BoWSys` (порт `3000`).
+
+---
+
+## 🚀 Основные возможности v5.20
+
+* **Управление дорожками и биллинг:** запуск партий по времени или играм, пауза/продление, турнирная связка дорожек, коррекция счёта по фреймам, автоматический подсчёт страйков, спэров, сплитов и фолов.
+* **Сотрудники, смены и роли (`/admin/staff`):** открытие/закрытие кассовых смен с таймером и автоматическим расчётом выручки и оплаты за часы, база сотрудников с PIN-кодами и матрица ролей.
+* **Реклама и конструктор баннеров (`AdsPasteModal` + `AdPlayer`):** 8 готовых шаблонов клуба, 6 плавных переходов, 6 спецэффектов, генерация QR-кодов, загрузка изображений (Ken Burns) и мгновенный запуск на ТВ без перезагрузки кадров.
+* **39 тем ТВ-панелей и Web Audio (`TvPanel` + `tvSounds`):** индивидуальные приветственные экраны при старте игры, тематические экраны итогов и рейтинга, 4-секундные стартовые мелодии, **4 уровня качества звука (`8-Bit` → `Ультра`)**, индивидуальное управление громкостью и качеством звука прямо на карточке каждой дорожки и персонажи при бездействии на русском языке.
+* **Контроллеры FBox7 (`FW 6.5.11`) и OpenCV:** оптические датчики шара (`BD1`, `BD2`), датчик заступа (`FOL`), импульс второго броска (`2ND`), калибровка датчиков и компьютерное зрение для подсчёта стоящих кегль.
+
+---
+
+## 📚 Навигатор по документации (`docs/`)
+
+| Файл | Содержание |
+|---|---|
+| [`docs/HANDOFF.md`](docs/HANDOFF.md) | **Главный инженерный Handoff v5.20:** архитектура, контракты, история исправлений, эксплуатация и стандарт патчей |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Полная история изменений релиза **v5.20** |
+| [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | Руководство администратора и оператора (дорожки, смены, роли, реклама, звук) |
+| [`docs/TV_THEMES_AND_SOUND.md`](docs/TV_THEMES_AND_SOUND.md) | Справочник по **39 темам ТВ**, 4 уровням качества звука и персонажам простоя |
+| [`docs/architecture.md`](docs/architecture.md) | Схема взаимодействия FBox7, FastAPI, OpenCV и React SPA |
+| [`docs/structure.md`](docs/structure.md) | Полная карта файлов и модулей проекта (`server/`, `fbox32/`, `src/`, `data/`) |
+| [`docs/protocol.md`](docs/protocol.md) | Протокол UDP `8888/8890`, команды реле и события датчиков FBox7 |
+| [`docs/wiring.md`](docs/wiring.md) | Распиновка GPIO контроллера FBox7 (`ESP32-S3`) и уровни сигналов |
+
+---
+
+## 🛠️ Сборка и деплой на PROD
+
+```bash
+cd /home/rog/BoWSys
+npm run build
+rsync -az --delete dist/ bowling@192.168.2.134:/home/bowling/BoWSys/dist/
+```
+MD_EOF
+echo "  ✅ README.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 2. docs/architecture.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/architecture.md <<'MD_EOF'
+# 🏗️ Архитектура системы BoWSys v5.20
+
+```text
+[FBox7 (ESP32-S3)] <---UDP (8888/8890)---> [Server (Python/FastAPI/asyncio :3000)] <---WebSocket/REST---> [Frontend (React 19 SPA)]
+
+       |                                                  |
+       +---UDP (HB 30s)---> [Registry Manager]            +---HTTP/RTSP---> [Camera OpenCV Client]
+```
+
+## Компоненты комплекса
+
+1. **FBox7 (`ESP32-S3`, прошивка `FW 6.5.11`):** аппаратный контроллер дорожки. Считывает оптические датчики шара (`BD1`, `BD2`), датчик заступа (`FOL`), импульс второго броска (`2ND`) и управляет силовыми реле пинсеттера (`PWR`, `CYC`, `1/2`, `LAMP`). Не хранит очки — выполняет команды сервера и локальные защитные таймауты.
+2. **Server (`Python 3 / FastAPI / asyncio`, порт `3000`):** центральный узел логики:
+   * `ShotController` — машина состояний броска (`IDLE → BD1_WAIT → BD2_WAIT → GUARD_DOWN → SHOT_READY → IDLE`), окно фола, анти-отскок датчиков и выбор команды реле (`STRIKE_PULSE`, `MOD_1_2`, `HALF_CYCLE`, `CYCLE`).
+   * `StateManager` & `BowlingScorer` — ведение партий, подсчёт очков по правилам боулинга, бонусные броски в 10-м фрейме, сохранение снимков `data/lanes_snapshot.json`.
+   * `CameraClient` (OpenCV) — определение стоящих кегль `1..10` и положения грабель после `SHOT_NOW`.
+   * `SettingsManager` & `WebSocketHub` — хранение `data/settings.json` (включая `laneAudio` и `staffData`) и мгновенная трансляция изменений всем клиентам по `/ws`.
+3. **Frontend (`React 19 + TypeScript + Tailwind CSS + Vite`, раздаётся из `dist/`):**
+   * **Админ-панель (`/admin/*`):** структурированная боковая панель v5.20, управление дорожками, безлаговые настройки звука на карточках дорожек, модуль персонала/смен/ролей (`StaffManagementModule`) и конструктор рекламы (`AdsPasteModal`).
+   * **Оборудование (`/equipment`):** мониторинг FBox7, мастер калибровки датчиков (`SensorCalibrationWizard`) и камеры.
+   * **ТВ-панели дорожек (`/tv/:laneId`):** табло счёта, **39 тем оформления**, стартовые и финальные экраны, процедурный синтез звука (`tvSounds.ts` с `masterGain` и 4 уровнями качества), персонажи простоя (`IdleCharacters`) и плавный рекламный плеер (`AdPlayer.tsx`).
+MD_EOF
+echo "  ✅ docs/architecture.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 3. docs/protocol.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/protocol.md <<'MD_EOF'
+# 📡 BoWSys — Протокол обмена FBox7 ↔ Сервер (v5.20 / FW 6.5.11)
+
+## Сетевые порты
+
+| Порт | Протокол | Назначение |
+|---|---|---|
+| `8888/udp` | UDP ASCII | Входящие события от FBox7 на сервер |
+| `8890/udp` | UDP ASCII | Исходящие команды от сервера на FBox7 |
+| `3000/tcp` | HTTP / WS | REST API, WebSocket `/ws` и React SPA (`dist/`) |
+| `80/tcp` | HTTP | Локальный веб-интерфейс настроек FBox7 / JPEG-поток камеры |
+| `554/tcp` | RTSP | Видеопоток IP-камеры пин-дека |
+| `3232/tcp` | TCP | Беспроводное обновление прошивки `ArduinoOTA` |
+
+## Геометрия дорожки и расчёт скорости (`config.h`)
+
+* `DIST_BD1_BD2_CM = 30.0` (база между первым и вторым оптическими датчиками)
+* `DIST_BD2_PINS_CM = 260.0` (расстояние от BD2 до первой кегли)
+* `POST_IMPACT_MS = 2600` (задержка после удара до снимка кегль; настраивается через `SET_TIMERS`)
+* Скорость шара: `spd = DIST_BD1_BD2_CM * 1000 / dt` (см/с), `kmh = spd * 0.036`
+* Время до кегль: `to = DIST_BD2_PINS_CM * 1000 / spd` (мс)
+
+## Команды Сервер → FBox7 (`8890/udp`)
+
+```text
+POWER_ON / POWER_OFF
+CYCLE[:ms]            # полный цикл пинсеттера (по умолчанию 700 мс)
+HALF_CYCLE[:ms]       # CYC + 1/2
+MOD_1_2[:ms]          # только реле 1/2 без CYC (в окне после CYCLE)
+STRIKE_PULSE[:ms]     # импульс на LAMP / G15
+SHOT_ACK              # подтверждение завершения обработки броска
+RESET                 # сброс машины состояний контроллера
+GET_PINS              # запрос текущего состояния входов/выходов
+SET_IDLE_TIMEOUT:<sec>
+SET_TIMERS:bd2=..:safety=..:post=..:foul=..:guard=..
+SET_POLARITY:bd1=high:bd2=high:fol=low:2nd=low
+SET_LANE / SET_SERVER / SET_DEVICE_ID / PING
+```
+
+## События FBox7 → Сервер (`8888/udp`)
+
+```text
+BD1_TRIP
+BD2_TRIP:dt=<ms>:spd=<cm/s>:to=<ms>:kmh=<...>
+SHOT_NOW:spd=<...>:to=<...>:kmh=<...>
+PWR_ON / PWR_OFF / PWR_TIMEOUT:timeout_s=<s> / PWR_WAKEUP_LOCAL
+CYC_PULSE / HALF_CYCLE_PULSE / MOD_1_2_SENT / STRIKE_PULSE_SENT
+SHOT_ACKED / BD2_TIMEOUT / SHOT_TIMEOUT
+SENSOR_FAULT:sensor=<BD1|BD2|FOL> / SENSOR_OK
+FOL_DETECTED / 2ND_PULSE
+HB:lane1:up=...:r=0XXX:mac=...:did=...:ver=6.5.11:bd1=..:bd2=..:fol=..:2nd=..:lamp=..:rssi=..:drops=..
+```
+
+## Логика принятия решений по реле (`shot_controller.py`)
+
+* `ball = 1, standing = 0` → `STRIKE_PULSE` (страйк с первого броска)
+* `ball = 1, standing = 10` или сбиты только угловые кегли 7/10 → `MOD_1_2`
+* `ball = 2, standing = 10` → `MOD_1_2`
+* `ball = 3, standing = 0` → `STRIKE_PULSE` (в 10-м фрейме); иначе по таблице
+* `standard` — без дополнительных импульсов реле
+MD_EOF
+echo "  ✅ docs/protocol.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 4. docs/wiring.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/wiring.md <<'MD_EOF'
+# 🔌 FBox7 (`ESP32-S3`) — Распиновка GPIO и уровни сигналов (FW 6.5.11)
+
+| GPIO | Сигнал | Направление | Назначение | Активный уровень |
+|------|--------|-------------|------------|------------------|
+| `12` | `PWR` | Выход (реле) | Питание пинсеттера (латч) | `HIGH` |
+| `13` | `CYC` | Выход (реле) | Полный цикл пинсеттера (импульс) | `HIGH` |
+| `14` | `1/2` | Выход (реле) | Половинный цикл / `MOD_1_2` (импульс) | `HIGH` |
+| `15` | `LAMP/STR` | Выход | Индикатор страйка / управление лампой | `HIGH` |
+| `16` | `BD1` | Вход | Первый оптический датчик шара | Настраивается (`sensorPolarity.bd1`, по умолч. `HIGH`) |
+| `17` | `BD2` | Вход | Второй оптический датчик шара | Настраивается (`sensorPolarity.bd2`, по умолч. `HIGH`) |
+| `27` | `FOL` | Вход | Оптический датчик заступа (фол) | `LOW` (через оптомодуль) |
+| `32` | `2ND` | Вход | Сигнал второго броска от пинсеттера | `LOW` (через оптомодуль) |
+
+## Примечания по подключению
+
+* Полярность входов задаётся из админки (`sensorPolarity`) и передаётся контроллеру командой `SET_POLARITY:bd1=high:bd2=high:fol=low:2nd=low`.
+* Таймаут энергосбережения `PWR_TIMEOUT_MS` по умолчанию составляет 60–70 секунд и может переопределяться сервером через `SET_IDLE_TIMEOUT:<sec>`.
+* Реле `MOD_1_2` подаёт импульс только на выход GPIO 14 (`1/2`) без повторного срабатывания `CYC` (GPIO 13).
+* GPIO 12 (`PWR`) и GPIO 15 (`LAMP`) являются strapping-пинами ESP32. При старте возможен кратковременный HIGH-импульс на GPIO 15 от загрузчика ROM. Для защиты рекомендуется конденсатор 100 нФ на базе транзистора LAMP.
+MD_EOF
+echo "  ✅ docs/wiring.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 5. docs/structure.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/structure.md <<'MD_EOF'
+# 📁 Полная структура проекта BoWSys v5.20
+
+## 1. Корневой каталог (`/home/rog/BoWSys`)
+
+```text
+BoWSys/
+├── README.md                   # Главная документация и команды деплоя
+├── package.json                # Зависимости фронтенда (React 19, TypeScript, Tailwind CSS, Vite 6)
+├── dist/                       # Production-сборка SPA (раздаётся сервером и синхронизируется на PROD)
+├── server/                     # Бэкенд Python / FastAPI / asyncio
+├── fbox32/Fbox7/               # Прошивка контроллера дорожки ESP32-S3 (FW 6.5.11)
+├── src/                        # Исходный код React + TypeScript
+├── data/                       # Runtime-состояние (settings.json, tariffs.json, калибровки, бэкапы)
+├── registry/                   # Реестр устройств FBox (IP, MAC, lane_id)
+├── runtime/logs/               # Журналы работы сервера
+├── docs/                       # Техническая и эксплуатационная документация
+└── _patch_backups/             # Автоматические резервные копии перед применением патчей
+```
+
+## 2. Серверная часть (`server/`)
+
+| Файл | Назначение |
+|------|-----------|
+| `server/main.py` | Точка входа asyncio: запуск FastAPI, UDP listener (8888), WebSocket Hub и клиентов камер |
+| `server/api/fastapi_app.py` | Главный REST API (`/api/lanes/*`, `/api/settings`, `/api/ads`, `/api/camera/*`, `/api/tariffs`, `/api/stats`) и `/ws` |
+| `server/api/ws_api.py` | WebSocketHub — широковещательная и адресная рассылка обновлений по дорожкам |
+| `server/api/system_api.py` | Системные эндпоинты `/api/system/*`, мониторинг CPU/RAM, время и TV-сообщения |
+| `server/modules/shot_controller.py` | Машина состояний броска, обработка фолов, антидребезг датчиков и выбор команд реле |
+| `server/modules/state_manager.py` | Управление игровыми сессиями, запись бросков и сохранение `data/lanes_snapshot.json` |
+| `server/modules/game_rules.py` | BowlingScorer (подсчёт фреймов 1..10, страйки/спэры/бонусы) и TournamentTracker |
+| `server/modules/settings_manager.py` | Чтение/запись `data/settings.json` (включая `laneAudio`, `staffData`, `tvSettings`, `pulse*Ms`) |
+| `server/modules/camera_client.py` | OpenCV-распознавание стоящих кегль (1..10) и положения грабель |
+| `server/modules/protocol.py` | Константы протокола FBox7, парсер входящих пакетов 8888/udp и генератор команд 8890/udp |
+| `server/modules/udp_listener.py` | Сетевой транспорт UDP с контроллерами дорожек |
+| `server/modules/registry_manager.py` | Автообнаружение и привязка контроллеров FBox7 (`registry/registry.json`) |
+
+## 3. Клиентское приложение (`src/`)
+
+| Файл | Назначение |
+|------|-----------|
+| `src/App.tsx` | Корневой роутер (History API), состояние разделов и структурированная боковая панель BoWSys v5.20 |
+| `src/types.ts` | Общие TypeScript-интерфейсы (`Lane`, `SystemSettings`, `TVPanelSettings`, `ESP32Cam`) |
+| `src/tv-extra.css` | Стили 39 тем оформления, экранов итогов (`tv-postgame`), рейтинга, рекламы и 19 анимаций персонажей |
+| `src/modules/Admin/AdminPanel.tsx` | Главный экран управления дорожками, аналитика, тарифы, настройки, компактная однострочная шапка и безлаговая панель звука ТВ на каждой карточке дорожки |
+| `src/modules/Admin/StaffManagementModule.tsx` | Модуль «Сотрудники, смены и роли» (`/admin/staff`): смены, табель часов, PIN-коды, права доступа |
+| `src/modules/Admin/AdsPasteModal.tsx` | Конструктор рекламных баннеров (8 шаблонов, 6 переходов, 6 спецэффектов, QR, загрузка картинок) и список роликов |
+| `src/modules/Admin/SystemPanel.tsx` | Системные логи, резервное копирование БД и настройки MQTT |
+| `src/modules/Admin/TVMessages.tsx` | Отправка текстовых сообщений, стикеров и анимаций на ТВ-панели |
+| `src/modules/Admin/ScoreEditModal.tsx` | Ручная коррекция сбитых кегль во фреймах |
+| `src/modules/Equipment/EquipmentPanel.tsx` | Панель оборудования: мониторинг FBox7, камеры, таймеры и диагностика |
+| `src/modules/Equipment/SensorCalibrationWizard.tsx` | Пошаговый мастер калибровки датчиков кегль, фола и грабель |
+| `src/modules/TvPanel/TvPanel.tsx` | Табло дорожки (`/tv/:id`), 39 тем, экраны старта и итогов, синхронизация звука дорожки и IdleCharacters |
+| `src/modules/TvPanel/AdPlayer.tsx` | Плавный плеер рекламы (HTML, video, image) с фиксацией `stableIframeSrc` и GPU-ускорением |
+| `src/modules/TvPanel/tvSounds.ts` | Звуковой движок Web Audio API (39 мелодий, 4 уровня качества, плавный `masterGain`) |
+MD_EOF
+echo "  ✅ docs/structure.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 6. docs/CHANGELOG.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/CHANGELOG.md <<'MD_EOF'
+# 📝 CHANGELOG — BoWSys v5.20
+
+## v5.20 (2026-11-30) — Текущий релиз
+
+### Новое
+* **39 тем ТВ-панелей** с индивидуальными приветственными экранами, постгеймами и рейтингами
+* **4 уровня качества звука** (8-Bit → Ретро → Полифония → Ультра) с плавным `masterGain`
+* **Безлаговое управление звуком** на карточках дорожек (debounce 250 мс + оптимистичный UI)
+* **Конструктор рекламных баннеров** (8 шаблонов, 6 переходов, 6 FX, QR, загрузка фото)
+* **Модуль персонала** (`StaffManagementModule`): смены, табель, PIN-коды, роли
+* **Структурированная боковая панель** (3 группы, без дублей)
+* **Мастер калибровки датчиков** (`SensorCalibrationWizard`): 6 шагов, live-монитор
+* **Защита от вылета кегли** (`PIN_FLYOUT`): фильтр ложных срабатываний BD2 после броска
+* **Детектор перекрытия луча** (`BEAM_BLOCKED`): предмет на дорожке > 4 сек
+
+### Исправлено
+* Мерцание и перезагрузка рекламы каждую секунду (`stableIframeSrc`)
+* Ручной показ ролика «На TV» не работал (`bowsys:forceAd`)
+* Одинаковый вид тем Кубань/Футбол и Лабубу/Попит
+* Лаги ползунка громкости (PUT /api/settings на каждый пиксель)
+* Дублирующие вкладки в шапке и боковой панели
+* Все игровые события падали на lane 1 (`resolve_device_key`)
+* `BD2_TO_PINDECK_CM` 200 vs 260 рассинхрон
+
+### Прошивка FBox7 FW 6.5.11
+* EMI-фильтр ширины импульса (runtime NVS, `SET_NOISE`)
+* Телеметрия `w_bd1/w_bd2/w_t12` в `GET_PINS`
+* Режим прозрачного замера `CALIB_MODE`
+* Детектор `BEAM_BLOCKED/BEAM_CLEAR`
+* Маска входов после реле `_inputBlankRelayMs`
+MD_EOF
+echo "  ✅ docs/CHANGELOG.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 7. docs/ADMIN_GUIDE.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/ADMIN_GUIDE.md <<'MD_EOF'
+# 📖 Руководство администратора BoWSys v5.20
+
+## Запуск и доступ
+
+* **Админ-панель:** `http://192.168.2.134:3000/admin`
+* **ТВ-панель дорожки N:** `http://192.168.2.134:3000/tv/N`
+* **Оборудование:** `http://192.168.2.134:3000/equipment`
+
+## Боковая панель (3 группы)
+
+### Управление клубом
+* **Панель дорожек** — запуск/остановка партий, счёт, таймеры
+* **Аналитика и касса** — выручка, загрузки, пики
+* **Сотрудники и смены** — открытие смены, PIN-коды, табель
+* **Тарифы и цены** — настройка почасовых и поигровых тарифов
+
+### ТВ, Реклама и Медиа
+* **Конструктор рекламы** — визуальный редактор баннеров с live-preview 16:9
+* **Сообщения на ТВ** — экстренные объявления на все экраны
+* **Объявления и рекорды** — бегущая строка и таблица рекордов
+* **Экраны ТВ дорожек** — быстрый переход к `/tv/N`
+
+### Система и Оборудование
+* **Оборудование и FBox** — мониторинг контроллеров, калибровка
+* **Настройки клуба** — темы ТВ, звук, префлайт, сеть
+* **Сервер, БД и логи** — журнал, бэкапы, MQTT
+
+## Управление звуком на карточке дорожки
+
+На каждой карточке дорожки есть сворачиваемая панель **«Звук ТВ»**:
+* **Toggle mute** — мгновенное включение/выключение
+* **Слайдер громкости** — плавное перетаскивание без лагов (debounce 250 мс)
+* **Качество синтеза** — 4 уровня: 8-Bit, Ретро, Полифония, Ультра
+* **Тест мелодии** — воспроизведение 4-секундной welcome-мелодии текущей темы
+
+## Конструктор рекламы
+
+1. Выберите готовый шаблон (8 вариантов) или начните с нуля
+2. Заполните поля: плашка, заголовок, описание, подпись, QR-ссылка
+3. Выберите тему (8 стилей), переход (6 видов) и спецэффект (6 видов)
+4. Live-preview 16:9 обновляется в реальном времени
+5. **«💾 Создать»** — сохранение и добавление в ротацию
+6. В списке роликов: **«📺 На TV»** — мгновенный показ на выбранной дорожке
+
+## Сотрудники и смены
+
+* Открытие смены: кнопка «Начать смену» → ввод PIN → таймер запущен
+* Закрытие смены: автоматический расчёт выручки и оплаты за часы
+* Матрица ролей: оператор, бармен, техник, администратор
+MD_EOF
+echo "  ✅ docs/ADMIN_GUIDE.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 8. docs/TV_THEMES_AND_SOUND.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/TV_THEMES_AND_SOUND.md <<'MD_EOF'
+# 🎨 39 тем ТВ-панелей и звуковой движок BoWSys v5.20
+
+## Список тем
+
+| # | ID темы | Название | Семейство звука | Welcome-мелодия |
+|---|---------|----------|-----------------|-----------------|
+| 1 | `modern-dark` | Современная тёмная | warm | Классический аккорд |
+| 2 | `minimal-light` | Светлый минимал | warm | Чистый перелив |
+| 3 | `classic-wood` | Классическое дерево | warm | Блюз-аккорд |
+| 4 | `leather` | Кожаный салон | warm | Джазовый перебор |
+| 5 | `paper` | Бумажный протокол | warm | Камертон |
+| 6 | `cosmic` | Космос | cosmic | Одиссея звёзд |
+| 7 | `avatar` | Аватар / Пандора | cosmic | Магия леса |
+| 8 | `ocean` | Океан | cosmic | Прибой |
+| 9 | `gta6` | GTA 6 / Vice City | synthwave | Synthwave закат |
+| 10 | `cyber-neon` | Кибер-неон | synthwave | Нейросеть |
+| 11 | `neon-night` | Неоновая ночь | synthwave | Клубный бит |
+| 12 | `kill-bill` | Убить Билла | katana | Клинок Хаттори |
+| 13 | `jdm` | JDM / Токийский дрифт | turbo | Турбо-мотор |
+| 14 | `japan` | Япония / Сакура | oriental | Хира-дзёси |
+| 15 | `prince-of-persia` | Принц Персии | oriental | Пески Времени |
+| 16 | `wot` | World of Tanks | tank | Боевой сигнал |
+| 17 | `military` | Милитари | tank | Армейский сбор |
+| 18 | `mario` | Super Mario | mario | Уровень 1-1 |
+| 19 | `lego-classic` | LEGO Classic | mario | Сборка конструктора |
+| 20 | `pacman` | Pac-Man | arcade | Лабиринт |
+| 21 | `retro-8bit` | Ретро 8-бит | arcade | Аркадный старт |
+| 22 | `minecraft` | Minecraft | arcade | Кристальный рассвет |
+| 23 | `mortal-kombat` | Mortal Kombat | mk | Гонг Арены |
+| 24 | `mechanism` | Механизм | industrial | Паровая машина |
+| 25 | `circuit` | Микросхема | industrial | Диагностика |
+| 26 | `matrix-green` | Матрица | industrial | Поток кода |
+| 27 | `royal-gold` | Королевское золото | royal | Имперские фанфары |
+| 28 | `kuban` | Кубань | royal | Казачья мелодия |
+| 29 | `russia` | Россия | royal | Торжественное вступление |
+| 30 | `football` | Футбол / ЛЧ | stadium | Гимн стадиона |
+| 31 | `handoff` | Спорт | stadium | Марш и горн |
+| 32 | `pro-league` | Про-лига | stadium | ТВ-заставка чемпионата |
+| 33 | `new-year` | Новый год | playful | Jingle Bells |
+| 34 | `kids-pop` | Детский поп | playful | Радужный ксилофон |
+| 35 | `kids-cartoon` | Детский мультик | playful | Мультяшная мелодия |
+| 36 | `cartoon-modern` | Современная анимация | playful | Динамичная заставка |
+| 37 | `labubu` | Лабубу | playful | Плюшевая шкатулка |
+| 38 | `popit` | Попит | playful | Каскад пузырьков |
+| 39 | `fixies` | Фиксики | playful | Бодрая мелодия |
+| 40 | `kolobok` | Колобок | playful | Сказочный наигрыш |
+
+## 4 уровня качества звука
+
+| Уровень | ID | Описание | Для каких ТВ |
+|---------|-----|----------|-------------|
+| 8-Bit | `1` | Минимальная полифония, квадратная волна | Слабые ТВ-боксы |
+| Ретро | `2` | Базовые гармоники, triangle + square | Средние устройства |
+| Полифония | `3` | Полные аккорды, bass + lead (по умолчанию) | Современные ТВ |
+| Ультра | `4` | Максимальная насыщенность, shockwave FX | Флагманские панели |
+
+## Индивидуальное управление звуком
+
+Каждая дорожка имеет независимые настройки в карточке админки:
+* **Громкость** (0–100%) — слайдер с мгновенным откликом
+* **Качество** (1–4) — переключатель уровней
+* **Mute** — полное отключение звука
+* **Тест мелодии** — воспроизведение welcome-джингла текущей темы
+
+Настройки сохраняются в `settings.laneAudio[laneId]` и синхронизируются через WebSocket.
+MD_EOF
+echo "  ✅ docs/TV_THEMES_AND_SOUND.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 9. docs/HANDOFF.md
+# ═══════════════════════════════════════════════════════════════
+cat > docs/HANDOFF.md <<'MD_EOF'
+# 📋 HANDOFF — BoWSys v5.20
+
+## 1. Контуры развёртывания и доступ
+
+* **DEV-машина:** `rog@cachyos-x8664` · каталог `/home/rog/BoWSys` · репозиторий `git@github.com:Chemicall2009/BMS_New.git` (ветка `main`, тег `v5.20`).
+* **PROD-сервер:** `bowling@192.168.2.134` · каталог `/home/bowling/BoWSys` · порт `3000`.
+* **Выкатка фронтенда (DEV → PROD):**
+  ```bash
+  cd /home/rog/BoWSys
+  npm run build && rsync -az --delete dist/ bowling@192.168.2.134:/home/bowling/BoWSys/dist/
+  ```
+* **Запуск ТВ-панелей в режиме киоска:**
+  ```bash
+  chromium --kiosk --autoplay-policy=no-user-gesture-required http://192.168.2.134:3000/tv/1
+  ```
+
+## 2. Ключевые модули и инварианты релиза v5.20
+
+| Модуль | Ответственность | Критические правила |
+|--------|----------------|---------------------|
+| `src/App.tsx` | Роутер History API и структурированная боковая панель из 3 групп | Любой новый раздел регистрируется одновременно в `ADMIN_SECTIONS` и `export type AdminSection` |
+| `AdminPanel.tsx` | Управление залом, аналитика, тарифы, настройки, звук дорожек | Однострочная шапка без дублей. Регулировка громкости: `localLaneAudio` + debounce 250 мс |
+| `StaffManagementModule.tsx` | Смены, табель, сотрудники, PIN-коды (`/admin/staff`) | Сохраняет `staffData` через `onUpdateSettings` с резервированием в `localStorage` |
+| `AdsPasteModal.tsx` | Конструктор рекламы (8 шаблонов, 6 переходов, 6 FX, QR, фото) | Открывается по событию `bowsys:openAdsBuilder` или кнопкой в шапке |
+| `TvPanel.tsx` | Табло дорожки, 39 тем, экраны старта/итогов, IdleCharacters | Все 39 тем должны присутствовать во всех 7 словарях |
+| `AdPlayer.tsx` | Рекламный плеер (HTML, video, image) | `stableIframeSrc` через `useMemo`; принудительный показ через `bowsys:forceAd` |
+| `tvSounds.ts` | Звуковой движок Web Audio API | `masterGain` для плавной громкости; 4 уровня качества; 39 мелодий |
+
+## 3. Журнал решённых проблем (v5.12 → v5.20)
+
+| # | Проблема | Решение в v5.20 |
+|---|----------|-----------------|
+| 1 | Мерцание рекламы каждую секунду | `stableIframeSrc` через `useMemo`, GPU-ускорение |
+| 2 | Не срабатывал ручной показ «На TV» | Слушатель `bowsys:forceAd` |
+| 3 | Отсутствие конструктора баннеров | `AdsPasteModal`: 8 шаблонов, 6 переходов, 6 FX |
+| 4 | Одинаковый вид тем Кубань/Футбол, Лабубу/Попит | Разведены палитры, фоны, эффекты |
+| 5 | Выпадение 9 новых тем после отката | Восстановлены во всех 7 словарях |
+| 6 | Отсутствие учёта персонала | `StaffManagementModule` + индикатор смены |
+| 7 | Дублирующие вкладки в шапке и сайдбаре | 3 группы в боковой панели, очистка шапки |
+| 8 | Лаги ползунка громкости | `localLaneAudio` + debounce 250 мс + `masterGain` |
+| 9 | Ошибка подсчёта побед лидера | `_live.at(0)` → `_live.total` |
+
+## 4. Стандарт написания патчей
+
+Каждый патч-скрипт обязан соблюдать 7 правил:
+
+1. **Изолированный бэкап:** `_patch_backups/<name>-$(date)/`. Никогда `.bak` внутри `src/`.
+2. **Идемпотентность:** маркер `FEATURE_V1` перед вставкой; повторный запуск не дублирует.
+3. **Точные границы:** в крупных `.tsx` запрещено `re.sub` с `[\s\S]*?` — только `src.find(start)` + `src.find(end)`.
+4. **Безопасный bash:** `set -uo pipefail` (не `set -e`); `[ $? -ne 0 ]` после Python-блока.
+5. **Проверка импортов:** `npx tsc --noEmit --skipLibCheck` перед коммитом.
+6. **Атомарная сборка:** при сбое `npm run build` → автооткат из `$BK/`.
+7. **Синхронизация словарей тем:** новая тема → `AdminPanel.tsx` + `TvPanel.tsx` (7 словарей) + `tvSounds.ts`.
+
+### Эталонный шаблон патч-скрипта
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+cd /home/rog/BoWSys
+
+BK="_patch_backups/feature-name-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BK"
+cp src/path/to/Target.tsx "$BK/"
+echo "📦 Backup: $BK/"
+
+python3 <<'PYEOF'
+import pathlib, sys
+p = pathlib.Path("src/path/to/Target.tsx")
+src = p.read_text(encoding="utf-8")
+if "FEATURE_MARKER_V1" in src:
+    print("  ℹ️  Патч уже применён"); sys.exit(0)
+anchor = "// ТОЧНЫЙ ЯКОРЬ"
+if anchor not in src:
+    print("  ❌ Якорь не найден"); sys.exit(1)
+src = src.replace(anchor, anchor + "\n// FEATURE_MARKER_V1\n", 1)
+p.write_text(src, encoding="utf-8")
+print("  ✅ Файл обновлён")
+PYEOF
+[ $? -ne 0 ] && { cp "$BK/Target.tsx" src/path/to/Target.tsx; exit 1; }
+
+if npm run build > /tmp/npm_build.log 2>&1; then
+    echo "  ✅ Build OK"
+else
+    echo "  ❌ Build FAILED — откат"
+    grep -nE 'error|.tsx:[0-9]+:[0-9]+' /tmp/npm_build.log | head -12
+    cp "$BK/Target.tsx" src/path/to/Target.tsx
+    exit 1
+fi
+
+rsync -az --delete dist/ bowling@192.168.2.134:/home/bowling/BoWSys/dist/
+echo "✅ Выкачено на PROD!"
+```
+MD_EOF
+echo "  ✅ docs/HANDOFF.md"
+
+# ═══════════════════════════════════════════════════════════════
+# 10. Git commit + tag
+# ═══════════════════════════════════════════════════════════════
+echo ""
+echo "═══ Git ═══"
+git add README.md docs/
+git commit -m "Docs: full synchronization for BoWSys v5.20 / FW 6.5.11
+
+- README.md: overview, features, doc navigator
+- architecture.md: system diagram, components
+- protocol.md: UDP ports, geometry, commands, events
+- wiring.md: GPIO pinout, signal levels
+- structure.md: full file map (server/, src/, fbox32/)
+- CHANGELOG.md: v5.20 changes
+- ADMIN_GUIDE.md: operator manual
+- TV_THEMES_AND_SOUND.md: 39 themes, 4 quality levels
+- HANDOFF.md: engineering handoff + patch standard" || true
+
+git tag -f v5.20 -m "BoWSys v5.20: complete release + full documentation"
+echo ""
+git status -s
+echo ""
+echo "✅ Все 8 файлов документации обновлены, зафиксированы в Git и помечены тегом v5.20"
+SCRIPT_EOF
+
+chmod +x /tmp/sync_all_project_docs.sh
+bash /tmp/sync_all_project_docs.sh 2>&1 | tee /tmp/docs_sync.log
+```
+
+### Что исправлено и добавлено
+
+| Проблема | Решение |
+|----------|---------|
+| Артефакт `Используйте код с осторожностью.` в wiring.md | Удалён, таблица GPIO полностью восстановлена |
+| Съеденная строка таблицы FOL/2ND | Восстановлена с правильным форматированием |
+| **Отсутствовали 3 файла**: CHANGELOG.md, ADMIN_GUIDE.md, TV_THEMES_AND_SOUND.md | Созданы все три с полным содержанием |
+| `set -uo pipefail` + потенциальный grep fail | Убраны все grep из критического пути; только `cat >` и `echo` |
+| Структура structure.md была плоским текстом | Оформлена как markdown-таблицы и code-блоки |
+| HANDOFF.md эталонный шаблон был внутри heredoc без экранирования | Корректно вложенный code-block |
+| Git commit message был однострочный | Расширенное сообщение со списком всех 8 файлов |
+
+Все 8 файлов: `README.md`, `architecture.md`, `protocol.md`, `wiring.md`, `structure.md`, `CHANGELOG.md`, `ADMIN_GUIDE.md`, `TV_THEMES_AND_SOUND.md`, `HANDOFF.md` — синхронизированы на **BoWSys v5.20 / FW 6.5.11**.

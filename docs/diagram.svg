@@ -1,0 +1,81 @@
+<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 667.5 558" width="667.5" height="558" id="mbc860d__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-node .m-shape{fill:var(--m-node-fill);stroke:var(--m-node-stroke);stroke-width:1.5px}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-group .m-shape{fill:var(--m-group-fill);stroke:var(--m-group-stroke);stroke-width:1px}.mercat .m-group .m-label{fill:var(--m-group-text)}.mercat .m-note .m-shape{fill:var(--m-note-fill);stroke:var(--m-note-stroke);stroke-width:1px}.mercat .m-note .m-label{fill:var(--m-note-text)}.mercat .t-heading{font-size:14px;font-weight:600}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#mbc860d__root{--m-bg:#ffffff;--m-text:#1f1f1f;--m-line:#545454;--m-node-fill:#f8f9fa;--m-node-stroke:#747775;--m-group-fill:#f8f9fa;--m-group-stroke:#747775;--m-group-text:#1f1f1f;--m-note-fill:#fef9e7;--m-note-stroke:#f39c12;--m-note-text:#1f1f1f}</style>
+  <style data-mercat-style="theme-dark">#mbc860d__root.dark{--m-bg:#1f1f1f;--m-text:#e3e3e3;--m-line:#bfbfbf;--m-node-fill:#2d2e30;--m-node-stroke:#8e918f;--m-group-fill:#2d2e30;--m-group-stroke:#8e918f;--m-group-text:#e3e3e3;--m-note-fill:#69550d;--m-note-stroke:#f39c12;--m-note-text:#e3e3e3}</style>
+  <style data-mercat-style="type">#mbc860d__root .outer-box{fill:var(--m-text);stroke:var(--m-node-stroke);stroke-width:1.75px;fill-opacity:0.06}#mbc860d__root .rect-pill{fill:var(--m-bg);stroke:var(--m-node-stroke);stroke-width:1.5px}#mbc860d__root .header-text{fill:var(--m-text);font-size:14px;font-weight:600;white-space:pre}#mbc860d__root .label-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}#mbc860d__root .arrow-line,#mbc860d__root .bus-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#mbc860d__root .junction-pin{fill:var(--m-bg);stroke:var(--m-line);stroke-width:1.5px}#mbc860d__root .annotation-text{fill:var(--m-text);font-size:12px;font-weight:500;white-space:pre}</style>
+  <style data-mercat-style="diagram">#mbc860d__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <defs>
+      <marker id="mbc860d__mk-arrow" refX="9.45" refY="3.4" markerWidth="10.8" markerHeight="6.8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 0 L 10.8 3.4 L 0 6.8 Z" class="m-marker" fill="var(--m-line)" stroke="none"/>
+      </marker>
+    </defs>
+    <g class="m-group shape outer cluster" id="mbc860d__group__g0" data-role="group">
+      <rect x="15" y="15" width="637.5" height="88" class="m-shape outer-box"/>
+      <text x="329.5" y="37" class="m-label t-heading header-text" text-anchor="middle">АППАРАТНЫЙ КОНТУР ДОРОЖЕК (FBox7)</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mbc860d__node__n1" data-role="step">
+      <rect x="15" y="147" width="637.5" height="154" class="m-shape outer-box"/>
+      <text x="329.5" y="180" class="m-label t-heading header-text" text-anchor="middle">БЭКЕНД BoWSys (Python / FastAPI · :3000)</text>
+      <text x="329.5" y="202" class="m-label t-heading header-text" text-anchor="middle">├── SessionManager   — сессии дорожек, таймеры, тарифы, продления</text>
+      <text x="329.5" y="224" class="m-label t-heading header-text" text-anchor="middle">├── ShotController   — обработка бросков, страйки/спэры/сплиты, фолы</text>
+      <text x="329.5" y="246" class="m-label t-heading header-text" text-anchor="middle">├── SettingsManager  — настройки клуба, тем ТВ, звука, персонала</text>
+      <text x="329.5" y="268" class="m-label t-heading header-text" text-anchor="middle">└── AdsManager       — управление роликами, расписанием, принуд. показ</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mbc860d__node__n2" data-role="step">
+      <rect x="15" y="367" width="314.5" height="176" class="m-shape outer-box"/>
+      <text x="168" y="400" class="m-label t-heading header-text" text-anchor="middle">АДМИН-ПАНЕЛЬ (/admin/*)</text>
+      <text x="168" y="422" class="m-label t-heading header-text" text-anchor="middle">• Панель дорожек и управление</text>
+      <text x="168" y="444" class="m-label t-heading header-text" text-anchor="middle">• Аналитика и касса смены</text>
+      <text x="168" y="466" class="m-label t-heading header-text" text-anchor="middle">• Сотрудники, смены и роли</text>
+      <text x="168" y="488" class="m-label t-heading header-text" text-anchor="middle">• Конструктор рекламы и медиа</text>
+      <text x="168" y="510" class="m-label t-heading header-text" text-anchor="middle">• Оборудование FBox7 и камеры</text>
+    </g>
+    <g class="m-node shape outer cluster" id="mbc860d__node__n3" data-role="step">
+      <rect x="338" y="367" width="314.5" height="176" class="m-shape outer-box"/>
+      <text x="491" y="400" class="m-label t-heading header-text" text-anchor="middle">ТВ-ПАНЕЛИ ДОРОЖЕК (/tv/:id)</text>
+      <text x="491" y="422" class="m-label t-heading header-text" text-anchor="middle">• Табло счёта и фреймов 1..10</text>
+      <text x="491" y="444" class="m-label t-heading header-text" text-anchor="middle">• 39 тем + экраны старта/итогов</text>
+      <text x="491" y="466" class="m-label t-heading header-text" text-anchor="middle">• Web Audio (4 уровня качества)</text>
+      <text x="491" y="488" class="m-label t-heading header-text" text-anchor="middle">• AdPlayer (HTML/Видео/Картинки)</text>
+      <text x="491" y="510" class="m-label t-heading header-text" text-anchor="middle">• Персонажи при бездействии</text>
+    </g>
+    <g class="m-node shape inner" id="mbc860d__node__n4" data-role="step">
+      <rect x="42.5" y="60" width="268" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="176.5" y="70" class="m-label t-label label-text" text-anchor="middle">Оптические датчики кегль 1..10</text>
+    </g>
+    <g class="m-node shape inner" id="mbc860d__node__n5" data-role="step">
+      <rect x="331.5" y="60" width="106.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="384.75" y="70" class="m-label t-label label-text" text-anchor="middle">Датчик фола</text>
+    </g>
+    <g class="m-node shape inner" id="mbc860d__node__n6" data-role="step">
+      <rect x="459" y="60" width="166" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="542" y="70" class="m-label t-label label-text" text-anchor="middle">Пинсеттер / Грабли</text>
+    </g>
+    <g class="m-edge" id="mbc860d__edge__pt__pt__0" data-role="connector">
+      <line x1="180.75" y1="334" x2="486.75" y2="334" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mbc860d__edge__pt__n2__0" data-role="connector">
+      <line x1="180.75" y1="334" x2="180.75" y2="365.65" class="m-path arrow-line" marker-end="url(#mbc860d__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mbc860d__edge__n5__n1__0" data-role="connector">
+      <line x1="333.75" y1="103" x2="333.75" y2="145.65" class="m-path arrow-line" marker-end="url(#mbc860d__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mbc860d__edge__n1__pt__0" data-role="connector">
+      <line x1="333.75" y1="301" x2="333.75" y2="334" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mbc860d__edge__pt__n3__0" data-role="connector">
+      <line x1="486.75" y1="334" x2="486.75" y2="365.65" class="m-path arrow-line" marker-end="url(#mbc860d__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mbc860d__edge__n1__n3__0" data-role="connector">
+      <line x1="648.25" y1="301" x2="648.25" y2="367" class="m-path bus-line"/>
+    </g>
+    <circle cx="648.25" cy="312" r="3.5" class="m-shape junction-pin"/>
+    <g class="m-node m-note" id="mbc860d__note__a0" data-role="annotation">
+      <text x="346.5" y="114" class="m-label t-label annotation-text" text-anchor="start">MQTT / TCP / Serial</text>
+    </g>
+    <g class="m-node m-note" id="mbc860d__note__a1" data-role="annotation">
+      <text x="346.5" y="312" class="m-label t-label annotation-text" text-anchor="start">WebSocket (state) + REST API (/api/</text>
+    </g>
+  </g>
+</svg>

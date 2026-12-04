@@ -1,0 +1,447 @@
+<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 952.8 1084" width="952.8" height="1084" id="m973a2c__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-note .m-label{fill:var(--m-note-text)}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#m973a2c__root{--m-text:#1f1f1f;--m-line:#545454;--m-note-text:#1f1f1f}</style>
+  <style data-mercat-style="theme-dark">#m973a2c__root.dark{--m-text:#e3e3e3;--m-line:#bfbfbf;--m-note-text:#e3e3e3}</style>
+  <style data-mercat-style="type">#m973a2c__root .bus-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#m973a2c__root .annotation-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}</style>
+  <style data-mercat-style="diagram">#m973a2c__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <g class="m-edge" id="m973a2c__edge__pt__a1__0" data-role="connector">
+      <line x1="19.25" y1="47" x2="36.25" y2="47" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a3__0" data-role="connector">
+      <line x1="19.25" y1="69" x2="36.25" y2="69" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a5__0" data-role="connector">
+      <line x1="19.25" y1="91" x2="36.25" y2="91" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a7__0" data-role="connector">
+      <line x1="19.25" y1="113" x2="36.25" y2="113" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a9__0" data-role="connector">
+      <line x1="53.25" y1="135" x2="70.25" y2="135" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a11__0" data-role="connector">
+      <line x1="53.25" y1="157" x2="70.25" y2="157" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a13__0" data-role="connector">
+      <line x1="53.25" y1="179" x2="70.25" y2="179" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a15__0" data-role="connector">
+      <line x1="53.25" y1="201" x2="70.25" y2="201" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a17__0" data-role="connector">
+      <line x1="53.25" y1="223" x2="70.25" y2="223" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a19__0" data-role="connector">
+      <line x1="53.25" y1="245" x2="70.25" y2="245" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a21__0" data-role="connector">
+      <line x1="53.25" y1="267" x2="70.25" y2="267" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a23__0" data-role="connector">
+      <line x1="19.25" y1="289" x2="36.25" y2="289" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a25__0" data-role="connector">
+      <line x1="53.25" y1="311" x2="70.25" y2="311" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a27__0" data-role="connector">
+      <line x1="53.25" y1="333" x2="70.25" y2="333" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a29__0" data-role="connector">
+      <line x1="53.25" y1="355" x2="70.25" y2="355" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a31__0" data-role="connector">
+      <line x1="19.25" y1="377" x2="36.25" y2="377" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a33__0" data-role="connector">
+      <line x1="53.25" y1="399" x2="70.25" y2="399" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a35__0" data-role="connector">
+      <line x1="53.25" y1="421" x2="70.25" y2="421" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a36__0" data-role="connector">
+      <line x1="87.25" y1="443" x2="104.25" y2="443" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a38__0" data-role="connector">
+      <line x1="87.25" y1="465" x2="104.25" y2="465" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a40__0" data-role="connector">
+      <line x1="87.25" y1="487" x2="104.25" y2="487" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a42__0" data-role="connector">
+      <line x1="87.25" y1="509" x2="104.25" y2="509" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a44__0" data-role="connector">
+      <line x1="19.25" y1="531" x2="36.25" y2="531" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a46__0" data-role="connector">
+      <line x1="53.25" y1="553" x2="70.25" y2="553" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a48__0" data-role="connector">
+      <line x1="53.25" y1="575" x2="70.25" y2="575" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a50__0" data-role="connector">
+      <line x1="53.25" y1="597" x2="70.25" y2="597" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a52__0" data-role="connector">
+      <line x1="53.25" y1="619" x2="70.25" y2="619" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a53__0" data-role="connector">
+      <line x1="87.25" y1="641" x2="104.25" y2="641" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a55__0" data-role="connector">
+      <line x1="53.25" y1="663" x2="70.25" y2="663" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a56__0" data-role="connector">
+      <line x1="87.25" y1="685" x2="104.25" y2="685" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a57__0" data-role="connector">
+      <line x1="121.25" y1="707" x2="138.25" y2="707" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a59__0" data-role="connector">
+      <line x1="121.25" y1="729" x2="138.25" y2="729" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a61__0" data-role="connector">
+      <line x1="121.25" y1="751" x2="138.25" y2="751" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a63__0" data-role="connector">
+      <line x1="121.25" y1="773" x2="138.25" y2="773" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a65__0" data-role="connector">
+      <line x1="121.25" y1="795" x2="138.25" y2="795" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a67__0" data-role="connector">
+      <line x1="121.25" y1="817" x2="138.25" y2="817" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a69__0" data-role="connector">
+      <line x1="121.25" y1="839" x2="138.25" y2="839" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a71__0" data-role="connector">
+      <line x1="87.25" y1="861" x2="104.25" y2="861" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a72__0" data-role="connector">
+      <line x1="121.25" y1="883" x2="138.25" y2="883" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a74__0" data-role="connector">
+      <line x1="121.25" y1="905" x2="138.25" y2="905" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a76__0" data-role="connector">
+      <line x1="121.25" y1="927" x2="138.25" y2="927" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a78__0" data-role="connector">
+      <line x1="87.25" y1="949" x2="104.25" y2="949" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a79__0" data-role="connector">
+      <line x1="121.25" y1="971" x2="138.25" y2="971" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a81__0" data-role="connector">
+      <line x1="121.25" y1="993" x2="138.25" y2="993" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a83__0" data-role="connector">
+      <line x1="121.25" y1="1015" x2="138.25" y2="1015" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a85__0" data-role="connector">
+      <line x1="121.25" y1="1037" x2="138.25" y2="1037" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__a87__0" data-role="connector">
+      <line x1="121.25" y1="1059" x2="138.25" y2="1059" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__0" data-role="connector">
+      <line x1="19.25" y1="47" x2="19.25" y2="531" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__1" data-role="connector">
+      <line x1="53.25" y1="135" x2="53.25" y2="267" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__2" data-role="connector">
+      <line x1="53.25" y1="311" x2="53.25" y2="355" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__3" data-role="connector">
+      <line x1="53.25" y1="399" x2="53.25" y2="421" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__4" data-role="connector">
+      <line x1="53.25" y1="553" x2="53.25" y2="663" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__5" data-role="connector">
+      <line x1="87.25" y1="443" x2="87.25" y2="509" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__6" data-role="connector">
+      <line x1="87.25" y1="685" x2="87.25" y2="949" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__7" data-role="connector">
+      <line x1="121.25" y1="707" x2="121.25" y2="839" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__8" data-role="connector">
+      <line x1="121.25" y1="883" x2="121.25" y2="927" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="m973a2c__edge__pt__pt__9" data-role="connector">
+      <line x1="121.25" y1="971" x2="121.25" y2="1059" class="m-path bus-line"/>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a0" data-role="annotation">
+      <text x="15" y="25" class="m-label t-label annotation-text" text-anchor="start">BoWSys/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a1" data-role="annotation">
+      <text x="49" y="47" class="m-label t-label annotation-text" text-anchor="start">README.md</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a2" data-role="annotation">
+      <text x="423" y="47" class="m-label t-label annotation-text" text-anchor="start"># Краткий обзор и команды быстрого запуска</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a3" data-role="annotation">
+      <text x="49" y="69" class="m-label t-label annotation-text" text-anchor="start">package.json</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a4" data-role="annotation">
+      <text x="423" y="69" class="m-label t-label annotation-text" text-anchor="start"># Зависимости (React 19, Vite 6, Tailwind CSS, Framer Motion)</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a5" data-role="annotation">
+      <text x="49" y="91" class="m-label t-label annotation-text" text-anchor="start">dist/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a6" data-role="annotation">
+      <text x="423" y="91" class="m-label t-label annotation-text" text-anchor="start"># Собранный production-бандл фронтенда</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a7" data-role="annotation">
+      <text x="49" y="113" class="m-label t-label annotation-text" text-anchor="start">docs/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a8" data-role="annotation">
+      <text x="423" y="113" class="m-label t-label annotation-text" text-anchor="start"># Вся проектно-эксплуатационная документация</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a9" data-role="annotation">
+      <text x="83" y="135" class="m-label t-label annotation-text" text-anchor="start">ADMIN_GUIDE.md</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a10" data-role="annotation">
+      <text x="423" y="135" class="m-label t-label annotation-text" text-anchor="start"># Руководство администратора и оператора</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a11" data-role="annotation">
+      <text x="83" y="157" class="m-label t-label annotation-text" text-anchor="start">TV_THEMES_AND_SOUND.md</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a12" data-role="annotation">
+      <text x="423" y="157" class="m-label t-label annotation-text" text-anchor="start"># Справочник 39 тем ТВ, звуков и персонажей простоя</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a13" data-role="annotation">
+      <text x="83" y="179" class="m-label t-label annotation-text" text-anchor="start">CHANGELOG.md</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a14" data-role="annotation">
+      <text x="423" y="179" class="m-label t-label annotation-text" text-anchor="start"># История версий и список изменений v5.20</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a15" data-role="annotation">
+      <text x="83" y="201" class="m-label t-label annotation-text" text-anchor="start">architecture.md</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a16" data-role="annotation">
+      <text x="423" y="201" class="m-label t-label annotation-text" text-anchor="start"># Архитектура взаимодействия подсистем</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a17" data-role="annotation">
+      <text x="83" y="223" class="m-label t-label annotation-text" text-anchor="start">structure.md</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a18" data-role="annotation">
+      <text x="423" y="223" class="m-label t-label annotation-text" text-anchor="start"># Карта файлов проекта</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a19" data-role="annotation">
+      <text x="83" y="245" class="m-label t-label annotation-text" text-anchor="start">protocol.md / protocol.json</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a20" data-role="annotation">
+      <text x="423" y="245" class="m-label t-label annotation-text" text-anchor="start"># Спецификация протокола FBox7</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a21" data-role="annotation">
+      <text x="83" y="267" class="m-label t-label annotation-text" text-anchor="start">wiring.md</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a22" data-role="annotation">
+      <text x="423" y="267" class="m-label t-label annotation-text" text-anchor="start"># Схема подключения датчиков и исполнительных механизмов</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a23" data-role="annotation">
+      <text x="49" y="289" class="m-label t-label annotation-text" text-anchor="start">fbox32/Fbox7/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a24" data-role="annotation">
+      <text x="423" y="289" class="m-label t-label annotation-text" text-anchor="start"># Исходный код и бинарные сборки прошивки ESP32-S3</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a25" data-role="annotation">
+      <text x="83" y="311" class="m-label t-label annotation-text" text-anchor="start">Fbox7.ino</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a26" data-role="annotation">
+      <text x="423" y="311" class="m-label t-label annotation-text" text-anchor="start"># Основная логика контроллера дорожки</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a27" data-role="annotation">
+      <text x="83" y="333" class="m-label t-label annotation-text" text-anchor="start">config.h</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a28" data-role="annotation">
+      <text x="423" y="333" class="m-label t-label annotation-text" text-anchor="start"># Пины, тайминги пинсеттера и сетевые параметры</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a29" data-role="annotation">
+      <text x="83" y="355" class="m-label t-label annotation-text" text-anchor="start">build/fbox7-v6.5.11.bin</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a30" data-role="annotation">
+      <text x="423" y="355" class="m-label t-label annotation-text" text-anchor="start"># Актуальная прошивка v6.5.11</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a31" data-role="annotation">
+      <text x="49" y="377" class="m-label t-label annotation-text" text-anchor="start">server/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a32" data-role="annotation">
+      <text x="423" y="377" class="m-label t-label annotation-text" text-anchor="start"># Серверная часть (Python 3 / FastAPI)</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a33" data-role="annotation">
+      <text x="83" y="399" class="m-label t-label annotation-text" text-anchor="start">api/fastapi_app.py</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a34" data-role="annotation">
+      <text x="423" y="399" class="m-label t-label annotation-text" text-anchor="start"># HTTP-роуты, WebSocket-сервер, раздача статики</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a35" data-role="annotation">
+      <text x="83" y="421" class="m-label t-label annotation-text" text-anchor="start">modules/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a36" data-role="annotation">
+      <text x="117" y="443" class="m-label t-label annotation-text" text-anchor="start">session_manager.py</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a37" data-role="annotation">
+      <text x="423" y="443" class="m-label t-label annotation-text" text-anchor="start"># Жизненный цикл игры, биллинг, продление времени</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a38" data-role="annotation">
+      <text x="117" y="465" class="m-label t-label annotation-text" text-anchor="start">shot_controller.py</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a39" data-role="annotation">
+      <text x="423" y="465" class="m-label t-label annotation-text" text-anchor="start"># Машина состояний броска, антидребезг датчиков</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a40" data-role="annotation">
+      <text x="117" y="487" class="m-label t-label annotation-text" text-anchor="start">settings_manager.py</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a41" data-role="annotation">
+      <text x="423" y="487" class="m-label t-label annotation-text" text-anchor="start"># Персистентное хранилище конфигурации клуба</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a42" data-role="annotation">
+      <text x="117" y="509" class="m-label t-label annotation-text" text-anchor="start">protocol.py</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a43" data-role="annotation">
+      <text x="423" y="509" class="m-label t-label annotation-text" text-anchor="start"># Парсинг и сериализация пакетов FBox7</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a44" data-role="annotation">
+      <text x="49" y="531" class="m-label t-label annotation-text" text-anchor="start">src/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a45" data-role="annotation">
+      <text x="423" y="531" class="m-label t-label annotation-text" text-anchor="start"># Исходный код клиентского приложения (TypeScript)</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a46" data-role="annotation">
+      <text x="83" y="553" class="m-label t-label annotation-text" text-anchor="start">App.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a47" data-role="annotation">
+      <text x="423" y="553" class="m-label t-label annotation-text" text-anchor="start"># Корневой роутер (History API) и боковая панель v5.20</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a48" data-role="annotation">
+      <text x="83" y="575" class="m-label t-label annotation-text" text-anchor="start">types.ts</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a49" data-role="annotation">
+      <text x="423" y="575" class="m-label t-label annotation-text" text-anchor="start"># Строгие TypeScript-интерфейсы (Lane, SystemSettings, ESP32Cam)</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a50" data-role="annotation">
+      <text x="83" y="597" class="m-label t-label annotation-text" text-anchor="start">tv-extra.css</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a51" data-role="annotation">
+      <text x="423" y="597" class="m-label t-label annotation-text" text-anchor="start"># Стили 39 тем, экранов итогов, рекламы и 19 анимаций</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a52" data-role="annotation">
+      <text x="83" y="619" class="m-label t-label annotation-text" text-anchor="start">components/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a53" data-role="annotation">
+      <text x="117" y="641" class="m-label t-label annotation-text" text-anchor="start">TimeSyncBadge.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a54" data-role="annotation">
+      <text x="423" y="641" class="m-label t-label annotation-text" text-anchor="start"># Индикатор синхронизации времени с сервером</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a55" data-role="annotation">
+      <text x="83" y="663" class="m-label t-label annotation-text" text-anchor="start">modules/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a56" data-role="annotation">
+      <text x="117" y="685" class="m-label t-label annotation-text" text-anchor="start">Admin/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a57" data-role="annotation">
+      <text x="151" y="707" class="m-label t-label annotation-text" text-anchor="start">AdminPanel.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a58" data-role="annotation">
+      <text x="423" y="707" class="m-label t-label annotation-text" text-anchor="start"># Главный экран зала, управление дорожками, индивидуальный звук</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a59" data-role="annotation">
+      <text x="151" y="729" class="m-label t-label annotation-text" text-anchor="start">StaffManagementModule.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a60" data-role="annotation">
+      <text x="423" y="729" class="m-label t-label annotation-text" text-anchor="start"># Модуль «Сотрудники, смены и роли»</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a61" data-role="annotation">
+      <text x="151" y="751" class="m-label t-label annotation-text" text-anchor="start">AdsPasteModal.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a62" data-role="annotation">
+      <text x="423" y="751" class="m-label t-label annotation-text" text-anchor="start"># Визуальный конструктор рекламы, 8 шаблонов, спецэффекты</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a63" data-role="annotation">
+      <text x="151" y="773" class="m-label t-label annotation-text" text-anchor="start">SystemPanel.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a64" data-role="annotation">
+      <text x="423" y="773" class="m-label t-label annotation-text" text-anchor="start"># Системные логи, резервные копии БД, настройки MQTT</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a65" data-role="annotation">
+      <text x="151" y="795" class="m-label t-label annotation-text" text-anchor="start">TVMessages.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a66" data-role="annotation">
+      <text x="423" y="795" class="m-label t-label annotation-text" text-anchor="start"># Отправка текстовых сообщений и стикеров на ТВ</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a67" data-role="annotation">
+      <text x="151" y="817" class="m-label t-label annotation-text" text-anchor="start">ScoreEditModal.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a68" data-role="annotation">
+      <text x="423" y="817" class="m-label t-label annotation-text" text-anchor="start"># Ручная коррекция сбитых кегль во фреймах</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a69" data-role="annotation">
+      <text x="151" y="839" class="m-label t-label annotation-text" text-anchor="start">ClubRecordsCard.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a70" data-role="annotation">
+      <text x="423" y="839" class="m-label t-label annotation-text" text-anchor="start"># Таблица рекордов клуба</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a71" data-role="annotation">
+      <text x="117" y="861" class="m-label t-label annotation-text" text-anchor="start">Equipment/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a72" data-role="annotation">
+      <text x="151" y="883" class="m-label t-label annotation-text" text-anchor="start">EquipmentPanel.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a73" data-role="annotation">
+      <text x="423" y="883" class="m-label t-label annotation-text" text-anchor="start"># Мониторинг контроллеров FBox7 и состояния дорожек</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a74" data-role="annotation">
+      <text x="151" y="905" class="m-label t-label annotation-text" text-anchor="start">SensorCalibrationWizard.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a75" data-role="annotation">
+      <text x="423" y="905" class="m-label t-label annotation-text" text-anchor="start"># Пошаговый мастер калибровки датчиков кегль и фола</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a76" data-role="annotation">
+      <text x="151" y="927" class="m-label t-label annotation-text" text-anchor="start">CameraLiveView.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a77" data-role="annotation">
+      <text x="423" y="927" class="m-label t-label annotation-text" text-anchor="start"># Онлайн-просмотр видеопотока с камер дорожек</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a78" data-role="annotation">
+      <text x="117" y="949" class="m-label t-label annotation-text" text-anchor="start">TvPanel/</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a79" data-role="annotation">
+      <text x="151" y="971" class="m-label t-label annotation-text" text-anchor="start">TvPanel.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a80" data-role="annotation">
+      <text x="423" y="971" class="m-label t-label annotation-text" text-anchor="start"># Табло дорожки, 39 тем, экраны старта/финиша, IdleCharacters</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a81" data-role="annotation">
+      <text x="151" y="993" class="m-label t-label annotation-text" text-anchor="start">AdPlayer.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a82" data-role="annotation">
+      <text x="423" y="993" class="m-label t-label annotation-text" text-anchor="start"># Плавный плеер рекламы с GPU-ускорением</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a83" data-role="annotation">
+      <text x="151" y="1015" class="m-label t-label annotation-text" text-anchor="start">tvSounds.ts</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a84" data-role="annotation">
+      <text x="423" y="1015" class="m-label t-label annotation-text" text-anchor="start"># Синтезатор Web Audio (39 мелодий, 4 уровня качества, masterGain)</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a85" data-role="annotation">
+      <text x="151" y="1037" class="m-label t-label annotation-text" text-anchor="start">TickerBar.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a86" data-role="annotation">
+      <text x="423" y="1037" class="m-label t-label annotation-text" text-anchor="start"># Нижняя бегущая строка объявлений</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a87" data-role="annotation">
+      <text x="151" y="1059" class="m-label t-label annotation-text" text-anchor="start">BallIndicator.tsx</text>
+    </g>
+    <g class="m-node m-note" id="m973a2c__note__a88" data-role="annotation">
+      <text x="423" y="1059" class="m-label t-label annotation-text" text-anchor="start"># Визуальный индикатор скорости и траектории шара</text>
+    </g>
+  </g>
+</svg>

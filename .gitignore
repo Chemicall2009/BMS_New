@@ -98,3 +98,13 @@ data/club_logo.*
 # Runtime state — не в git
 data/
 registry/
+
+# Build caches & sourcemaps
+android/bowsys-kiosk/build/
+android/bowsys-kiosk/app/build/
+android/bowsys-kiosk/.gradle/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+dist/**/*.map

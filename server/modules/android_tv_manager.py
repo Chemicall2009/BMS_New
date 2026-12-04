@@ -469,4 +469,73 @@ class AndroidTVManager:
         return report
 
 
+
+    async def pull_benchmark(self, ip: str, tv_id: str = "") -> Dict[str, Any]:
+        """Считывает результаты внутреннего теста с приставки kioskBowsys."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        raw_ds = await self.adb_shell(ip, f"run-as {pkg} cat files/datastore/kiosk_player_pro_prefs.preferences_pb 2>/dev/null | strings || true", timeout=10)
+        raw_log = await self.adb_shell(ip, "logcat -d -t 400 | grep -iE 'benchmark|recommended|fps|kiosk' | tail -n 60 || true", timeout=8)
+        model = await self.getprop(ip, "ro.product.model")
+        android_ver = await self.getprop(ip, "ro.build.version.release")
+        abi = await self.getprop(ip, "ro.product.cpu.abi")
+        soc = (await self.getprop(ip, "ro.soc.model") or await self.getprop(ip, "ro.board.platform") or await self.getprop(ip, "ro.hardware"))
+        gles = await self.adb_shell(ip, "dumpsys SurfaceFlinger | grep -i 'GLES:' | head -n 1", timeout=6)
+        gpu_name = gles.replace("GLES:", "").strip() if gles else "Integrated ATV GPU"
+        mem_out = await self.adb_shell(ip, "cat /proc/meminfo | head -n 3", timeout=6)
+        total_ram_mb, avail_ram_mb = 2048, 800
+        for line in mem_out.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                val = int(parts[1]) // 1024
+                if line.startswith("MemTotal:"): total_ram_mb = val
+                elif line.startswith("MemAvailable:"): avail_ram_mb = val
+        parsed = {}
+        for line in raw_ds.splitlines():
+            s = line.strip()
+            if s.startswith("{") and ("selectedBenchmarkLevel" in s or "deviceRole" in s):
+                try: parsed = json.loads(s); break
+                except: pass
+        rec_level = parsed.get("selectedBenchmarkLevel")
+        role = str(parsed.get("deviceRole") or "SLAVE").upper()
+        fps_limit = str(parsed.get("fpsLimit") or "FPS_60")
+        measured_fps = 60 if "60" in fps_limit else 30
+        m_fps = re.search(r'(?:liveFps|currentFps|benchFps|FPS)["=: ]+(\d{2,3})', raw_ds + "\n" + raw_log)
+        if m_fps: measured_fps = min(60, max(15, int(m_fps.group(1))))
+        m_ceil = re.search(r'recommendedCeilingLevel["=: ]+(\d)', raw_ds + "\n" + raw_log)
+        if m_ceil: rec_level = int(m_ceil.group(1))
+        if rec_level is None:
+            if total_ram_mb <= 1200 or measured_fps < 30: rec_level = 1
+            elif total_ram_mb <= 2150 or measured_fps < 46: rec_level = 2
+            elif measured_fps < 55 or total_ram_mb <= 3200: rec_level = 3
+            else: rec_level = 4
+        rec_q = max(1, min(5, int(rec_level)))
+        rec_res = "1280x720" if rec_q <= 2 else "1920x1080"
+        source_note = "Из хранилища kioskBowsys" if parsed else "Системные метрики + лог приложения"
+        report = {
+            "ok": True, "source": "device_pull", "tested_at": int(time.time()), "ip": ip,
+            "model": model or "Android TV", "android": android_ver or "?",
+            "soc": soc or "unknown", "cpu_cores": 4, "abi": abi or "unknown",
+            "total_ram_mb": total_ram_mb, "avail_ram_mb": avail_ram_mb,
+            "gpu": gpu_name, "measured_fps": measured_fps,
+            "jank_percent": 0, "p90_frame_ms": int(round(1000 / max(15, measured_fps))),
+            "recommended_quality": rec_q, "recommended_resolution": rec_res,
+            "recommendation_reason": f"{source_note}. Роль: {role}, лимит: {fps_limit}, GPU {rec_q} ({rec_res}).",
+        }
+        if tv_id and tv_id in self._tvs:
+            self._tvs[tv_id].update({"role": role, "fps": measured_fps, "gpu_level": rec_q, "ram_mb": total_ram_mb, "bench_report": report})
+            if model: self._tvs[tv_id]["model"] = model
+            self._save()
+        return report
+
+    async def stop_kiosk(self, ip: str) -> Dict[str, Any]:
+        """Остановить киоск (am force-stop)."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"): return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        await self.adb_shell(ip, "am", "force-stop", "com.aistudio.kioskplayerpro.vxqrmk", timeout=8)
+        return {"ok": True, "msg": "Киоск остановлен"}
+
+
 android_tv_mgr = AndroidTVManager()

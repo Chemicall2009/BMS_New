@@ -1612,7 +1612,7 @@ def create_app(
             srv_host = ""
             if request is not None:
                 hdr_host = (request.headers.get("host") or "").strip()
-                if hdr_host and not hdr_host.startswith("127.") and not hdr_host.startswith("localhost"):
+                if hdr_host and not hdr_host.startswith("127.") and not hdr_host.startswith("localhost") and not hdr_host.startswith("0.0.0.0"):
                     srv_host = hdr_host
             if not srv_host:
                 import socket as _sk

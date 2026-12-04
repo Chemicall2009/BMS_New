@@ -3002,24 +3002,25 @@ React.useEffect(() => {
     );
   }
 
-  const rawTimeLeft = typeof lane.timeLeft === 'number' && !isNaN(lane.timeLeft) ? lane.timeLeft : 0;
-  // v6.0.9: timeLeft is MINUTES (from Python time_left_min). Do NOT divide by 60.
-  const isCritical = lane.status === "busy" && rawTimeLeft <= 3;
-  const isPaused = lane.status === "paused";
-  const isSettlement = lane.status === "settlement";
-  const isFinished = lane.status === "finished" || (lane as any).gameOver === true;
-  const isTimeExpired = lane.status === "time_expired";
+  const demoPlayers = [
+    { id: "d1", name: "НЕО", totalScore: 184, frames: [{ rolls:, completed: true, cumulative_score: 30, is_strike: true }, { rolls:, completed: true, cumulative_score: 60, is_strike: true }, { rolls:, completed: true, cumulative_score: 80, is_spare: true }] },
+    { id: "d2", name: "ТРИНИТИ", totalScore: 162, frames: [{ rolls:, completed: true, cumulative_score: 20, is_spare: true }, { rolls:, completed: true, cumulative_score: 48, is_strike: true }, { rolls:, completed: true, cumulative_score: 57 }] },
+    { id: "d3", name: "МОРФЕУС", totalScore: 149, frames: [{ rolls:, completed: true, cumulative_score: 19, is_spare: true }, { rolls:, completed: true, cumulative_score: 28 }, { rolls:, completed: true, cumulative_score: 48, is_strike: true }] },
+    { id: "d4", name: "АГЕНТ СМИТ", totalScore: 135, frames: [{ rolls:, completed: true, cumulative_score: 8 }, { rolls:, completed: true, cumulative_score: 27, is_spare: true }, { rolls:, completed: true, cumulative_score: 36 }] },
+  ];
+  const activeLane: any = (isDemoBoard && (!lane || lane.status === "free"))
+    ? { ...(lane || {}), id: lane?.id ?? 3, status: "busy", timeLeft: 45, standingPins:, spd_cms: 780, currentFrame: 4, ballInFrame: 1, tariff: { name: "Стандарт" }, players: demoPlayers }
+    : (lane || { id: 3, status: "busy", timeLeft: 45, standingPins:, spd_cms: 780, currentFrame: 1, ballInFrame: 1, players: [] });
+
+  const rawTimeLeft = typeof activeLane.timeLeft === 'number' && !isNaN(activeLane.timeLeft) ? activeLane.timeLeft : 0;
+  const isCritical = activeLane.status === "busy" && rawTimeLeft <= 3;
+  const isPaused = activeLane.status === "paused";
+  const isSettlement = activeLane.status === "settlement";
+  const isFinished = activeLane.status === "finished" || activeLane.gameOver === true;
+  const isTimeExpired = activeLane.status === "time_expired";
   const isExpiredNow = isFinished || isTimeExpired;
 
-  const demoPlayers = [
-    { id: "d1", name: "НЕО", totalScore: 184, frames: [{ frameNumber: 1, rolls: ["X"], score: 30, isStrike: true }, { frameNumber: 2, rolls: ["X"], score: 60, isStrike: true }, { frameNumber: 3, rolls: ["9", "/"], score: 80, isSpare: true }] },
-    { id: "d2", name: "ТРИНИТИ", totalScore: 162, frames: [{ frameNumber: 1, rolls: ["9", "/"], score: 20, isSpare: true }, { frameNumber: 2, rolls: ["X"], score: 48, isStrike: true }, { frameNumber: 3, rolls: ["8", "1"], score: 57 }] },
-    { id: "d3", name: "МОРФЕУС", totalScore: 149, frames: [{ frameNumber: 1, rolls: ["8", "/"], score: 19, isSpare: true }, { frameNumber: 2, rolls: ["7", "2"], score: 28 }, { frameNumber: 3, rolls: ["X"], score: 48, isStrike: true }] },
-    { id: "d4", name: "АГЕНТ СМИТ", totalScore: 135, frames: [{ frameNumber: 1, rolls: ["7", "1"], score: 8 }, { frameNumber: 2, rolls: ["9", "/"], score: 27, isSpare: true }, { frameNumber: 3, rolls: ["8", "1"], score: 36 }] },
-  ];
-  const players = (isDemoBoard && (!Array.isArray(lane?.players) || lane.players.length === 0))
-    ? demoPlayers
-    : (Array.isArray(lane?.players) ? lane.players : []);
+  const players = Array.isArray(activeLane.players) ? activeLane.players : [];
 
   const expiredRows = tvRankingRows(players);
   const sortedPlayers = [...players].sort((a, b) => {
@@ -3045,7 +3046,7 @@ React.useEffect(() => {
 
   const totalTeamScore = players.reduce((sum, p) => sum + calcPlayerScore(p), 0);
 
-  const rawSpdCms = typeof lane.spd_cms === 'number' && !isNaN(lane.spd_cms) ? lane.spd_cms : 700;
+  const rawSpdCms = typeof activeLane.spd_cms === 'number' && !isNaN(activeLane.spd_cms) ? activeLane.spd_cms : 700;
   const speedScale = Number((settings as any)?.gameSettings?.ballSpeedScale ?? 1) || 1;
   const speedKmh = ((typeof (lane as any).speedKmh === 'number' && !isNaN((lane as any).speedKmh))
     ? Number((lane as any).speedKmh)
@@ -3268,7 +3269,7 @@ React.useEffect(() => {
       <header
         className={cn("relative z-10 flex items-center justify-between px-6 py-2 border-b border-white/5 backdrop-blur-xl", theme.headerBg)}
         style={{
-          filter: (lane.status === "finished")
+          filter: (activeLane.status === "finished")
             ? "grayscale(1) brightness(0.6)"
             : "none",
           transition: "filter 0.5s ease-out",
@@ -3285,7 +3286,7 @@ React.useEffect(() => {
           <div>
             <h1 className={cn("text-2xl font-black uppercase tracking-tighter italic", ["kill-bill","pro-league","fixies","military","kolobok","avatar","new-year"].includes(activeThemeId) && "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)")}><ClubLogo settings={settings} />{settings.clubName}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-0.5">
-              <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {lane.id} • {lane.tariff?.name || "Стандарт"}</p>
+              <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {activeLane.id} • {activeLane.tariff?.name || "Стандарт"}</p>
               {(() => {
                 const _pl = PLUGIN_THEMES[activeThemeId];
                 const _baseNames: Record<string, { emoji: string; name: string }> = {
@@ -3313,7 +3314,7 @@ React.useEffect(() => {
         </div>
 
         {/* Верхний футер: предупреждение о граблях или таймер */}
-        {(lane as any)?.rakeBusy && lane.status === "busy" ? (
+        {(lane as any)?.rakeBusy && activeLane.status === "busy" ? (
           <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 z-30 tv-rake-chip">
             <span className="text-lg">🚫</span>
             <span className="tv-rake-chip-text">НЕ БРОСАЙ ШАР · ГРАБЛИ РАБОТАЮТ</span>
@@ -3393,7 +3394,7 @@ React.useEffect(() => {
           </div>
           <div className="w-px h-8 bg-white/10" />
           <div className="text-right">
-            <BallIndicator lane={lane} themeId={activeThemeId} />
+            <BallIndicator lane={activeLane} themeId={activeThemeId} />
           </div>
         </div>
       </header>
@@ -3402,7 +3403,7 @@ React.useEffect(() => {
       <main
         className="flex-1 tv-main p-4 xl:p-8 flex flex-col gap-4 relative z-10 overflow-hidden"
         style={{
-          filter: (lane.status === "finished")
+          filter: (activeLane.status === "finished")
             ? "grayscale(1) brightness(0.6)"
             : "none",
           transition: "filter 0.5s ease-out",
@@ -3522,7 +3523,7 @@ React.useEffect(() => {
                         return (
                           <td 
                           key={fIdx} 
-                          data-active-frame={isCurrent && fIdx === ((lane.currentFrame ?? (lane as any).current_frame ?? 1) - 1) ? "true" : "false"} 
+                          data-active-frame={isCurrent && fIdx === ((activeLane.currentFrame ?? (lane as any).current_frame ?? 1) - 1) ? "true" : "false"} 
                           className="border-l border-white/5 text-center"
                         >
                             <div className="flex flex-col items-center justify-center gap-1">
@@ -3591,7 +3592,7 @@ React.useEffect(() => {
       <footer
           className="tv-footer tv-footer-oneline"
           style={{
-            filter: (lane.status === "finished")
+            filter: (activeLane.status === "finished")
               ? "grayscale(1) brightness(0.6)"
               : "none",
             transition: "filter 0.5s ease-out",
@@ -3603,8 +3604,8 @@ React.useEffect(() => {
               // Всегда показываем АКТУАЛЬНЫЙ standingPins.
               // Раньше 3 секунды после броска подставлялся lastShot.standing_after,
               // из-за чего после 2-го броска/новой установки кегль пирамида «залипала».
-              const standing = Array.isArray(lane.standingPins)
-                ? lane.standingPins
+              const standing = Array.isArray(activeLane.standingPins)
+                ? activeLane.standingPins
                 : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
               const isStanding = (p: number) => standing.includes(p);
               const remainingCount = (standing || []).length;
@@ -3727,9 +3728,9 @@ React.useEffect(() => {
         </footer>
       
         {/* Idle characters overlay */}
-        <IdleCharacters lane={lane} activeThemeId={activeThemeId} settings={settings} />
+        <IdleCharacters lane={activeLane} activeThemeId={activeThemeId} settings={settings} />
 
-        <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
+        <AdPlayer lane={activeLane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
 </main>
 
       {((lane as any)?.equipment_busy || (lane as any)?.equipmentBusy || lane?.rake_busy || lane?.rakeBusy || Boolean(forceRakeFromUrl) || Boolean(lane?._force_rake_indicator)) ? <RakeIndicator active={true} themeId={activeThemeId} /> : null}
@@ -3909,9 +3910,9 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
     const pSig = Array.isArray(lane && lane.players)
       ? lane.players.map((p: any) => (p && p.name) + ":" + (p && p.totalScore) + ":" + (p && Array.isArray(p.rolls) ? p.rolls.length : 0)).join("|")
       : "";
-    return lane + "|" + (lane && lane.id) + "|" + (lane && lane.status) + "|" + (lane && lane.currentPlayerIndex) + "|" + (lane && lane.currentFrame) + "|" + pSig + "|" + ((lane && (lane as any).last_event_time) || (lane && (lane as any).lastEventTime) || "");
+    return lane + "|" + (lane && activeLane.id) + "|" + (lane && activeLane.status) + "|" + (lane && lane.currentPlayerIndex) + "|" + (lane && activeLane.currentFrame) + "|" + pSig + "|" + ((lane && (lane as any).last_event_time) || (lane && (lane as any).lastEventTime) || "");
   }, [
-    lane && lane.id, lane && lane.status, lane && lane.currentPlayerIndex, lane && lane.currentFrame,
+    lane && activeLane.id, lane && activeLane.status, lane && lane.currentPlayerIndex, lane && activeLane.currentFrame,
     lane && lane.players,
     lane && (lane as any).last_event_time, lane && (lane as any).lastEventTime,
   ]);
@@ -3939,7 +3940,7 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
   const idleSec = Math.max(0, Math.floor(now - lastActivityRef.current));
   const themeKey = activeThemeId || "modern-dark";
   const chars: any[] = (IDLE_CHARACTERS[themeKey] || IDLE_CHARACTERS["modern-dark"] || []);
-  const statusOk = !!lane && (lane.status === "free" || lane.status === "busy" || lane.status === "time_expired");
+  const statusOk = !!lane && (activeLane.status === "free" || activeLane.status === "busy" || activeLane.status === "time_expired");
   const noActiveShot = lane && !lane._shot_processing && !lane._shot_now_processing && !lane.gameOver;
   const shouldShow = enabled && idleSec >= delaySec && chars.length > 0 && statusOk && noActiveShot && !hasModal;
 
@@ -3964,7 +3965,7 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
 
   const quoteStep = Math.floor(idleSec / 5);
   const curIdx = (lane && typeof lane.currentPlayerIndex === "number") ? lane.currentPlayerIndex : 0;
-  const curPlayer = (lane && lane.status === "busy" && Array.isArray(lane.players)) ? lane.players[curIdx] : null;
+  const curPlayer = (lane && activeLane.status === "busy" && Array.isArray(lane.players)) ? lane.players[curIdx] : null;
   const curPlayerName = curPlayer && curPlayer.name ? curPlayer.name : "";
 
   const card = (
@@ -4011,7 +4012,7 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
       <div className="tv-idle-char-status">
         {dismissing
           ? "🎳 Отличный бросок!"
-          : `Пауза ${idleSec} с · ${(lane && lane.status === "free") ? "дорожка свободна" : "ждём бросок"}`}
+          : `Пауза ${idleSec} с · ${(lane && activeLane.status === "free") ? "дорожка свободна" : "ждём бросок"}`}
       </div>
     </div>
   );

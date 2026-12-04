@@ -36,20 +36,20 @@ export const theme: ThemeConfig = {
       background-size:64px 64px;
     }
 
-    /* GPU 3: цифровая матрица + шаговая (steps) подсветка активного игрока (35-50 FPS на Mali-G31) */
+    /* GPU 3: цифровая матрица + яркий изумрудный контур терминала */
     [data-quality="3"] .tv-theme-fx--matrix-green{
-      border:2px solid rgba(52,211,153,.55);
+      border:2px solid rgba(52,211,153,.60);
       background-image:
-        linear-gradient(90deg,rgba(16,185,129,.11) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(16,185,129,.12) 1px,transparent 1px),
         linear-gradient(0deg,rgba(16,185,129,.09) 1px,transparent 1px);
       background-size:56px 56px;
     }
 
-    /* GPU 4: боковые потоки кода Матрицы с дискретным терминальным шагом steps(6) (35-50 FPS на Mali-G31) */
+    /* GPU 4: боковые потоки кода Матрицы (изолированный слой contain:strict, без инвалидации <table>!) */
     [data-quality="4"] .tv-theme-fx--matrix-green{
-      border:3px solid rgba(52,211,153,.65);
+      border:3px solid rgba(52,211,153,.72);
       background-image:
-        linear-gradient(90deg,rgba(16,185,129,.11) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(16,185,129,.12) 1px,transparent 1px),
         linear-gradient(0deg,rgba(16,185,129,.09) 1px,transparent 1px);
       background-size:56px 56px;
     }
@@ -57,15 +57,16 @@ export const theme: ThemeConfig = {
     [data-quality="5"] .tv-theme-fx--matrix-green::before,
     [data-quality="6"] .tv-theme-fx--matrix-green::before{
       content:"";position:absolute;top:0;bottom:0;left:0;width:28px;
+      will-change:opacity;
       background:
-        repeating-linear-gradient(180deg,transparent 0px,rgba(16,185,129,.22) 18px,#34d399 38px,#ecfdf5 42px,transparent 46px,transparent 110px) 6px 0 / 4px 100% repeat-y,
-        repeating-linear-gradient(180deg,transparent 0px,rgba(5,150,105,.18) 28px,#10b981 52px,#a7f3d0 56px,transparent 60px,transparent 140px) 18px 0 / 3px 100% repeat-y;
-      animation:mxCodeFlickerA 2.4s steps(6) infinite;
+        repeating-linear-gradient(180deg,transparent 0px,rgba(16,185,129,.24) 18px,#34d399 38px,#ecfdf5 42px,transparent 46px,transparent 110px) 6px 0 / 4px 100% repeat-y,
+        repeating-linear-gradient(180deg,transparent 0px,rgba(5,150,105,.20) 28px,#10b981 52px,#a7f3d0 56px,transparent 60px,transparent 140px) 18px 0 / 3px 100% repeat-y;
+      animation:mxCodeFlickerA 2.4s ease-in-out infinite;
     }
 
     /* GPU 5: правый каскад кода + яркий неоновый контур терминала */
     [data-quality="5"] .tv-theme-fx--matrix-green{
-      border:3px solid rgba(110,231,183,.85);
+      border:3px solid rgba(110,231,183,.88);
       background-image:
         linear-gradient(90deg,rgba(16,185,129,.14) 1px,transparent 1px),
         linear-gradient(0deg,rgba(16,185,129,.11) 1px,transparent 1px);
@@ -74,10 +75,11 @@ export const theme: ThemeConfig = {
     [data-quality="5"] .tv-theme-fx--matrix-green::after,
     [data-quality="6"] .tv-theme-fx--matrix-green::after{
       content:"";position:absolute;top:0;bottom:0;right:0;width:28px;
+      will-change:opacity;
       background:
-        repeating-linear-gradient(180deg,transparent 0px,rgba(52,211,153,.24) 22px,#6ee7b7 44px,#ffffff 48px,transparent 52px,transparent 120px) 6px 0 / 4px 100% repeat-y,
-        repeating-linear-gradient(180deg,transparent 0px,rgba(16,185,129,.20) 14px,#34d399 34px,#d1fae5 38px,transparent 42px,transparent 95px) 18px 0 / 3px 100% repeat-y;
-      animation:mxCodeFlickerB 1.8s steps(6) infinite;
+        repeating-linear-gradient(180deg,transparent 0px,rgba(52,211,153,.26) 22px,#6ee7b7 44px,#ffffff 48px,transparent 52px,transparent 120px) 6px 0 / 4px 100% repeat-y,
+        repeating-linear-gradient(180deg,transparent 0px,rgba(16,185,129,.22) 14px,#34d399 34px,#d1fae5 38px,transparent 42px,transparent 95px) 18px 0 / 3px 100% repeat-y;
+      animation:mxCodeFlickerB 1.8s ease-in-out infinite;
     }
 
     /* GPU 6: ULTRA+ максимальный контраст Избранного */
@@ -91,24 +93,8 @@ export const theme: ThemeConfig = {
     [data-quality="6"] .tv-theme-fx--matrix-green::before{animation-duration:1.5s}
     [data-quality="6"] .tv-theme-fx--matrix-green::after{animation-duration:1.2s}
 
-    /* Подсветка активного игрока с дискретным терминальным шагом steps(4) */
-    [data-quality="3"] .tv-mx-active-row,
-    [data-quality="4"] .tv-mx-active-row,
-    [data-quality="5"] .tv-mx-active-row,
-    [data-quality="6"] .tv-mx-active-row{position:relative}
-    [data-quality="3"] .tv-mx-active-row::after,
-    [data-quality="4"] .tv-mx-active-row::after,
-    [data-quality="5"] .tv-mx-active-row::after,
-    [data-quality="6"] .tv-mx-active-row::after{
-      content:"";position:absolute;inset:0;pointer-events:none;
-      border:1px solid rgba(110,231,183,.75);
-      background:rgba(16,185,129,.15);
-      animation:mxPulse 2.0s steps(4) infinite;
-    }
-
     @keyframes mxCodeFlickerA{0%,100%{opacity:.32}50%{opacity:1}}
     @keyframes mxCodeFlickerB{0%,100%{opacity:1}50%{opacity:.28}}
-    @keyframes mxPulse{0%,100%{opacity:.35}50%{opacity:1}}
   `,
 };
 export default theme;

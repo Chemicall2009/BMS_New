@@ -23068,3 +23068,7 @@ td[data-active-frame="true"]::after {
   .tv-postgame .tv-result-card { padding: 0.5rem !important; }
   .tv-postgame .tv-result-card td { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
 }
+
+
+/* GPU_MALI_G31_FAST_PATH: отключаем полноэкранный Gaussian blur при анимациях для 45-50 FPS на Android TV */
+.tv-root .tv-ambient__layer--b { filter: none !important; }

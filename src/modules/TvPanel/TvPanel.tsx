@@ -308,7 +308,7 @@ const THEMES: Record<string, ThemeConfig> = {
 
   "cartoon-modern": {
     bg: "bg-gradient-to-br from-[#FFF5E1] via-[#FFE0F0] to-[#E0F7FF]",
-    headerBg: "bg-white/70 backdrop-blur-xl",
+    headerBg: "bg-white/70 ",
     accent: "bg-[#FF6B9D]",
     accentText: "text-[#FF3D7F]",
     accentGlow: "shadow-[0_8px_0_rgba(255,61,127,0.18),0_0_40px_rgba(255,107,157,0.35)]",
@@ -329,7 +329,7 @@ const THEMES: Record<string, ThemeConfig> = {
 
   "kids-cartoon": {
     bg: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]",
-    headerBg: "bg-white/85 backdrop-blur-xl",
+    headerBg: "bg-white/85 ",
     accent: "bg-[#F59E0B]",
     accentText: "text-[#EA580C]",
     accentGlow: "shadow-[0_6px_0_#B45309,0_0_50px_rgba(245,158,11,0.6)]",
@@ -351,7 +351,7 @@ const THEMES: Record<string, ThemeConfig> = {
 
   "minecraft": {
     bg: "bg-gradient-to-b from-[#3F3F46] via-[#27272A] to-[#1E1B4B]",
-    headerBg: "bg-[#1E1E1E]/90 backdrop-blur-sm",
+    headerBg: "bg-[#1E1E1E]/90 ",
     accent: "bg-[#7CB342]",
     accentText: "text-[#AEEA00]",
     accentGlow: "shadow-[0_4px_0_#558B2F,0_0_28px_rgba(124,179,66,0.55)]",
@@ -373,7 +373,7 @@ const THEMES: Record<string, ThemeConfig> = {
 
   "handoff": {
     bg: "bg-gradient-to-br from-[#0C7C3F] via-[#15803D] to-[#064E3B]",
-    headerBg: "bg-[#064E3B]/85 backdrop-blur-xl",
+    headerBg: "bg-[#064E3B]/85 ",
     accent: "bg-[#FBBF24]",
     accentText: "text-[#FCD34D]",
     accentGlow: "shadow-[0_4px_0_#B45309,0_0_34px_rgba(251,191,36,0.45)]",
@@ -417,7 +417,7 @@ const THEMES: Record<string, ThemeConfig> = {
 
   "labubu": {
     bg: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]",
-    headerBg: "bg-[#23120b]/90 backdrop-blur-xl",
+    headerBg: "bg-[#23120b]/90 ",
     accent: "bg-[#34d399]",
     accentText: "text-[#6ee7b7]",
     accentGlow: "shadow-[0_6px_0_#065f46,0_0_36px_rgba(52,211,153,0.45)]",
@@ -439,7 +439,7 @@ const THEMES: Record<string, ThemeConfig> = {
 
   "popit": {
     bg: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]",
-    headerBg: "bg-[#17143b]/90 backdrop-blur-xl",
+    headerBg: "bg-[#17143b]/90 ",
     accent: "bg-[#f43f5e]",
     accentText: "text-[#facc15]",
     accentGlow: "shadow-[0_6px_0_#881337,0_0_40px_rgba(244,63,94,0.6)]",
@@ -562,7 +562,7 @@ const THEMES: Record<string, ThemeConfig> = {
   },
   "kuban": {
     bg: "bg-gradient-to-b from-[#075985] via-[#0369a1] to-[#78350f]",
-    headerBg: "bg-[#0c4a6e]/90 backdrop-blur-xl",
+    headerBg: "bg-[#0c4a6e]/90 ",
     accent: "bg-[#f59e0b]",
     accentText: "text-[#fde047]",
     accentGlow: "shadow-[0_0_35px_rgba(245,158,11,0.6)]",
@@ -1237,7 +1237,7 @@ function IdleShow({ laneId, clubName, clubLogo, tone = "standard", activeThemeId
           {variant === 4 && (
             <motion.div key="v4" initial={{ opacity: 0, rotate: -10, scale: 0.8 }} animate={{ opacity: 1, rotate: -2, scale: 1 }} exit={{ opacity: 0, rotate: 10, scale: 1.2 }} className="relative w-full max-w-5xl mx-auto px-4">
               <div className="absolute inset-0 bg-gradient-to-tr from-fuchsia-600 to-cyan-500 rounded-3xl blur-2xl opacity-40 animate-pulse" />
-              <div className="relative bg-black/80 border-4 border-white/20 p-10 md:p-16 rounded-3xl backdrop-blur-xl text-center shadow-2xl">
+              <div className="relative bg-black/80 border-4 border-white/20 p-10 md:p-16 rounded-3xl  text-center shadow-2xl">
                 <h3 className="text-2xl md:text-4xl font-black text-fuchsia-400 uppercase tracking-widest mb-4">— TONIGHT —</h3>
                 <h1 className={`text-6xl md:text-9xl font-black uppercase leading-none mb-6 ${conf.textClass} drop-shadow-[0_0_30px_rgba(255,255,255,0.8)]`}>
                   {displayClub}
@@ -1447,7 +1447,7 @@ function NewGameWelcomeOverlay({
 
   const card = (
     <div
-      className={cn("fixed inset-0 z-[999999] flex items-center justify-center p-6 cursor-pointer backdrop-blur-xl", `tv-theme-${themeId}`)}
+      className={cn("fixed inset-0 z-[999999] flex items-center justify-center p-6 cursor-pointer ", `tv-theme-${themeId}`)}
       style={{ background: "rgba(2, 6, 23, 0.88)" }}
       onClick={() => onCloseRef.current()}
     >
@@ -1790,7 +1790,7 @@ Object.assign(THEMES, {
 Object.assign(THEMES, {
   "gta6": {
     bg: "bg-gradient-to-br from-[#190826] via-[#3b0d4c] to-[#082f49]",
-    headerBg: "bg-[#240a36]/85 backdrop-blur-xl",
+    headerBg: "bg-[#240a36]/85 ",
     accent: "bg-[#ff2a85]", accentText: "text-[#00f0ff]",
     accentGlow: "shadow-[0_0_38px_rgba(255,42,133,0.65)]",
     cardBg: "bg-[#1c092b]/75", cardBorder: "border-[#ff2a85]/40",
@@ -1815,7 +1815,7 @@ Object.assign(THEMES, {
   },
   "jdm": {
     bg: "bg-gradient-to-br from-[#090d16] via-[#171923] to-[#240b36]",
-    headerBg: "bg-[#090d16]/90 backdrop-blur-xl",
+    headerBg: "bg-[#090d16]/90 ",
     accent: "bg-[#ef4444]", accentText: "text-[#f87171]",
     accentGlow: "shadow-[0_0_35px_rgba(239,68,68,0.55)]",
     cardBg: "bg-[#111827]/80", cardBorder: "border-[#ef4444]/35",
@@ -1828,7 +1828,7 @@ Object.assign(THEMES, {
   },
   "japan": {
     bg: "bg-gradient-to-b from-[#1e1024] via-[#2d1436] to-[#1a0d1f]",
-    headerBg: "bg-[#1a0d1f]/85 backdrop-blur-xl",
+    headerBg: "bg-[#1a0d1f]/85 ",
     accent: "bg-[#f472b6]", accentText: "text-[#fbcfe8]",
     accentGlow: "shadow-[0_0_35px_rgba(244,114,182,0.5)]",
     cardBg: "bg-[#2a1333]/75", cardBorder: "border-[#f472b6]/30",
@@ -1880,7 +1880,7 @@ Object.assign(THEMES, {
   },
   "zohan": {
     bg: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]",
-    headerBg: "bg-[#082f49]/90 backdrop-blur-xl",
+    headerBg: "bg-[#082f49]/90 ",
     accent: "bg-[#ec4899]", accentText: "text-[#fde047]",
     accentGlow: "shadow-[0_0_38px_rgba(236,72,153,0.65)]",
     cardBg: "bg-[#0c4a6e]/80", cardBorder: "border-[#f472b6]/45",
@@ -1976,7 +1976,7 @@ Object.assign(THEMES, {
   "new-year": {
     id: "new-year", name: "Новый год",
     bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]",
-    headerBg: "bg-[#09152b]/90 backdrop-blur-xl",
+    headerBg: "bg-[#09152b]/90 ",
     accent: "bg-[#38bdf8]", accentText: "text-[#fbbf24]",
     accentGlow: "shadow-[0_0_32px_rgba(56,189,248,0.6),0_0_52px_rgba(251,191,36,0.25)]",
     cardBg: "bg-[#0f2142]/80", cardBorder: "border-[#7dd3fc]/30",
@@ -2060,7 +2060,7 @@ Object.assign(THEMES, {
   "avatar": {
     id: "avatar", name: "Аватар",
     bg: "bg-gradient-to-br from-[#020617] via-[#061b33] to-[#042f2e]",
-    headerBg: "bg-[#06203a]/90 backdrop-blur-xl text-[#ecfeff]",
+    headerBg: "bg-[#06203a]/90  text-[#ecfeff]",
     accent: "bg-[#22d3ee]", accentText: "text-[#67e8f9]",
     accentGlow: "shadow-[0_0_40px_rgba(34,211,238,0.65)]",
     cardBg: "bg-[#091c32]/80", cardBorder: "border-[#22d3ee]/45",
@@ -3097,7 +3097,7 @@ React.useEffect(() => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 z-[100] bg-slate-900/80 backdrop-blur-xl flex items-center justify-center"
+            className="absolute inset-0 z-[100] bg-slate-900/80  flex items-center justify-center"
           >
             <div className="text-center space-y-8">
               <div className="bg-emerald-600 text-white rounded-[2rem] flex items-center justify-center mx-auto shadow-2xl shadow-emerald-500/20"
@@ -3262,12 +3262,12 @@ React.useEffect(() => {
       )}
 
       {/* Background Glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] pointer-events-none" style={{ backgroundColor: theme.glowColor }} />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] pointer-events-none" style={{ backgroundColor: theme.glowColor }} />
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full opacity-35 pointer-events-none" style={{ backgroundColor: theme.glowColor }} />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full opacity-35 pointer-events-none" style={{ backgroundColor: theme.glowColor }} />
 
       {/* Header */}
       <header
-        className={cn("relative z-10 flex items-center justify-between px-6 py-2 border-b border-white/5 backdrop-blur-xl", theme.headerBg)}
+        className={cn("relative z-10 flex items-center justify-between px-6 py-2 border-b border-white/5 ", theme.headerBg)}
         style={{
           filter: (activeLane.status === "finished")
             ? "grayscale(1) brightness(0.6)"
@@ -3421,7 +3421,7 @@ React.useEffect(() => {
       
         {/* Score Table */}
         <div className={cn(
-          "border rounded-[2rem] overflow-hidden backdrop-blur-sm flex flex-col shadow-2xl",
+          "border rounded-[2rem] overflow-hidden  flex flex-col shadow-2xl",
           players.length <= 2 ? "my-auto w-full" : "flex-1",
           theme.cardBg,
           theme.cardBorder

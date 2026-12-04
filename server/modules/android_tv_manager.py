@@ -55,6 +55,32 @@ class AndroidTVManager:
         except Exception as e:
             log.error("[AndroidTV] save failed: %s", e)
 
+
+    async def probe_online(self) -> List[Dict[str, Any]]:
+        """Проверяет доступность привязанных приставок по HTTP :3000/api/state и обновляет last_seen."""
+        import urllib.request
+        for tid, tv in list(self._tvs.items()):
+            ip = (tv.get("ip") or "").strip()
+            if not ip:
+                continue
+            try:
+                def _check(target=ip):
+                    with urllib.request.urlopen(f"http://{target}:3000/api/state", timeout=1.2) as r:
+                        return json.loads(r.read().decode("utf-8")) if r.status == 200 else None
+                st = await asyncio.to_thread(_check)
+                if st:
+                    tv["last_seen"] = time.time()
+                    if st.get("deviceRole"):
+                        tv["role"] = str(st["deviceRole"]).upper()
+                    if st.get("currentFps"):
+                        tv["fps"] = int(st["currentFps"])
+                    if st.get("activeSlideTitle"):
+                        tv["active_slide"] = str(st["activeSlideTitle"])
+            except Exception:
+                pass
+        self._save()
+        return self.list()
+
     def list(self) -> List[Dict[str, Any]]:
         now = time.time()
         out = []
@@ -142,9 +168,16 @@ class AndroidTVManager:
         gpu_level: Optional[int] = None,
         ram_mb: Optional[int] = None,
     ) -> Dict[str, Any]:
+        # Дедупликация по IP: если устройство с таким IP уже привязано под другим ID — обновляем его
+        clean_ip = (ip or "").strip()
+        if clean_ip and tv_id not in self._tvs:
+            for existing_id, existing_rec in self._tvs.items():
+                if (existing_rec.get("ip") or "").strip() == clean_ip:
+                    tv_id = existing_id
+                    break
         if tv_id not in self._tvs:
             self._tvs[tv_id] = {
-                "id": tv_id, "name": tv_id.upper(), "ip": ip, "lane": lane,
+                "id": tv_id, "name": tv_id.upper(), "ip": clean_ip, "lane": lane,
                 "first_seen": time.time(),
             }
         rec = self._tvs[tv_id]

@@ -51,8 +51,8 @@ export function AndroidTVPanel() {
   async function loadApkInfo() {
     try { const r = await fetch(`${API_BASE}/apk-info`); if (r.ok) setApkInfo(await r.json()); } catch {}
   }
-  async function load() {
-    try { const r = await fetch(`${API_BASE}/list`); const j = await r.json(); setTvs(j.devices || []); }
+  async function load(probe = false) {
+    try { const r = await fetch(`${API_BASE}/list${probe ? "?probe=1" : ""}`); const j = await r.json(); setTvs(j.devices || []); }
     catch (e: any) { setMsg("list: " + e.message); }
   }
   useEffect(() => { load(); loadApkInfo(); const t = setInterval(load, 10000); return () => clearInterval(t); }, []);
@@ -284,7 +284,7 @@ export function AndroidTVPanel() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={load} disabled={busy} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold disabled:opacity-50">🔄 Обновить</button>
+          <button onClick={() => load(true)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold disabled:opacity-50">🔄 Обновить</button>
           <button onClick={discover} disabled={busy} className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold disabled:opacity-50">🔍 Найти в сети</button>
           <button onClick={() => { setBindFor({ manual: true }); setBindLane(1); setBindName("TV-1"); setBindIp(""); }}
             className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">➕ Добавить вручную</button>

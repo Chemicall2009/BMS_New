@@ -3002,15 +3002,15 @@ React.useEffect(() => {
     );
   }
 
-  const demoPlayers = [
-    { id: "d1", name: "НЕО", totalScore: 184, frames: [{ rolls:, completed: true, cumulative_score: 30, is_strike: true }, { rolls:, completed: true, cumulative_score: 60, is_strike: true }, { rolls:, completed: true, cumulative_score: 80, is_spare: true }] },
-    { id: "d2", name: "ТРИНИТИ", totalScore: 162, frames: [{ rolls:, completed: true, cumulative_score: 20, is_spare: true }, { rolls:, completed: true, cumulative_score: 48, is_strike: true }, { rolls:, completed: true, cumulative_score: 57 }] },
-    { id: "d3", name: "МОРФЕУС", totalScore: 149, frames: [{ rolls:, completed: true, cumulative_score: 19, is_spare: true }, { rolls:, completed: true, cumulative_score: 28 }, { rolls:, completed: true, cumulative_score: 48, is_strike: true }] },
-    { id: "d4", name: "АГЕНТ СМИТ", totalScore: 135, frames: [{ rolls:, completed: true, cumulative_score: 8 }, { rolls:, completed: true, cumulative_score: 27, is_spare: true }, { rolls:, completed: true, cumulative_score: 36 }] },
-  ];
+  const demoPlayers = Array.of(
+    { id: "d1", name: "НЕО", totalScore: 184, frames: Array.of({ rolls: Array.of(10), completed: true, cumulative_score: 30, is_strike: true }, { rolls: Array.of(10), completed: true, cumulative_score: 60, is_strike: true }, { rolls: Array.of(9, 1), completed: true, cumulative_score: 80, is_spare: true }) },
+    { id: "d2", name: "ТРИНИТИ", totalScore: 162, frames: Array.of({ rolls: Array.of(9, 1), completed: true, cumulative_score: 20, is_spare: true }, { rolls: Array.of(10), completed: true, cumulative_score: 48, is_strike: true }, { rolls: Array.of(8, 1), completed: true, cumulative_score: 57 }) },
+    { id: "d3", name: "МОРФЕУС", totalScore: 149, frames: Array.of({ rolls: Array.of(8, 2), completed: true, cumulative_score: 19, is_spare: true }, { rolls: Array.of(7, 2), completed: true, cumulative_score: 28 }, { rolls: Array.of(10), completed: true, cumulative_score: 48, is_strike: true }) },
+    { id: "d4", name: "АГЕНТ СМИТ", totalScore: 135, frames: Array.of({ rolls: Array.of(7, 1), completed: true, cumulative_score: 8 }, { rolls: Array.of(9, 1), completed: true, cumulative_score: 27, is_spare: true }, { rolls: Array.of(8, 1), completed: true, cumulative_score: 36 }) }
+  );
   const activeLane: any = (isDemoBoard && (!lane || lane.status === "free"))
-    ? { ...(lane || {}), id: lane?.id ?? 3, status: "busy", timeLeft: 45, standingPins:, spd_cms: 780, currentFrame: 4, ballInFrame: 1, tariff: { name: "Стандарт" }, players: demoPlayers }
-    : (lane || { id: 3, status: "busy", timeLeft: 45, standingPins:, spd_cms: 780, currentFrame: 1, ballInFrame: 1, players: [] });
+    ? { ...(lane || {}), id: lane?.id ?? 3, status: "busy", timeLeft: 45, standingPins: Array.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), spd_cms: 780, currentFrame: 4, ballInFrame: 1, tariff: { name: "Стандарт" }, players: demoPlayers }
+    : (lane || { id: 3, status: "busy", timeLeft: 45, standingPins: Array.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), spd_cms: 780, currentFrame: 1, ballInFrame: 1, players: Array.of() });
 
   const rawTimeLeft = typeof activeLane.timeLeft === 'number' && !isNaN(activeLane.timeLeft) ? activeLane.timeLeft : 0;
   const isCritical = activeLane.status === "busy" && rawTimeLeft <= 3;
@@ -3020,7 +3020,7 @@ React.useEffect(() => {
   const isTimeExpired = activeLane.status === "time_expired";
   const isExpiredNow = isFinished || isTimeExpired;
 
-  const players = Array.isArray(activeLane.players) ? activeLane.players : [];
+  const players = Array.isArray(activeLane.players) ? activeLane.players : Array.of();
 
   const expiredRows = tvRankingRows(players);
   const sortedPlayers = [...players].sort((a, b) => {

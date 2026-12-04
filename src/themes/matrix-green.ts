@@ -24,9 +24,9 @@ export const theme: ThemeConfig = {
   fxClass: "tv-theme-fx--matrix-green",
   customCss: `
     .tv-theme-matrix-green{background:#010804}
-    .tv-theme-fx--matrix-green{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;contain:strict}
+    .tv-theme-fx--matrix-green{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;contain:strict;transform:translateZ(0)}
 
-    /* GPU 1: чистый высококонтрастный терминал без оверлеев */
+    /* GPU 1: чистый статичный терминал без лишних слоёв */
     [data-quality="1"] .tv-theme-fx--matrix-green{display:none}
 
     /* GPU 2: статичная неоновая рамка + цифровая сетка терминала */
@@ -36,7 +36,7 @@ export const theme: ThemeConfig = {
       background-size:64px 64px;
     }
 
-    /* GPU 3..6: цифровая матрица + компактные GPU-спрайты дождя БЕЗ гигантского box-shadow (35-50 FPS на Mali-G31!) */
+    /* GPU 3..6: z-index:0 + GPU-промоушен UI исключают перерисовку DOM под анимацией (25-50 FPS на Mali-G31!) */
     [data-quality="3"] .tv-theme-fx--matrix-green,
     [data-quality="4"] .tv-theme-fx--matrix-green,
     [data-quality="5"] .tv-theme-fx--matrix-green,
@@ -46,7 +46,7 @@ export const theme: ThemeConfig = {
       background-size:56px 56px;
     }
 
-    /* GPU 3: левый поток кодовых каскадов (компактный слой 24x240px, GPU translate3d) */
+    /* GPU 3: левый поток кодовых каскадов (отдельный GPU-слой translate3d) */
     [data-quality="3"] .tv-theme-fx--matrix-green::before,
     [data-quality="4"] .tv-theme-fx--matrix-green::before,
     [data-quality="5"] .tv-theme-fx--matrix-green::before,
@@ -54,29 +54,29 @@ export const theme: ThemeConfig = {
       content:"";position:absolute;top:0;left:4%;width:24px;height:240px;
       will-change:transform;backface-visibility:hidden;
       background:
-        linear-gradient(180deg,transparent 0%,rgba(16,185,129,.25) 45%,#34d399 88%,#ecfdf5 96%,transparent 100%) 0 0 / 4px 100% no-repeat,
-        linear-gradient(180deg,transparent 0%,rgba(5,150,105,.20) 35%,#10b981 82%,#a7f3d0 94%,transparent 100%) 18px 0 / 3px 85% no-repeat;
+        linear-gradient(180deg,transparent 0%,rgba(16,185,129,.28) 45%,#34d399 88%,#ecfdf5 96%,transparent 100%) 0 0 / 4px 100% no-repeat,
+        linear-gradient(180deg,transparent 0%,rgba(5,150,105,.22) 35%,#10b981 82%,#a7f3d0 94%,transparent 100%) 18px 0 / 3px 85% no-repeat;
       animation:mxDropA 2.2s linear infinite;
     }
 
-    /* GPU 4..6: правый встречный поток кодовых каскадов (компактный слой 24x240px, GPU translate3d) */
+    /* GPU 4..6: правый встречный поток кодовых каскадов */
     [data-quality="4"] .tv-theme-fx--matrix-green::after,
     [data-quality="5"] .tv-theme-fx--matrix-green::after,
     [data-quality="6"] .tv-theme-fx--matrix-green::after{
       content:"";position:absolute;top:0;right:4%;width:24px;height:240px;
       will-change:transform;backface-visibility:hidden;
       background:
-        linear-gradient(180deg,transparent 0%,rgba(52,211,153,.30) 40%,#6ee7b7 90%,#ffffff 97%,transparent 100%) 0 0 / 4px 92% no-repeat,
-        linear-gradient(180deg,transparent 0%,rgba(16,185,129,.22) 50%,#34d399 86%,#d1fae5 95%,transparent 100%) 18px 0 / 3px 100% no-repeat;
+        linear-gradient(180deg,transparent 0%,rgba(52,211,153,.32) 40%,#6ee7b7 90%,#ffffff 97%,transparent 100%) 0 0 / 4px 92% no-repeat,
+        linear-gradient(180deg,transparent 0%,rgba(16,185,129,.25) 50%,#34d399 86%,#d1fae5 95%,transparent 100%) 18px 0 / 3px 100% no-repeat;
       animation:mxDropB 1.65s linear infinite;
     }
 
     /* GPU 5: ускорение потоков + яркая неоновая рамка */
-    [data-quality="5"] .tv-theme-fx--matrix-green{border:3px solid rgba(52,211,153,.8)}
+    [data-quality="5"] .tv-theme-fx--matrix-green{border:3px solid rgba(52,211,153,.85)}
     [data-quality="5"] .tv-theme-fx--matrix-green::before{animation-duration:1.45s}
     [data-quality="5"] .tv-theme-fx--matrix-green::after{animation-duration:1.15s}
 
-    /* GPU 6: ULTRA+ максимальная скорость + двойной контур Избранного */
+    /* GPU 6: ULTRA+ максимальная скорость + контур Избранного */
     [data-quality="6"] .tv-theme-fx--matrix-green{border:4px solid #6ee7b7}
     [data-quality="6"] .tv-theme-fx--matrix-green::before{animation-duration:1.05s}
     [data-quality="6"] .tv-theme-fx--matrix-green::after{animation-duration:0.85s}

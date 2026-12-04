@@ -1583,6 +1583,10 @@ def create_app(
             lane=_lane_val,
             model=str((payload or {}).get("model") or ""),
             android=str((payload or {}).get("android") or ""),
+            role=str((payload or {}).get("role") or ""),
+            fps=(int(payload["fps"]) if str((payload or {}).get("fps", "")).isdigit() else None),
+            gpu_level=(int(payload["gpu_level"]) if str((payload or {}).get("gpu_level", "")).isdigit() else None),
+            ram_mb=(int(payload["ram_mb"]) if str((payload or {}).get("ram_mb", "")).isdigit() else None),
         )
 
     

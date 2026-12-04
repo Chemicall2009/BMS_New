@@ -103,6 +103,10 @@ class AndroidTVManager:
         lane: Optional[int] = None,
         model: str = "",
         android: str = "",
+        role: str = "",
+        fps: Optional[int] = None,
+        gpu_level: Optional[int] = None,
+        ram_mb: Optional[int] = None,
     ) -> Dict[str, Any]:
         if tv_id not in self._tvs:
             self._tvs[tv_id] = {
@@ -121,6 +125,14 @@ class AndroidTVManager:
             rec["model"] = model
         if android:
             rec["android"] = android
+        if role:
+            rec["role"] = role.upper()
+        if fps is not None:
+            rec["fps"] = int(fps)
+        if gpu_level is not None:
+            rec["gpu_level"] = int(gpu_level)
+        if ram_mb is not None:
+            rec["ram_mb"] = int(ram_mb)
         if lane is not None:
             rec["lane"] = int(lane)
         elif url and not rec.get("lane"):
@@ -157,9 +169,21 @@ class AndroidTVManager:
         out = (r["out"].decode(errors="replace") + " " + r["err"].decode(errors="replace")).strip()
         if not r["ok"] or "Success" not in out:
             return {"ok": False, "error": out or f"adb install exit {r['rc']}"}
-        # Автозапуск киоск-приложения после установки
-        await self.adb_shell(ip, "am", "start", "-n", "ru.bowsys.kiosk/.SetupActivity", timeout=10)
-        return {"ok": True, "msg": "APK установлен и запущен", "out": out}
+        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        await self.adb_shell(ip, "appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow", timeout=8)
+        await self.adb_shell(ip, "dumpsys", "deviceidle", "whitelist", f"+{pkg}", timeout=8)
+        await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
+        return {"ok": True, "msg": "BoWSys Kiosk установлен, права автостарта выданы и запущен", "out": out}
+
+    async def launch_kiosk(self, ip: str) -> Dict[str, Any]:
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        await self.adb_shell(ip, "appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow", timeout=8)
+        await self.adb_shell(ip, "dumpsys", "deviceidle", "whitelist", f"+{pkg}", timeout=8)
+        out = await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
+        return {"ok": True, "msg": "Киоск запущен", "out": out}
 
     async def reboot(self, ip: str) -> Dict[str, Any]:
         """Перезагрузка приставки через ADB."""

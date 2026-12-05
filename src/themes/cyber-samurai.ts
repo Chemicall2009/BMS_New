@@ -1,69 +1,226 @@
 import type { ThemePlugin } from "./types";
 
 const cyber_samurai_theme: ThemePlugin = {
-  id: "cyber-samurai", name: "Кибер-Самурай ULTRA+", category: "games", emoji: "👹",
-  previewBg: "linear-gradient(135deg,#09050f 0%,#881337 55%,#f59e0b 100%)",
+  id: "cyber-samurai",
+  name: "Кибер-Самурай · Клинок ULTRA+",
+  category: "cyber",
+  emoji: "🥷",
+  previewBg: "linear-gradient(135deg, #090612 0%, #9f1239 52%, #06b6d4 100%)",
   board: {
-    bg: "bg-gradient-to-br from-[#09050f] via-[#1f0718] to-[#0f172a]",
-    headerBg: "bg-[#120410]/95 backdrop-blur-xl text-white border-b-2 border-[#f43f5e]/60",
-    accent: "bg-gradient-to-r from-[#f43f5e] to-[#f59e0b]",
-    accentText: "text-[#fde047]",
-    accentGlow: "shadow-[0_0_40px_rgba(244,63,94,0.7),0_0_70px_rgba(245,158,11,0.35)]",
-    cardBg: "bg-[#140714]/85 backdrop-blur-md",
-    cardBorder: "border-[#f43f5e]/50",
-    textPrimary: "text-[#fff1f2]",
-    textSecondary: "text-[#fda4af]",
-    tableHeaderBg: "bg-gradient-to-r from-[#f43f5e]/30 via-[#f59e0b]/20 to-[#f43f5e]/30",
-    tableRowHover: "hover:bg-[#f43f5e]/15",
-    tableRowActive: "tv-cs-active-row bg-gradient-to-r from-[#f43f5e]/35 via-[#f59e0b]/25 to-[#881337]/30",
-    timerBg: "bg-gradient-to-r from-[#e11d48] to-[#d97706]",
-    timerBorder: "border-[#fde047]",
+    bg: "bg-gradient-to-br from-[#080510] via-[#1c091c] to-[#061824]",
+    headerBg: "bg-[#0e0718]/95 text-rose-50 border-b-2 border-rose-500",
+    accent: "bg-gradient-to-r from-rose-600 to-cyan-400",
+    accentText: "text-cyan-300",
+    cardBg: "bg-[#12091e]/90",
+    cardBorder: "border-rose-500/50 border-2",
+    textPrimary: "text-slate-50",
+    textSecondary: "text-rose-300/85",
+    tableHeaderBg: "bg-rose-600/20",
+    tableRowHover: "hover:bg-cyan-400/15",
+    tableRowActive: "bg-rose-600/25 border-l-4 border-cyan-400",
+    timerBg: "bg-rose-600",
+    timerBorder: "border-cyan-300",
     timerText: "text-white",
-    tickerBg: "bg-[#190512]",
-    tickerText: "text-[#fde047]",
-    glowColor: "rgba(244,63,94,0.32)",
-    fontFamily: "font-sans tracking-wide",
+    tickerBg: "bg-[#220a20]",
+    tickerText: "text-cyan-300",
+    glowColor: "rgba(244,63,94,0.26)",
+    fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--cyber-samurai",
-    customCss: `@keyframes csSakura{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes csSparks{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes csSlash{0%,100%{opacity:.45;transform:scale(.98)}50%{opacity:.95;transform:scale(1.02)}}
-@keyframes csRow{0%,100%{}50%{}}
-.tv-theme-fx--cyber-samurai{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
-[data-quality="1"] .tv-theme-fx--cyber-samurai{display:none!important}
-[data-quality="2"] .tv-theme-fx--cyber-samurai{background-image:repeating-linear-gradient(60deg,rgba(244,63,94,.09) 0px,rgba(244,63,94,.09) 1px,transparent 1px,transparent 36px),repeating-linear-gradient(-60deg,rgba(253,224,71,.07) 0px,rgba(253,224,71,.07) 1px,transparent 1px,transparent 36px)}
-[data-quality="3"] .tv-theme-fx--cyber-samurai,[data-quality="4"] .tv-theme-fx--cyber-samurai,[data-quality="5"] .tv-theme-fx--cyber-samurai, [data-quality="6"] .tv-theme-fx--cyber-samurai {background-image:radial-gradient(ellipse 4px 2.5px at 16% 24%,#fda4af 75%,transparent),radial-gradient(ellipse 5px 3px at 52% 62%,#f43f5e 75%,transparent),radial-gradient(ellipse 4px 2.5px at 84% 34%,#fbcfe8 75%,transparent),repeating-linear-gradient(60deg,rgba(244,63,94,.06) 0px,rgba(244,63,94,.06) 1px,transparent 1px,transparent 42px);background-size:256px 256px;animation:csSakura 14s ease-in-out infinite}
-[data-quality="3"] .tv-cs-active-row,[data-quality="4"] .tv-cs-active-row,[data-quality="5"] .tv-cs-active-row, [data-quality="6"] .tv-cs-active-row {animation:csRow 2.8s ease-in-out infinite}
-[data-quality="4"] .tv-theme-fx--cyber-samurai::before,[data-quality="5"] .tv-theme-fx--cyber-samurai::before, [data-quality="6"] .tv-theme-fx--cyber-samurai::before {content:"";position:absolute;inset:0;background-image:radial-gradient(3.5px 3.5px at 22% 58%,#fde047 55%,rgba(245,158,11,.3) 80%,transparent),radial-gradient(4px 4px at 66% 32%,#fb7185 55%,rgba(244,63,94,.3) 80%,transparent),radial-gradient(3px 3px at 88% 74%,#fef08a 55%,transparent);background-size:256px 256px;animation:csSparks 16s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--cyber-samurai::after, [data-quality="6"] .tv-theme-fx--cyber-samurai::after {content:"";position:absolute;inset:0;background-image:linear-gradient(135deg,transparent 46%,rgba(253,224,71,.22) 49.5%,rgba(244,63,94,.28) 50.5%,transparent 54%),radial-gradient(10px 10px at 28% 36%,rgba(255,241,242,.9) 20%,rgba(244,63,94,.4) 55%,transparent),radial-gradient(10px 10px at 74% 66%,rgba(254,249,195,.9) 20%,rgba(245,158,11,.4) 55%,transparent);background-size:256px 256px;animation:csSlash 4.5s ease-in-out infinite}`,
+    accentGlow: "shadow-none",
+    customCss: `
+      .tv-theme-cyber-samurai { background: #080510; }
+      /* Строго z-index: 1 — ПОД таблицей счёта, чтобы цифры и имена читались идеально */
+      .tv-theme-fx--cyber-samurai {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 1;
+        transform: translateZ(0);
+        backface-visibility: hidden;
+        will-change: opacity, transform;
+      }
+
+      /* Уровень 1 (Эконом): отключение эффектов */
+      [data-quality="1"] .tv-theme-fx--cyber-samurai { display: none !important; }
+
+      /* Уровень 2 (Базовый): статичный ало-лазурный контур додзё */
+      [data-quality="2"] .tv-theme-fx--cyber-samurai {
+        border: 3px solid rgba(244, 63, 94, 0.55);
+      }
+
+      /* Уровень 3 (Стандарт): тонкие лазерные штрихи катаны (POT-тайл 256x256) */
+      [data-quality="3"] .tv-theme-fx--cyber-samurai {
+        border: 3px solid rgba(34, 211, 238, 0.65);
+        background-image:
+          radial-gradient(14px 2px at 18% 24%, #22d3ee 60%, transparent 72%),
+          radial-gradient(14px 2px at 54% 68%, #f43f5e 60%, transparent 72%),
+          radial-gradient(12px 2px at 84% 32%, #38bdf8 60%, transparent 72%);
+        background-size: 256px 256px;
+        opacity: 0.45;
+      }
+
+      /* Уровень 4 (Высокий): косой диагональный пролёт энергетических лезвий катаны (::before, GPU translate3d) */
+      [data-quality="4"] .tv-theme-fx--cyber-samurai,
+      [data-quality="5"] .tv-theme-fx--cyber-samurai,
+      [data-quality="6"] .tv-theme-fx--cyber-samurai {
+        border: 3px solid rgba(34, 211, 238, 0.85);
+        background-image:
+          radial-gradient(16px 2.5px at 14% 20%, #ffffff 30%, #22d3ee 68%, transparent 76%),
+          radial-gradient(16px 2.5px at 46% 68%, #ffffff 30%, #f43f5e 68%, transparent 76%),
+          radial-gradient(14px 2px at 78% 28%, #cffafe 35%, #06b6d4 70%, transparent 78%),
+          radial-gradient(14px 2px at 88% 78%, #fecdd3 35%, #e11d48 70%, transparent 78%);
+        background-size: 256px 256px;
+        opacity: 0.48;
+      }
+      [data-quality="4"] .tv-theme-fx--cyber-samurai::before,
+      [data-quality="5"] .tv-theme-fx--cyber-samurai::before,
+      [data-quality="6"] .tv-theme-fx--cyber-samurai::before {
+        content: "";
+        position: absolute;
+        inset: -64px;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform;
+        /* Длинные рассекающие лазерные клинки (22x2px) в 256x256 POT-тайле */
+        background-image:
+          radial-gradient(22px 2.5px at 12% 18%, #ffffff 28%, #22d3ee 66%, transparent 75%),
+          radial-gradient(20px 2.5px at 30% 56%, #ffe4e6 30%, #f43f5e 66%, transparent 75%),
+          radial-gradient(24px 3px at 48% 28%, #ffffff 28%, #06b6d4 66%, transparent 75%),
+          radial-gradient(20px 2.5px at 66% 74%, #ffe4e6 30%, #e11d48 66%, transparent 75%),
+          radial-gradient(22px 2.5px at 82% 22%, #ffffff 28%, #38bdf8 66%, transparent 75%),
+          radial-gradient(18px 2px at 92% 62%, #ffe4e6 30%, #f43f5e 66%, transparent 75%);
+        background-size: 256px 256px;
+        opacity: 0.65;
+        animation: csKatanaSlashA 3.4s linear infinite;
+      }
+
+      /* Уровень 5 и 6 (ULTRA+): встречный перекрёстный росчерк клинков (::after) + периодический баннер */
+      [data-quality="5"] .tv-theme-fx--cyber-samurai,
+      [data-quality="6"] .tv-theme-fx--cyber-samurai {
+        border: 4px solid #f43f5e;
+      }
+      [data-quality="5"] .tv-theme-fx--cyber-samurai::after,
+      [data-quality="6"] .tv-theme-fx--cyber-samurai::after {
+        content: "";
+        position: absolute;
+        inset: -64px;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform;
+        background-image:
+          radial-gradient(2px 22px at 16% 24%, #ffffff 28%, #f43f5e 66%, transparent 75%),
+          radial-gradient(2.5px 20px at 34% 68%, #cffafe 30%, #22d3ee 66%, transparent 75%),
+          radial-gradient(2px 24px at 52% 18%, #ffffff 28%, #e11d48 66%, transparent 75%),
+          radial-gradient(2.5px 20px at 70% 62%, #cffafe 30%, #06b6d4 66%, transparent 75%),
+          radial-gradient(2px 22px at 86% 30%, #ffffff 28%, #f43f5e 66%, transparent 75%),
+          radial-gradient(2px 18px at 94% 78%, #cffafe 30%, #38bdf8 66%, transparent 75%);
+        background-size: 256px 256px;
+        opacity: 0.55;
+        animation: csKatanaSlashB 3.8s linear infinite;
+      }
+
+      [data-quality="4"].tv-theme-cyber-samurai::after,
+      [data-quality="5"].tv-theme-cyber-samurai::after,
+      [data-quality="6"].tv-theme-cyber-samurai::after {
+        content: "🥷 ПУТЬ САМУРАЯ · ТОЧНЫЙ УДАР! ⚔️";
+        position: absolute;
+        top: 66px;
+        right: 22px;
+        z-index: 45;
+        pointer-events: none;
+        padding: 6px 16px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #9f1239 0%, #e11d48 50%, #0891b2 100%);
+        border: 2px solid #67e8f9;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transform: translate3d(130%, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform, opacity;
+        animation: csBannerSlide 18s ease-in-out infinite;
+      }
+
+      @keyframes csKatanaSlashA {
+        0%   { transform: translate3d(-64px, -64px, 0); }
+        100% { transform: translate3d(0, 0, 0); }
+      }
+      @keyframes csKatanaSlashB {
+        0%   { transform: translate3d(64px, -64px, 0); }
+        100% { transform: translate3d(0, 0, 0); }
+      }
+      @keyframes csBannerSlide {
+        0%, 70%   { transform: translate3d(130%, 0, 0); opacity: 0; }
+        75%       { transform: translate3d(0, 0, 0); opacity: 1; }
+        91%       { transform: translate3d(0, 0, 0); opacity: 1; }
+        96%, 100% { transform: translate3d(130%, 0, 0); opacity: 0; }
+      }
+    `,
   },
-  idle: { bgClass: "bg-gradient-to-br from-[#09050f] via-[#24071a] to-[#0f172a]",
-    textClass: "text-[#fde047] font-sans font-black",
-    ballClass: "bg-[#f43f5e]/30 border-2 border-[#fde047]",
-    phase2: "ПУТЬ КЛИНКА ВЕДЁТ К СТРАЙКУ!",
-    cta: "Нанеси молниеносный удар катаной!",
-    emoji: "👹" },
-  standby: { color: "#f43f5e", rgb: "244,63,94", second: "#fde047", gradient: "from-rose-400 via-red-500 to-amber-400" },
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#080510] via-[#1c091c] to-[#061824]",
+    textClass: "text-cyan-300",
+    ballClass: "bg-rose-500/20 border-2 border-cyan-400/60",
+    emoji: "🥷",
+    phase2: "КЛИНОК НЕОНА ГОТОВ К УДАРУ!",
+    cta: "Рассеки все 10 кегль одним броском!",
+  },
+  standby: {
+    color: "#22d3ee",
+    rgb: "34,211,238",
+    second: "#f43f5e",
+    gradient: "from-rose-500 via-fuchsia-500 to-cyan-400",
+  },
   postGame: {
-    bg: "bg-gradient-to-br from-[#09050f] to-[#0f172a]",
+    bg: "bg-gradient-to-br from-[#080510] via-[#1c091c] to-[#061824]",
     trophy: "⚔️",
-    title: "ЧЕСТЬ И СЛАВА СЁГУНУ!",
-    subtitle: "ПУТЬ КЛИНКА ПРИВЁЛ К ПОБЕДЕ!",
-    winnerBadge: "👹 ВЕРХОВНЫЙ СЁГУН",
-    titleClass: "text-[#fde047]",
+    title: "МАСТЕР НЕОНОВОЙ КАТАНЫ!",
+    subtitle: "БЕЗУПРЕЧНАЯ ТОЧНОСТЬ САМУРАЯ!",
+    winnerBadge: "🥷 CYBER SHOGUN",
+    titleClass: "text-cyan-300",
   },
   banners: {
-    border: "#f43f5e", glow: "rgba(244,63,94,0.85)", badge: "👹 NEO-TOKYO BLADE", anim: "spark",
-    emojis: { STRIKE: ["⚔️","👹","🌸","🔥"], _any: ["⚔️","🌸"] },
-    phrases: { good: ["МОЛНИЕНОСНЫЙ РАЗРЕЗ {NAME}!","ЧЕСТЬ САМУРАЯ! {NAME} ВЫБИЛ ВСЕ КЕГЛИ!"], bad: ["СОХРАНЯЙ ХЛАДНОКРОВИЕ, {NAME} — СЛЕДУЮЩИЙ УДАР БУДЕТ ТОЧНЫМ!"] },
+    border: "#22d3ee",
+    glow: "rgba(244,63,94,0.75)",
+    anim: "spark",
+    badge: "🥷 Кибер-Самурай · ULTRA+",
+    emojis: {
+      STRIKE: ["⚔️", "🥷", "⚡", "🔥"],
+      SPARE: ["⚔️", "✨", "💠"],
+      TURKEY: ["🐉", "⚔️", "🥷", "🏆"],
+      _any: ["🥷", "⚔️"],
+    },
+    phrases: {
+      good: [
+        "МОЛНИЕНОСНЫЙ РОСЧЕРК КАТАНЫ, {NAME}!",
+        "БЕЗУПРЕЧНЫЙ УДАР САМУРАЯ, {NAME}!",
+        "КИБЕР-ЧЕСТЬ И СЛАВА, {NAME}!",
+      ],
+      bad: [
+        "СОСРЕДОТОЧЬ ДУХ И КЛИНОК, {NAME}!",
+        "СЛЕДУЮЩИЙ УДАР БУДЕТ ТОЧНЫМ, {NAME}!",
+      ],
+    },
   },
   mascots: [
-    { emoji: "👹", anim: "pulse", quotes: ["Клинок Нео-Токио жаждет страйка!","Сконцентрируйся и нанеси решающий удар!"] },
-    { emoji: "⚔️", anim: "patrol", quotes: ["Один точный разрез — и все 10 кеглей падут!"] },
+    {
+      emoji: "🥷",
+      anim: "pulse",
+      quotes: ["МОЛНИЕНОСНЫЙ РОСЧЕРК КАТАНЫ, {NAME}!", "БЕЗУПРЕЧНЫЙ УДАР, {NAME}!"],
+    },
   ],
-  ballIndicator: { style: "cyber-katanas" },
+  ballIndicator: { style: "cyber-ring" },
   audio: {
-    leadWave: "sawtooth", subWave: "triangle", fx: "katana_taiko",
-    reverbMix: 0.28, rhythmStyle: "action", scale: [294,330,349,440,494,587,659,880],
+    leadWave: "sawtooth",
+    subWave: "sine",
+    fx: "cyber_synth",
+    reverbMix: 0.25,
+    rhythmStyle: "synthwave",
+    scale: Array.of(220, 246.94, 293.66, 329.63, 392.0, 440.0, 493.88, 659.25),
   },
 };
+
 export default cyber_samurai_theme;

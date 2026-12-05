@@ -225,7 +225,7 @@ const zohan_theme: ThemePlugin = {
     fx: "zohan_disco",
     reverbMix: 0.24,
     rhythmStyle: "disco",
-    scale:,
+    scale: [330, 392, 440, 494, 587, 659, 784, 988],
   },
 };
 

@@ -214,7 +214,7 @@ const mortal_kombat_theme: ThemePlugin = {
       quotes: ["FATALITY! СТРАЙК ОТ {NAME}!", "FLAWLESS VICTORY, {NAME}!"],
     },
   ],
-  ballIndicator: { style: "cyber-ring" },
+  ballIndicator: { style: "mk-dragon" },
   audio: {
     leadWave: "sawtooth",
     subWave: "sine",

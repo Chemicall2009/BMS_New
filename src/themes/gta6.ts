@@ -214,7 +214,7 @@ const gta6_theme: ThemePlugin = {
       quotes: ["MISSION PASSED! СТРАЙК ОТ {NAME}!", "RESPECT +100, {NAME}!"],
     },
   ],
-  ballIndicator: { style: "cyber-ring" },
+  ballIndicator: { style: "gta-wanted" },
   audio: {
     leadWave: "sawtooth",
     subWave: "sine",

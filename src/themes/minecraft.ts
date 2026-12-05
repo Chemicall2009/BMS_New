@@ -213,7 +213,7 @@ const minecraft_theme: ThemePlugin = {
       quotes: ["АЛМАЗНЫЙ СТРАЙК, {NAME}! +100 XP!", "ЧИСТЫЙ КРАФТ ПОБЕДЫ, {NAME}!"],
     },
   ],
-  ballIndicator: { style: "pixel-block" },
+  ballIndicator: { style: "minecraft-blocks" },
   audio: {
     leadWave: "square",
     subWave: "triangle",

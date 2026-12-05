@@ -212,7 +212,7 @@ const cyber_samurai_theme: ThemePlugin = {
       quotes: ["МОЛНИЕНОСНЫЙ РОСЧЕРК КАТАНЫ, {NAME}!", "БЕЗУПРЕЧНЫЙ УДАР, {NAME}!"],
     },
   ],
-  ballIndicator: { style: "cyber-ring" },
+  ballIndicator: { style: "cyber-katanas" },
   audio: {
     leadWave: "sawtooth",
     subWave: "sine",

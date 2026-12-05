@@ -189,7 +189,7 @@ const tokyo_drift_2088_theme: ThemePlugin = {
       quotes: ["НЕОНОВЫЙ СТРАЙК, {NAME}!", "ТОКИО 2088 В ВОСТОРГЕ, {NAME}!"],
     },
   ],
-  ballIndicator: { style: "cyber-ring" },
+  ballIndicator: { style: "cyber-hud" },
   audio: {
     leadWave: "triangle",
     subWave: "sine",

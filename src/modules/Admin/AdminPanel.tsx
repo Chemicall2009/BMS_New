@@ -167,6 +167,43 @@ const ALL_AVAILABLE_THEMES: string[] = Array.from(
 for (const pl of PLUGIN_THEME_LIST) {
   THEME_PREVIEWS[pl.id] = { bg: pl.previewBg, emoji: pl.emoji };
 }
+// ─── Theme Genre Classification ───
+type ThemeCategoryKey = "all"|"games"|"cyber"|"movies"|"kids"|"sport"|"classic";
+const THEME_CATEGORIES: {id:ThemeCategoryKey;label:string;icon:string}[] = [
+  {id:"all",label:"Все темы",icon:"apps"},
+  {id:"games",label:"🎮 Игры и Экшн",icon:"sports_esports"},
+  {id:"cyber",label:"🤖 Киберпанк и Неон",icon:"memory"},
+  {id:"movies",label:"🎬 Кино и Культура",icon:"movie"},
+  {id:"kids",label:"🧸 Детские и Мульт",icon:"child_care"},
+  {id:"sport",label:"🏆 Спорт и Регионы",icon:"emoji_events"},
+  {id:"classic",label:"👑 Классика и Премиум",icon:"diamond"},
+];
+const THEME_GENRE_META: Record<string,{cat:Exclude<ThemeCategoryKey,"all">;genre:string;style:string}> = {
+  "gta6":{cat:"games",genre:"Открытый мир",style:"Вайс-Сити"},"mortal-kombat":{cat:"games",genre:"Файтинг",style:"Тёмный турнир"},
+  "minecraft":{cat:"games",genre:"Воксели",style:"Пиксельный мир"},"mario":{cat:"games",genre:"Платформер",style:"Аркада 80-х"},
+  "pacman":{cat:"games",genre:"Ретро-аркада",style:"Неон-лабиринт"},"prince-of-persia":{cat:"games",genre:"Приключения",style:"Пески времени"},
+  "wot":{cat:"games",genre:"Танковый экшн",style:"Броня и огонь"},"retro-8bit":{cat:"games",genre:"8-Bit Ретро",style:"Пиксель-арт"},
+  "cyber-neon":{cat:"cyber",genre:"Киберпанк",style:"Голограмма"},"cyber-samurai":{cat:"cyber",genre:"Кибер-самурай",style:"Неон-катана"},
+  "matrix-green":{cat:"cyber",genre:"Кибер-терминал",style:"Цифровой код"},"neon-night":{cat:"cyber",genre:"Ночной неон",style:"Клубный свет"},
+  "circuit":{cat:"cyber",genre:"Микросхема",style:"Печатная плата"},"mechanism":{cat:"cyber",genre:"Стимпанк",style:"Шестерни"},
+  "avatar":{cat:"movies",genre:"Фантастика",style:"Биолюминесценция"},"kill-bill":{cat:"movies",genre:"Кино-экшн",style:"Жёлтый самурай"},
+  "zohan":{cat:"movies",genre:"Комедия/Диско",style:"Пляжный драйв"},"jdm":{cat:"movies",genre:"Автоспорт",style:"Ночной Токио"},
+  "japan":{cat:"movies",genre:"Япония",style:"Дзен и лепестки"},
+  "fixies":{cat:"kids",genre:"Мультсериал",style:"Яркий мастер"},"kolobok":{cat:"kids",genre:"Русская сказка",style:"Тёплый мульт"},
+  "kids-cartoon":{cat:"kids",genre:"Детский мульт",style:"Солнечный день"},"kids-pop":{cat:"kids",genre:"Поп-арт",style:"Конфетти"},
+  "cartoon-modern":{cat:"kids",genre:"Современный мульт",style:"Комикс-драйв"},"lego-classic":{cat:"kids",genre:"Конструктор",style:"Яркие блоки"},
+  "labubu":{cat:"kids",genre:"Арт-той",style:"Плюшевый лес"},"popit":{cat:"kids",genre:"Антистресс",style:"Радужные пузыри"},
+  "pro-league":{cat:"sport",genre:"Про-лига",style:"Турнирный ТВ"},"football":{cat:"sport",genre:"Футбол",style:"Зелёный газон"},
+  "kuban":{cat:"sport",genre:"Кубань",style:"Южное солнце"},"russia":{cat:"sport",genre:"Россия",style:"Триколор"},
+  "military":{cat:"sport",genre:"Милитари",style:"Камуфляж"},"handoff":{cat:"sport",genre:"Спорт-арена",style:"Чемпионат"},
+  "modern-dark":{cat:"classic",genre:"Тёмный",style:"Базовый клубный"},"classic-wood":{cat:"classic",genre:"Классика",style:"Дерево и лак"},
+  "minimal-light":{cat:"classic",genre:"Минимализм",style:"Чистый белый"},"royal-gold":{cat:"classic",genre:"VIP",style:"Королевское золото"},
+  "leather":{cat:"classic",genre:"Лаунж",style:"Премиум-клуб"},"paper":{cat:"classic",genre:"Ретро-бумага",style:"Крафт"},
+  "cosmic":{cat:"classic",genre:"Космос",style:"Звёздное небо"},"ocean":{cat:"classic",genre:"Океан",style:"Бирюзовый"},
+  "new-year":{cat:"classic",genre:"Праздничный",style:"Новый год"},
+};
+function getThemeMeta(id:string){const pl=PLUGIN_THEMES[id];return THEME_GENRE_META[id]||{cat:(pl?.category as any)||"classic",genre:"Стиль клуба",style:"Стандарт"};}
+
 function formatThemeLabel(id: string): string {
   const pl = PLUGIN_THEMES[id];
   if (pl) return `${pl.emoji} ${pl.name}`;
@@ -189,9 +226,11 @@ function LaneThemeSelector({ laneId, currentTheme, onChange }: {
         className="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold outline-none focus:border-blue-500 cursor-pointer"
       >
         <option value="">Глобальная</option>
-        {ALL_AVAILABLE_THEMES.map(t => (
-          <option key={t} value={t}>{formatThemeLabel(t)}</option>
-        ))}
+        {THEME_CATEGORIES.filter(c=>c.id!=="all").map(cat=>{
+          const items=ALL_AVAILABLE_THEMES.filter(t=>getThemeMeta(t).cat===cat.id);
+          if(!items.length)return null;
+          return(<optgroup key={cat.id} label={cat.label}>{items.map(t=>(<option key={t} value={t}>{formatThemeLabel(t)} · {getThemeMeta(t).genre}</option>))}</optgroup>);
+        })}
       </select>
     </div>
   );
@@ -308,6 +347,9 @@ export const AdminPanel = ({
     return () => window.removeEventListener("bowsys:openAdsBuilder", fn);
   }, []);
   const [settingsSubTab, setSettingsSubTab] = useState<"club" | "tv" | "integrations">("club");
+  const [themeCatFilter, setThemeCatFilter] = useState("all");
+  const [themeSortBy, setThemeSortBy] = useState<"genre"|"alpha"|"ultra">("genre");
+  const [themeSearch, setThemeSearch] = useState("");
 
   // Debounce для слайдера scoreFontScale
   const [localScoreScale, setLocalScoreScale] = React.useState<number>(() => {
@@ -1145,7 +1187,24 @@ export const AdminPanel = ({
                 </button>
               </div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                  {ALL_AVAILABLE_THEMES.map((theme: string) => {
+                  {/* Theme Filter Bar */}
+                <div className="col-span-full flex flex-wrap items-center gap-2 mb-3">
+                  {THEME_CATEGORIES.map(cat=>{
+                    const cnt=cat.id==="all"?ALL_AVAILABLE_THEMES.length:ALL_AVAILABLE_THEMES.filter(t=>getThemeMeta(t).cat===cat.id).length;
+                    const act=themeCatFilter===cat.id;
+                    return(<button key={cat.id} type="button" onClick={()=>setThemeCatFilter(cat.id)} className={cn("px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1",act?"bg-indigo-600 text-white shadow-sm":"bg-white text-slate-600 border border-slate-200 hover:border-indigo-300")}>{cat.label}<span className={cn("px-1 rounded text-[9px]",act?"bg-white/20":"bg-slate-100 text-slate-500")}>{cnt}</span></button>);
+                  })}
+                </div>
+                <div className="col-span-full flex items-center gap-2 mb-3">
+                  <input type="text" value={themeSearch} onChange={e=>setThemeSearch(e.target.value)} placeholder="Поиск по названию, жанру или стилю..." className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] outline-none focus:border-indigo-500"/>
+                  <select value={themeSortBy} onChange={e=>setThemeSortBy(e.target.value as any)} className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 outline-none cursor-pointer">
+                    <option value="genre">По жанру</option><option value="alpha">А–Я</option><option value="ultra">ULTRA+ первые</option>
+                  </select>
+                </div>
+                {ALL_AVAILABLE_THEMES
+                  .filter(t=>{const m=getThemeMeta(t);if(themeCatFilter!=="all"&&m.cat!==themeCatFilter)return false;if(themeSearch.trim()){const q=themeSearch.trim().toLowerCase();return(PLUGIN_THEMES[t]?.name||t).toLowerCase().includes(q)||t.includes(q)||m.genre.toLowerCase().includes(q)||m.style.toLowerCase().includes(q);}return true;})
+                  .sort((a,b)=>{const nA=PLUGIN_THEMES[a]?.name||a,nB=PLUGIN_THEMES[b]?.name||b;if(themeSortBy==="alpha")return nA.localeCompare(nB,"ru");if(themeSortBy==="ultra"){const uA=nA.includes("ULTRA")?0:1,uB=nB.includes("ULTRA")?0:1;if(uA!==uB)return uA-uB;}const mA=getThemeMeta(a),mB=getThemeMeta(b);if(mA.cat!==mB.cat)return mA.cat.localeCompare(mB.cat);return mA.genre.localeCompare(mB.genre,"ru");})
+                  .map((theme: string) => {
                     const pv = THEME_PREVIEWS[theme] || { bg: "linear-gradient(135deg, #475569, #1e293b)", emoji: "🎳" };
                     const isActive = settings.tvSettings?.themeId === theme;
                     return (

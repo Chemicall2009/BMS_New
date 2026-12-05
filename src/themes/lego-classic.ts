@@ -24,10 +24,13 @@ const lego_classic_theme: ThemePlugin = {
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--lego-classic",
     accentGlow: "shadow-lg",
-    customCss: `.tv-theme-fx--legoclassic{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
-[data-quality="1"] .tv-theme-fx--legoclassic{display:none!important}
-[data-quality="2"] .tv-theme-fx--legoclassic{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
-[data-quality="3"] .tv-theme-fx--legoclassic,[data-quality="4"] .tv-theme-fx--legoclassic,[data-quality="5"] .tv-theme-fx--legoclassic, [data-quality="6"] .tv-theme-fx--legoclassic {background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:256px 256px}`,
+    customCss: `.tv-theme-fx--lego-classic{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+[data-quality="1"] .tv-theme-fx--lego-classic{display:none!important}
+[data-quality="2"] .tv-theme-fx--lego-classic{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
+[data-quality="3"] .tv-theme-fx--lego-classic,[data-quality="4"] .tv-theme-fx--lego-classic,[data-quality="5"] .tv-theme-fx--lego-classic, [data-quality="6"] .tv-theme-fx--lego-classic {background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:256px 256px}
+[data-quality="4"] .tv-theme-fx--lego-classic,[data-quality="5"] .tv-theme-fx--lego-classic,[data-quality="6"] .tv-theme-fx--lego-classic{animation:tvFx_lego_classic 2.4s ease-in-out infinite}
+[data-quality="5"] .tv-theme-fx--lego-classic::before,[data-quality="6"] .tv-theme-fx--lego-classic::before{content:"";position:absolute;inset:0;transform:translateZ(0);backface-visibility:hidden;will-change:opacity;background-image:radial-gradient(3px 3px at 20% 30%,#ef4444 75%,transparent),radial-gradient(3px 3px at 55% 70%,#facc15 75%,transparent),radial-gradient(3px 3px at 82% 25%,#3b82f6 75%,transparent);background-size:256px 256px;animation:tvFx_lego_classic 1.8s ease-in-out infinite reverse}
+@keyframes tvFx_lego_classic{0%,100%{opacity:.45}50%{opacity:1}}`,
   },
   idle: { bgClass: "bg-[#FFF8E7]", textClass: "text-[#0057A8]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🧱", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
   standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },

@@ -221,7 +221,7 @@ const popit_theme: ThemePlugin = {
     fx: "bubble_pop",
     reverbMix: 0.12,
     rhythmStyle: "playful",
-    scale:,
+    scale: Array.of(523, 587, 659, 784, 880, 1047, 1175, 1319),
   },
 };
 export default popit_theme;

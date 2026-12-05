@@ -1,69 +1,228 @@
 import type { ThemePlugin } from "./types";
 
 const mortal_kombat_theme: ThemePlugin = {
-  id: "mortal-kombat", name: "Мортал Комбат ULTRA+", category: "games", emoji: "🐉",
-  previewBg: "linear-gradient(135deg,#090505 0%,#7f1d1d 55%,#f59e0b 100%)",
+  id: "mortal-kombat",
+  name: "Mortal Kombat · Турнир ULTRA+",
+  category: "games",
+  emoji: "🐉",
+  previewBg: "linear-gradient(135deg, #090505 0%, #991b1b 55%, #f59e0b 100%)",
   board: {
-    bg: "bg-gradient-to-b from-[#090505] via-[#220707] to-[#090505]",
-    headerBg: "bg-[#140404]/95 text-[#fef2f2] border-b-2 border-[#f59e0b]/70",
-    accent: "bg-gradient-to-r from-[#dc2626] to-[#f59e0b]",
-    accentText: "text-[#f59e0b]",
-    accentGlow: "shadow-[0_0_42px_rgba(220,38,38,0.75)]",
-    cardBg: "bg-[#170606]/85",
-    cardBorder: "border-[#dc2626]/55 border-2",
-    textPrimary: "text-[#fef2f2]",
-    textSecondary: "text-[#fca5a5]",
-    tableHeaderBg: "bg-gradient-to-r from-[#dc2626]/30 via-[#f59e0b]/20 to-[#dc2626]/30",
-    tableRowHover: "hover:bg-[#dc2626]/15",
-    tableRowActive: "tv-mk-active-row bg-[#dc2626]/30",
-    timerBg: "bg-[#b91c1c]",
-    timerBorder: "border-[#f59e0b]",
-    timerText: "text-[#fef08a]",
-    tickerBg: "bg-[#090505]",
-    tickerText: "text-[#f59e0b]",
-    glowColor: "rgba(220,38,38,0.35)",
-    fontFamily: "font-serif uppercase",
+    bg: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",
+    headerBg: "bg-[#140505]/95 text-amber-100 border-b-2 border-red-600",
+    accent: "bg-gradient-to-r from-red-600 to-amber-500",
+    accentText: "text-amber-400",
+    cardBg: "bg-[#1a0707]/85",
+    cardBorder: "border-red-600/55 border-2",
+    textPrimary: "text-amber-50",
+    textSecondary: "text-red-300/80",
+    tableHeaderBg: "bg-red-600/20",
+    tableRowHover: "hover:bg-amber-500/15",
+    tableRowActive: "bg-red-600/25 border-l-4 border-amber-400",
+    timerBg: "bg-red-600",
+    timerBorder: "border-amber-300",
+    timerText: "text-white",
+    tickerBg: "bg-[#2b0808]",
+    tickerText: "text-amber-300",
+    glowColor: "rgba(220,38,38,0.28)",
+    fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--mortal-kombat",
-    customCss: `@keyframes mkBlood{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes mkEmbers{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes mkFlash{0%,88%,100%{opacity:.45}92%{opacity:1}95%{opacity:.6}}
-@keyframes mkRow{0%,100%{}50%{}}
-.tv-theme-fx--mortal-kombat{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
-[data-quality="1"] .tv-theme-fx--mortal-kombat{display:none!important}
-[data-quality="2"] .tv-theme-fx--mortal-kombat{background-image:linear-gradient(180deg,rgba(185,28,28,.42) 0px,rgba(127,29,29,.18) 16px,transparent 36px),radial-gradient(ellipse at 50% 100%,rgba(220,38,38,.28) 0%,transparent 55%)}
-[data-quality="3"] .tv-theme-fx--mortal-kombat,[data-quality="4"] .tv-theme-fx--mortal-kombat,[data-quality="5"] .tv-theme-fx--mortal-kombat, [data-quality="6"] .tv-theme-fx--mortal-kombat {background-image:radial-gradient(ellipse 3.5px 9px at 6% 12%,#dc2626 60%,#7f1d1d 90%,transparent),radial-gradient(ellipse 4px 11px at 22% 18%,#ef4444 60%,#991b1b 90%,transparent),radial-gradient(ellipse 3px 8px at 41% 10%,#dc2626 60%,#7f1d1d 90%,transparent),radial-gradient(ellipse 4.5px 12px at 63% 16%,#ef4444 60%,#991b1b 90%,transparent),radial-gradient(ellipse 3.5px 9px at 79% 11%,#dc2626 60%,#7f1d1d 90%,transparent),radial-gradient(ellipse 4px 10px at 93% 15%,#ef4444 60%,#991b1b 90%,transparent),linear-gradient(180deg,rgba(185,28,28,.45) 0px,rgba(127,29,29,.2) 14px,transparent 32px);background-size:256px 256px;animation:mkBlood 9s ease-in infinite}
-[data-quality="3"] .tv-mk-active-row,[data-quality="4"] .tv-mk-active-row,[data-quality="5"] .tv-mk-active-row, [data-quality="6"] .tv-mk-active-row {animation:mkRow 2.6s ease-in-out infinite}
-[data-quality="4"] .tv-theme-fx--mortal-kombat::before,[data-quality="5"] .tv-theme-fx--mortal-kombat::before, [data-quality="6"] .tv-theme-fx--mortal-kombat::before {content:"";position:absolute;inset:0;background-image:radial-gradient(4px 4px at 18% 55%,#fde047 45%,rgba(245,158,11,.4) 78%,transparent),radial-gradient(5px 5px at 56% 32%,#fb7185 45%,rgba(220,38,38,.4) 78%,transparent),radial-gradient(4px 4px at 84% 68%,#f97316 50%,rgba(234,88,12,.35) 80%,transparent);background-size:256px 256px;animation:mkEmbers 13s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--mortal-kombat::after, [data-quality="6"] .tv-theme-fx--mortal-kombat::after {content:"";position:absolute;inset:0;background-image:radial-gradient(12px 12px at 24% 44%,#fef08a 22%,rgba(245,158,11,.45) 55%,transparent),radial-gradient(14px 14px at 76% 62%,#fecdd3 22%,rgba(220,38,38,.5) 55%,transparent),radial-gradient(11px 11px at 50% 24%,#e0f2fe 25%,rgba(56,189,248,.45) 55%,transparent);background-size:256px 256px;animation:mkFlash 4.5s ease-in-out infinite}`,
+    accentGlow: "shadow-none",
+    customCss: `
+      .tv-theme-mortal-kombat { background: #090404; }
+      .tv-theme-fx--mortal-kombat {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 35;
+        transform: translateZ(0);
+        backface-visibility: hidden;
+        will-change: opacity, transform;
+      }
+
+      /* Уровень 1 (Эконом): отключение всех эффектов */
+      [data-quality="1"] .tv-theme-fx--mortal-kombat { display: none !important; }
+
+      /* Уровень 2 (Базовый): статичный багровый контур арены */
+      [data-quality="2"] .tv-theme-fx--mortal-kombat {
+        border: 3px solid rgba(220, 38, 38, 0.55);
+      }
+
+      /* Уровень 3 (Стандарт): тлеющие угольки преисподней (POT-тайл 256x256) */
+      [data-quality="3"] .tv-theme-fx--mortal-kombat {
+        border: 3px solid rgba(245, 158, 11, 0.65);
+        background-image:
+          radial-gradient(3.5px 3.5px at 15% 24%, #ef4444 75%, transparent),
+          radial-gradient(3.5px 3.5px at 50% 66%, #f59e0b 75%, transparent),
+          radial-gradient(3px 3px at 84% 34%, #dc2626 75%, transparent);
+        background-size: 256px 256px;
+        animation: mkEmberPulse 2.4s ease-in-out infinite;
+      }
+
+      /* Уровень 4 (Высокий): поднимающиеся раскалённые искры и пламя арены (::before, GPU translate3d) */
+      [data-quality="4"] .tv-theme-fx--mortal-kombat,
+      [data-quality="5"] .tv-theme-fx--mortal-kombat,
+      [data-quality="6"] .tv-theme-fx--mortal-kombat {
+        border: 3px solid rgba(239, 68, 68, 0.85);
+        background-image:
+          radial-gradient(4px 4px at 14% 20%, #fef08a 35%, #ef4444 75%, transparent),
+          radial-gradient(4px 4px at 44% 68%, #ffffff 35%, #f59e0b 75%, transparent),
+          radial-gradient(3.5px 3.5px at 78% 28%, #fde047 40%, #dc2626 78%, transparent),
+          radial-gradient(3.5px 3.5px at 90% 80%, #f97316 65%, transparent);
+        background-size: 256px 256px;
+        animation: mkEmberPulse 1.8s ease-in-out infinite;
+      }
+      [data-quality="4"] .tv-theme-fx--mortal-kombat::before,
+      [data-quality="5"] .tv-theme-fx--mortal-kombat::before,
+      [data-quality="6"] .tv-theme-fx--mortal-kombat::before {
+        content: "";
+        position: absolute;
+        inset: -64px 0;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform, opacity;
+        background-image:
+          radial-gradient(3px 16px at 10% 18%, #fef08a 30%, #ef4444 75%, transparent),
+          radial-gradient(4.5px 4.5px at 26% 56%, #ffffff 35%, #f59e0b 75%, transparent),
+          radial-gradient(3px 18px at 42% 30%, #fde047 35%, #dc2626 75%, transparent),
+          radial-gradient(4.5px 4.5px at 58% 76%, #fef08a 35%, #ea580c 75%, transparent),
+          radial-gradient(3px 16px at 74% 22%, #ffffff 30%, #ef4444 75%, transparent),
+          radial-gradient(4px 4px at 88% 64%, #fde047 35%, #b91c1c 75%, transparent);
+        background-size: 256px 256px;
+        animation: mkHellfireRise 3.0s linear infinite;
+      }
+
+      /* Уровень 5 и 6 (ULTRA+): встречный вихрь багровых искр и клинков (::after) + баннер FINISH HIM */
+      [data-quality="5"] .tv-theme-fx--mortal-kombat,
+      [data-quality="6"] .tv-theme-fx--mortal-kombat {
+        border: 4px solid #f59e0b;
+      }
+      [data-quality="5"] .tv-theme-fx--mortal-kombat::after,
+      [data-quality="6"] .tv-theme-fx--mortal-kombat::after {
+        content: "";
+        position: absolute;
+        inset: -48px;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform, opacity;
+        background-image:
+          radial-gradient(5px 5px at 14% 26%, #ffffff 30%, #f59e0b 72%, transparent),
+          radial-gradient(4.5px 4.5px at 32% 70%, #fef08a 30%, #ef4444 72%, transparent),
+          radial-gradient(5px 5px at 50% 18%, #ffffff 30%, #dc2626 72%, transparent),
+          radial-gradient(4.5px 4.5px at 68% 64%, #fde047 35%, #f97316 75%, transparent),
+          radial-gradient(5px 5px at 84% 34%, #ffffff 30%, #f59e0b 72%, transparent),
+          radial-gradient(4px 4px at 94% 80%, #fef08a 35%, #ef4444 75%, transparent);
+        background-size: 256px 256px;
+        animation: mkBladeVortex 2.4s ease-in-out infinite alternate;
+      }
+
+      [data-quality="4"].tv-theme-mortal-kombat::after,
+      [data-quality="5"].tv-theme-mortal-kombat::after,
+      [data-quality="6"].tv-theme-mortal-kombat::after {
+        content: "🐉 FINISH HIM! · FATALITY! 🔥";
+        position: absolute;
+        top: 66px;
+        right: 22px;
+        z-index: 45;
+        pointer-events: none;
+        padding: 6px 16px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #7f1d1d 0%, #dc2626 50%, #d97706 100%);
+        border: 2px solid #fde047;
+        color: #fef3c7;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transform: translate3d(130%, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform, opacity;
+        animation: mkBannerSlide 16s ease-in-out infinite;
+      }
+
+      @keyframes mkEmberPulse {
+        0%, 100% { opacity: 0.55; }
+        50%      { opacity: 1; }
+      }
+      @keyframes mkHellfireRise {
+        0%   { transform: translate3d(0, 64px, 0); opacity: 0.75; }
+        50%  { opacity: 1; }
+        100% { transform: translate3d(0, 0, 0); opacity: 0.75; }
+      }
+      @keyframes mkBladeVortex {
+        0%   { transform: translate3d(-24px, -20px, 0); opacity: 0.55; }
+        50%  { opacity: 1; }
+        100% { transform: translate3d(24px, 20px, 0); opacity: 0.78; }
+      }
+      @keyframes mkBannerSlide {
+        0%, 68%   { transform: translate3d(130%, 0, 0); opacity: 0; }
+        73%       { transform: translate3d(0, 0, 0); opacity: 1; }
+        91%       { transform: translate3d(0, 0, 0); opacity: 1; }
+        96%, 100% { transform: translate3d(130%, 0, 0); opacity: 0; }
+      }
+    `,
   },
-  idle: { bgClass: "bg-[#090505]",
-    textClass: "text-[#f59e0b] font-serif uppercase",
-    ballClass: "bg-[#991b1b]/50 border-2 border-[#f59e0b]",
-    phase2: "TEST YOUR MIGHT!",
-    cta: "Выйди на арену!",
-    emoji: "🐉" },
-  standby: { color: "#f59e0b", rgb: "245,158,11", second: "#dc2626", gradient: "from-amber-300 via-orange-500 to-red-700" },
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",
+    textClass: "text-amber-400",
+    ballClass: "bg-red-600/20 border-2 border-amber-400/60",
+    emoji: "🐉",
+    phase2: "TEST YOUR MIGHT · ВРЕМЯ БИТВЫ!",
+    cta: "Сокруши все 10 кегль!",
+  },
+  standby: {
+    color: "#dc2626",
+    rgb: "220,38,38",
+    second: "#f59e0b",
+    gradient: "from-red-600 via-orange-600 to-amber-400",
+  },
   postGame: {
-    bg: "bg-[#090505]",
+    bg: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",
     trophy: "🐉",
-    title: "FLAWLESS VICTORY! FATALITY!",
-    subtitle: "ЧЕМПИОН СМЕРТЕЛЬНОЙ БИТВЫ!",
-    winnerBadge: "🐉 GRAND CHAMPION",
-    titleClass: "text-[#f59e0b]",
+    title: "FLAWLESS VICTORY!",
+    subtitle: "ЧИСТАЯ ПОБЕДА В СМЕРТЕЛЬНОЙ БИТВЕ!",
+    winnerBadge: "🐉 ЧЕМПИОН ТУРНИРА",
+    titleClass: "text-amber-400",
   },
   banners: {
-    border: "#f59e0b", glow: "rgba(220,38,38,0.9)", badge: "🐉 FATALITY STRIKE", anim: "spark",
-    emojis: { STRIKE: ["🐉","🔥","⚡","💀"], _any: ["🐉","🔥"] },
-    phrases: { good: ["FATALITY! {NAME} УНИЧТОЖИЛ ВСЕ КЕГЛИ!","TOASTY! ПОБЕДА {NAME}!"], bad: ["FINISH THEM! СЛЕДУЮЩИЙ УДАР РЕШИТ, {NAME}!"] },
+    border: "#dc2626",
+    glow: "rgba(245,158,11,0.75)",
+    anim: "spark",
+    badge: "🐉 Mortal Kombat · ULTRA+",
+    emojis: {
+      STRIKE: ["🐉", "🔥", "⚔️", "💀"],
+      SPARE: ["⚔️", "🔥", "🐉"],
+      TURKEY: ["🐉", "👑", "🔥", "🏆"],
+      _any: ["🐉", "🔥"],
+    },
+    phrases: {
+      good: [
+        "FATALITY! ЧИСТЫЙ СТРАЙК ОТ {NAME}!",
+        "FLAWLESS VICTORY, {NAME}!",
+        "СОКРУШИТЕЛЬНЫЙ УДАР ОТ {NAME}!",
+      ],
+      bad: [
+        "ROUND 2 — FIGHT, {NAME}!",
+        "СОБЕРИСЬ И ДОБЕЙ КЕГЛИ, {NAME}!",
+      ],
+    },
   },
   mascots: [
-    { emoji: "🐉", anim: "pulse", quotes: ["GET OVER HERE! Кегли ждут фаталити!"] },
-    { emoji: "🔥", anim: "dance", quotes: ["Пламя Скорпиона заряжает шар!"] },
+    {
+      emoji: "🐉",
+      anim: "pulse",
+      quotes: ["FATALITY! СТРАЙК ОТ {NAME}!", "FLAWLESS VICTORY, {NAME}!"],
+    },
   ],
-  ballIndicator: { style: "mk-dragon" },
+  ballIndicator: { style: "cyber-ring" },
   audio: {
-    leadWave: "sawtooth", subWave: "sawtooth", fx: "mk_gong",
-    reverbMix: 0.34, rhythmStyle: "action", scale: [220,247,262,330,349,440,494,659],
+    leadWave: "sawtooth",
+    subWave: "sine",
+    fx: "stadium_horn",
+    reverbMix: 0.28,
+    rhythmStyle: "epic",
+    scale: Array.of(220, 246.94, 261.63, 329.63, 349.23, 440.0, 493.88, 523.25),
   },
 };
+
 export default mortal_kombat_theme;

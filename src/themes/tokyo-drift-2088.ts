@@ -40,55 +40,60 @@ const tokyo_drift_2088_theme: ThemePlugin = {
         will-change: opacity, transform;
       }
 
-      /* Уровень 1 (Эконом): полное отключение эффектов для максимального FPS */
+      /* Уровень 1 (Эконом): отключение всех эффектов */
       [data-quality="1"] .tv-theme-fx--tokyo-drift-2088 { display: none !important; }
 
-      /* Уровень 2 (Базовый): статичный неоново-лазурный контур табло без перерисовки */
+      /* Уровень 2 (Базовый): статичный неоновый контур */
       [data-quality="2"] .tv-theme-fx--tokyo-drift-2088 {
         border: 2px solid rgba(34, 211, 238, 0.45);
       }
 
-      /* Уровень 3 (Стандарт): голографические световые узлы (256x256 POT-тайл, GPU opacity) */
+      /* Уровень 3 (Стандарт): базовое мерцание световых узлов (POT-тайл 256x256) */
       [data-quality="3"] .tv-theme-fx--tokyo-drift-2088 {
         border: 2px solid rgba(217, 70, 239, 0.55);
         background-image:
-          radial-gradient(2.5px 2.5px at 18% 24%, #22d3ee 75%, transparent),
-          radial-gradient(2.5px 2.5px at 54% 68%, #e879f9 75%, transparent),
-          radial-gradient(2px 2px at 84% 32%, #38bdf8 75%, transparent);
+          radial-gradient(2.5px 2.5px at 16% 22%, #22d3ee 75%, transparent),
+          radial-gradient(2.5px 2.5px at 52% 66%, #e879f9 75%, transparent),
+          radial-gradient(2px 2px at 84% 34%, #38bdf8 75%, transparent);
         background-size: 256px 256px;
-        animation: tkPulseA 3.0s ease-in-out infinite;
+        animation: tkGlowPulse 3.0s ease-in-out infinite;
       }
 
-      /* Уровень 4 (Высокий): встречный каскад футуристических огней Токио (::before) */
+      /* Уровень 4 (Высокий): вертикальный дрейф лазерных штрихов (::before, 10 частиц в 256KB VRAM) */
       [data-quality="4"] .tv-theme-fx--tokyo-drift-2088,
       [data-quality="5"] .tv-theme-fx--tokyo-drift-2088,
       [data-quality="6"] .tv-theme-fx--tokyo-drift-2088 {
-        border: 3px solid rgba(34, 211, 238, 0.75);
+        border: 3px solid rgba(34, 211, 238, 0.78);
         background-image:
-          radial-gradient(3px 8px at 14% 20%, #cffafe 45%, #06b6d4 80%, transparent),
-          radial-gradient(2.5px 10px at 46% 62%, #fae8ff 45%, #d946ef 80%, transparent),
-          radial-gradient(3px 8px at 78% 28%, #e0f2fe 45%, #38bdf8 80%, transparent);
+          radial-gradient(2.5px 2.5px at 12% 18%, #67e8f9 75%, transparent),
+          radial-gradient(2.5px 2.5px at 44% 72%, #f0abfc 75%, transparent),
+          radial-gradient(2.5px 2.5px at 78% 28%, #7dd3fc 75%, transparent),
+          radial-gradient(2px 2px at 92% 82%, #e879f9 75%, transparent);
         background-size: 256px 256px;
-        animation: tkPulseA 2.2s ease-in-out infinite;
+        animation: tkGlowPulse 2.4s ease-in-out infinite;
       }
       [data-quality="4"] .tv-theme-fx--tokyo-drift-2088::before,
       [data-quality="5"] .tv-theme-fx--tokyo-drift-2088::before,
       [data-quality="6"] .tv-theme-fx--tokyo-drift-2088::before {
         content: "";
         position: absolute;
-        inset: 0;
-        transform: translateZ(0);
+        inset: -64px 0;
+        transform: translate3d(0, 0, 0);
         backface-visibility: hidden;
-        will-change: opacity;
+        will-change: transform, opacity;
         background-image:
-          radial-gradient(3px 3px at 26% 42%, #f0abfc 75%, transparent),
-          radial-gradient(3px 3px at 64% 18%, #67e8f9 75%, transparent),
-          radial-gradient(3px 3px at 88% 74%, #ffffff 75%, transparent);
+          radial-gradient(2px 14px at 8% 15%, #ffffff 35%, #22d3ee 75%, transparent),
+          radial-gradient(2.5px 18px at 22% 58%, #fae8ff 35%, #d946ef 75%, transparent),
+          radial-gradient(2px 12px at 36% 32%, #cffafe 40%, #06b6d4 78%, transparent),
+          radial-gradient(2.5px 16px at 50% 80%, #ffffff 35%, #e879f9 75%, transparent),
+          radial-gradient(2px 14px at 64% 22%, #e0f2fe 40%, #38bdf8 78%, transparent),
+          radial-gradient(2.5px 18px at 78% 64%, #fae8ff 35%, #c026d3 75%, transparent),
+          radial-gradient(2px 13px at 91% 40%, #ffffff 35%, #22d3ee 75%, transparent);
         background-size: 256px 256px;
-        animation: tkPulseB 1.8s ease-in-out infinite;
+        animation: tkRainDrift 3.6s linear infinite;
       }
 
-      /* Уровень 5 и 6 (ULTRA+): третий хромированный лазерный слой (::after) и усиленный контур */
+      /* Уровень 5 и 6 (ULTRA+): плотный рой из 12 диагональных искр и боке-частиц (::after, pure GPU translate3d) */
       [data-quality="5"] .tv-theme-fx--tokyo-drift-2088,
       [data-quality="6"] .tv-theme-fx--tokyo-drift-2088 {
         border: 3px solid #22d3ee;
@@ -97,20 +102,39 @@ const tokyo_drift_2088_theme: ThemePlugin = {
       [data-quality="6"] .tv-theme-fx--tokyo-drift-2088::after {
         content: "";
         position: absolute;
-        inset: 0;
-        transform: translateZ(0);
+        inset: -48px;
+        transform: translate3d(0, 0, 0);
         backface-visibility: hidden;
-        will-change: opacity;
+        will-change: transform, opacity;
         background-image:
-          radial-gradient(3.5px 12px at 10% 52%, #ffffff 40%, #22d3ee 80%, transparent),
-          radial-gradient(3.5px 12px at 52% 14%, #ffffff 40%, #e879f9 80%, transparent),
-          radial-gradient(3.5px 12px at 90% 48%, #ffffff 40%, #38bdf8 80%, transparent);
+          radial-gradient(4px 4px at 10% 24%, #ffffff 35%, #22d3ee 70%, transparent),
+          radial-gradient(3px 3px at 19% 68%, #fde047 45%, #f59e0b 80%, transparent),
+          radial-gradient(4.5px 4.5px at 29% 40%, #ffffff 30%, #e879f9 72%, transparent),
+          radial-gradient(2.5px 2.5px at 38% 84%, #67e8f9 65%, transparent),
+          radial-gradient(4px 4px at 47% 16%, #ffffff 35%, #d946ef 70%, transparent),
+          radial-gradient(3.5px 3.5px at 56% 54%, #a5f3fc 45%, #06b6d4 78%, transparent),
+          radial-gradient(3px 3px at 66% 78%, #fef08a 45%, #eab308 80%, transparent),
+          radial-gradient(4.5px 4.5px at 74% 30%, #ffffff 30%, #38bdf8 72%, transparent),
+          radial-gradient(3px 3px at 83% 62%, #f5d0fe 50%, #c026d3 80%, transparent),
+          radial-gradient(4px 4px at 93% 14%, #ffffff 35%, #22d3ee 70%, transparent);
         background-size: 256px 256px;
-        animation: tkPulseA 1.4s ease-in-out infinite reverse;
+        animation: tkSparkSwarm 3.2s ease-in-out infinite alternate;
       }
 
-      @keyframes tkPulseA { 0%, 100% { opacity: 0.42; } 50% { opacity: 1; } }
-      @keyframes tkPulseB { 0%, 100% { opacity: 1; } 50% { opacity: 0.38; } }
+      @keyframes tkGlowPulse {
+        0%, 100% { opacity: 0.55; }
+        50%      { opacity: 1; }
+      }
+      @keyframes tkRainDrift {
+        0%   { transform: translate3d(0, -64px, 0); opacity: 0.72; }
+        50%  { opacity: 1; }
+        100% { transform: translate3d(0, 0, 0); opacity: 0.72; }
+      }
+      @keyframes tkSparkSwarm {
+        0%   { transform: translate3d(-24px, 24px, 0); opacity: 0.52; }
+        50%  { opacity: 1; }
+        100% { transform: translate3d(24px, -24px, 0); opacity: 0.68; }
+      }
     `,
   },
   idle: {

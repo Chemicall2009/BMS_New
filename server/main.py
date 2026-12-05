@@ -140,7 +140,7 @@ async def backup_loop(backup_mgr: BackupManager, interval: int = 1800):
 
 async def run_server():
     settings_mgr = SettingsManager("data/settings.json")
-    logger.info("=== Starting BoWSys Unified Server v5.1 ===")
+    logger.info("=== Starting BoWSys Unified Server v5.33.0 ===")
     config = load_config()
 
     # v14: восстановление повреждённых/пропавших файлов из бэкапа ДО загрузки менеджеров

@@ -34,7 +34,7 @@ from ..modules.lane_utils import lane_to_camel, lane_payload, compute_tv_mode
 from ..modules.android_tv_manager import android_tv_mgr
 
 # BoWSys версии
-SERVER_VERSION = "5.32.0"
+SERVER_VERSION = "5.33.0"
 FBOX_MIN_VERSION = "6.3.0"
 
 logger = logging.getLogger("BoWSys.FastAPI")
@@ -5257,7 +5257,7 @@ def create_app(
             return {"exists": False, "url": "/downloads/bowsys-kiosk.apk"}
         st = apk.stat()
         return {
-            "exists": True, "filename": apk.name,
+            "exists": True, "filename": apk.name, "version": "5.33.0",
             "size_mb": round(st.st_size / (1024 * 1024), 2),
             "mtime": st.st_mtime, "url": "/downloads/bowsys-kiosk.apk",
         }

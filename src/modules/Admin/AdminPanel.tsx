@@ -105,7 +105,7 @@ async function setLaneTone(laneId: number, tone: string) {
 // BoWSys: выбор темы на карточке дорожки
 const LANE_THEMES = [
   "modern-dark", "classic-wood", "neon-night", "minimal-light", "lego-classic",
-  "new-year", "pro-league", "cosmic", "ocean", "cyber-neon",
+  "new-year", "pro-league", "cosmic", "ocean", "cyber-neon", "tokyo-drift-2088",
   "royal-gold", "kids-pop", "matrix-green", "cartoon-modern", "kids-cartoon",
   "minecraft", "handoff", "russia", "labubu", "popit", "leather",
   "paper", "circuit", "mechanism",

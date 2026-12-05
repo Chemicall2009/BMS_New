@@ -40,15 +40,9 @@ const paper_theme: ThemePlugin = {
         will-change: opacity, transform;
       }
 
-      /* Уровень 1 (Эконом): отключение всех эффектов */
       [data-quality="1"] .tv-theme-fx--paper { display: none !important; }
+      [data-quality="2"] .tv-theme-fx--paper { border: 3px solid rgba(180, 83, 9, 0.45); }
 
-      /* Уровень 2 (Базовый): благородная бронзовая рамка манускрипта */
-      [data-quality="2"] .tv-theme-fx--paper {
-        border: 3px solid rgba(180, 83, 9, 0.45);
-      }
-
-      /* Уровень 3 (Стандарт): тёплое мерцание золотых чернил (POT-тайл 256x256) */
       [data-quality="3"] .tv-theme-fx--paper {
         border: 3px solid rgba(180, 83, 9, 0.65);
         background-image:
@@ -59,7 +53,6 @@ const paper_theme: ThemePlugin = {
         animation: paperInkGlow 2.8s ease-in-out infinite;
       }
 
-      /* Уровень 4 (Высокий): восходящие золотые искры свечей и чернильной пыльцы (::before, GPU translate3d) */
       [data-quality="4"] .tv-theme-fx--paper,
       [data-quality="5"] .tv-theme-fx--paper,
       [data-quality="6"] .tv-theme-fx--paper {
@@ -92,7 +85,6 @@ const paper_theme: ThemePlugin = {
         animation: paperCandleRise 3.5s linear infinite;
       }
 
-      /* Уровень 5 и 6 (ULTRA+): встречный рой сусального золота и сургуча (::after) + периодический свиток */
       [data-quality="5"] .tv-theme-fx--paper,
       [data-quality="6"] .tv-theme-fx--paper {
         border: 4px solid #b45309;

@@ -26,6 +26,8 @@ export interface ThemeBannerConfig {
   phrases?: { good?: string[]; bad?: string[] };
 }
 export interface ThemeMascotItem {
+  genre?: string;
+  styleLabel?: string;
   emoji: string; anim: string; text?: string; quotes: string[];
 }
 export interface ThemeAudioConfig {
@@ -34,6 +36,8 @@ export interface ThemeAudioConfig {
   reverbMix: number;
   rhythmStyle: "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm";
   scale: number[];
+  tempoBpm?: number;
+  melodyNotes?: number[];
 }
 export interface ThemeBallIndicatorConfig {
   style?: "biathlon" | "pandora-seeds" | "cyber-katanas" | "mk-dragon" | "killbill-katana" | "wot-shells" | "gta-wanted" | "jdm-tachometer" | "cyber-hud" | "matrix-code" | "cosmic-orbits" | "ocean-pearls" | "persia-hourglass" | "japan-lanterns" | "football-scoreboard" | "handoff-yards" | "proleague-broadcast" | "kids-stars" | "lego-bricks" | "fixies-gears" | "kolobok-buns" | "popit-bubbles" | "zohan-disco" | "newyear-ornaments" | "russia-stars" | "kuban-sunflowers" | "military-radar" | "mario-blocks" | "pacman-maze" | "minecraft-blocks" | "retro-hearts" | "neon-hud" | "royal-crest" | "diamond-sparkle";
@@ -47,6 +51,12 @@ export interface ThemeBallIndicatorConfig {
   aimText?: string;
   aimCrosshair?: string;
   bonusText?: string;
+  custom?: {
+    frameBg?: string; frameBorder?: string;
+    closedCls?: string; missCls?: string; aimCls?: string; readyCls?: string;
+    closedIcon?: string; missIcon?: string; aimIcon?: string;
+    label?: string; labelColor?: string; shape?: string;
+  };
 }
 
 export interface ThemePlugin {

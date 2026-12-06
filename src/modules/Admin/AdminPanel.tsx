@@ -204,7 +204,7 @@ const THEME_GENRE_META: Record<string,{cat:Exclude<ThemeCategoryKey,"all">;genre
   "cosmic":{cat:"classic",genre:"Космос",style:"Звёздное небо"},"ocean":{cat:"classic",genre:"Океан",style:"Бирюзовый"},
   "new-year":{cat:"classic",genre:"Праздничный",style:"Новый год"},
 };
-function getThemeMeta(id:string){const pl=PLUGIN_THEMES[id];if(THEME_GENRE_META[id])return THEME_GENRE_META[id];const validCats=new Set(["games","cyber","movies","kids","sport","classic"]);const rawCat=String(pl?.category||"classic");const cat=(validCats.has(rawCat)?rawCat:"classic") as ThemeCategoryKey;return{cat,genre:"Авторский стиль",style:"ULTRA+"};}
+function getThemeMeta(id:string){const pl=PLUGIN_THEMES[id];if(THEME_GENRE_META[id])return THEME_GENRE_META[id];const validCats=new Set(["games","cyber","movies","kids","sport","classic"]);const rawCat=String(pl?.category||"classic");const cat=(validCats.has(rawCat)?rawCat:"classic") as ThemeCategoryKey;return{cat,genre:(pl as any)?.genre||"Авторский стиль",style:(pl as any)?.styleLabel||"ULTRA+"};}
 
 function formatThemeLabel(id: string): string {
   const pl = PLUGIN_THEMES[id];

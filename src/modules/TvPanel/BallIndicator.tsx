@@ -527,7 +527,8 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
     "royal-crest": {frameBg:"bg-[#1a1206]/95",frameBorder:"border-[#fbbf24]",closedCls:"bg-gradient-to-br from-[#fbbf24] to-[#d97706] border-[#fef3c7] text-[#1c1206] shadow-[0_0_16px_rgba(251,191,36,0.85)] scale-105",missCls:"bg-stone-900 border-amber-800 text-amber-500",aimCls:"bg-[#78350f] border-[#fde047] text-[#fef3c7] animate-pulse",readyCls:"bg-[#140d04] border-amber-500/35 text-amber-200/45",closedIcon:"👑",missIcon:"⚜️",aimIcon:"💎",label:"👑 VIP",labelColor:"text-[#fde047]",shape:"rounded-full"},
     "military-radar": {frameBg:"bg-[#1a2216]/95",frameBorder:"border-[#65a30d]",closedCls:"bg-[#4d7c0f] border-[#bef264] text-[#f7fee7] shadow-[0_0_16px_rgba(163,230,53,0.8)] scale-105",missCls:"bg-zinc-900 border-rose-600 text-rose-400",aimCls:"bg-[#3f6212] border-[#a3e635] text-[#fef08a] animate-pulse",readyCls:"bg-[#1a2216] border-[#65a30d]/40 text-[#a3e635]/40",closedIcon:"🎖️",missIcon:"💥",aimIcon:"🎯",label:"🪖 РУБЕЖ",labelColor:"text-[#a3e635]",shape:"rounded-full"},
   };
-  const fs = finalStyles[style];
+  const baseCfg = finalStyles[style] || finalStyles["biathlon"];
+  const fs = (themeCfg as any).custom ? { ...baseCfg, ...(themeCfg as any).custom } : baseCfg;
   if (fs) {
     return (
       <div className={`inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl ${fs.frameBg} border-2 ${fs.frameBorder} shadow-lg select-none`} data-ball={state} data-indicator-style={style}>

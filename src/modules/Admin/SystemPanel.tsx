@@ -126,6 +126,32 @@ function GitUpdateCard() {
     }
   };
 
+  const [pushingGit, setPushingGit] = React.useState(false);
+
+  const pushToGit = async () => {
+    const msg = window.prompt(
+      "Отправить текущие изменения (темы, настройки, сборку) в GitHub (origin/main)?\nВведите комментарий к коммиту:",
+      "chore(admin): sync themes and updates"
+    );
+    if (msg === null) return;
+    setPushingGit(true);
+    setUpdateLog("⏳ Подготовка, сборка и отправка в GitHub (git push origin main)...");
+    try {
+      const r = await fetch("/api/system/git-push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg }),
+      });
+      const d = await r.json();
+      setUpdateLog(d?.log || (d?.ok ? "✓ Успешно отправлено в GitHub" : "✗ Ошибка отправки в Git"));
+      await checkStatus();
+    } catch (e: any) {
+      setUpdateLog("Ошибка отправки в Git: " + (e?.message || "сеть"));
+    } finally {
+      setPushingGit(false);
+    }
+  };
+
   const runUpdate = async () => {
     if (!window.confirm("Скачать обновления с GitHub, пересобрать интерфейс и перезапустить сервер?")) return;
     setUpdating(true);
@@ -192,6 +218,17 @@ function GitUpdateCard() {
               sync
             </span>
             {checking ? "Проверка..." : "Проверить статус"}
+          </button>
+
+          <button
+            onClick={pushToGit}
+            disabled={pushingGit || updating || checking || restartingSvc}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wide shadow-sm transition disabled:opacity-50"
+          >
+            <span className={`material-symbols-outlined text-base ${pushingGit ? "animate-spin" : ""}`}>
+              cloud_upload
+            </span>
+            {pushingGit ? "Отправка..." : "Отправить в Git"}
           </button>
 
           <button

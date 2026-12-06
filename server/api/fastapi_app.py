@@ -1939,6 +1939,50 @@ def create_app(
                     "interfaces":ips.splitlines(),"lan_gw":gw,"internet":inet}
         return await asyncio.to_thread(_probe)
 
+    @app.post("/api/system/git-push")
+    async def system_git_push(payload: Dict[str, Any] = Body(default={})):
+        """Сборка (если менялся src/), git add -A, git commit и git push origin main."""
+        import subprocess, asyncio, datetime as _dt
+        from pathlib import Path as _UP
+        repo_dir = "/home/bowling/BoWSys" if _UP("/home/bowling/BoWSys").exists() else "."
+        raw_msg = str((payload or {}).get("message") or "").strip()
+        if not raw_msg:
+            raw_msg = f"chore(admin): sync changes ({_dt.datetime.now().strftime('%Y-%m-%d %H:%M')})"
+        safe_msg = raw_msg.replace('"', "'").replace("`", "'").replace("$", "")
+
+        def _do_push():
+            logs = []
+            def step(title, cmd, timeout=120):
+                logs.append(f"=== {title} ===")
+                pr = subprocess.run(cmd, shell=True, cwd=repo_dir, capture_output=True, text=True, timeout=timeout)
+                if pr.stdout:
+                    logs.append(pr.stdout.strip())
+                if pr.stderr:
+                    logs.append(pr.stderr.strip())
+                logs.append(f"[exit={pr.returncode}]")
+                return pr.returncode == 0
+
+            if not _UP(repo_dir, ".git").exists():
+                return {"ok": False, "log": "Ошибка: .git не инициализирован в " + repo_dir}
+
+            st = subprocess.run("git status --porcelain", shell=True, cwd=repo_dir, capture_output=True, text=True)
+            changed = (st.stdout or "").strip()
+            if changed:
+                logs.append("=== Изменённые файлы ===")
+                logs.append(changed)
+                if "src/" in changed and _UP(repo_dir, "package.json").exists():
+                    if not step("npm run build", "npm run build && rm -f dist/assets/*.map", timeout=180):
+                        return {"ok": False, "log": "\n".join(logs)}
+                step("git add -A", "git add -A", timeout=30)
+                step("git commit", f'git commit -m "{safe_msg}"', timeout=30)
+            else:
+                logs.append("=== Нет новых локальных изменений для коммита ===")
+
+            ok_push = step("git push origin main", "git push origin main", timeout=45)
+            return {"ok": ok_push, "log": "\n".join(logs)}
+
+        return await asyncio.to_thread(_do_push)
+
     @app.post("/api/system/update-run")
     async def system_update_run():
         """git reset --hard origin/main + npm build + restart."""

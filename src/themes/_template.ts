@@ -70,9 +70,11 @@ const my_theme: ThemePlugin = {
     phrases: { good: ["ЧЕМПИОНСКИЙ СТРАЙК ОТ {{NAME}}!","НЕОТРАЗИМЫЙ УДАР, {{NAME}}!"], bad: ["СОБЕРИСЬ, ЧЕМПИОН {{NAME}}!","СЛЕДУЮЩИЙ БРОСОК ПОБЕДНЫЙ, {{NAME}}!"] },
   },
   mascots: [{ emoji: "🏆", anim: "pulse", quotes: ["ЧЕМПИОНСКИЙ СТРАЙК, {{NAME}}!","ВОТ ЭТО ТЕХНИКА, {{NAME}}!"] }],
+  // ─── ИНДИКАТОР 1-ГО / 2-ГО / БОНУСНОГО БРОСКА (Фреймы 1–9: 2 слота; 10-й фрейм при X или /: 3 слота) ───
   ballIndicator: {
-    style: "proleague-broadcast",
+    style: "proleague-broadcast", // Базовый пресет (переопределяется полями custom ниже)
     custom: {
+      // Внешняя капсула и шильдик темы:
       frameBg: "bg-[#0b1224]/95", frameBorder: "border-amber-400",
       closedCls: "bg-gradient-to-br from-blue-600 to-amber-400 border-amber-200 text-slate-950 scale-105",
       missCls: "bg-slate-900 border-slate-700 text-slate-400",

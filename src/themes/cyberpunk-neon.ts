@@ -1,0 +1,153 @@
+import type { ThemePlugin } from "./types";
+
+/**
+ * Киберпанк Неон — доработанная тема BoWSys v5.33+
+ * Файл: src/themes/cyberpunk-neon.ts
+ *
+ * Что доработано относительно v1:
+ *  • Частицы — не однотипные точки: полые неоновые кольца, косые росчерки
+ *    и вертикальные "дождевые" штрихи (требование спецификации к геометрии).
+ *  • Тематический баннер строго с уровней 5–6, как в спецификации.
+ *  • Уникальный префикс кейфреймов cpn* — нет коллизий ни с одной темой.
+ *  • Второй маскот + расширенные наборы фраз и эмодзи.
+ *  • Улучшенный контраст: aimCls/readyCls читаются на тёмном фоне,
+ *    textSecondary чуть ярче.
+ *  • reverbMix снижен до 0.28 — чище на динамиках ТВ-приставки.
+ *  • Все GPU-правила соблюдены: z-index:1, тайл 256px, только
+ *    translate3d + opacity, accentGlow: shadow-none.
+ */
+const cyberpunk_neon_theme: ThemePlugin = {
+  id: "cyberpunk-neon",
+  name: "Киберпанк Неон",
+  category: "cyber",
+  genre: "Киберпанк",
+  styleLabel: "ULTRA+",
+  emoji: "🌃",
+  previewBg: "linear-gradient(135deg,#0f0518 0%,#d946ef 52%,#22d3ee 100%)",
+
+  board: {
+    bg: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]",
+    headerBg: "bg-[#150a24]/95 text-fuchsia-50 border-b-2 border-fuchsia-600",
+    accent: "bg-gradient-to-r from-fuchsia-600 to-cyan-400",
+    accentText: "text-cyan-300",
+    accentGlow: "shadow-none",
+    cardBg: "bg-[#170d26]/90",
+    cardBorder: "border-fuchsia-500/50 border-2",
+    textPrimary: "text-slate-50",
+    textSecondary: "text-fuchsia-200/90",
+    tableHeaderBg: "bg-fuchsia-600/20",
+    tableRowHover: "hover:bg-cyan-400/15",
+    tableRowActive: "bg-fuchsia-600/25 border-l-4 border-cyan-400",
+    timerBg: "bg-fuchsia-600",
+    timerBorder: "border-cyan-300",
+    timerText: "text-white",
+    tickerBg: "bg-[#1f0a2e]",
+    tickerText: "text-cyan-300",
+    glowColor: "rgba(217,70,239,0.28)",
+    fontFamily: "font-sans font-black",
+    fxClass: "tv-theme-fx--cyberpunk-neon",
+    customCss: `.tv-theme-cyberpunk-neon{background:#0f0518}
+.tv-theme-fx--cyberpunk-neon{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
+[data-quality="1"] .tv-theme-fx--cyberpunk-neon{display:none!important}
+[data-quality="2"] .tv-theme-fx--cyberpunk-neon{border:3px solid rgba(217,70,239,.55)}
+[data-quality="3"] .tv-theme-fx--cyberpunk-neon{border:3px solid rgba(34,211,238,.65);background-image:radial-gradient(12px 12px at 18% 24%,transparent 54%,#22d3ee 58%,#22d3ee 64%,transparent 68%),radial-gradient(14px 14px at 54% 68%,transparent 54%,#d946ef 58%,#d946ef 63%,transparent 67%),radial-gradient(2.5px 18px at 84% 32%,#67e8f9 65%,transparent 76%);background-size:256px 256px;opacity:.45}
+[data-quality="4"] .tv-theme-fx--cyberpunk-neon,[data-quality="5"] .tv-theme-fx--cyberpunk-neon,[data-quality="6"] .tv-theme-fx--cyberpunk-neon{border:3px solid rgba(34,211,238,.85);background-image:radial-gradient(16px 16px at 14% 20%,transparent 52%,#22d3ee 56%,#22d3ee 64%,transparent 68%),radial-gradient(13px 13px at 46% 68%,transparent 52%,#f0abfc 56%,#d946ef 63%,transparent 67%),radial-gradient(18px 18px at 78% 28%,transparent 54%,#67e8f9 58%,#0e7490 66%,transparent 70%),radial-gradient(2.5px 22px at 88% 78%,#fff 30%,#22d3ee 70%,transparent 78%);background-size:256px 256px;opacity:.48}
+[data-quality="4"] .tv-theme-fx--cyberpunk-neon::before,[data-quality="5"] .tv-theme-fx--cyberpunk-neon::before,[data-quality="6"] .tv-theme-fx--cyberpunk-neon::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2px 26px at 12% 18%,#fff 25%,#22d3ee 65%,transparent 78%),radial-gradient(16px 16px at 28% 58%,transparent 52%,#f0abfc 56%,#d946ef 63%,transparent 67%),radial-gradient(2.5px 24px at 46% 28%,#fff 25%,#a21caf 65%,transparent 78%),radial-gradient(15px 15px at 64% 74%,transparent 54%,#a5f3fc 58%,#0e7490 66%,transparent 70%),radial-gradient(2px 26px at 80% 22%,#fff 25%,#22d3ee 65%,transparent 78%),radial-gradient(13px 13px at 92% 62%,transparent 52%,#d946ef 56%,#701a75 63%,transparent 67%);background-size:256px 256px;opacity:.65;animation:cpnRain 3.2s linear infinite}
+[data-quality="5"] .tv-theme-fx--cyberpunk-neon,[data-quality="6"] .tv-theme-fx--cyberpunk-neon{border:4px solid #22d3ee}
+[data-quality="5"] .tv-theme-fx--cyberpunk-neon::after,[data-quality="6"] .tv-theme-fx--cyberpunk-neon::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:linear-gradient(115deg,transparent 42%,rgba(103,232,249,.9) 46%,rgba(217,70,239,.9) 49%,transparent 53%),radial-gradient(14px 14px at 34% 68%,transparent 54%,#22d3ee 58%,#0e7490 66%,transparent 70%),radial-gradient(16px 2px at 52% 18%,#fff 25%,#a21caf 62%,transparent 75%),radial-gradient(13px 13px at 70% 62%,transparent 54%,#f0abfc 58%,#d946ef 66%,transparent 70%),radial-gradient(14px 2px at 86% 30%,#fff 25%,#22d3ee 62%,transparent 75%),radial-gradient(12px 1.5px at 94% 78%,#fff 30%,#d946ef 65%,transparent 76%);background-size:256px 256px;opacity:.55;animation:cpnGlitch 2.8s ease-in-out infinite alternate}
+[data-quality="5"].tv-theme-cyberpunk-neon::after,[data-quality="6"].tv-theme-cyberpunk-neon::after{content:"🌃 НЕОНОВЫЙ ГОРОД · СИСТЕМА ВЗЛОМАНА! ⚡";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#701a75,#d946ef,#155e75);border:2px solid #67e8f9;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:cpnBanner 18s ease-in-out infinite}
+@keyframes cpnRain{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes cpnGlitch{0%{transform:translate3d(-32px,-16px,0)}100%{transform:translate3d(32px,16px,0)}}
+@keyframes cpnBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
+  },
+
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]",
+    textClass: "text-cyan-300",
+    ballClass: "bg-fuchsia-500/20 border-2 border-cyan-400/60",
+    emoji: "🌃",
+    phase2: "НЕОНОВЫЙ ГОРОД ПРОСНУЛСЯ!",
+    cta: "Взломай систему и собери все кегли!",
+  },
+
+  standby: {
+    color: "#22d3ee",
+    rgb: "34,211,238",
+    second: "#d946ef",
+    gradient: "from-fuchsia-500 via-purple-500 to-cyan-400",
+  },
+
+  postGame: {
+    bg: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]",
+    trophy: "🏆",
+    title: "ЛЕГЕНДА НЕОНА!",
+    subtitle: "СИСТЕМА ВЗЛОМАНА, РЕКОРД УСТАНОВЛЕН!",
+    winnerBadge: "🌃 NEON LEGEND",
+    titleClass: "text-cyan-300",
+  },
+
+  banners: {
+    border: "#22d3ee",
+    glow: "rgba(217,70,239,0.75)",
+    anim: "spark",
+    badge: "🌃 Киберпанк Неон",
+    emojis: {
+      STRIKE: ["⚡", "🌃", "💜", "🔥", "💥"],
+      SPARE: ["🎯", "⚡", "✨", "💜"],
+      TURKEY: ["👑", "⚡", "🌃", "🏆", "💥"],
+      PERFECT: ["💎", "⚡", "🏆", "🌟", "👑"],
+      FOUL: ["⚠️", "🚫", "🔻"],
+      _any: ["🌃", "⚡", "✨"],
+    },
+    phrases: {
+      good: [
+        "ВЗЛОМ СИСТЕМЫ ОТ {{NAME}}!",
+        "НЕОНОВЫЙ УДАР, {{NAME}}!",
+        "ЦИФРОВОЙ ПЕРЕВОРОТ, {{NAME}}!",
+        "{{NAME}} ПРОШЕЛ ФАЕРВОЛ!",
+        "ПЕРЕГРУЗКА КЕГЛЕЙ: {{NAME}}!",
+      ],
+      bad: [
+        "ПЕРЕЗАГРУЗИ МАТРИЦУ, {{NAME}}!",
+        "БАГ В СИСТЕМЕ, {{NAME}}!",
+        "{{NAME}}, АНТИВИРУС СНЁС БРОСОК!",
+        "СБОЙ ПИТАНИЯ, {{NAME}}! ПЕРЕЗАПУСК!",
+      ],
+    },
+  },
+
+  mascots: [
+    { emoji: "🌃", anim: "pulse", quotes: ["ВЗЛОМ СИСТЕМЫ, {{NAME}}!", "НЕОНОВЫЙ УДАР, {{NAME}}!", "ГОРОД ВИДИТ ТВОЙ СТИЛЬ, {{NAME}}!"] },
+    { emoji: "🤖", anim: "pulse", quotes: ["ДАННЫЕ СБРОШЕНЫ, {{NAME}}!", "КЕГЛИ ОБНАРУЖЕНЫ. УНИЧТОЖИТЬ!", "РЕЖИМ БОЙЦА АКТИВИРОВАН, {{NAME}}!"] },
+  ],
+
+  ballIndicator: {
+    style: "proleague-broadcast",
+    custom: {
+      frameBg: "bg-[#150a24]/95",
+      frameBorder: "border-cyan-400",
+      closedCls: "bg-gradient-to-br from-fuchsia-600 to-cyan-400 border-cyan-300 text-white scale-105",
+      missCls: "bg-slate-900 border-slate-700 text-slate-400",
+      aimCls: "bg-fuchsia-900/90 border-cyan-300 text-cyan-200 animate-pulse",
+      readyCls: "bg-slate-950 border-fuchsia-500/45 text-fuchsia-200/55",
+      closedIcon: "⚡",
+      missIcon: "💨",
+      aimIcon: "🎯",
+      label: "🌃 NEON",
+      labelColor: "text-cyan-300",
+      shape: "rounded-xl",
+    },
+  },
+
+  audio: {
+    leadWave: "sawtooth",
+    subWave: "sine",
+    fx: "laser_zap",
+    reverbMix: 0.28,
+    rhythmStyle: "synth",
+    tempoBpm: 128,
+    scale: Array.of(220, 277.18, 329.63, 440, 554.37, 659.25, 880, 1108.73),
+  },
+};
+
+export default cyberpunk_neon_theme;

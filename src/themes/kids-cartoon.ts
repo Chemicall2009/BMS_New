@@ -1,12 +1,14 @@
 import type { ThemePlugin } from "./types";
 
 const kids_cartoon_theme: ThemePlugin = {
-  id: "kids-cartoon", name: "Мультики", category: "kids", emoji: "🐻",
-  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
+  id: "kids-cartoon", name: "Мультики", category: "kids",
+  genre: "Детский мульт", styleLabel: "ULTRA+",
+  emoji: "🐻",
+  previewBg: "linear-gradient(180deg,#7DD3FC 0%,#FBBF24 55%,#FEF3C7 100%)",
   board: {
     bg: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]",
     headerBg: "bg-white/85 text-[#451A03] border-b-2 border-orange-400",
-    accent: "bg-[#F59E0B]",
+    accent: "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]",
     accentText: "text-[#EA580C]",
     cardBg: "bg-white/95",
     cardBorder: "border-[#FB923C]/45 border-2",
@@ -14,7 +16,7 @@ const kids_cartoon_theme: ThemePlugin = {
     textSecondary: "text-[#78350F]",
     tableHeaderBg: "bg-[#FBBF24]/35",
     tableRowHover: "hover:bg-[#FBBF24]/15",
-    tableRowActive: "bg-[#FBBF24]/45",
+    tableRowActive: "bg-[#FBBF24]/45 border-l-4 border-[#EC4899]",
     timerBg: "bg-[#EC4899]",
     timerBorder: "border-[#FBCFE8]",
     timerText: "text-white",
@@ -22,36 +24,57 @@ const kids_cartoon_theme: ThemePlugin = {
     tickerText: "text-[#FEF3C7]",
     glowColor: "rgba(251,191,36,0.25)",
     fontFamily: "font-sans font-black",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--kids-cartoon",
-    accentGlow: "shadow-lg",
-    customCss: `.tv-theme-fx--kids-cartoon{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+    customCss: `.tv-theme-kids-cartoon{background:#7DD3FC}
+.tv-theme-fx--kids-cartoon{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--kids-cartoon{display:none!important}
-[data-quality="2"] .tv-theme-fx--kids-cartoon{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
-[data-quality="3"] .tv-theme-fx--kids-cartoon,[data-quality="4"] .tv-theme-fx--kids-cartoon,[data-quality="5"] .tv-theme-fx--kids-cartoon, [data-quality="6"] .tv-theme-fx--kids-cartoon {background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:256px 256px}
-[data-quality="4"] .tv-theme-fx--kids-cartoon,[data-quality="5"] .tv-theme-fx--kids-cartoon,[data-quality="6"] .tv-theme-fx--kids-cartoon{animation:tvFx_kids_cartoon 2.4s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--kids-cartoon::before,[data-quality="6"] .tv-theme-fx--kids-cartoon::before{content:"";position:absolute;inset:0;transform:translateZ(0);backface-visibility:hidden;will-change:opacity;background-image:radial-gradient(3px 3px at 20% 30%,#fde047 75%,transparent),radial-gradient(3px 3px at 55% 70%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 82% 25%,#f472b6 75%,transparent);background-size:256px 256px;animation:tvFx_kids_cartoon 1.8s ease-in-out infinite reverse}
-@keyframes tvFx_kids_cartoon{0%,100%{opacity:.45}50%{opacity:1}}`,
+[data-quality="2"] .tv-theme-fx--kids-cartoon{border:3px solid rgba(245,158,11,.5)}
+[data-quality="3"] .tv-theme-fx--kids-cartoon{border:3px solid rgba(236,72,153,.65);background-image:radial-gradient(ellipse 22px 10px at 18% 24%,rgba(255,255,255,.75) 62%,transparent 76%),radial-gradient(ellipse 18px 8px at 54% 66%,rgba(255,255,255,.65) 62%,transparent 76%),radial-gradient(4px 4px at 84% 32%,#FBBF24 66%,transparent 78%);background-size:256px 256px;opacity:.45}
+[data-quality="4"] .tv-theme-fx--kids-cartoon,[data-quality="5"] .tv-theme-fx--kids-cartoon,[data-quality="6"] .tv-theme-fx--kids-cartoon{border:3px solid rgba(236,72,153,.65);background-image:radial-gradient(ellipse 26px 12px at 14% 20%,rgba(255,255,255,.85) 60%,transparent 76%),radial-gradient(ellipse 20px 9px at 46% 66%,rgba(255,255,255,.75) 60%,transparent 76%),radial-gradient(5px 5px at 78% 28%,#FBBF24 62%,transparent 78%),radial-gradient(4px 4px at 88% 78%,#EC4899 62%,transparent 78%);background-size:256px 256px;opacity:.5}
+[data-quality="4"] .tv-theme-fx--kids-cartoon::before,[data-quality="5"] .tv-theme-fx--kids-cartoon::before,[data-quality="6"] .tv-theme-fx--kids-cartoon::before{content:"";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(ellipse 30px 13px at 10% 18%,rgba(255,255,255,.9) 58%,transparent 76%),radial-gradient(ellipse 24px 11px at 30% 56%,rgba(255,255,255,.8) 58%,transparent 76%),radial-gradient(ellipse 34px 15px at 50% 26%,rgba(255,255,255,.85) 58%,transparent 76%),radial-gradient(ellipse 22px 10px at 70% 72%,rgba(255,255,255,.75) 58%,transparent 76%),radial-gradient(ellipse 28px 12px at 88% 22%,rgba(255,255,255,.8) 58%,transparent 76%);background-size:256px 256px;opacity:.62;animation:kcA 4.6s linear infinite}
+[data-quality="5"] .tv-theme-fx--kids-cartoon,[data-quality="6"] .tv-theme-fx--kids-cartoon{border:4px solid rgba(236,72,153,.65)}
+[data-quality="5"] .tv-theme-fx--kids-cartoon::after,[data-quality="6"] .tv-theme-fx--kids-cartoon::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(5px 4px at 16% 26%,#FBBF24 66%,transparent 78%),radial-gradient(4px 5px at 34% 68%,#EC4899 66%,transparent 78%),radial-gradient(5px 4px at 52% 20%,#7DD3FC 66%,transparent 78%),radial-gradient(4px 5px at 70% 62%,#4ADE80 66%,transparent 78%),radial-gradient(5px 4px at 86% 32%,#F97316 66%,transparent 78%),radial-gradient(4px 4px at 94% 78%,#A855F7 66%,transparent 78%);background-size:256px 256px;opacity:.52;animation:kcB 6.4s linear infinite}
+[data-quality="4"].tv-theme-kids-cartoon::after,[data-quality="5"].tv-theme-kids-cartoon::after,[data-quality="6"].tv-theme-kids-cartoon::after{content:"🐻 МУЛЬТ-СТРАЙК! ВСЕ КЕГЛИ УПАЛИ! 🎈";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#F59E0B,#FBBF24,#EC4899);border:3px solid #fff;color:#451A03;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:kcC 18s ease-in-out infinite}
+@keyframes kcA{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes kcB{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes kcC{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
   },
-  idle: { bgClass: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]", textClass: "text-[#EA580C]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🐻", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
-  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: {
-    bg: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]",
-    trophy: "🐻",
-    title: "МУЛЬТ-ТУРНИР ЗАВЕРШЁН!",
-    subtitle: "ДРУЖБА И МЕТКОСТЬ ПОБЕДИЛИ!",
-    winnerBadge: "🌟 ГЛАВНЫЙ ГЕРОЙ",
-    titleClass: "text-[#FEF3C7]",
+  idle: {
+    bgClass: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]", textClass: "text-[#EA580C]",
+    ballClass: "bg-white/15 border-2 border-current",
+    emoji: "🐻", phase2: "МИШКА ЖДЁТ ТВОЙ БРОСОК!", cta: "Мультяшный страйк — и все кегли упадут!",
   },
+  standby: { color: "#F59E0B", rgb: "245,158,11", second: "#7DD3FC", gradient: "from-sky-300 via-amber-300 to-orange-400" },
+  postGame: { bg: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]", trophy: "🐻", title: "МУЛЬТ-ТУРНИР ЗАВЕРШЁН!", subtitle: "ДРУЖБА И МЕТКОСТЬ ПОБЕДИЛИ!", winnerBadge: "🌟 ГЛАВНЫЙ ГЕРОЙ", titleClass: "text-[#EA580C]" },
   banners: {
-    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🐻 Мультфильмы",
-    emojis: { STRIKE: ["🐻","🦁","⭐","🎈"], _any: ["🐻","🦁"] },
-    phrases: { good: ["МОЛОДЕЦ, {NAME}! ВСЕ КЕГЛИ УПАЛИ!"], bad: ["МИШКА ВЕРИТ В ТЕБЯ, {NAME}!"] },
+    border: "#F59E0B", glow: "rgba(251,191,36,0.8)", badge: "🐻 Мультики", anim: "spark",
+    emojis: { STRIKE: ["🐻","🦁","⭐","🎈"], SPARE: ["🎈","🐰","✨"], TURKEY: ["👑","🐻","⭐","🏆"], PERFECT: ["👑","💎","🌟","🏆"], FOUL: ["⚠️","🚫"], _any: ["🐻","🎈"] },
+    phrases: { good: ["МОЛОДЕЦ, {NAME}! ВСЕ КЕГЛИ УПАЛИ!","ВОТ ЭТО СИЛА, {NAME}!","МУЛЬТЯШНЫЙ СТРАЙК ОТ {NAME}!"], bad: ["МИШКА ВЕРИТ В ТЕБЯ, {NAME}!","ПОПРОБУЙ ЕЩЁ РАЗОК, {NAME}!"] },
   },
-  mascots: [{ emoji: "🐻", anim: "pulse", quotes: ["МОЛОДЕЦ, {NAME}! ВСЕ КЕГЛИ УПАЛИ!"] }],
-  ballIndicator: { style: "kids-stars" },
+  mascots: [
+    { emoji: "🐻", anim: "pulse", quotes: ["МОЛОДЕЦ, {NAME}!","МИШКА БОЛЕЕТ ЗА {NAME}!"] },
+    { emoji: "🎈", anim: "float", quotes: ["ШARIK ЛЕТИТ К ПОБЕДЕ, {NAME}!"] },
+  ],
+  ballIndicator: {
+    style: "kids-stars",
+    custom: {
+      frameBg: "bg-white/95",
+      frameBorder: "border-[#F59E0B]",
+      closedCls: "bg-gradient-to-br from-[#FBBF24] to-[#EC4899] border-white text-white scale-105",
+      missCls: "bg-[#FEF3C7] border-[#FB923C] text-[#78350F]",
+      aimCls: "bg-[#7DD3FC] border-[#EA580C] text-[#451A03] animate-pulse",
+      readyCls: "bg-white/70 border-[#FB923C]/40 text-[#78350F]/50",
+      closedIcon: "⭐",
+      missIcon: "🐰",
+      aimIcon: "🎈",
+      label: "🐻 МУЛЬТ",
+      labelColor: "text-[#EA580C]",
+      shape: "rounded-full",
+    },
+  },
   audio: {
-    leadWave: "triangle", subWave: "sine", fx: "cartoon_boing",
-    reverbMix: 0.12, rhythmStyle: "playful", scale: [523,659,784,880,1047,1175,1319,1568],
+    leadWave: "triangle", subWave: "sine", fx: "cartoon_boing", reverbMix: 0.12, rhythmStyle: "playful", tempoBpm: 126, scale: Array.of(523.25,659.25,783.99,880.0,1046.5,1174.66,1318.51,1567.98),
   },
 };
 export default kids_cartoon_theme;

@@ -1,21 +1,22 @@
 import type { ThemePlugin } from "./types";
 
 const retro_8bit_theme: ThemePlugin = {
-  id: "retro-8bit", name: "Ретро 8-Бит", category: "games", emoji: "👾",
-  previewBg: "linear-gradient(135deg,#000 0%,#052e16 55%,#22c55e 100%)",
+  id: "retro-8bit", name: "Ретро 8-Бит", category: "games",
+  genre: "8-Bit Аркада", styleLabel: "ULTRA+",
+  emoji: "👾",
+  previewBg: "linear-gradient(135deg,#000 0%,#052e16 50%,#4ade80 100%)",
   board: {
     bg: "bg-black",
     headerBg: "bg-[#041409]/95 text-[#4ade80] border-b-2 border-[#4ade80]",
     accent: "bg-[#4ade80]",
     accentText: "text-[#4ade80]",
-    accentGlow: "shadow-[0_0_28px_rgba(74,222,128,0.65)]",
     cardBg: "bg-[#051a0c]/90",
     cardBorder: "border-[#4ade80]/50 border-2",
     textPrimary: "text-[#dcfce7]",
     textSecondary: "text-[#4ade80]/80",
     tableHeaderBg: "bg-[#22c55e]/20",
     tableRowHover: "hover:bg-[#4ade80]/10",
-    tableRowActive: "bg-[#4ade80]/20",
+    tableRowActive: "bg-[#4ade80]/20 border-l-4 border-[#facc15]",
     timerBg: "bg-[#16a34a]",
     timerBorder: "border-[#4ade80]",
     timerText: "text-white",
@@ -23,43 +24,57 @@ const retro_8bit_theme: ThemePlugin = {
     tickerText: "text-[#4ade80]",
     glowColor: "rgba(74,222,128,0.25)",
     fontFamily: "font-mono uppercase",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--retro-8bit",
-    customCss: `@keyframes retroStars{0%,100%{opacity:.45}50%{opacity:1}}
-.tv-theme-fx--retro-8bit{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+    customCss: `.tv-theme-retro-8bit{background:#000}
+.tv-theme-fx--retro-8bit{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--retro-8bit{display:none!important}
-[data-quality="2"] .tv-theme-fx--retro-8bit{background-image:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(74,222,128,.12) 3px,rgba(74,222,128,.12) 4px)}
-[data-quality="3"] .tv-theme-fx--retro-8bit,[data-quality="4"] .tv-theme-fx--retro-8bit,[data-quality="5"] .tv-theme-fx--retro-8bit, [data-quality="6"] .tv-theme-fx--retro-8bit {background-image:radial-gradient(2.5px 2.5px at 14% 20%,#4ade80 80%,transparent),radial-gradient(2.5px 2.5px at 42% 55%,#facc15 80%,transparent),radial-gradient(2.5px 2.5px at 72% 35%,#38bdf8 80%,transparent),radial-gradient(2.5px 2.5px at 88% 78%,#f43f5e 80%,transparent);background-size:256px 256px;animation:retroStars 10s linear infinite}
-[data-quality="4"] .tv-theme-fx--retro-8bit::before,[data-quality="5"] .tv-theme-fx--retro-8bit::before, [data-quality="6"] .tv-theme-fx--retro-8bit::before {content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(74,222,128,.14) 3px,rgba(74,222,128,.14) 4px)}
-[data-quality="5"] .tv-theme-fx--retro-8bit::after, [data-quality="6"] .tv-theme-fx--retro-8bit::after {content:"";position:absolute;inset:0;background-image:radial-gradient(8px 8px at 22% 30%,#4ade80 40%,transparent),radial-gradient(8px 8px at 78% 70%,#facc15 40%,transparent);background-size:256px 256px;animation:retroStars 6s linear infinite}`,
+[data-quality="2"] .tv-theme-fx--retro-8bit{border:3px solid rgba(74,222,128,.5)}
+[data-quality="3"] .tv-theme-fx--retro-8bit{border:3px solid rgba(74,222,128,.7);background-image:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(74,222,128,.10) 3px,rgba(74,222,128,.10) 4px),radial-gradient(2px 2px at 16% 24%,#4ade80 78%,transparent),radial-gradient(2px 2px at 52% 66%,#facc15 78%,transparent),radial-gradient(2px 2px at 84% 32%,#38bdf8 78%,transparent);background-size:256px 256px;opacity:.45}
+[data-quality="4"] .tv-theme-fx--retro-8bit,[data-quality="5"] .tv-theme-fx--retro-8bit,[data-quality="6"] .tv-theme-fx--retro-8bit{border:3px solid rgba(74,222,128,.7);background-image:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(74,222,128,.13) 3px,rgba(74,222,128,.13) 4px),radial-gradient(2.5px 2.5px at 14% 20%,#4ade80 76%,transparent),radial-gradient(2.5px 2.5px at 46% 66%,#facc15 76%,transparent),radial-gradient(2px 2px at 78% 28%,#38bdf8 76%,transparent),radial-gradient(2px 2px at 88% 78%,#f43f5e 76%,transparent);background-size:256px 256px;opacity:.5}
+[data-quality="4"] .tv-theme-fx--retro-8bit::before,[data-quality="5"] .tv-theme-fx--retro-8bit::before,[data-quality="6"] .tv-theme-fx--retro-8bit::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2px 2px at 10% 18%,#fff 72%,transparent),radial-gradient(3px 3px at 28% 58%,#4ade80 72%,transparent),radial-gradient(2px 2px at 46% 28%,#facc15 72%,transparent),radial-gradient(2.5px 2.5px at 64% 74%,#38bdf8 72%,transparent),radial-gradient(2px 2px at 80% 22%,#fff 72%,transparent),radial-gradient(3px 3px at 92% 62%,#f43f5e 72%,transparent);background-size:256px 256px;opacity:.62;animation:r8A 4.6s linear infinite}
+[data-quality="5"] .tv-theme-fx--retro-8bit,[data-quality="6"] .tv-theme-fx--retro-8bit{border:4px solid rgba(74,222,128,.7)}
+[data-quality="5"] .tv-theme-fx--retro-8bit::after,[data-quality="6"] .tv-theme-fx--retro-8bit::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2.5px 16px at 16% 26%,#fff 24%,#4ade80 62%,transparent 76%),radial-gradient(2.5px 18px at 34% 68%,#fff 24%,#facc15 62%,transparent 76%),radial-gradient(2.5px 16px at 52% 20%,#fff 24%,#38bdf8 62%,transparent 76%),radial-gradient(2.5px 18px at 70% 62%,#fff 24%,#4ade80 62%,transparent 76%),radial-gradient(2.5px 16px at 86% 32%,#fff 24%,#f43f5e 62%,transparent 76%),radial-gradient(2px 14px at 94% 78%,#fff 24%,#facc15 62%,transparent 76%);background-size:256px 256px;opacity:.52;animation:r8B 6.4s linear infinite}
+[data-quality="4"].tv-theme-retro-8bit::after,[data-quality="5"].tv-theme-retro-8bit::after,[data-quality="6"].tv-theme-retro-8bit::after{content:"👾 NEW HIGH SCORE · 1-UP! 🕹️";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:4px;background:linear-gradient(90deg,#052e16,#16a34a,#4ade80);border:2px solid #4ade80;color:#000;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:r8C 18s ease-in-out infinite}
+@keyframes r8A{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes r8B{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes r8C{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
   },
-  idle: { bgClass: "bg-black",
-    textClass: "text-green-400 font-mono tracking-widest",
-    ballClass: "bg-transparent border-4 border-green-400",
-    phase2: "INSERT COIN • PRESS START!",
-    cta: "Побей аркадный рекорд!",
-    emoji: "👾" },
+  idle: {
+    bgClass: "bg-black", textClass: "text-[#4ade80]",
+    ballClass: "bg-white/15 border-2 border-current",
+    emoji: "👾", phase2: "INSERT COIN • PRESS START!", cta: "Побей аркадный рекорд!",
+  },
   standby: { color: "#4ade80", rgb: "74,222,128", second: "#facc15", gradient: "from-green-300 via-emerald-400 to-yellow-400" },
-  postGame: {
-    bg: "bg-black",
-    trophy: "👾",
-    title: "GAME OVER • NEW HIGH SCORE!",
-    subtitle: "ВПИШИ ИМЯ В ЗАЛ СЛАВЫ 8-BIT!",
-    winnerBadge: "🕹️ ARCADE LEGEND",
-    titleClass: "text-[#4ade80]",
-  },
+  postGame: { bg: "bg-black", trophy: "👾", title: "GAME OVER • NEW HIGH SCORE!", subtitle: "ВПИШИ ИМЯ В ЗАЛ СЛАВЫ 8-BIT!", winnerBadge: "🕹️ ARCADE LEGEND", titleClass: "text-[#4ade80]" },
   banners: {
-    border: "#4ade80", glow: "rgba(74,222,128,0.85)", badge: "👾 8-BIT COMBO", anim: "spark",
-    emojis: { STRIKE: ["👾","🕹️","❤️","⚡"], _any: ["👾","🕹️"] },
-    phrases: { good: ["CRITICAL HIT! {NAME} +1000 PTS!","COMBO X10 ОТ {NAME}!"], bad: ["TRY AGAIN, {NAME}! ЖИЗНИ ЕЩЁ ЕСТЬ!"] },
+    border: "#4ade80", glow: "rgba(74,222,128,0.85)", badge: "👾 Ретро 8-Бит", anim: "spark",
+    emojis: { STRIKE: ["👾","🕹️","❤️","⚡"], SPARE: ["🕹️","💚","✨"], TURKEY: ["👑","👾","⚡","🏆"], PERFECT: ["👑","💎","👾","🌟"], FOUL: ["⚠️","🚫"], _any: ["👾","🕹️"] },
+    phrases: { good: ["CRITICAL HIT! {NAME} +1000 PTS!","COMBO X10 ОТ {NAME}!","1-UP ДЛЯ {NAME}!"], bad: ["TRY AGAIN, {NAME}! ЖИЗНИ ЕЩЁ ЕСТЬ!","CONTINUE? ЖМИ СТАРТ, {NAME}!"] },
   },
   mascots: [
-    { emoji: "👾", anim: "patrol", quotes: ["INSERT COIN • ВРЕМЯ СТРАЙКА!"] },
-    { emoji: "🕹️", anim: "pulse", quotes: ["Жми на старт!"] },
+    { emoji: "👾", anim: "patrol", quotes: ["INSERT COIN, {NAME}!","8-BIT POWER, {NAME}!"] },
+    { emoji: "🕹️", anim: "pulse", quotes: ["ЖМИ НА СТАРТ, {NAME}!"] },
   ],
-  ballIndicator: { style: "retro-hearts" },
+  ballIndicator: {
+    style: "retro-hearts",
+    custom: {
+      frameBg: "bg-black/95",
+      frameBorder: "border-[#4ade80]",
+      closedCls: "bg-[#4ade80]/25 border-[#4ade80] text-[#4ade80] scale-105",
+      missCls: "bg-[#1a0505] border-[#f43f5e] text-[#f43f5e]",
+      aimCls: "bg-[#facc15]/20 border-[#facc15] text-[#facc15] animate-pulse",
+      readyCls: "bg-[#050a05] border-[#4ade80]/35 text-[#4ade80]/40",
+      closedIcon: "❤️",
+      missIcon: "💔",
+      aimIcon: "👾",
+      label: "👾 1UP",
+      labelColor: "text-[#4ade80]",
+      shape: "rounded-md",
+    },
+  },
   audio: {
-    leadWave: "square", subWave: "square", fx: "laser_zap",
-    reverbMix: 0.1, rhythmStyle: "arcade", scale: [262,294,330,392,440,523,587,659],
+    leadWave: "square", subWave: "square", fx: "laser_zap", reverbMix: 0.1, rhythmStyle: "arcade", tempoBpm: 140, scale: Array.of(261.63,293.66,329.63,392.0,440.0,523.25,587.33,659.25),
   },
 };
 export default retro_8bit_theme;

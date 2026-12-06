@@ -1,12 +1,14 @@
 import type { ThemePlugin } from "./types";
 
 const kolobok_theme: ThemePlugin = {
-  id: "kolobok", name: "Колобок", category: "kids", emoji: "🥯",
-  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
+  id: "kolobok", name: "Колобок", category: "kids",
+  genre: "Русская сказка", styleLabel: "ULTRA+",
+  emoji: "🥯",
+  previewBg: "linear-gradient(135deg,#fef9c3 0%,#f59e0b 50%,#15803d 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
     headerBg: "bg-[#b45309]/95 text-[#fef3c7] border-b-4 border-[#15803d]",
-    accent: "bg-[#d97706]",
+    accent: "bg-gradient-to-r from-[#d97706] to-[#fde047]",
     accentText: "text-[#92400e]",
     cardBg: "bg-[#fffbeb]/95",
     cardBorder: "border-[#f59e0b] border-2",
@@ -14,7 +16,7 @@ const kolobok_theme: ThemePlugin = {
     textSecondary: "text-[#78350f]",
     tableHeaderBg: "bg-[#fef08a]",
     tableRowHover: "hover:bg-[#fef9c3]",
-    tableRowActive: "bg-[#fde047]/70",
+    tableRowActive: "bg-[#fde047]/70 border-l-4 border-[#15803d]",
     timerBg: "bg-[#15803d]",
     timerBorder: "border-[#fef08a]",
     timerText: "text-white",
@@ -22,36 +24,57 @@ const kolobok_theme: ThemePlugin = {
     tickerText: "text-[#fef3c7]",
     glowColor: "rgba(217,119,6,0.22)",
     fontFamily: "font-serif font-bold",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--kolobok",
-    accentGlow: "shadow-lg",
-    customCss: `.tv-theme-fx--kolobok{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+    customCss: `.tv-theme-kolobok{background:#d97706}
+.tv-theme-fx--kolobok{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--kolobok{display:none!important}
-[data-quality="2"] .tv-theme-fx--kolobok{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
-[data-quality="3"] .tv-theme-fx--kolobok,[data-quality="4"] .tv-theme-fx--kolobok,[data-quality="5"] .tv-theme-fx--kolobok, [data-quality="6"] .tv-theme-fx--kolobok {background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:256px 256px}
-[data-quality="4"] .tv-theme-fx--kolobok,[data-quality="5"] .tv-theme-fx--kolobok,[data-quality="6"] .tv-theme-fx--kolobok{animation:tvFx_kolobok 2.4s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--kolobok::before,[data-quality="6"] .tv-theme-fx--kolobok::before{content:"";position:absolute;inset:0;transform:translateZ(0);backface-visibility:hidden;will-change:opacity;background-image:radial-gradient(3px 3px at 20% 30%,#facc15 75%,transparent),radial-gradient(3px 3px at 55% 70%,#fb923c 75%,transparent),radial-gradient(3px 3px at 82% 25%,#fef08a 75%,transparent);background-size:256px 256px;animation:tvFx_kolobok 1.8s ease-in-out infinite reverse}
-@keyframes tvFx_kolobok{0%,100%{opacity:.45}50%{opacity:1}}`,
+[data-quality="2"] .tv-theme-fx--kolobok{border:3px solid #d977068c}
+[data-quality="3"] .tv-theme-fx--kolobok{border:3px solid #15803da6;background-image:radial-gradient(circle 7px at 18% 24%,#fde047 70%,#b45309 84%,transparent),radial-gradient(circle 6px at 52% 66%,#fbbf24 70%,#92400e 84%,transparent),radial-gradient(circle 6px at 84% 32%,#fef08a 70%,#d97706 84%,transparent);background-size:256px 256px;opacity:.45}
+[data-quality="4"] .tv-theme-fx--kolobok,[data-quality="5"] .tv-theme-fx--kolobok,[data-quality="6"] .tv-theme-fx--kolobok{border:3px solid #15803dd9;background-image:radial-gradient(circle 8px at 14% 20%,#fef9c3 62%,#fde047 76%,#b45309 88%,transparent),radial-gradient(circle 7px at 46% 66%,#fffbeb 62%,#fbbf24 76%,#92400e 88%,transparent),radial-gradient(circle 7px at 78% 28%,#fef08a 62%,#f59e0b 76%,#78350f 88%,transparent),radial-gradient(circle 6px at 88% 78%,#fef9c3 62%,#fde047 76%,#b45309 88%,transparent);background-size:256px 256px;opacity:.5}
+[data-quality="4"] .tv-theme-fx--kolobok::before,[data-quality="5"] .tv-theme-fx--kolobok::before,[data-quality="6"] .tv-theme-fx--kolobok::before{content:"";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 9px at 10% 18%,#fffbeb 58%,#fde047 74%,#b45309 88%,transparent),radial-gradient(circle 8px at 28% 58%,#fef9c3 58%,#fbbf24 74%,#92400e 88%,transparent),radial-gradient(circle 10px at 46% 28%,#fffbeb 58%,#fde047 74%,#78350f 88%,transparent),radial-gradient(circle 8px at 64% 74%,#fef08a 58%,#f59e0b 74%,#b45309 88%,transparent),radial-gradient(circle 9px at 80% 22%,#fffbeb 58%,#fde047 74%,#92400e 88%,transparent),radial-gradient(circle 7px at 92% 62%,#fef9c3 58%,#fbbf24 74%,#78350f 88%,transparent);background-size:256px 256px;opacity:.62;animation:kbA 4.4s linear infinite}
+[data-quality="5"] .tv-theme-fx--kolobok,[data-quality="6"] .tv-theme-fx--kolobok{border:4px solid #15803d}
+[data-quality="5"] .tv-theme-fx--kolobok::after,[data-quality="6"] .tv-theme-fx--kolobok::after{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2.5px 16px at 16% 26%,#fef08a 30%,#d97706 66%,transparent 78%),radial-gradient(3px 18px at 34% 68%,#fde047 30%,#b45309 66%,transparent 78%),radial-gradient(2.5px 16px at 52% 20%,#fef9c3 30%,#15803d 66%,transparent 78%),radial-gradient(3px 18px at 70% 62%,#fef08a 30%,#d97706 66%,transparent 78%),radial-gradient(2.5px 16px at 86% 32%,#fde047 30%,#15803d 66%,transparent 78%),radial-gradient(2px 14px at 94% 78%,#fef9c3 30%,#b45309 66%,transparent 78%);background-size:256px 256px;opacity:.52;animation:kbB 6.2s linear infinite}
+[data-quality="4"].tv-theme-kolobok::after,[data-quality="5"].tv-theme-kolobok::after,[data-quality="6"].tv-theme-kolobok::after{content:"🥯 КОЛОБОК КАТИТСЯ К ПОБЕДЕ! 🌾";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#78350f,#d97706,#15803d);border:2px solid #fef08a;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:kbBanner 18s ease-in-out infinite}
+@keyframes kbA{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes kbB{0%{transform:translate3d(0,-40px,0)}100%{transform:translate3d(0,24px,0)}}
+@keyframes kbBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
   },
-  idle: { bgClass: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", textClass: "text-[#92400e]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🥯", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
-  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: {
-    bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
-    trophy: "🥯",
-    title: "ВОТ И СКАЗОЧКЕ КОНЕЦ!",
-    subtitle: "КТО ВЫБИЛ БОЛЬШЕ — ТОТ МОЛОДЕЦ!",
-    winnerBadge: "🥯 ГЕРОЙ СКАЗКИ",
-    titleClass: "text-[#fef08a]",
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", textClass: "text-[#92400e]",
+    ballClass: "bg-white/15 border-2 border-current",
+    emoji: "🥯", phase2: "КОЛОБОК КАТИТСЯ ПО ДОРОЖКЕ!", cta: "Сказочный бросок — и от лисы уйдёшь!",
   },
+  standby: { color: "#d97706", rgb: "217,119,6", second: "#15803d", gradient: "from-yellow-200 via-amber-400 to-green-600" },
+  postGame: { bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", trophy: "🥯", title: "ВОТ И СКАЗОЧКЕ КОНЕЦ!", subtitle: "КТО ВЫБИЛ БОЛЬШЕ — ТОТ МОЛОДЕЦ!", winnerBadge: "🥯 ГЕРОЙ СКАЗКИ", titleClass: "text-[#92400e]" },
   banners: {
-    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🥯 Колобок · Сказка",
-    emojis: { STRIKE: ["🥯","🦊","🐻","🌟"], _any: ["🥯","🦊"] },
-    phrases: { good: ["И ОТ БАБУШКИ УШЁЛ, И СТРАЙК ВЫБИЛ {NAME}!"], bad: ["НЕ ПОПАДИСЬ ЛИСЕ, {NAME}!"] },
+    border: "#d97706", glow: "rgba(217,119,6,0.75)", badge: "🥯 Колобок", anim: "spark",
+    emojis: { STRIKE: ["🥯","🦊","🐻","🌟"], SPARE: ["🌾","🥯","✨"], TURKEY: ["👑","🥯","🌟","🏆"], PERFECT: ["👑","💎","🥯","🌟"], FOUL: ["⚠️","🚫"], _any: ["🥯","🌾"] },
+    phrases: { good: ["И ОТ БАБУШКИ УШЁЛ, И СТРАЙК ВЫБИЛ {NAME}!","СКАЗОЧНЫЙ БРОСОК, {NAME}!","КОЛОБОК КАТИТСЯ К ПОБЕДЕ, {NAME}!"], bad: ["НЕ ПОПАДИСЬ ЛИСЕ, {NAME}!","КАТИСЬ ПО ДОРОЖКЕ, {NAME}!"] },
   },
-  mascots: [{ emoji: "🥯", anim: "pulse", quotes: ["И ОТ БАБУШКИ УШЁЛ, И СТРАЙК ВЫБИЛ {NAME}!"] }],
-  ballIndicator: { style: "kolobok-buns" },
+  mascots: [
+    { emoji: "🥯", anim: "roll", quotes: ["Я ОТ БАБУШКИ УШЁЛ, {NAME}!","КАЧУСЬ К СТРАЙКУ, {NAME}!"] },
+    { emoji: "🦊", anim: "patrol", quotes: ["ЛИСА НЕ ДОГОНИТ {NAME}!"] },
+  ],
+  ballIndicator: {
+    style: "kolobok-buns",
+    custom: {
+      frameBg: "bg-[#78350f]/95",
+      frameBorder: "border-[#fde047]",
+      closedCls: "bg-gradient-to-br from-[#fde047] to-[#d97706] border-[#fffbeb] text-[#451a03] scale-105",
+      missCls: "bg-[#451a03] border-[#92400e] text-[#fde68a]",
+      aimCls: "bg-[#15803d] border-[#fef08a] text-white animate-pulse",
+      readyCls: "bg-[#2d1206] border-[#f59e0b]/35 text-[#fde68a]/45",
+      closedIcon: "🥯",
+      missIcon: "🦊",
+      aimIcon: "🌾",
+      label: "🥯 СКАЗКА",
+      labelColor: "text-[#fde047]",
+      shape: "rounded-full",
+    },
+  },
   audio: {
-    leadWave: "triangle", subWave: "sine", fx: "wood_knock",
-    reverbMix: 0.14, rhythmStyle: "warm", scale: [392,440,494,523,587,659,784,880],
+    leadWave: "triangle", subWave: "sine", fx: "wood_knock", reverbMix: 0.14, rhythmStyle: "folk", tempoBpm: 104, scale: Array.of(392.0,440.0,493.88,523.25,587.33,659.25,783.99,880.0),
   },
 };
 export default kolobok_theme;

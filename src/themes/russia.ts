@@ -1,12 +1,14 @@
 import type { ThemePlugin } from "./types";
 
 const russia_theme: ThemePlugin = {
-  id: "russia", name: "Россия", category: "custom", emoji: "🇷🇺",
-  previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
+  id: "russia", name: "Россия", category: "sport",
+  genre: "Патриотика", styleLabel: "ULTRA+",
+  emoji: "🇷🇺",
+  previewBg: "linear-gradient(180deg,#ffffff 0%,#0039A6 50%,#D52B1E 100%)",
   board: {
     bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]",
     headerBg: "bg-[#0039A6]/95 text-white border-b-4 border-[#D52B1E]",
-    accent: "bg-[#0039A6]",
+    accent: "bg-gradient-to-r from-[#0039A6] to-[#D52B1E]",
     accentText: "text-[#D52B1E]",
     cardBg: "bg-white/95",
     cardBorder: "border-[#0039A6]/45 border-2",
@@ -14,7 +16,7 @@ const russia_theme: ThemePlugin = {
     textSecondary: "text-[#0039A6]",
     tableHeaderBg: "bg-[#0039A6]/15",
     tableRowHover: "hover:bg-[#0039A6]/10",
-    tableRowActive: "bg-[#D52B1E]/15",
+    tableRowActive: "bg-[#D52B1E]/15 border-l-4 border-[#D52B1E]",
     timerBg: "bg-[#D52B1E]",
     timerBorder: "border-white",
     timerText: "text-white",
@@ -22,36 +24,57 @@ const russia_theme: ThemePlugin = {
     tickerText: "text-white",
     glowColor: "rgba(0,57,166,0.16)",
     fontFamily: "font-sans font-bold",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--russia",
-    accentGlow: "shadow-lg",
-    customCss: `.tv-theme-fx--russia{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+    customCss: `.tv-theme-russia{background:#0039A6}
+.tv-theme-fx--russia{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--russia{display:none!important}
-[data-quality="2"] .tv-theme-fx--russia{background-image:radial-gradient(ellipse at 50% 50%,#38bdf822 0%,transparent 55%)}
-[data-quality="3"] .tv-theme-fx--russia,[data-quality="4"] .tv-theme-fx--russia,[data-quality="5"] .tv-theme-fx--russia, [data-quality="6"] .tv-theme-fx--russia {background-image:radial-gradient(3px 3px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3px 3px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3px 3px at 82% 38%,#fde047 75%,transparent);background-size:256px 256px}
-[data-quality="4"] .tv-theme-fx--russia,[data-quality="5"] .tv-theme-fx--russia,[data-quality="6"] .tv-theme-fx--russia{animation:tvFx_russia 2.4s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--russia::before,[data-quality="6"] .tv-theme-fx--russia::before{content:"";position:absolute;inset:0;transform:translateZ(0);backface-visibility:hidden;will-change:opacity;background-image:radial-gradient(3px 3px at 20% 30%,#ffffff 75%,transparent),radial-gradient(3px 3px at 55% 70%,#3b82f6 75%,transparent),radial-gradient(3px 3px at 82% 25%,#ef4444 75%,transparent);background-size:256px 256px;animation:tvFx_russia 1.8s ease-in-out infinite reverse}
-@keyframes tvFx_russia{0%,100%{opacity:.45}50%{opacity:1}}`,
+[data-quality="2"] .tv-theme-fx--russia{border:3px solid #0039A68c}
+[data-quality="3"] .tv-theme-fx--russia{border:3px solid #D52B1Ea6;background-image:radial-gradient(3px 14px at 16% 24%,#fff 60%,transparent 76%),radial-gradient(3px 14px at 52% 66%,#0039A6 60%,transparent 76%),radial-gradient(3px 14px at 84% 32%,#D52B1E 60%,transparent 76%);background-size:256px 256px;opacity:.45}
+[data-quality="4"] .tv-theme-fx--russia,[data-quality="5"] .tv-theme-fx--russia,[data-quality="6"] .tv-theme-fx--russia{border:3px solid #D52B1Ed9;background-image:radial-gradient(3.5px 18px at 14% 20%,#fff 28%,#0039A6 68%,transparent 78%),radial-gradient(3.5px 18px at 46% 66%,#fff 28%,#D52B1E 68%,transparent 78%),radial-gradient(3px 16px at 78% 28%,#fef9c3 32%,#0039A6 70%,transparent 80%),radial-gradient(3px 16px at 88% 78%,#fff 32%,#D52B1E 70%,transparent 80%);background-size:256px 256px;opacity:.5}
+[data-quality="4"] .tv-theme-fx--russia::before,[data-quality="5"] .tv-theme-fx--russia::before,[data-quality="6"] .tv-theme-fx--russia::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 22px at 10% 18%,#fff 22%,#0039A6 62%,transparent 76%),radial-gradient(4px 5px at 28% 58%,#fff 28%,#D52B1E 66%,transparent 78%),radial-gradient(3px 24px at 46% 28%,#fff 22%,#2563eb 62%,transparent 76%),radial-gradient(4px 5px at 64% 74%,#fef08a 28%,#D52B1E 66%,transparent 78%),radial-gradient(3px 22px at 80% 22%,#fff 22%,#0039A6 62%,transparent 76%),radial-gradient(3.5px 4px at 92% 62%,#fff 28%,#ef4444 66%,transparent 78%);background-size:256px 256px;opacity:.62;animation:ruA 4.4s linear infinite}
+[data-quality="5"] .tv-theme-fx--russia,[data-quality="6"] .tv-theme-fx--russia{border:4px solid #D52B1E}
+[data-quality="5"] .tv-theme-fx--russia::after,[data-quality="6"] .tv-theme-fx--russia::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(6px 6px at 16% 24%,#fff 26%,#facc15 62%,transparent 74%),radial-gradient(5px 5px at 34% 68%,#fff 28%,#0039A6 64%,transparent 76%),radial-gradient(6px 6px at 52% 20%,#fff 26%,#D52B1E 62%,transparent 74%),radial-gradient(5px 5px at 70% 62%,#fef08a 28%,#f59e0b 64%,transparent 76%),radial-gradient(6px 6px at 86% 32%,#fff 26%,#0039A6 62%,transparent 74%),radial-gradient(5px 5px at 94% 78%,#fff 28%,#D52B1E 64%,transparent 76%);background-size:256px 256px;opacity:.52;animation:ruB 6.2s linear infinite}
+[data-quality="4"].tv-theme-russia::after,[data-quality="5"].tv-theme-russia::after,[data-quality="6"].tv-theme-russia::after{content:"🇷🇺 ВПЕРЁД, РОССИЯ! К ПОБЕДЕ! ⭐";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#0039A6,#1d4ed8,#D52B1E);border:2px solid #fff;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:ruBanner 18s ease-in-out infinite}
+@keyframes ruA{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes ruB{0%{transform:translate3d(-48px,-40px,0)}100%{transform:translate3d(0,8px,0)}}
+@keyframes ruBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
   },
-  idle: { bgClass: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", textClass: "text-[#D52B1E]", ballClass: "bg-white/20 border-2 border-white/50", emoji: "🇷🇺", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
-  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-blue-400 to-indigo-500" },
-  postGame: {
-    bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]",
-    trophy: "🇷🇺",
-    title: "ПОБЕДА! СЛАВА ЧЕМПИОНАМ!",
-    subtitle: "БОГАТЫРСКАЯ СИЛА И ТОЧНОСТЬ!",
-    winnerBadge: "🇷🇺 ЧЕМПИОН РОССИИ",
-    titleClass: "text-[#0039A6]",
+  idle: {
+    bgClass: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", textClass: "text-[#D52B1E]",
+    ballClass: "bg-white/15 border-2 border-current",
+    emoji: "🇷🇺", phase2: "ВПЕРЁД, РОССИЯ! ДОРОЖКА ЖДЁТ!", cta: "Богатырский бросок к победе!",
   },
+  standby: { color: "#0039A6", rgb: "0,57,166", second: "#D52B1E", gradient: "from-white via-blue-600 to-red-600" },
+  postGame: { bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", trophy: "🇷🇺", title: "ПОБЕДА! СЛАВА ЧЕМПИОНАМ!", subtitle: "БОГАТЫРСКАЯ СИЛА И ТОЧНОСТЬ!", winnerBadge: "🇷🇺 ЧЕМПИОН РОССИИ", titleClass: "text-[#0039A6]" },
   banners: {
-    border: "#38bdf8", glow: "rgba(56,189,248,0.7)", anim: "spark", badge: "🇷🇺 Россия · Триколор",
-    emojis: { STRIKE: ["🇷🇺","🐻","⭐","🏆"], _any: ["🇷🇺","🐻"] },
-    phrases: { good: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!"], bad: ["ТОЛЬКО ВПЕРЁД, {NAME}!"] },
+    border: "#0039A6", glow: "rgba(213,43,30,0.75)", badge: "🇷🇺 Россия", anim: "spark",
+    emojis: { STRIKE: ["🇷🇺","🐻","⭐","🏆"], SPARE: ["⭐","🇷🇺","✨"], TURKEY: ["👑","🇷🇺","⭐","🏆"], PERFECT: ["👑","💎","🇷🇺","🌟"], FOUL: ["⚠️","🚫"], _any: ["🇷🇺","⭐"] },
+    phrases: { good: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!","ВПЕРЁД, РОССИЯ! СТРАЙК {NAME}!","СЛАВА ЧЕМПИОНУ {NAME}!"], bad: ["ТОЛЬКО ВПЕРЁД, {NAME}!","СОБЕРИСЬ И ПОБЕЖДАЙ, {NAME}!"] },
   },
-  mascots: [{ emoji: "🇷🇺", anim: "pulse", quotes: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!"] }],
-  ballIndicator: { style: "russia-stars" },
+  mascots: [
+    { emoji: "🇷🇺", anim: "pulse", quotes: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!","ВПЕРЁД, РОССИЯ!"] },
+    { emoji: "⭐", anim: "float", quotes: ["ЗВЕЗДА ПОБЕДЫ ДЛЯ {NAME}!"] },
+  ],
+  ballIndicator: {
+    style: "russia-stars",
+    custom: {
+      frameBg: "bg-[#0039A6]/95",
+      frameBorder: "border-white",
+      closedCls: "bg-gradient-to-br from-white via-[#0039A6] to-[#D52B1E] border-white text-white scale-105",
+      missCls: "bg-[#0f172a] border-[#0039A6] text-[#93c5fd]",
+      aimCls: "bg-[#D52B1E] border-white text-white animate-pulse",
+      readyCls: "bg-[#001f5c] border-white/35 text-white/45",
+      closedIcon: "⭐",
+      missIcon: "🐻",
+      aimIcon: "🇷🇺",
+      label: "🇷🇺 РУСЬ",
+      labelColor: "text-white",
+      shape: "rounded-full",
+    },
+  },
   audio: {
-    leadWave: "triangle", subWave: "sine", fx: "stadium_horn",
-    reverbMix: 0.2, rhythmStyle: "royal", scale: [262,330,392,523,587,659,784,1047],
+    leadWave: "triangle", subWave: "sine", fx: "stadium_horn", reverbMix: 0.2, rhythmStyle: "royal", tempoBpm: 118, scale: Array.of(261.63,329.63,392.0,523.25,587.33,659.25,783.99,1046.5),
   },
 };
 export default russia_theme;

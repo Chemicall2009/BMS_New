@@ -34,7 +34,7 @@ export interface ThemeAudioConfig {
   leadWave: OscillatorType; subWave: OscillatorType;
   fx: string;
   reverbMix: number;
-  rhythmStyle: "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm";
+  rhythmStyle: "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm"|"folk"|"racing"|(string & {});
   scale: number[];
   tempoBpm?: number;
   melodyNotes?: number[];

@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const football_theme: ThemePlugin = {
-  id: "football", name: "Футбол · Стадион ULTRA+", category: "sport", emoji: "⚽",
+  id: "football", name: "Футбол", category: "sport", emoji: "⚽",
   previewBg: "linear-gradient(135deg,#062810 0%,#15803d 55%,#00e676 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#062810] via-[#134e24] to-[#041408]",

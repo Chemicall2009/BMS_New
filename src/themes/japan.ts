@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const japan_theme: ThemePlugin = {
   id: "japan",
-  name: "Япония · Сакура ULTRA+",
+  name: "Сакура",
   category: "movies",
   emoji: "🌸",
   previewBg: "linear-gradient(135deg, #2d1436 0%, #f472b6 55%, #fbcfe8 100%)",

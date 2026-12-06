@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const minecraft_theme: ThemePlugin = {
   id: "minecraft",
-  name: "Minecraft · Алмазный Мир ULTRA+",
+  name: "Minecraft",
   category: "games",
   emoji: "⛏️",
   previewBg: "linear-gradient(135deg, #365314 0%, #4d7c0f 45%, #0e7490 100%)",

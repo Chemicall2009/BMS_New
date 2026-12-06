@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const gta6_theme: ThemePlugin = {
-  id: "gta6", name: "GTA 6 · Вайс-Сити ULTRA+", category: "games", emoji: "🌴",
+  id: "gta6", name: "GTA 6", category: "games", emoji: "🌴",
   previewBg: "linear-gradient(135deg,#190826 0%,#ff2a85 55%,#00f0ff 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]",

@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const kill_bill_theme: ThemePlugin = {
-  id: "kill-bill", name: "Убить Билла ULTRA+", category: "movies", emoji: "⚔️",
+  id: "kill-bill", name: "Убить Билла", category: "movies", emoji: "⚔️",
   previewBg: "linear-gradient(135deg,#facc15 0%,#eab308 55%,#09090b 55%,#dc2626 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#facc15] via-[#eab308] to-[#ca8a04]",

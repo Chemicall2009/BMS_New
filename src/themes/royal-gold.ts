@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const royal_gold_theme: ThemePlugin = {
-  id: "royal-gold", name: "Королевское Золото ULTRA+", category: "classic", emoji: "👑",
+  id: "royal-gold", name: "Золото VIP", category: "classic", emoji: "👑",
   previewBg: "linear-gradient(135deg, #fbbf24, #f59e0b)",
   board: {
     bg: "bg-gradient-to-br from-[#0b0805] via-[#1c1306] to-[#0b0805]",

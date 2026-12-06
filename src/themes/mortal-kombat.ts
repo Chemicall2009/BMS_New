@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const mortal_kombat_theme: ThemePlugin = {
-  id: "mortal-kombat", name: "Mortal Kombat · Турнир ULTRA+", category: "games", emoji: "🐉",
+  id: "mortal-kombat", name: "Mortal Kombat", category: "games", emoji: "🐉",
   previewBg: "linear-gradient(135deg,#090505 0%,#991b1b 55%,#f59e0b 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",

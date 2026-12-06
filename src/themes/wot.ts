@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const wot_theme: ThemePlugin = {
-  id: "wot", name: "Мир Танков ULTRA+", category: "games", emoji: "🪖",
+  id: "wot", name: "Танки WoT", category: "games", emoji: "🪖",
   previewBg: "linear-gradient(135deg,#1a2216 0%,#3f6212 55%,#ea580c 100%)",
   board: {
     bg: "bg-gradient-to-b from-[#1a2216] via-[#242e1e] to-[#121710]",

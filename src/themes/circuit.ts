@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const circuit_theme: ThemePlugin = {
-  id: "circuit", name: "Микросхема · Плата ULTRA+", category: "custom", emoji: "🔌",
+  id: "circuit", name: "Микросхема", category: "custom", emoji: "🔌",
   previewBg: "linear-gradient(135deg, #22d3ee, #d946ef)",
   board: {
     bg: "bg-[#020617]",

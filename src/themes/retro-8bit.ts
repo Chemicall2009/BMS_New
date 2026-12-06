@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const retro_8bit_theme: ThemePlugin = {
-  id: "retro-8bit", name: "Ретро 8-бит ULTRA+", category: "games", emoji: "👾",
+  id: "retro-8bit", name: "Ретро 8-Бит", category: "games", emoji: "👾",
   previewBg: "linear-gradient(135deg,#000 0%,#052e16 55%,#22c55e 100%)",
   board: {
     bg: "bg-black",

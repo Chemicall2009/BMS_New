@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const jdm_theme: ThemePlugin = {
-  id: "jdm", name: "JDM · Токийский Дрифт ULTRA+", category: "games", emoji: "🏎️",
+  id: "jdm", name: "JDM Дрифт", category: "games", emoji: "🏎️",
   previewBg: "linear-gradient(135deg,#090d16 0%,#991b1b 55%,#38bdf8 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#090d16] via-[#171923] to-[#240b36]",

@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const paper_theme: ThemePlugin = {
   id: "paper",
-  name: "Пергамент · Летопись ULTRA+",
+  name: "Пергамент",
   category: "classic",
   emoji: "📜",
   previewBg: "linear-gradient(135deg, #f5efe6 0%, #d97706 55%, #7c2d12 100%)",

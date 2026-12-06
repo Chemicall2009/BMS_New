@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const russia_theme: ThemePlugin = {
-  id: "russia", name: "Россия · Триколор ULTRA+", category: "custom", emoji: "🇷🇺",
+  id: "russia", name: "Россия", category: "custom", emoji: "🇷🇺",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]",

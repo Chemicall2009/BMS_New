@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const pacman_theme: ThemePlugin = {
-  id: "pacman", name: "Пакман ULTRA+", category: "games", emoji: "🟡",
+  id: "pacman", name: "Pac-Man", category: "games", emoji: "🟡",
   previewBg: "linear-gradient(135deg,#000 0%,#1d4ed8 65%,#facc15 100%)",
   board: {
     bg: "bg-black",

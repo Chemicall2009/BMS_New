@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const cyber_neon_theme: ThemePlugin = {
-  id: "cyber-neon", name: "Кибер-Неон ULTRA+", category: "games", emoji: "⚡",
+  id: "cyber-neon", name: "Кибер-неон", category: "games", emoji: "⚡",
   previewBg: "linear-gradient(135deg,#050818 0%,#0891b2 55%,#d946ef 100%)",
   board: {
     bg: "bg-[#050818]",

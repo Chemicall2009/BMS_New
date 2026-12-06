@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const popit_theme: ThemePlugin = {
   id: "popit",
-  name: "Поп-Ит · Антистресс ULTRA+",
+  name: "Поп-Ит",
   category: "kids",
   emoji: "🫧",
   previewBg: "linear-gradient(135deg, #1e1b4b 0%, #ec4899 52%, #facc15 100%)",

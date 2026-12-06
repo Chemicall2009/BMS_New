@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const leather_theme: ThemePlugin = {
-  id: "leather", name: "Кожа и Виски · Клуб ULTRA+", category: "classic", emoji: "🥃",
+  id: "leather", name: "Кожа VIP", category: "classic", emoji: "🥃",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-[#1a120b]",

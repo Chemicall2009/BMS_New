@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const mario_theme: ThemePlugin = {
-  id: "mario", name: "Супер Марио ULTRA+", category: "games", emoji: "🍄",
+  id: "mario", name: "Марио", category: "games", emoji: "🍄",
   previewBg: "linear-gradient(180deg,#2563eb 0%,#60a5fa 68%,#16a34a 68%,#b45309 100%)",
   board: {
     bg: "bg-gradient-to-b from-[#1d4ed8] via-[#3b82f6] to-[#60a5fa]",

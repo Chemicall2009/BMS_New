@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const mechanism_theme: ThemePlugin = {
-  id: "mechanism", name: "Стимпанк · Механизм ULTRA+", category: "custom", emoji: "⚙️",
+  id: "mechanism", name: "Механизм", category: "custom", emoji: "⚙️",
   previewBg: "linear-gradient(135deg, #fbbf24, #f59e0b)",
   board: {
     bg: "bg-[#0b0f14]",

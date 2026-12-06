@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const fixies_theme: ThemePlugin = {
-  id: "fixies", name: "Фиксики · Тыдыщ ULTRA+", category: "kids", emoji: "🔧",
+  id: "fixies", name: "Фиксики", category: "kids", emoji: "🔧",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#fffbeb] via-[#fef3c7] to-[#fed7aa]",

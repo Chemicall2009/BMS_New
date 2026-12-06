@@ -3290,10 +3290,10 @@ React.useEffect(() => {
               {(() => {
                 const _pl = PLUGIN_THEMES[activeThemeId];
                 const _baseNames: Record<string, { emoji: string; name: string }> = {
-                  "modern-dark": { emoji: "🎳", name: "Современная тёмная" },
+                  "modern-dark": { emoji: "🎳", name: "Тёмная" },
                   "classic-wood": { emoji: "🍺", name: "Классика" },
-                  "neon-night": { emoji: "⚡", name: "Неоновая ночь" },
-                  "minimal-light": { emoji: "⚪", name: "Светлый минимализм" },
+                  "neon-night": { emoji: "⚡", name: "Неон" },
+                  "minimal-light": { emoji: "⚪", name: "Светлая" },
                 };
                 const _meta = _pl ? { emoji: _pl.emoji, name: _pl.name } : (_baseNames[activeThemeId] || { emoji: "🎨", name: activeThemeId });
                 return (

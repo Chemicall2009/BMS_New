@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const handoff_theme: ThemePlugin = {
-  id: "handoff", name: "Тачдаун · Арена ULTRA+", category: "sport", emoji: "🏈",
+  id: "handoff", name: "Арена", category: "sport", emoji: "🏈",
   previewBg: "linear-gradient(135deg,#064E3B 0%,#15803D 55%,#FBBF24 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#0C7C3F] via-[#15803D] to-[#064E3B]",

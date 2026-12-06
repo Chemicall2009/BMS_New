@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const kids_pop_theme: ThemePlugin = {
-  id: "kids-pop", name: "Детский Поп ULTRA+", category: "kids", emoji: "🦄",
+  id: "kids-pop", name: "Единороги", category: "kids", emoji: "🦄",
   previewBg: "linear-gradient(135deg, #ec4899, #facc15)",
   board: {
     bg: "bg-gradient-to-br from-[#ff9ad5] via-[#ffd166] to-[#5ee7ff]",

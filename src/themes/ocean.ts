@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const ocean_theme: ThemePlugin = {
-  id: "ocean", name: "Океан · Глубины и Жемчуг ULTRA+", category: "custom", emoji: "🌊",
+  id: "ocean", name: "Океан", category: "custom", emoji: "🌊",
   previewBg: "linear-gradient(180deg,#083344 0%,#155e75 55%,#06b6d4 100%)",
   board: {
     bg: "bg-gradient-to-b from-[#083344] via-[#0e4f63] to-[#042f2e]",

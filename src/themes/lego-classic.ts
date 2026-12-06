@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const lego_classic_theme: ThemePlugin = {
-  id: "lego-classic", name: "Лего Классик ULTRA+", category: "kids", emoji: "🧱",
+  id: "lego-classic", name: "LEGO", category: "kids", emoji: "🧱",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-[#FFF8E7]",

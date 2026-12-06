@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const cyber_samurai_theme: ThemePlugin = {
   id: "cyber-samurai",
-  name: "Кибер-Самурай · Клинок ULTRA+",
+  name: "Кибер-самурай",
   category: "cyber",
   emoji: "🥷",
   previewBg: "linear-gradient(135deg, #090612 0%, #9f1239 52%, #06b6d4 100%)",

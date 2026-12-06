@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const prince_of_persia_theme: ThemePlugin = {
-  id: "prince-of-persia", name: "Принц Персии · Пески Времени ULTRA+", category: "games", emoji: "⏳",
+  id: "prince-of-persia", name: "Принц Персии", category: "games", emoji: "⏳",
   previewBg: "linear-gradient(135deg,#231206 0%,#92400e 55%,#0d9488 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#231206] via-[#3d210b] to-[#0f2e2a]",

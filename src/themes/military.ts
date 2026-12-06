@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const military_theme: ThemePlugin = {
-  id: "military", name: "Милитари · Спецназ ULTRA+", category: "custom", emoji: "🎖️",
+  id: "military", name: "Милитари", category: "custom", emoji: "🎖️",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#141811] via-[#1f2618] to-[#11150e]",

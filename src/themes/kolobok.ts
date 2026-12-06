@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const kolobok_theme: ThemePlugin = {
-  id: "kolobok", name: "Колобок · Сказка ULTRA+", category: "kids", emoji: "🥯",
+  id: "kolobok", name: "Колобок", category: "kids", emoji: "🥯",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",

@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const avatar_theme: ThemePlugin = {
   id: "avatar",
-  name: "Аватар · Пандора ULTRA+",
+  name: "Аватар",
   category: "movies",
   emoji: "🌿",
   previewBg: "linear-gradient(135deg, #020617 0%, #0e7490 48%, #7e22ce 100%)",

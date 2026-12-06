@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const zohan_theme: ThemePlugin = {
   id: "zohan",
-  name: "Не шути с Зоханом · Диско ULTRA+",
+  name: "Зохан",
   category: "movies",
   emoji: "✂️",
   previewBg: "linear-gradient(135deg, #0284c7 0%, #ec4899 55%, #facc15 100%)",

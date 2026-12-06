@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const cartoon_modern_theme: ThemePlugin = {
-  id: "cartoon-modern", name: "Современный Мульт ULTRA+", category: "kids", emoji: "🎨",
+  id: "cartoon-modern", name: "Мульт-арт", category: "kids", emoji: "🎨",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#FFF5E1] via-[#FFE0F0] to-[#E0F7FF]",

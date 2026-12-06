@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const pro_league_theme: ThemePlugin = {
-  id: "pro-league", name: "Про-Лига · Турнир ULTRA+", category: "sport", emoji: "🏆",
+  id: "pro-league", name: "Про-лига", category: "sport", emoji: "🏆",
   previewBg: "linear-gradient(135deg,#0f172a 0%,#e11d48 55%,#f8fafc 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#eef2f6] via-[#f8fafc] to-[#e2e8f0]",

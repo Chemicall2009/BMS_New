@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const new_year_theme: ThemePlugin = {
-  id: "new-year", name: "Новый Год · Сказка ULTRA+", category: "custom", emoji: "🎄",
+  id: "new-year", name: "Новый год", category: "custom", emoji: "🎄",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]",

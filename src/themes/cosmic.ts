@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const cosmic_theme: ThemePlugin = {
-  id: "cosmic", name: "Космос · Галактика ULTRA+", category: "custom", emoji: "🚀",
+  id: "cosmic", name: "Космос", category: "custom", emoji: "🚀",
   previewBg: "linear-gradient(135deg,#020617 0%,#312e81 55%,#7c3aed 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]",

@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const labubu_theme: ThemePlugin = {
-  id: "labubu", name: "Лабубу · Плюш ULTRA+", category: "kids", emoji: "🧸",
+  id: "labubu", name: "Лабубу", category: "kids", emoji: "🧸",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-br from-[#2b1810] via-[#4a2c1d] to-[#1f130d]",

@@ -2,7 +2,7 @@ import type { ThemePlugin } from "./types";
 
 const tokyo_drift_2088_theme: ThemePlugin = {
   id: "tokyo-drift-2088",
-  name: "Токио 2088 · Неон ULTRA+",
+  name: "Токио 2088",
   category: "cyber",
   emoji: "🌆",
   previewBg: "linear-gradient(135deg, #090514 0%, #3b0764 48%, #06b6d4 100%)",

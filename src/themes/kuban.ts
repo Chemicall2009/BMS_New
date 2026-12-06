@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const kuban_theme: ThemePlugin = {
-  id: "kuban", name: "Кубань · Золотой Колос ULTRA+", category: "custom", emoji: "🌻",
+  id: "kuban", name: "Кубань", category: "custom", emoji: "🌻",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-b from-[#075985] via-[#0369a1] to-[#78350f]",

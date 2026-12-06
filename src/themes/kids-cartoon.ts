@@ -1,7 +1,7 @@
 import type { ThemePlugin } from "./types";
 
 const kids_cartoon_theme: ThemePlugin = {
-  id: "kids-cartoon", name: "Мультфильмы ULTRA+", category: "kids", emoji: "🐻",
+  id: "kids-cartoon", name: "Мультики", category: "kids", emoji: "🐻",
   previewBg: "linear-gradient(135deg, #38bdf8, #f472b6)",
   board: {
     bg: "bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7]",

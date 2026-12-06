@@ -23234,3 +23234,47 @@ td[data-active-frame="true"]::after {
   font-size: 40px !important;
   line-height: 1 !important;
 }
+
+/* TV_TABLE_CLIP_PROTECTION_V3 */
+.tv-score-table {
+  table-layout: fixed !important;
+  width: 100% !important;
+}
+.tv-score-table thead th:nth-child(n+2):nth-child(-n+11) {
+  font-size: clamp(16px, 1.35vw, 21px) !important;
+  line-height: 1 !important;
+  padding: 0 2px !important;
+  white-space: nowrap !important;
+}
+.tv-score-table tbody td:nth-child(n+2):nth-child(-n+11) {
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+  text-align: center !important;
+}
+.tv-score-table tbody td:last-child,
+.tv-score-table thead th:last-child {
+  padding-left: 4px !important;
+  padding-right: 14px !important;
+}
+.tv-rolls {
+  gap: 2px !important;
+  white-space: nowrap !important;
+  justify-content: center !important;
+}
+.tv-frame-score {
+  white-space: nowrap !important;
+  letter-spacing: -0.03em !important;
+}
+/* Крупные цифры (+2/3) при >4 игроков с защитой от выхода за границы ячейки на любом разрешении */
+.tv-root:not([data-players="1"]):not([data-players="2"]):not([data-players="3"]):not([data-players="4"]) .tv-score-table tbody td {
+  padding-top: 1px !important;
+  padding-bottom: 1px !important;
+}
+.tv-root:not([data-players="1"]):not([data-players="2"]):not([data-players="3"]):not([data-players="4"]) .tv-rolls {
+  font-size: clamp(17px, 1.55vw, 23px) !important;
+  line-height: 1 !important;
+}
+.tv-root:not([data-players="1"]):not([data-players="2"]):not([data-players="3"]):not([data-players="4"]) .tv-frame-score {
+  font-size: clamp(28px, 2.55vw, 40px) !important;
+  line-height: 1 !important;
+}

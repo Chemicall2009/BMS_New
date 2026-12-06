@@ -3428,9 +3428,10 @@ React.useEffect(() => {
         )}>
           <table className={cn("w-full border-collapse tv-score-table", players.length > 2 && "h-full")}>
             <colgroup>
-              <col style={{ width: "32%" }} />
-              {Array.from({ length: 10 }).map((_, i) => <col key={i} style={{ width: "6%" }} />)}
+              <col style={{ width: "24%" }} />
+              {Array.from({ length: 9 }).map((_, i) => <col key={i} style={{ width: "6.5%" }} />)}
               <col style={{ width: "8%" }} />
+              <col style={{ width: "9.5%" }} />
             </colgroup>
             <thead>
               <tr className={cn("text-xs font-black tracking-[0.2em] uppercase", theme.tableHeaderBg, theme.textSecondary)}>
@@ -3438,7 +3439,7 @@ React.useEffect(() => {
                 {Array.from({ length: 10 }).map((_, i) => (
                   <th key={i} className="border-l border-b border-white/5 text-center">{i + 1}</th>
                 ))}
-                <th className={cn("border-l border-b border-white/5 text-right px-6 bg-white/5", theme.accentText)}>Итого</th>
+                <th className={cn("border-l border-b border-white/5 text-right px-3 bg-white/5", theme.accentText)}>Итого</th>
               </tr>
             </thead>
             <tbody className="text-2xl font-black tv-score-body">
@@ -3555,7 +3556,7 @@ React.useEffect(() => {
                       })}
 
                       <td className={cn(
-                        "px-10 text-right border-l border-white/5 text-6xl italic tabular-nums tv-total",
+                        "px-3 pr-4 text-right border-l border-white/5 text-5xl xl:text-6xl italic tabular-nums tv-total",
                         isCurrent ? theme.accentText : theme.textSecondary,
                         !isCurrent && "opacity-50"
                       )}>

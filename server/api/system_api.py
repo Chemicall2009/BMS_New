@@ -27,6 +27,37 @@ def make_router() -> APIRouter:
         confirm: str = ""
         delay_s: int = 0
 
+    @r.post("/restart-service")
+    async def sys_restart_service():
+        import os, sys, time, threading, subprocess
+        logger.warning("[SYSTEM] Server process restart requested via admin")
+
+        def _do_restart():
+            time.sleep(0.5)
+            try:
+                chk = subprocess.run(
+                    ["systemctl", "is-active", "--quiet", "bowsys.service"],
+                    timeout=3
+                )
+                if chk.returncode == 0:
+                    subprocess.Popen(["sudo", "-n", "systemctl", "restart", "bowsys.service"])
+                    return
+            except Exception:
+                pass
+            # Фолбэк для ручного запуска (nohup .venv/bin/python -m server.main):
+            # запускаем новый процесс с задержкой 0.8с и завершаем текущий, чтобы освободить порт 8000
+            cmd = f"sleep 0.8 && exec {sys.executable} -m server.main >> ~/bowsys.log 2>&1"
+            subprocess.Popen(
+                ["/bin/sh", "-c", cmd],
+                cwd=os.getcwd(),
+                start_new_session=True,
+                close_fds=True,
+            )
+            os._exit(0)
+
+        threading.Thread(target=_do_restart, daemon=True).start()
+        return {"ok": True, "restarting": True, "message": "Процесс сервера перезапускается..."}
+
     @r.post("/reboot")
     async def sys_reboot(req: PowerReq = Body(default=PowerReq())):
         if req.confirm != "reboot":

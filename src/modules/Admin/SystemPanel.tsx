@@ -93,6 +93,39 @@ function GitUpdateCard() {
     checkStatus();
   }, [checkStatus]);
 
+  const [restartingSvc, setRestartingSvc] = React.useState(false);
+
+  const restartService = async () => {
+    if (!window.confirm("Перезапустить процесс сервера BoWSys (без перезагрузки ПК)?\nСвязь прервётся на 2–3 секунды.")) return;
+    setRestartingSvc(true);
+    setUpdateLog("⏳ Отправка команды перезапуска процесса сервера...");
+    try {
+      const r = await fetch("/api/system/restart-service", { method: "POST" });
+      const d = await r.json();
+      setUpdateLog(d?.message || "⏳ Перезапуск процесса...");
+      // Опрашиваем готовность нового процесса и перезагружаем страницу
+      let tries = 0;
+      const waitAlive = setInterval(async () => {
+        tries++;
+        try {
+          const ping = await fetch("/api/system/info", { cache: "no-store" });
+          if (ping.ok && tries >= 2) {
+            clearInterval(waitAlive);
+            setUpdateLog((prev) => prev + "\n✓ Сервер успешно перезапущен! Обновление интерфейса...");
+            setTimeout(() => window.location.reload(), 600);
+          }
+        } catch {}
+        if (tries >= 20) {
+          clearInterval(waitAlive);
+          window.location.reload();
+        }
+      }, 1000);
+    } catch (e: any) {
+      setUpdateLog("Ошибка перезапуска: " + (e?.message || "сеть"));
+      setRestartingSvc(false);
+    }
+  };
+
   const runUpdate = async () => {
     if (!window.confirm("Скачать обновления с GitHub, пересобрать интерфейс и перезапустить сервер?")) return;
     setUpdating(true);
@@ -140,8 +173,19 @@ function GitUpdateCard() {
 
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
+            onClick={restartService}
+            disabled={restartingSvc || updating || checking}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wide shadow-sm transition disabled:opacity-50"
+          >
+            <span className={`material-symbols-outlined text-base ${restartingSvc ? "animate-spin" : ""}`}>
+              restart_alt
+            </span>
+            {restartingSvc ? "Перезапуск..." : "Перезапустить процесс"}
+          </button>
+
+          <button
             onClick={checkStatus}
-            disabled={checking || updating}
+            disabled={checking || updating || restartingSvc}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black uppercase tracking-wide transition disabled:opacity-50"
           >
             <span className={`material-symbols-outlined text-base ${checking ? "animate-spin" : ""}`}>
@@ -743,7 +787,25 @@ export const SystemPanel: React.FC = () => {
             ⚠ sudo NOPASSWD не настроен — reboot/shutdown/time не работают.
           </div>
         )}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={async () => {
+              if (!window.confirm("Перезапустить процесс сервера BoWSys (без перезагрузки ПК)?")) return;
+              setBusy("restart-svc");
+              setMsg("⏳ Перезапуск процесса сервера...");
+              try {
+                await fetch(`${API}/restart-service`, { method: "POST" });
+                setTimeout(() => window.location.reload(), 3000);
+              } catch (e: any) {
+                setMsg(`✗ ${e.message}`);
+                setBusy("");
+              }
+            }}
+            disabled={!!busy}
+            className="px-5 py-3 bg-cyan-600 hover:bg-cyan-500 rounded-xl font-black uppercase disabled:opacity-50"
+          >
+            Перезапустить процесс
+          </button>
           <button onClick={() => doAction("reboot", "reboot")} disabled={!!busy}
             className="px-5 py-3 bg-amber-600 hover:bg-amber-500 rounded-xl font-black uppercase disabled:opacity-50">Перезагрузить</button>
           <button onClick={() => doAction("shutdown", "shutdown")} disabled={!!busy}

@@ -82,7 +82,6 @@ const cartoon_modern_theme: ThemePlugin = {
         transform: translate3d(0, 0, 0);
         backface-visibility: hidden;
         will-change: transform;
-        /* Яркие комикс-штрихи и брызги краски (18x4px) */
         background-image:
           radial-gradient(18px 4px at 12% 18%, #ffffff 25%, #ff3d7f 66%, transparent 76%),
           radial-gradient(16px 4px at 30% 56%, #ffffff 25%, #38bdf8 66%, transparent 76%),

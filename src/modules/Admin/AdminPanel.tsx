@@ -128,6 +128,7 @@ const THEME_PREVIEWS: Record<string, { bg: string; emoji: string }> = {
   "ocean":          { bg: "linear-gradient(135deg, #083344 0%, #22d3ee 100%)", emoji: "🌊" },
   "cyber-neon":     { bg: "linear-gradient(135deg, #050818 0%, #22d3ee 100%)", emoji: "🤖" },
   "royal-gold":     { bg: "linear-gradient(135deg, #0b0805 0%, #fbbf24 100%)", emoji: "👑" },
+  "kids-pop-ultra-v2": { cat: "kids", genre: "Поп-арт / Единороги v2", style: "Конфетти ULTRA" },
   "kids-pop":       { bg: "linear-gradient(135deg, #f9a8d4 0%, #fde047 100%)", emoji: "🦄" },
   "matrix-green":   { bg: "linear-gradient(135deg, #000 0%, #16a34a 100%)", emoji: "💊" },
   "cartoon-modern": { bg: "linear-gradient(135deg, #fb923c 0%, #f43f5e 100%)", emoji: "🎭" },

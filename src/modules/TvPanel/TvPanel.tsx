@@ -3527,7 +3527,7 @@ React.useEffect(() => {
                           className="border-l border-white/5 text-center"
                         >
                             <div className="flex flex-col items-center justify-center gap-1">
-                              <div className={cn("flex gap-1 text-sm font-bold tv-rolls", theme.textSecondary)}>
+                              <div className={cn(cn("flex gap-1 font-bold leading-none tv-rolls", players.length > 4 ? "text-[23px]" : "text-sm"), theme.textSecondary)}>
                                 {(frameRolls || []).length > 0 ? (
                                   <>
                                     {frameRolls.map((_: number, rIdx: number) => {
@@ -3544,7 +3544,7 @@ React.useEffect(() => {
                                 )}
                               </div>
                               <div className={cn(
-                                "text-2xl font-black tabular-nums tv-frame-score",
+                                cn("font-black tabular-nums leading-none tv-frame-score", players.length > 4 ? "text-[40px]" : "text-2xl"),
                                 isCurrent ? theme.textPrimary : theme.textSecondary
                               )}>
                                 {cumScore !== null ? cumScore : ""}

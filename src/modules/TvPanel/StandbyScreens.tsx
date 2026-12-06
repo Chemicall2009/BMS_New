@@ -218,7 +218,7 @@ function DynamicAtmosphere({ accent, low = false }: { accent: { color: string; r
       />
       {!low && (
         <motion.div
-          className="absolute -inset-[40%] opacity-25"
+          className="absolute -inset-[40%] opacity-25 will-change-transform"
           style={{
             background: `conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(${accent.rgb},0.35) 25deg, transparent 55deg, rgba(${accent.second},0.3) 180deg, transparent 215deg)`,
           }}
@@ -482,7 +482,7 @@ export function StandbyShow({
                   ].map((st) => (
                     <div
                       key={st.num}
-                      className="rounded-2xl md:rounded-3xl border bg-white/[.04] backdrop-blur p-[clamp(14px,2.4vw,30px)] text-center"
+                      className="rounded-2xl md:rounded-3xl border bg-white/[.04] p-[clamp(14px,2.4vw,30px)] text-center"
                       style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
                     >
                       <div className="font-black text-[clamp(28px,min(4.6vw,6.5vh),64px)] leading-none mb-2" style={{ color: accent.color }}>
@@ -537,7 +537,7 @@ export function StandbyShow({
                   ].map((rule) => (
                     <div
                       key={rule.badge}
-                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-[clamp(8px,1.2vh,15px)] shadow-xl text-left flex gap-4 items-start"
+                      className="bg-slate-900/80 border rounded-2xl p-[clamp(8px,1.2vh,15px)] shadow-xl text-left flex gap-4 items-start"
                       style={{ borderColor: `rgba(${accent.rgb},0.30)` }}
                     >
                       <div className="text-3xl md:text-4xl shrink-0">{rule.icon}</div>
@@ -582,7 +582,7 @@ export function StandbyShow({
                   ].map((item) => (
                     <div
                       key={item.title}
-                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-[clamp(8px,1.2vh,15px)] shadow-xl flex items-start gap-4 text-left"
+                      className="bg-slate-900/80 border rounded-2xl p-[clamp(8px,1.2vh,15px)] shadow-xl flex items-start gap-4 text-left"
                       style={{ borderColor: `rgba(${accent.rgb},0.30)` }}
                     >
                       <div className="text-3xl md:text-4xl shrink-0">{item.icon}</div>
@@ -616,7 +616,7 @@ export function StandbyShow({
                   ].map((tip) => (
                     <div
                       key={tip.title}
-                      className="bg-white/[.05] backdrop-blur-md border rounded-2xl p-[clamp(10px,1.5vh,18px)] shadow-xl text-center"
+                      className="bg-slate-900/80 border rounded-2xl p-[clamp(10px,1.5vh,18px)] shadow-xl text-center"
                       style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
                     >
                       <div className="mb-3">

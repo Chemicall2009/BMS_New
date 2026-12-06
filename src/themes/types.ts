@@ -36,7 +36,7 @@ export interface ThemeAudioConfig {
   scale: number[];
 }
 export interface ThemeBallIndicatorConfig {
-  style?: "biathlon" | "pandora-seeds" | "cyber-katanas" | "mk-dragon" | "killbill-katana" | "wot-shells" | "gta-wanted" | "jdm-tachometer" | "cyber-hud" | "matrix-code" | "cosmic-orbits" | "ocean-pearls" | "persia-hourglass" | "japan-lanterns" | "football-scoreboard" | "handoff-yards" | "proleague-broadcast" | "kids-stars" | "lego-bricks" | "fixies-gears" | "kolobok-buns" | "popit-bubbles" | "zohan-disco" | "newyear-ornaments" | "russia-stars" | "kuban-sunflowers" | "military-radar" | "mario-blocks" | "pacman-maze" | "minecraft-blocks" | "retro-hearts" | "neon-hud" | "royal-crest";
+  style?: "biathlon" | "pandora-seeds" | "cyber-katanas" | "mk-dragon" | "killbill-katana" | "wot-shells" | "gta-wanted" | "jdm-tachometer" | "cyber-hud" | "matrix-code" | "cosmic-orbits" | "ocean-pearls" | "persia-hourglass" | "japan-lanterns" | "football-scoreboard" | "handoff-yards" | "proleague-broadcast" | "kids-stars" | "lego-bricks" | "fixies-gears" | "kolobok-buns" | "popit-bubbles" | "zohan-disco" | "newyear-ornaments" | "russia-stars" | "kuban-sunflowers" | "military-radar" | "mario-blocks" | "pacman-maze" | "minecraft-blocks" | "retro-hearts" | "neon-hud" | "royal-crest" | "diamond-sparkle";
   frameBg?: string;
   frameBorder?: string;
   closedBg?: string;

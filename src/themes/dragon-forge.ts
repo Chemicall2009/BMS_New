@@ -1,0 +1,226 @@
+import type { ThemePlugin } from "./types";
+
+const dragon_forge_theme: ThemePlugin = {
+  id: "dragon-forge",
+  name: "Драконий Кузнец",
+  category: "fantasy",
+  emoji: "🐉",
+  previewBg: "linear-gradient(135deg, #0c0a09 0%, #ea580c 52%, #10b981 100%)",
+  board: {
+    bg: "bg-gradient-to-br from-[#0c0a09] via-[#1c0e05] to-[#052014]",
+    headerBg: "bg-[#140b06]/95 text-orange-50 border-b-2 border-orange-500",
+    accent: "bg-gradient-to-r from-orange-600 to-emerald-500",
+    accentText: "text-emerald-300",
+    cardBg: "bg-[#160c07]/90",
+    cardBorder: "border-orange-500/50 border-2",
+    textPrimary: "text-slate-50",
+    textSecondary: "text-orange-300/85",
+    tableHeaderBg: "bg-orange-600/20",
+    tableRowHover: "hover:bg-emerald-400/15",
+    tableRowActive: "bg-orange-600/25 border-l-4 border-emerald-400",
+    timerBg: "bg-orange-600",
+    timerBorder: "border-emerald-300",
+    timerText: "text-white",
+    tickerBg: "bg-[#1f0e04]",
+    tickerText: "text-emerald-300",
+    glowColor: "rgba(249,115,22,0.26)",
+    fontFamily: "font-sans font-black",
+    fxClass: "tv-theme-fx--dragon-forge",
+    accentGlow: "shadow-none",
+    customCss: `
+      .tv-theme-dragon-forge { background: #0c0a09; }
+      /* z-index: 1 — ПОД таблицей счёта */
+      .tv-theme-fx--dragon-forge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 1;
+        transform: translateZ(0);
+        backface-visibility: hidden;
+        will-change: opacity, transform;
+      }
+
+      /* Уровень 1 (Эконом): отключение эффектов */
+      [data-quality="1"] .tv-theme-fx--dragon-forge { display: none !important; }
+
+      /* Уровень 2 (Базовый): статичный огненный контур кузницы */
+      [data-quality="2"] .tv-theme-fx--dragon-forge {
+        border: 3px solid rgba(249, 115, 22, 0.55);
+      }
+
+      /* Уровень 3 (Стандарт): летящие кузнечные искры (POT-тайл 256x256) */
+      [data-quality="3"] .tv-theme-fx--dragon-forge {
+        border: 3px solid rgba(52, 211, 153, 0.65);
+        background-image:
+          radial-gradient(3px 3px at 18% 24%, #fbbf24 60%, transparent 72%),
+          radial-gradient(3px 3px at 54% 68%, #34d399 60%, transparent 72%),
+          radial-gradient(2.5px 2.5px at 84% 32%, #fb923c 60%, transparent 72%);
+        background-size: 256px 256px;
+        opacity: 0.45;
+      }
+
+      /* Уровень 4 (Высокий): восходящие потоки искр (::before, GPU translate3d) */
+      [data-quality="4"] .tv-theme-fx--dragon-forge,
+      [data-quality="5"] .tv-theme-fx--dragon-forge,
+      [data-quality="6"] .tv-theme-fx--dragon-forge {
+        border: 3px solid rgba(52, 211, 153, 0.85);
+        background-image:
+          radial-gradient(4px 4px at 14% 20%, #fff 30%, #fbbf24 68%, transparent 76%),
+          radial-gradient(4px 4px at 46% 68%, #fff 30%, #34d399 68%, transparent 76%),
+          radial-gradient(3.5px 3.5px at 78% 28%, #fed7aa 35%, #ea580c 70%, transparent 78%),
+          radial-gradient(3.5px 3.5px at 88% 78%, #a7f3d0 35%, #059669 70%, transparent 78%);
+        background-size: 256px 256px;
+        opacity: 0.48;
+      }
+      [data-quality="4"] .tv-theme-fx--dragon-forge::before,
+      [data-quality="5"] .tv-theme-fx--dragon-forge::before,
+      [data-quality="6"] .tv-theme-fx--dragon-forge::before {
+        content: "";
+        position: absolute;
+        inset: -64px 0;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform;
+        /* Восходящие искры и пепел в 256x256 POT-тайле */
+        background-image:
+          radial-gradient(3px 16px at 12% 18%, #fff 28%, #fbbf24 66%, transparent 75%),
+          radial-gradient(4px 4px at 30% 56%, #ffedd5 30%, #fb923c 66%, transparent 75%),
+          radial-gradient(3px 18px at 48% 28%, #fff 28%, #ea580c 66%, transparent 75%),
+          radial-gradient(4px 4px at 66% 74%, #a7f3d0 30%, #10b981 66%, transparent 75%),
+          radial-gradient(3px 16px at 82% 22%, #fff 28%, #34d399 66%, transparent 75%),
+          radial-gradient(3.5px 3.5px at 92% 62%, #fff 30%, #fbbf24 66%, transparent 75%);
+        background-size: 256px 256px;
+        opacity: 0.65;
+        animation: dfEmberRise 3.4s linear infinite;
+      }
+
+      /* Уровень 5 и 6 (ULTRA+): встречный поток лавы (::after) + периодический баннер */
+      [data-quality="5"] .tv-theme-fx--dragon-forge,
+      [data-quality="6"] .tv-theme-fx--dragon-forge {
+        border: 4px solid #f97316;
+      }
+      [data-quality="5"] .tv-theme-fx--dragon-forge::after,
+      [data-quality="6"] .tv-theme-fx--dragon-forge::after {
+        content: "";
+        position: absolute;
+        inset: -64px;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform;
+        background-image:
+          radial-gradient(6px 6px at 16% 24%, #fff 25%, #fbbf24 62%, transparent 74%),
+          radial-gradient(5px 5px at 34% 68%, #d1fae5 30%, #34d399 65%, transparent 76%),
+          radial-gradient(6px 6px at 52% 18%, #fff 25%, #ea580c 62%, transparent 74%),
+          radial-gradient(5px 5px at 70% 62%, #a7f3d0 30%, #059669 65%, transparent 76%),
+          radial-gradient(6px 6px at 86% 30%, #fff 25%, #fb923c 62%, transparent 74%),
+          radial-gradient(5px 5px at 94% 78%, #fff 30%, #fbbf24 65%, transparent 76%);
+        background-size: 256px 256px;
+        opacity: 0.55;
+        animation: dfLavaFlow 5.5s ease-in-out infinite alternate;
+      }
+
+      [data-quality="4"].tv-theme-dragon-forge::after,
+      [data-quality="5"].tv-theme-dragon-forge::after,
+      [data-quality="6"].tv-theme-dragon-forge::after {
+        content: "🐉 ДРАКОНЬЯ КУЗНИЦА · ИСКРЫ ПОБЕДЫ! 🔥";
+        position: absolute;
+        top: 66px;
+        right: 22px;
+        z-index: 45;
+        pointer-events: none;
+        padding: 6px 16px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #9a3412 0%, #ea580c 50%, #047857 100%);
+        border: 2px solid #6ee7b7;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transform: translate3d(130%, 0, 0);
+        backface-visibility: hidden;
+        will-change: transform, opacity;
+        animation: dfBannerSlide 18s ease-in-out infinite;
+      }
+
+      @keyframes dfEmberRise {
+        0%   { transform: translate3d(0, 64px, 0); }
+        100% { transform: translate3d(0, 0, 0); }
+      }
+      @keyframes dfLavaFlow {
+        0%   { transform: translate3d(-22px, -18px, 0); }
+        100% { transform: translate3d(22px, 18px, 0); }
+      }
+      @keyframes dfBannerSlide {
+        0%, 70%   { transform: translate3d(130%, 0, 0); opacity: 0; }
+        75%       { transform: translate3d(0, 0, 0); opacity: 1; }
+        91%       { transform: translate3d(0, 0, 0); opacity: 1; }
+        96%, 100% { transform: translate3d(130%, 0, 0); opacity: 0; }
+      }
+    `,
+  },
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#0c0a09] via-[#1c0e05] to-[#052014]",
+    textClass: "text-emerald-300",
+    ballClass: "bg-orange-500/20 border-2 border-emerald-400/60",
+    emoji: "🐉",
+    phase2: "КУЗНИЦА РАЗГОРАЕТСЯ!",
+    cta: "Выкуй победу в драконьем пламени!",
+  },
+  standby: {
+    color: "#34d399",
+    rgb: "52,211,153",
+    second: "#f97316",
+    gradient: "from-orange-500 via-amber-500 to-emerald-400",
+  },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#0c0a09] via-[#1c0e05] to-[#052014]",
+    trophy: "🏆",
+    title: "МАСТЕР ДРАКОНЬЕЙ КУЗНИЦЫ!",
+    subtitle: "ИСКРЫ ПОБЕДЫ ОСВЕЩАЮТ АРЕНУ!",
+    winnerBadge: "🐉 DRAGON FORGE MASTER",
+    titleClass: "text-emerald-300",
+  },
+  banners: {
+    border: "#34d399",
+    glow: "rgba(249,115,22,0.75)",
+    anim: "spark",
+    badge: "🐉 Драконий Кузнец · ULTRA+",
+    emojis: {
+      STRIKE: ["🔥", "🐉", "⚡", "💚"],
+      SPARE: ["⚒️", "✨", "🔥"],
+      TURKEY: ["🐲", "🔥", "👑", "💎"],
+      _any: ["🐉", "⚒️"],
+    },
+    phrases: {
+      good: [
+        "ДРАКОНЬЕ ПЛАМЯ ОЧИСТИЛО ДОРОГУ, {NAME}!",
+        "КУЗНИЧНЫЙ МОЛОТ СУДЬБЫ, {NAME}!",
+        "ИСКРЫ ПОБЕДЫ ВЫКОВАНЫ, {NAME}!",
+      ],
+      bad: [
+        "НАКАЛИ КЛИНОК ЗАНОВО, {NAME}!",
+        "ДРАКОН ЖДЁТ ТВОЕГО ВОЗВРАЩЕНИЯ, {NAME}!",
+      ],
+    },
+  },
+  mascots: [
+    {
+      emoji: "🐉",
+      anim: "pulse",
+      quotes: ["ДРАКОНЬЕ ПЛАМЯ ОЧИСТИЛО ДОРОГУ, {NAME}!", "ИСКРЫ ПОБЕДЫ, {NAME}!"],
+    },
+  ],
+  ballIndicator: { style: "dragon-flame" },
+  audio: {
+    leadWave: "sawtooth",
+    subWave: "triangle",
+    fx: "forge_hammer",
+    reverbMix: 0.28,
+    rhythmStyle: "industrial",
+    scale: Array.of(233.08, 293.66, 349.23, 392.0, 466.16, 587.33, 698.46, 932.33),
+  },
+};
+
+export default dragon_forge_theme;

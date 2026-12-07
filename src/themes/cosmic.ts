@@ -1,10 +1,9 @@
 /**
- * ═══ ТЕМА BoWSys v5.33+ · «Космос» (Галактика ULTRA+) ═══
+ * ═══ ТЕМА BoWSys v5.33+ · «Космос» ULTRA+ ═══
  * Все 11 компонентов самодостаточны внутри файла:
- *  1. Разметка/типографика  2. Палитра глубокого космоса  3. GPU q=1..6 (z-index:1)
- *  4. Звёзды + метеоры + кольца Сатурна (POT 256×256)  5. Анимации cos*
- *  6. ballIndicator.custom (+bonus 👑)  7. welcome  8. postGame
- *  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
+ *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
+ *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
  */
 import type { ThemePlugin } from "./types";
 
@@ -17,7 +16,6 @@ const cosmic_theme: ThemePlugin = {
     headerBg: "bg-[#0c0e2b]/95 text-white border-b-2 border-indigo-400/50",
     accent: "bg-gradient-to-r from-[#6366f1] to-[#a855f7]",
     accentText: "text-[#a5b4fc]",
-    accentGlow: "shadow-none",
     cardBg: "bg-[#13153a]/90",
     cardBorder: "border-indigo-400/45 border-2",
     textPrimary: "text-white",
@@ -32,6 +30,7 @@ const cosmic_theme: ThemePlugin = {
     tickerText: "text-[#e0e7ff]",
     glowColor: "rgba(99,102,241,0.28)",
     fontFamily: "font-sans font-black",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--cosmic",
     customCss: `.tv-theme-cosmic{background:#020617}
 .tv-theme-cosmic td[data-active-frame="true"]{background:rgba(129,140,248,.16);box-shadow:inset 0 0 0 1.5px rgba(165,180,252,.65)}
@@ -51,27 +50,33 @@ const cosmic_theme: ThemePlugin = {
 @keyframes cosPinOrbit{0%{transform:translate3d(0,0,0) scale(1);opacity:1}50%{transform:translate3d(4px,-5px,0) rotate(18deg) scale(.84);opacity:.7}100%{transform:translate3d(0,0,0) rotate(14deg) scale(.75);opacity:.38}}`,
   },
   idle: {
-    bgClass: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]", textClass: "text-indigo-300",
-    ballClass: "bg-indigo-600/30 border-2 border-indigo-400",
+    bgClass: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]", textClass: "text-indigo-300", ballClass: "bg-indigo-600/30 border-2 border-indigo-400",
     emoji: "🚀", phase2: "ЗАПУСК ШАРА НА ОРБИТУ!", cta: "Покори галактику страйков!",
   },
   standby: { color: "#818cf8", rgb: "129,140,248", second: "#c084fc", gradient: "from-indigo-300 via-purple-400 to-cyan-400" },
   welcome: {
     title: "ДОБРО ПОЖАЛОВАТЬ НА ОРБИТУ!",
     subtitle: "Обратный отсчёт завершён · Удачного космического полёта!",
-    badge: "🚀 ГАЛАКТИКА · ОРБИТА", borderColor: "#818cf8", glowColor: "rgba(99,102,241,0.75)",
+    badge: "🚀 ГАЛАКТИКА · ОРБИТА",
+    borderColor: "#818cf8",
+    glowColor: "rgba(99,102,241,0.75)",
     emojis: ["🚀","🪐","👽","🌟"],
   },
   postGame: {
-    bg: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]", trophy: "🚀", title: "МИССИЯ ВЫПОЛНЕНА!",
+    bg: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]",
+    trophy: "🚀",
+    title: "МИССИЯ ВЫПОЛНЕНА!",
     subtitle: "ЭКИПАЖ ПОКОРИЛ ГАЛАКТИКУ СТРАЙКОВ!",
-    winnerBadge: "🌟 КОМАНДОР ГАЛАКТИКИ", titleClass: "text-indigo-200",
+    winnerBadge: "🌟 КОМАНДОР ГАЛАКТИКИ",
+    titleClass: "text-indigo-200",
   },
   banners: {
-    border: "#818cf8", glow: "rgba(99,102,241,0.85)", anim: "spark", badge: "🚀 Космос ULTRA+",
+    border: "#818cf8", glow: "rgba(99,102,241,0.85)", badge: "🚀 Космос ULTRA+", anim: "spark",
     bannerStyle: {
       bg: "bg-gradient-to-r from-[#0f1035] via-[#312e81] to-[#1e1b4b]",
-      border: "border-[#a5b4fc]", text: "text-white", font: "font-sans font-black tracking-wider",
+      border: "border-[#a5b4fc]",
+      text: "text-white",
+      font: "font-sans font-black tracking-wider",
     },
     emojis: {
       STRIKE: ["🚀","🌟","🪐","👽","💥"],
@@ -108,27 +113,37 @@ const cosmic_theme: ThemePlugin = {
   ballIndicator: {
     style: "cosmic-orbits",
     custom: {
-      frameBg: "bg-[#0c0e2b]/95", frameBorder: "border-indigo-400",
+      frameBg: "bg-[#0c0e2b]/95",
+      frameBorder: "border-indigo-400",
       closedCls: "bg-gradient-to-br from-[#6366f1] to-[#c084fc] border-[#e0e7ff] text-white scale-105",
       missCls: "bg-slate-950 border-slate-700 text-slate-400",
       aimCls: "bg-[#312e81] border-[#a5b4fc] text-[#e0e7ff] animate-pulse",
       readyCls: "bg-[#090d24] border-indigo-500/45 text-indigo-200/55",
       bonusCls: "bg-gradient-to-br from-[#fde047] via-[#818cf8] to-[#c084fc] border-white text-slate-950 scale-105",
-      closedIcon: "🌟", missIcon: "☄️", aimIcon: "🪐", bonusIcon: "👑",
-      label: "🚀 ОРБИТА", labelColor: "text-[#a5b4fc]", shape: "rounded-full",
+      closedIcon: "🌟",
+      missIcon: "☄️",
+      aimIcon: "🪐",
+      bonusIcon: "👑",
+      label: "🚀 ОРБИТА",
+      labelColor: "text-[#a5b4fc]",
+      shape: "rounded-full",
     },
   },
   pinDeck: {
-    standFill: "#eef2ff", standStroke: "#818cf8", stripeColor: "#a855f7", numberColor: "#1e1b4b",
-    fallenFill: "#1e1b4b", fallenStroke: "#6366f1", fallenNumberColor: "#c7d2fe",
+    standFill: "#eef2ff",
+    standStroke: "#818cf8",
+    stripeColor: "#a855f7",
+    numberColor: "#1e1b4b",
+    fallenFill: "#1e1b4b",
+    fallenStroke: "#6366f1",
+    fallenNumberColor: "#c7d2fe",
     deckBorder: "rgba(165,180,252,0.55)",
     deckGlow: "linear-gradient(to bottom, rgba(99,102,241,0.28), rgba(168,85,247,0.38))",
-    strikeText: "🚀 ГАЛАКТИЧЕСКИЙ СТРАЙК!", fallEffect: "sparks",
+    strikeText: "🚀 ГАЛАКТИЧЕСКИЙ СТРАЙК!",
+    fallEffect: "sparks",
   },
   audio: {
-    leadWave: "sine", subWave: "triangle", fx: "cosmic_pad",
-    reverbMix: 0.28, rhythmStyle: "warm", tempoBpm: 112,
-    scale: Array.of(261,330,440,523,659,784,988,1318),
+    leadWave: "sine", subWave: "triangle", fx: "cosmic_pad", reverbMix: 0.28, rhythmStyle: "warm", tempoBpm: 112, scale: Array.of(261,330,440,523,659,784,988,1318),
   },
 };
 export default cosmic_theme;

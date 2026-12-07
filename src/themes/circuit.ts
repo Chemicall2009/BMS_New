@@ -169,7 +169,7 @@ const circuit_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "proleague-broadcast",
+    style: "cyber-hud",
     custom: {
       frameBg: "bg-[#0a1230]/95",
       frameBorder: "border-cyan-400",

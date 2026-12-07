@@ -167,7 +167,7 @@ const nitro_racer_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "proleague-broadcast",
+    style: "jdm-tachometer",
     custom: {
       frameBg: "bg-[#120808]/95",
       frameBorder: "border-orange-500",

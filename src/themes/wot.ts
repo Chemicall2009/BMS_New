@@ -154,7 +154,7 @@ const wot_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "proleague-broadcast",
+    style: "wot-shells",
     custom: {
       frameBg: "bg-[#141a11]/95",
       frameBorder: "border-[#f97316]",

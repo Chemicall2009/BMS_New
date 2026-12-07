@@ -2940,6 +2940,73 @@ React.useEffect(() => {
   // Приветствие/прощание при изменении состава игроков на активной дорожке (с защитой от дублей)
   const lastRosterEventRef = React.useRef<{ sig: string; ts: number }>({ sig: "", ts: 0 });
   const prevRosterRef = React.useRef<{ laneId: any; orderId: string; names: string[] }>({ laneId: null, orderId: "", names: [] });
+  const [kidsBossVictory, setKidsBossVictory] = React.useState<{
+    emoji: string;
+    title: string;
+    subtitle: string;
+    mascots: string[];
+  } | null>(null);
+  const kidsBossWonOrderRef = React.useRef<string>("");
+
+  const kidsCoopState = React.useMemo(() => {
+    if (!String((lane as any)?.tone || "") === "kids" || !Array.isArray(players) || players.length === 0) return null;
+    const BOSS_MAP: Record<string, { emoji: string; name: string; action: string; winTitle: string; winSub: string }> = {
+      kolobok: { emoji: "🦊", name: "Хитрая Лиса", action: "Перехитрим Лису", winTitle: "ХИТРАЯ ЛИСА ПЕРЕХИТРЕНА!", winSub: "Колобок и команда победили сказочное испытание!" },
+      fixies: { emoji: "🤖", name: "Мега-Робот", action: "Зарядим батарейку", winTitle: "МЕГА-РОБОТ ЗАРЯЖЕН НА 100%!", winSub: "Тыдыщ! Вся команда сработала как настоящие Фиксики!" },
+      "lego-classic": { emoji: "🦖", name: "Лего-Динозавр", action: "Соберём башню", winTitle: "СУПЕР-БАШНЯ ПОСТРОЕНА!", winSub: "Лего-Динозавр аплодирует Главным Строителям!" },
+      cosmic: { emoji: "👽", name: "Космический Гость", action: "Запустим ракету", winTitle: "РАКЕТА ВЫШЛА НА ОРБИТУ!", winSub: "Космический гость в восторге от меткости экипажа!" },
+      ocean: { emoji: "🐙", name: "Весёлый Осьминог", action: "Поднимем волну", winTitle: "МЕГА-ВОЛНА ПОКОРЕНА!", winSub: "Весёлый Осьминог хлопает всеми восемью щупальцами!" },
+      minecraft: { emoji: "🐲", name: "Дракон Края", action: "Добудем алмазы", winTitle: "ДРАКОН КРАЯ ПОКОРЁН!", winSub: "Команда добыла целый сундук алмазов!" },
+      "kids-pop": { emoji: "🦄", name: "Радужный Единорог", action: "Зажжём радугу", winTitle: "РАДУГА ЗАЖГЛАСЬ НА ВСЁ НЕБО!", winSub: "Волшебный Единорог дарит команде звёздный салют!" },
+      "kids-pop-ultra-v2": { emoji: "🦄", name: "Волшебный Единорог", action: "Зажжём звёзды", winTitle: "ЗВЁЗДНЫЙ САЛЮТ ОТКРЫТ!", winSub: "Вся команда зажгла самую яркую звезду!" },
+      "kids-cartoon": { emoji: "🐉", name: "Сонный Дракончик", action: "Разбудим Дракончика", winTitle: "ДРАКОНЧИК ПРОСНУЛСЯ И ТАНЦУЕТ!", winSub: "Такие громкие броски разбудили даже Дракончика!" },
+      "cartoon-modern": { emoji: "🎨", name: "Клякса-Художник", action: "Раскрасим мир", winTitle: "ШЕДЕВР НАРИСОВАН!", winSub: "Вся дорожка сияет самыми яркими красками!" },
+      popit: { emoji: "🫧", name: "Гигантский Поп-Ит", action: "Лопнем все пупырки", winTitle: "ВСЕ ПУПЫРКИ ЛОПНУЛИ!", winSub: "Супер-щелчок! Команда прошла Поп-Ит на 100%!" },
+      labubu: { emoji: "🧸", name: "Сонный Лабубу", action: "Развеселим Лабубу", winTitle: "ЛАБУБУ ПРЫГАЕТ ОТ СЧАСТЬЯ!", winSub: "Команда развеселила плюшевого друга!" },
+      russia: { emoji: "🐻", name: "Богатырский Мишка", action: "Покажем силушку", winTitle: "БОГАТЫРСКАЯ ПОБЕДА!", winSub: "Мишка жмёт лапу самым метким богатырям!" },
+      "new-year": { emoji: "⛄", name: "Снежный Великан", action: "Зажжём ёлочку", winTitle: "ПРАЗДНИЧНАЯ ЁЛОЧКА ГОРИТ!", winSub: "Снежный Великан запускает новогодний фейерверк!" },
+      futurama: { emoji: "🤖", name: "Робот Бендер", action: "Доставим посылку 3000", winTitle: "ПОСЫЛКА 3000 ГОДА ДОСТАВЛЕНА!", winSub: "Бендер и экипаж Экспресса празднуют победу!" },
+    };
+    const boss = BOSS_MAP[activeThemeId] || {
+      emoji: "🐉",
+      name: "Сказочный Дракончик",
+      action: "Победим вместе",
+      winTitle: "КОМАНДНАЯ ЦЕЛЬ ДОСТИГНУТА!",
+      winSub: "Вся команда вместе победила сказочное испытание!",
+    };
+    let totalKnockedPins = 0;
+    for (const pl of _plList) {
+      const frs = Array.isArray(pl.frames) ? pl.frames : [];
+      for (const fr of frs) {
+        const rls: number[] = Array.isArray(fr)
+          ? fr.filter((v: any) => typeof v === "number")
+          : (fr && Array.isArray((fr as any).rolls) ? (fr as any).rolls.filter((v: any) => typeof v === "number") : []);
+        totalKnockedPins += rls.reduce((a, b) => a + b, 0);
+      }
+    }
+    const goalPins = Math.max(40, _plList.length * 40);
+    const pct = Math.min(100, Math.round((totalKnockedPins / goalPins) * 100));
+    const won = totalKnockedPins >= goalPins;
+    const curF = Math.max(1, Math.min(10, Number((lane as any)?.currentFrame ?? (lane as any)?.current_frame ?? 1)));
+    const mascots = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁", "⭐", "🎉"];
+    return { boss, totalKnockedPins, goalPins, pct, won, curF, mascots };
+  }, [String((lane as any)?.tone || "") === "kids", players, activeThemeId, (lane as any)?.currentFrame, (lane as any)?.current_frame]);
+
+  React.useEffect(() => {
+    if (!kidsCoopState?.won) return;
+    const orderSig = `${(lane as any)?.id || 0}:${String((lane as any)?.order_id || (lane as any)?.orderId || "")}`;
+    if (kidsBossWonOrderRef.current === orderSig) return;
+    kidsBossWonOrderRef.current = orderSig;
+    setKidsBossVictory({
+      emoji: kidsCoopState.boss.emoji,
+      title: kidsCoopState.boss.winTitle,
+      subtitle: kidsCoopState.boss.winSub,
+      mascots: kidsCoopState.mascots,
+    });
+    try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
+    const t = setTimeout(() => setKidsBossVictory(null), 6500);
+    return () => clearTimeout(t);
+  }, [kidsCoopState?.won, activeThemeId, (lane as any)?.id, (lane as any)?.order_id, (lane as any)?.orderId]);
   React.useEffect(() => {
     const lid = (lane as any)?.id ?? null;
     const oid = String((lane as any)?.order_id || (lane as any)?.orderId || "");
@@ -3174,73 +3241,6 @@ React.useEffect(() => {
   );
   const isEliminationMode = String((activeLane as any)?.mode || "") === "elimination";
   const isKidsMode = String((activeLane as any)?.tone || "") === "kids";
-  const [kidsBossVictory, setKidsBossVictory] = React.useState<{
-    emoji: string;
-    title: string;
-    subtitle: string;
-    mascots: string[];
-  } | null>(null);
-  const kidsBossWonOrderRef = React.useRef<string>("");
-
-  const kidsCoopState = React.useMemo(() => {
-    if (!isKidsMode || !Array.isArray(players) || players.length === 0) return null;
-    const BOSS_MAP: Record<string, { emoji: string; name: string; action: string; winTitle: string; winSub: string }> = {
-      kolobok: { emoji: "🦊", name: "Хитрая Лиса", action: "Перехитрим Лису", winTitle: "ХИТРАЯ ЛИСА ПЕРЕХИТРЕНА!", winSub: "Колобок и команда победили сказочное испытание!" },
-      fixies: { emoji: "🤖", name: "Мега-Робот", action: "Зарядим батарейку", winTitle: "МЕГА-РОБОТ ЗАРЯЖЕН НА 100%!", winSub: "Тыдыщ! Вся команда сработала как настоящие Фиксики!" },
-      "lego-classic": { emoji: "🦖", name: "Лего-Динозавр", action: "Соберём башню", winTitle: "СУПЕР-БАШНЯ ПОСТРОЕНА!", winSub: "Лего-Динозавр аплодирует Главным Строителям!" },
-      cosmic: { emoji: "👽", name: "Космический Гость", action: "Запустим ракету", winTitle: "РАКЕТА ВЫШЛА НА ОРБИТУ!", winSub: "Космический гость в восторге от меткости экипажа!" },
-      ocean: { emoji: "🐙", name: "Весёлый Осьминог", action: "Поднимем волну", winTitle: "МЕГА-ВОЛНА ПОКОРЕНА!", winSub: "Весёлый Осьминог хлопает всеми восемью щупальцами!" },
-      minecraft: { emoji: "🐲", name: "Дракон Края", action: "Добудем алмазы", winTitle: "ДРАКОН КРАЯ ПОКОРЁН!", winSub: "Команда добыла целый сундук алмазов!" },
-      "kids-pop": { emoji: "🦄", name: "Радужный Единорог", action: "Зажжём радугу", winTitle: "РАДУГА ЗАЖГЛАСЬ НА ВСЁ НЕБО!", winSub: "Волшебный Единорог дарит команде звёздный салют!" },
-      "kids-pop-ultra-v2": { emoji: "🦄", name: "Волшебный Единорог", action: "Зажжём звёзды", winTitle: "ЗВЁЗДНЫЙ САЛЮТ ОТКРЫТ!", winSub: "Вся команда зажгла самую яркую звезду!" },
-      "kids-cartoon": { emoji: "🐉", name: "Сонный Дракончик", action: "Разбудим Дракончика", winTitle: "ДРАКОНЧИК ПРОСНУЛСЯ И ТАНЦУЕТ!", winSub: "Такие громкие броски разбудили даже Дракончика!" },
-      "cartoon-modern": { emoji: "🎨", name: "Клякса-Художник", action: "Раскрасим мир", winTitle: "ШЕДЕВР НАРИСОВАН!", winSub: "Вся дорожка сияет самыми яркими красками!" },
-      popit: { emoji: "🫧", name: "Гигантский Поп-Ит", action: "Лопнем все пупырки", winTitle: "ВСЕ ПУПЫРКИ ЛОПНУЛИ!", winSub: "Супер-щелчок! Команда прошла Поп-Ит на 100%!" },
-      labubu: { emoji: "🧸", name: "Сонный Лабубу", action: "Развеселим Лабубу", winTitle: "ЛАБУБУ ПРЫГАЕТ ОТ СЧАСТЬЯ!", winSub: "Команда развеселила плюшевого друга!" },
-      russia: { emoji: "🐻", name: "Богатырский Мишка", action: "Покажем силушку", winTitle: "БОГАТЫРСКАЯ ПОБЕДА!", winSub: "Мишка жмёт лапу самым метким богатырям!" },
-      "new-year": { emoji: "⛄", name: "Снежный Великан", action: "Зажжём ёлочку", winTitle: "ПРАЗДНИЧНАЯ ЁЛОЧКА ГОРИТ!", winSub: "Снежный Великан запускает новогодний фейерверк!" },
-      futurama: { emoji: "🤖", name: "Робот Бендер", action: "Доставим посылку 3000", winTitle: "ПОСЫЛКА 3000 ГОДА ДОСТАВЛЕНА!", winSub: "Бендер и экипаж Экспресса празднуют победу!" },
-    };
-    const boss = BOSS_MAP[activeThemeId] || {
-      emoji: "🐉",
-      name: "Сказочный Дракончик",
-      action: "Победим вместе",
-      winTitle: "КОМАНДНАЯ ЦЕЛЬ ДОСТИГНУТА!",
-      winSub: "Вся команда вместе победила сказочное испытание!",
-    };
-    let totalKnockedPins = 0;
-    for (const pl of players) {
-      const frs = Array.isArray(pl.frames) ? pl.frames : [];
-      for (const fr of frs) {
-        const rls: number[] = Array.isArray(fr)
-          ? fr.filter((v: any) => typeof v === "number")
-          : (fr && Array.isArray((fr as any).rolls) ? (fr as any).rolls.filter((v: any) => typeof v === "number") : []);
-        totalKnockedPins += rls.reduce((a, b) => a + b, 0);
-      }
-    }
-    const goalPins = Math.max(40, players.length * 40);
-    const pct = Math.min(100, Math.round((totalKnockedPins / goalPins) * 100));
-    const won = totalKnockedPins >= goalPins;
-    const curF = Math.max(1, Math.min(10, Number((activeLane as any)?.currentFrame ?? (activeLane as any)?.current_frame ?? 1)));
-    const mascots = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁", "⭐", "🎉"];
-    return { boss, totalKnockedPins, goalPins, pct, won, curF, mascots };
-  }, [isKidsMode, players, activeThemeId, (activeLane as any)?.currentFrame, (activeLane as any)?.current_frame]);
-
-  React.useEffect(() => {
-    if (!kidsCoopState?.won) return;
-    const orderSig = `${(activeLane as any)?.id || 0}:${String((activeLane as any)?.order_id || (activeLane as any)?.orderId || "")}`;
-    if (kidsBossWonOrderRef.current === orderSig) return;
-    kidsBossWonOrderRef.current = orderSig;
-    setKidsBossVictory({
-      emoji: kidsCoopState.boss.emoji,
-      title: kidsCoopState.boss.winTitle,
-      subtitle: kidsCoopState.boss.winSub,
-      mascots: kidsCoopState.mascots,
-    });
-    try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
-    const t = setTimeout(() => setKidsBossVictory(null), 6500);
-    return () => clearTimeout(t);
-  }, [kidsCoopState?.won, activeThemeId, (activeLane as any)?.id, (activeLane as any)?.order_id, (activeLane as any)?.orderId]);
   const eliminationRule = String((activeLane as any)?.eliminationRule || (activeLane as any)?.elimination_rule || "knockout");
   const rawTeamSum = players.reduce((sum, p) => sum + calcPlayerScore(p), 0);
   const totalTeamScore = (isLaneVsLane && (activeLane as any)?.vsScoring === "avg" && players.length > 0)

@@ -1,3 +1,7 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Пивной Паб» (Паб и Бар ULTRA+) ═══
+ * Все 11 компонентов самодостаточны внутри этого файла.
+ */
 import type { ThemePlugin } from "./types";
 
 const beer_pub_theme: ThemePlugin = {
@@ -7,7 +11,7 @@ const beer_pub_theme: ThemePlugin = {
   genre: "Паб и бар",
   styleLabel: "ULTRA+",
   emoji: "🍺",
-  previewBg: "linear-gradient(135deg, #1c0e05 0%, #d97706 52%, #065f46 100%)",
+  previewBg: "linear-gradient(135deg,#1c0e05 0%,#d97706 52%,#065f46 100%)",
 
   board: {
     bg: "bg-gradient-to-br from-[#1c0e05] via-[#2d1a08] to-[#052e16]",
@@ -30,24 +34,7 @@ const beer_pub_theme: ThemePlugin = {
     glowColor: "rgba(217,119,6,0.28)",
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--beer-pub",
-    customCss: `.tv-theme-beer-pub{background:#1c0e05}
-.tv-theme-fx--beer-pub{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
-/* Уровень 1 (Эконом): полное отключение эффектов */
-[data-quality="1"] .tv-theme-fx--beer-pub{display:none!important}
-/* Уровень 2 (Базовый): статичный янтарный контур бара */
-[data-quality="2"] .tv-theme-fx--beer-pub{border:3px solid rgba(217,119,6,.55)}
-/* Уровень 3 (Стандарт): пенные брызги и хмель (POT-тайл 256x256) */
-[data-quality="3"] .tv-theme-fx--beer-pub{border:3px solid rgba(52,211,153,.65);background-image:radial-gradient(4px 4px at 18% 24%,#fef3c7 65%,transparent 76%),radial-gradient(3px 3px at 54% 68%,#34d399 65%,transparent 76%),radial-gradient(2.5px 2.5px at 84% 32%,#fbbf24 65%,transparent 76%);background-size:256px 256px;opacity:.45}
-/* Уровень 4 (Высокий): восходящие пузырьки пены (::before, аппаратный translate3d) */
-[data-quality="4"] .tv-theme-fx--beer-pub,[data-quality="5"] .tv-theme-fx--beer-pub,[data-quality="6"] .tv-theme-fx--beer-pub{border:3px solid rgba(52,211,153,.85);background-image:radial-gradient(5px 5px at 14% 20%,#fff 30%,#fef3c7 70%,transparent 78%),radial-gradient(4px 4px at 46% 68%,#fff 30%,#34d399 70%,transparent 78%),radial-gradient(3.5px 3.5px at 78% 28%,#fde68a 35%,#d97706 72%,transparent 80%),radial-gradient(3px 3px at 88% 78%,#a7f3d0 35%,#059669 72%,transparent 80%);background-size:256px 256px;opacity:.48}
-[data-quality="4"] .tv-theme-fx--beer-pub::before,[data-quality="5"] .tv-theme-fx--beer-pub::before,[data-quality="6"] .tv-theme-fx--beer-pub::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 18px at 12% 18%,#fff 25%,#fef3c7 65%,transparent 78%),radial-gradient(4px 4px at 30% 56%,#fde68a 30%,#fbbf24 68%,transparent 78%),radial-gradient(3px 20px at 48% 28%,#fff 25%,#d97706 65%,transparent 78%),radial-gradient(4px 4px at 66% 74%,#a7f3d0 30%,#34d399 68%,transparent 78%),radial-gradient(3px 18px at 82% 22%,#fff 25%,#fef3c7 65%,transparent 78%),radial-gradient(3.5px 3.5px at 92% 62%,#fff 30%,#fbbf24 68%,transparent 78%);background-size:256px 256px;opacity:.65;animation:beerBubbles 3.2s linear infinite}
-/* Уровень 5 и 6 (ULTRA+): встречный хмельной вихрь (::after) + периодический баннер */
-[data-quality="5"] .tv-theme-fx--beer-pub,[data-quality="6"] .tv-theme-fx--beer-pub{border:4px solid #fbbf24}
-[data-quality="5"] .tv-theme-fx--beer-pub::after,[data-quality="6"] .tv-theme-fx--beer-pub::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(6px 6px at 16% 24%,#fff 25%,#fef3c7 62%,transparent 74%),radial-gradient(5px 5px at 34% 68%,#fde68a 30%,#fbbf24 65%,transparent 76%),radial-gradient(6px 6px at 52% 18%,#fff 25%,#d97706 62%,transparent 74%),radial-gradient(5px 5px at 70% 62%,#a7f3d0 30%,#059669 65%,transparent 76%),radial-gradient(6px 6px at 86% 30%,#fff 25%,#34d399 62%,transparent 74%),radial-gradient(5px 5px at 94% 78%,#fff 30%,#fef3c7 65%,transparent 76%);background-size:256px 256px;opacity:.55;animation:beerHops 4.2s ease-in-out infinite alternate}
-[data-quality="4"].tv-theme-beer-pub::after,[data-quality="5"].tv-theme-beer-pub::after,[data-quality="6"].tv-theme-beer-pub::after{content:"🍺 ПЕННАЯ ВОЛНА · ЗА ТВОЁ ЗДОРОВЬЕ! 🍻";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#92400e,#d97706,#065f46);border:2px solid #fde047;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:beerBanner 18s ease-in-out infinite}
-@keyframes beerBubbles{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes beerHops{0%{transform:translate3d(-22px,-18px,0)}100%{transform:translate3d(22px,18px,0)}}
-@keyframes beerBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
+    customCss: `.tv-theme-beer-pub{background:#1c0e05}\n.tv-theme-beer-pub td[data-active-frame="true"]{background:rgba(217,119,6,.18);box-shadow:inset 0 0 0 1.5px #34d399}\n.tv-theme-beer-pub [data-pin-state="fallen"]{animation:beerPinFoam .46s ease-out 1}\n.tv-theme-fx--beer-pub{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}\n[data-quality="1"] .tv-theme-fx--beer-pub{display:none!important}\n[data-quality="2"] .tv-theme-fx--beer-pub{border:3px solid rgba(217,119,6,.55)}\n[data-quality="3"] .tv-theme-fx--beer-pub{border:3px solid rgba(52,211,153,.65);background-image:radial-gradient(4px 4px at 18% 24%,#fef3c7 65%,transparent 76%),radial-gradient(3px 3px at 54% 68%,#34d399 65%,transparent 76%),radial-gradient(2.5px 2.5px at 84% 32%,#fbbf24 65%,transparent 76%);background-size:256px 256px;opacity:.45}\n[data-quality="4"] .tv-theme-fx--beer-pub,[data-quality="5"] .tv-theme-fx--beer-pub,[data-quality="6"] .tv-theme-fx--beer-pub{border:3px solid rgba(52,211,153,.85);background-image:radial-gradient(5px 5px at 14% 20%,#fff 30%,#fef3c7 70%,transparent 78%),radial-gradient(4px 4px at 46% 68%,#fff 30%,#34d399 70%,transparent 78%),radial-gradient(3.5px 3.5px at 78% 28%,#fde68a 35%,#d97706 72%,transparent 80%),radial-gradient(3px 3px at 88% 78%,#a7f3d0 35%,#059669 72%,transparent 80%);background-size:256px 256px;opacity:.48}\n[data-quality="4"] .tv-theme-fx--beer-pub::before,[data-quality="5"] .tv-theme-fx--beer-pub::before,[data-quality="6"] .tv-theme-fx--beer-pub::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 18px at 12% 18%,#fff 25%,#fef3c7 65%,transparent 78%),radial-gradient(4px 4px at 30% 56%,#fde68a 30%,#fbbf24 68%,transparent 78%),radial-gradient(3px 20px at 48% 28%,#fff 25%,#d97706 65%,transparent 78%),radial-gradient(4px 4px at 66% 74%,#a7f3d0 30%,#34d399 68%,transparent 78%),radial-gradient(3px 18px at 82% 22%,#fff 25%,#fef3c7 65%,transparent 78%),radial-gradient(3.5px 3.5px at 92% 62%,#fff 30%,#fbbf24 68%,transparent 78%);background-size:256px 256px;opacity:.65;animation:beerBubbles 3.2s linear infinite}\n[data-quality="5"] .tv-theme-fx--beer-pub,[data-quality="6"] .tv-theme-fx--beer-pub{border:4px solid #fbbf24}\n[data-quality="5"] .tv-theme-fx--beer-pub::after,[data-quality="6"] .tv-theme-fx--beer-pub::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(6px 6px at 16% 24%,#fff 25%,#fef3c7 62%,transparent 74%),radial-gradient(5px 5px at 34% 68%,#fde68a 30%,#fbbf24 65%,transparent 76%),radial-gradient(6px 6px at 52% 18%,#fff 25%,#d97706 62%,transparent 74%),radial-gradient(5px 5px at 70% 62%,#a7f3d0 30%,#059669 65%,transparent 76%),radial-gradient(6px 6px at 86% 30%,#fff 25%,#34d399 62%,transparent 74%),radial-gradient(5px 5px at 94% 78%,#fff 30%,#fef3c7 65%,transparent 76%);background-size:256px 256px;opacity:.55;animation:beerHops 4.2s ease-in-out infinite alternate}\n[data-quality="4"].tv-theme-beer-pub::after,[data-quality="5"].tv-theme-beer-pub::after,[data-quality="6"].tv-theme-beer-pub::after{content:"🍺 ПЕННАЯ ВОЛНА · ЗА ТВОЁ ЗДОРОВЬЕ! 🍻";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#92400e,#d97706,#065f46);border:2px solid #fde047;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:beerBanner 18s ease-in-out infinite}\n@keyframes beerBubbles{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}\n@keyframes beerHops{0%{transform:translate3d(-22px,-18px,0)}100%{transform:translate3d(22px,18px,0)}}\n@keyframes beerBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}\n@keyframes beerPinFoam{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(0,-5px,0) rotate(14deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(10deg) scale(.75);opacity:.4}}`,
   },
 
   idle: {
@@ -66,6 +53,15 @@ const beer_pub_theme: ThemePlugin = {
     gradient: "from-amber-600 via-yellow-500 to-emerald-500",
   },
 
+  welcome: {
+    title: "БАР ОТКРЫТ · ДОБРО ПОЖАЛОВАТЬ В ПАБ!",
+    subtitle: "Пенная кружка поднята · Выбей страйк за здоровье компании!",
+    badge: "🍺 ПИВНОЙ ПАБ · BAR",
+    borderColor: "#fbbf24",
+    glowColor: "rgba(217,119,6,0.75)",
+    emojis: ["🍺", "🍻", "🥨", "🏆"],
+  },
+
   postGame: {
     bg: "bg-gradient-to-br from-[#1c0e05] via-[#2d1a08] to-[#052e16]",
     trophy: "🏆",
@@ -79,14 +75,31 @@ const beer_pub_theme: ThemePlugin = {
     border: "#fbbf24",
     glow: "rgba(217,119,6,0.75)",
     anim: "spark",
-    badge: "🍺 Пивной Паб",
+    badge: "🍺 Пивной Паб ULTRA+",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#241305] via-[#92400e] to-[#065f46]",
+      border: "border-[#fde047]",
+      text: "text-amber-50",
+      font: "font-sans font-black tracking-wider",
+    },
     emojis: {
-      STRIKE: ["🍺", "🎉", "🔥", "🍻"],
-      SPARE: ["🍻", "✨", "🎯"],
-      TURKEY: ["👑", "🍺", "🎉", "🏆"],
-      PERFECT: ["💎", "🏆", "🍺", "🌟"],
-      FOUL: ["⚠️", "🚫"],
-      _any: ["🍺", "🍻"],
+      STRIKE: ["🍺", "🎉", "🔥", "🍻", "💥"],
+      DOUBLE: ["🍺", "🍻", "🔥"],
+      TRIPLE: ["🍻", "🍺", "🔥", "🏆"],
+      TURKEY: ["👑", "🍺", "🎉", "🏆", "🍻"],
+      QUAD: ["🍻", "👑", "🍺", "🥨"],
+      FIVE_PLUS: ["🌟", "👑", "🍺", "🏆"],
+      PERFECT: ["💎", "🏆", "🍺", "🌟", "👑"],
+      SPARE: ["🍻", "✨", "🎯", "🥨"],
+      SPLIT: ["🥨", "🍺", "🍻"],
+      FOUL: ["⚠️", "🚫", "🍺"],
+      GUTTER: ["💨", "🥨", "🍺"],
+      MISS: ["🥨", "💨", "🍺"],
+      PLAYER_JOINED: ["🍺", "🍻", "🥨", "✨"],
+      PLAYER_LEFT: ["👋", "🍺", "🍻"],
+      PLAYER_ELIMINATED: ["🥨", "🍺", "🍻"],
+      PLAYER_LIFE_LOST: ["💔", "🍺", "⚠️"],
+      _any: ["🍺", "🍻", "🥨"],
     },
     phrases: {
       good: [
@@ -96,7 +109,19 @@ const beer_pub_theme: ThemePlugin = {
       ],
       bad: [
         "НЕ РАЗЛЕЙ ПЕНУ, {NAME}!",
-        "ЕЩЕ ПО ПИВКУ, {NAME}!",
+        "ЕЩЁ ПО ПИВКУ И В ЦЕЛЬ, {NAME}!",
+      ],
+      welcome: [
+        "К НАШЕМУ СТОЛИКУ ПРИСОЕДИНЯЕТСЯ {NAME}!",
+        "КРУЖКУ В ЧЕСТЬ НОВОГО ИГРОКА {NAME}!",
+      ],
+      farewell: [
+        "ЗА ТВОЁ ЗДОРОВЬЕ, {NAME} · ДО НОВОЙ ВСТРЕЧИ В ПАБЕ!",
+        "ОТЛИЧНЫЙ ВЕЧЕР, {NAME}!",
+      ],
+      eliminated: [
+        "ПОСЛЕДНЯЯ КРУЖКА В ЭТОМ ТУРНИРЕ ДЛЯ {NAME}!",
+        "СПАСИБО ЗА КОМПАНИЮ, {NAME}!",
       ],
     },
   },
@@ -104,8 +129,25 @@ const beer_pub_theme: ThemePlugin = {
   mascots: [
     {
       emoji: "🍺",
+      anim: "float",
+      quotes: [
+        "Пенная волна ждёт тебя, {NAME}!",
+        "За твоё здоровье и чистый страйк, {NAME}!",
+      ],
+    },
+    {
+      emoji: "🍻",
+      anim: "patrol",
+      quotes: [
+        "Чокнемся за идеальный бросок {NAME}!",
+      ],
+    },
+    {
+      emoji: "🥨",
       anim: "pulse",
-      quotes: ["ПЕННАЯ ВОЛНА, {NAME}!", "ЗА ТВОЁ ЗДОРОВЬЕ, {NAME}!"],
+      quotes: [
+        "Удача уже налита до краёв для {NAME}!",
+      ],
     },
   ],
 
@@ -117,14 +159,30 @@ const beer_pub_theme: ThemePlugin = {
       closedCls: "bg-gradient-to-br from-amber-600 to-emerald-600 border-amber-300 text-white scale-105",
       missCls: "bg-slate-900 border-slate-700 text-slate-400",
       aimCls: "bg-amber-900 border-emerald-400 text-emerald-300 animate-pulse",
-      readyCls: "bg-slate-950 border-amber-500/35 text-amber-200/45",
+      readyCls: "bg-slate-950 border-amber-500/35 text-amber-200/55",
+      bonusCls: "bg-gradient-to-br from-[#fde047] via-amber-500 to-emerald-500 border-white text-slate-950 scale-105",
       closedIcon: "🍺",
       missIcon: "💨",
       aimIcon: "🎯",
+      bonusIcon: "🍻",
       label: "🍺 PUB",
       labelColor: "text-amber-300",
       shape: "rounded-xl",
     },
+  },
+
+  pinDeck: {
+    standFill: "#fef3c7",
+    standStroke: "#d97706",
+    stripeColor: "#059669",
+    numberColor: "#1c0e05",
+    fallenFill: "#2a1708",
+    fallenStroke: "#d97706",
+    fallenNumberColor: "#fde68a",
+    deckBorder: "rgba(251,191,36,0.65)",
+    deckGlow: "linear-gradient(to bottom, rgba(217,119,6,0.32), rgba(5,150,105,0.35))",
+    strikeText: "🍺 ПЕННЫЙ СТРАЙК!",
+    fallEffect: "sparks",
   },
 
   audio: {

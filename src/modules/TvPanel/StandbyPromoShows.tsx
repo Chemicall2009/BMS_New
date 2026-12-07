@@ -170,7 +170,7 @@ export function PromoShowStage({
     return (
       <div className="w-full max-w-6xl mx-auto text-center flex flex-col items-center justify-center px-4">
         <span className="px-5 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs md:text-base font-black uppercase tracking-[0.24em] mb-3">
-          🎈 ДЕТСКИЕ БОРТИКИ И ЛЁГКИЕ ШАРЫ
+          🎈 ЛЁГКИЕ ШАРЫ И ВЕСЁЛАЯ ИГРА
         </span>
         <div className="flex items-center justify-center gap-4 md:gap-10 my-2">
           <MascotBallSharrik color="#38bdf8" size={105} />

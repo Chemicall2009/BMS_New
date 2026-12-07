@@ -45,7 +45,7 @@ const retro_8bit_theme: ThemePlugin = {
 [data-quality="4"] .tv-theme-fx--retro-8bit::before,[data-quality="5"] .tv-theme-fx--retro-8bit::before,[data-quality="6"] .tv-theme-fx--retro-8bit::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2px 2px at 10% 18%,#fff 72%,transparent),radial-gradient(3px 3px at 28% 58%,#4ade80 72%,transparent),radial-gradient(2px 2px at 46% 28%,#facc15 72%,transparent),radial-gradient(2.5px 2.5px at 64% 74%,#38bdf8 72%,transparent),radial-gradient(2px 2px at 80% 22%,#fff 72%,transparent),radial-gradient(3px 3px at 92% 62%,#f43f5e 72%,transparent);background-size:256px 256px;opacity:.62;animation:r8A 4.6s linear infinite}
 [data-quality="5"] .tv-theme-fx--retro-8bit,[data-quality="6"] .tv-theme-fx--retro-8bit{border:4px solid rgba(74,222,128,.7)}
 [data-quality="5"] .tv-theme-fx--retro-8bit::after,[data-quality="6"] .tv-theme-fx--retro-8bit::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2.5px 16px at 16% 26%,#fff 24%,#4ade80 62%,transparent 76%),radial-gradient(2.5px 18px at 34% 68%,#fff 24%,#facc15 62%,transparent 76%),radial-gradient(2.5px 16px at 52% 20%,#fff 24%,#38bdf8 62%,transparent 76%),radial-gradient(2.5px 18px at 70% 62%,#fff 24%,#4ade80 62%,transparent 76%),radial-gradient(2.5px 16px at 86% 32%,#fff 24%,#f43f5e 62%,transparent 76%),radial-gradient(2px 14px at 94% 78%,#fff 24%,#facc15 62%,transparent 76%);background-size:256px 256px;opacity:.52;animation:r8B 6.4s linear infinite}
-[data-quality="4"].tv-theme-retro-8bit::after,[data-quality="5"].tv-theme-retro-8bit::after,[data-quality="6"].tv-theme-retro-8bit::after{content:"👾 NEW HIGH SCORE · 1-UP! 🕹️";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:4px;background:linear-gradient(90deg,#052e16,#16a34a,#4ade80);border:2px solid #4ade80;color:#000;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:r8C 18s ease-in-out infinite}
+[data-quality="4"].tv-theme-retro-8bit::after,[data-quality="5"].tv-theme-retro-8bit::after,[data-quality="6"].tv-theme-retro-8bit::after{content:"👾 НОВЫЙ РЕКОРД · БОНУС-ЖИЗНЬ! 🕹️";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:4px;background:linear-gradient(90deg,#052e16,#16a34a,#4ade80);border:2px solid #4ade80;color:#000;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:r8C 18s ease-in-out infinite}
 @keyframes r8A{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes r8B{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes r8C{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
@@ -70,8 +70,8 @@ const retro_8bit_theme: ThemePlugin = {
 
   welcome: {
     title: "ВСТАВЬ МОНЕТУ · НАЖМИ СТАРТ!",
-    subtitle: "8-битный картридж загружен · Выбей комбо x10 и 1-UP!",
-    badge: "👾 8-BIT ARCADE",
+    subtitle: "8-битный картридж загружен · Выбей комбо x10 и БОНУС-ЖИЗНЬ!",
+    badge: "👾 8-БИТ АРКАДА",
     borderColor: "#4ade80",
     glowColor: "rgba(74,222,128,0.8)",
     emojis: ["👾", "🕹️", "❤️", "⚡"],
@@ -146,7 +146,7 @@ const retro_8bit_theme: ThemePlugin = {
       emoji: "👾",
       anim: "patrol",
       quotes: [
-        "ВСТАВЬ МОНЕТУ, {NAME}! Жми на 1-UP!",
+        "ВСТАВЬ МОНЕТУ, {NAME}! Жми на БОНУС-ЖИЗНЬ!",
         "8-BIT POWER заряжен для {NAME}!",
       ],
     },

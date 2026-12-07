@@ -57,7 +57,7 @@ const mario_theme: ThemePlugin = {
   welcome: {
     title: "ВПЕРЁД! СТАРТ УРОВНЯ!",
     subtitle: "Выбивай бонус-блоки и собирай золотые монетки!",
-    badge: "🍄 SUPER BOWLING",
+    badge: "🍄 СУПЕР-БОУЛИНГ",
     borderColor: "#facc15",
     glowColor: "rgba(250,204,21,0.75)",
     emojis: ["🍄","⭐","🪙","🔥"],
@@ -139,7 +139,7 @@ const mario_theme: ThemePlugin = {
     fallenNumberColor: "#9a3412",
     deckBorder: "rgba(250,204,21,0.7)",
     deckGlow: "linear-gradient(to bottom, rgba(250,204,21,0.35), rgba(22,163,74,0.35))",
-    strikeText: "🍄 1-UP! УРОВЕНЬ ПРОЙДЕН!",
+    strikeText: "🍄 БОНУС-ЖИЗНЬ! УРОВЕНЬ ПРОЙДЕН!",
     fallEffect: "sparks",
   },
   audio: {

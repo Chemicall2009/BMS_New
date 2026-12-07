@@ -96,33 +96,65 @@ function LaneSpecialModeSelector({ lane, allLanes }: { lane: any; allLanes: any 
   const [targetLane, setTargetLane] = React.useState<string>(oppDefault ? String(oppDefault) : "");
   const [vsScoring, setVsScoring] = React.useState<string>(lane?.vsScoring === "avg" ? "avg" : "sum");
   const [elimRule, setElimRule] = React.useState<string>(lane?.eliminationRule === "lives" ? "lives" : "knockout");
+  const [myTeam, setMyTeam] = React.useState<string>(String(lane?.teamName || `Дорожка ${lane?.id}`));
+  const [oppTeam, setOppTeam] = React.useState<string>("");
   const [busy, setBusy] = React.useState(false);
-
-  React.useEffect(() => {
-    const opp = (Array.isArray(lane?.vsLanes) ? lane.vsLanes : []).find((x: any) => Number(x) !== Number(lane?.id));
-    if (opp) setTargetLane(String(opp));
-    if (lane?.vsScoring) setVsScoring(lane.vsScoring === "avg" ? "avg" : "sum");
-    if (lane?.eliminationRule) setElimRule(lane.eliminationRule === "lives" ? "lives" : "knockout");
-  }, [lane?.mode, lane?.vsLanes, lane?.vsScoring, lane?.eliminationRule, lane?.id]);
 
   const otherLanes = React.useMemo(() => {
     const arr = Array.isArray(allLanes) ? allLanes : Object.values(allLanes || {});
     return arr.filter((l: any) => l && Number(l.id) !== Number(lane?.id));
   }, [allLanes, lane?.id]);
 
-  const apply = async (nm: string, tgt?: string, sc?: string, rl?: string) => {
+  React.useEffect(() => {
+    const opp = (Array.isArray(lane?.vsLanes) ? lane.vsLanes : []).find((x: any) => Number(x) !== Number(lane?.id));
+    if (opp) {
+      setTargetLane(String(opp));
+      const oppObj = otherLanes.find((o: any) => Number(o.id) === Number(opp));
+      setOppTeam(String(oppObj?.teamName || `Дорожка ${opp}`));
+    }
+    if (lane?.teamName) setMyTeam(String(lane.teamName));
+    if (lane?.vsScoring) setVsScoring(lane.vsScoring === "avg" ? "avg" : "sum");
+    if (lane?.eliminationRule) setElimRule(lane.eliminationRule === "lives" ? "lives" : "knockout");
+  }, [lane?.mode, lane?.vsLanes, lane?.vsScoring, lane?.eliminationRule, lane?.teamName, lane?.id, otherLanes]);
+
+  const apply = async (nm: string, tgt?: string, sc?: string, rl?: string, tMy?: string, tOpp?: string) => {
     setBusy(true);
     try {
       const tId = Number(tgt ?? targetLane);
       if (nm === "lane_vs_lane" && !tId) { alert("Выберите дорожку-соперника!"); return; }
+      const body: any = {
+        mode: nm === "normal" ? "time" : nm,
+        target_lane_id: tId || undefined,
+        vs_scoring: sc ?? vsScoring,
+        elimination_rule: rl ?? elimRule,
+      };
+      if (nm === "lane_vs_lane" && tId) {
+        body[`team_${lane.id}`] = (tMy ?? myTeam).trim() || `Дорожка ${lane.id}`;
+        body[`team_${tId}`] = (tOpp ?? oppTeam).trim() || `Дорожка ${tId}`;
+      }
       const r = await fetch(`/api/lanes/${lane.id}/special-mode`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: nm === "normal" ? "time" : nm, target_lane_id: tId || undefined,
-          vs_scoring: sc ?? vsScoring, elimination_rule: rl ?? elimRule }),
+        body: JSON.stringify(body),
       });
       if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j?.detail || `Ошибка (${r.status})`); }
     } finally { setBusy(false); }
   };
+
+  const duelSummary = React.useMemo(() => {
+    if (curVal !== "lane_vs_lane" || !targetLane) return null;
+    const oppObj = otherLanes.find((o: any) => Number(o.id) === Number(targetLane));
+    if (!oppObj) return null;
+    const calcTeam = (ln: any) => {
+      const pls = Array.isArray(ln?.players) ? ln.players : [];
+      const sum = pls.reduce((acc: number, p: any) => acc + Number(p?.totalScore ?? p?.total_score ?? 0), 0);
+      return (ln?.vsScoring === "avg" && pls.length > 0) ? Math.round(sum / pls.length) : sum;
+    };
+    return {
+      myScore: calcTeam(lane),
+      oppScore: calcTeam(oppObj),
+      oppName: oppObj.teamName || `Дор. ${oppObj.id}`,
+    };
+  }, [curVal, targetLane, otherLanes, lane]);
 
   return (
     <div className="space-y-1.5 pt-1 border-t border-slate-100">
@@ -133,8 +165,12 @@ function LaneSpecialModeSelector({ lane, allLanes }: { lane: any; allLanes: any 
             const v = e.target.value;
             if (v === "lane_vs_lane") {
               const auto = targetLane || (otherLanes[0]?.id ? String(otherLanes[0].id) : "");
-              if (auto) { setTargetLane(auto); apply("lane_vs_lane", auto, vsScoring, elimRule); }
-              else alert("Нет других дорожек для дуэли");
+              if (auto) {
+                const defaultOppName = `Дорожка ${auto}`;
+                setTargetLane(auto);
+                setOppTeam(defaultOppName);
+                apply("lane_vs_lane", auto, vsScoring, elimRule, myTeam, defaultOppName);
+              } else alert("Нет других дорожек для дуэли");
             } else apply(v, targetLane, vsScoring, elimRule);
           }}
           className="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold outline-none focus:border-blue-500 cursor-pointer disabled:opacity-50">
@@ -146,10 +182,18 @@ function LaneSpecialModeSelector({ lane, allLanes }: { lane: any; allLanes: any 
       {curVal === "lane_vs_lane" && (
         <div className="grid grid-cols-2 gap-1.5 bg-indigo-50/80 p-1.5 rounded-lg border border-indigo-200">
           <select value={targetLane} disabled={busy}
-            onChange={(e) => { setTargetLane(e.target.value); apply("lane_vs_lane", e.target.value, vsScoring, elimRule); }}
+            onChange={(e) => {
+              const nid = e.target.value;
+              const nOppName = `Дорожка ${nid}`;
+              setTargetLane(nid);
+              setOppTeam(nOppName);
+              apply("lane_vs_lane", nid, vsScoring, elimRule, myTeam, nOppName);
+            }}
             className="px-1.5 py-1 bg-white border border-indigo-200 rounded text-[10px] font-black text-indigo-900 outline-none">
             <option value="">Соперник...</option>
-            {otherLanes.map((ol: any) => (<option key={ol.id} value={ol.id}>vs Дор. {ol.id}</option>))}
+            {otherLanes.map((ol: any) => (
+              <option key={ol.id} value={ol.id}>vs Дор. {ol.id} ({ol.status === "busy" ? "играет" : "своб."})</option>
+            ))}
           </select>
           <select value={vsScoring} disabled={busy}
             onChange={(e) => { setVsScoring(e.target.value); apply("lane_vs_lane", targetLane, e.target.value, elimRule); }}
@@ -157,16 +201,62 @@ function LaneSpecialModeSelector({ lane, allLanes }: { lane: any; allLanes: any 
             <option value="sum">Сумма очков</option>
             <option value="avg">Средний балл</option>
           </select>
+          <input
+            type="text"
+            value={myTeam}
+            onChange={(e) => setMyTeam(e.target.value)}
+            onBlur={() => apply("lane_vs_lane", targetLane, vsScoring, elimRule, myTeam, oppTeam)}
+            onKeyDown={(e) => { if (e.key === "Enter") apply("lane_vs_lane", targetLane, vsScoring, elimRule, myTeam, oppTeam); }}
+            placeholder={`Команда ${lane.id}`}
+            className="px-2 py-1 bg-white border border-indigo-200 rounded text-[10px] font-bold text-slate-800 outline-none"
+            title="Название команды этой дорожки (Enter для сохранения)"
+          />
+          <input
+            type="text"
+            value={oppTeam}
+            onChange={(e) => setOppTeam(e.target.value)}
+            onBlur={() => apply("lane_vs_lane", targetLane, vsScoring, elimRule, myTeam, oppTeam)}
+            onKeyDown={(e) => { if (e.key === "Enter") apply("lane_vs_lane", targetLane, vsScoring, elimRule, myTeam, oppTeam); }}
+            placeholder={`Команда ${targetLane}`}
+            className="px-2 py-1 bg-white border border-indigo-200 rounded text-[10px] font-bold text-slate-800 outline-none"
+            title="Название команды соперника (Enter для сохранения)"
+          />
+          {duelSummary && (
+            <div className="col-span-2 flex items-center justify-center gap-2 px-2 py-1 rounded bg-white/80 border border-indigo-200 text-[10px] font-black">
+              <span className="text-indigo-900">⚔️ {myTeam || `Дор. ${lane.id}`}: {duelSummary.myScore}</span>
+              <span className="text-slate-400">VS</span>
+              <span className="text-rose-800">{duelSummary.oppName}: {duelSummary.oppScore}</span>
+            </div>
+          )}
         </div>
       )}
       {curVal === "elimination" && (
-        <div className="bg-rose-50/80 p-1.5 rounded-lg border border-rose-200">
+        <div className="bg-rose-50/80 p-1.5 rounded-lg border border-rose-200 space-y-1.5">
           <select value={elimRule} disabled={busy}
             onChange={(e) => { setElimRule(e.target.value); apply("elimination", targetLane, vsScoring, e.target.value); }}
             className="w-full px-2 py-1 bg-white border border-rose-200 rounded text-[10px] font-black text-rose-900 outline-none">
             <option value="knockout">💀 Вылет после каждого фрейма</option>
             <option value="lives">❤️ Режим 3 жизни (вылет при 0)</option>
           </select>
+          {Array.isArray(lane?.players) && lane.players.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {lane.players.map((pl: any, idx: number) => (
+                <span
+                  key={idx}
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
+                    pl.eliminated ? "bg-slate-200 text-slate-500 line-through" : "bg-white border border-rose-200 text-rose-900"
+                  }`}
+                >
+                  {pl.name}
+                  {pl.eliminated
+                    ? ` 💀#${pl.place || ""}`
+                    : elimRule === "lives"
+                    ? ` ${"❤️".repeat(Math.max(0, Math.min(3, Number(pl.lives ?? 3))))}`
+                    : ""}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -571,6 +661,10 @@ export const AdminPanel = ({
   const [selectedTariff, setSelectedTariff] = useState<string>(tariffs[0]?.id || "");
   const [paymentType, setPaymentType] = useState<"prepaid" | "postpaid">("prepaid");
   const [tournamentGames, setTournamentGames] = useState<number>(0);
+  const [startSpecialMode, setStartSpecialMode] = useState<"normal" | "lane_vs_lane" | "elimination">("normal");
+  const [startVsTarget, setStartVsTarget] = useState("");
+  const [startVsScoring, setStartVsScoring] = useState<"sum" | "avg">("sum");
+  const [startElimRule, setStartElimRule] = useState<"knockout" | "lives">("knockout");
   const [filter, setFilter] = useState<"all" | "active" | "available">("all");
   const [editingLaneId, setEditingLaneId] = useState<number | null>(null);
   const [addPlayerName, setAddPlayerName] = useState("");
@@ -2452,16 +2546,107 @@ export const AdminPanel = ({
               </div>
 
               <div className="p-8 bg-slate-50/50 border-t border-slate-100">
-                <button 
-                  onClick={() => {
-                    if (newPlayers.length > 0 && showStartModal) {
-                      onStartGame(showStartModal, newPlayers, duration, selectedTariff, paymentType, tone, tournamentGames > 0 ? tournamentGames : undefined);
-                      if (tone === "adult") setTone("standard");   // 18+ не должен «залипать» на следующую игру
-                      setShowStartModal(null);
-                      setNewPlayers(["Игрок 1"]);
-                      setTournamentGames(0);
+                <div className="mb-3">
+                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Специальный формат</div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: "normal", label: "🎳 Обычный" },
+                    { id: "lane_vs_lane", label: "⚔️ Дор. на дор." },
+                    { id: "elimination", label: "💀 На вылет" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setStartSpecialMode(opt.id as any);
+                        if (opt.id === "lane_vs_lane" && !startVsTarget) {
+                          const firstOther = Object.values(lanes || {}).find((l: any) => l && Number(l.id) !== Number(showStartModal));
+                          if (firstOther) setStartVsTarget(String((firstOther as any).id));
+                        }
+                      }}
+                      className={`py-2.5 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all ${
+                        startSpecialMode === opt.id
+                          ? "bg-slate-900 text-white border-slate-900 shadow"
+                          : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {startSpecialMode === "lane_vs_lane" && (
+                  <div className="grid grid-cols-2 gap-1.5 mt-1.5">
+                    <select
+                      value={startVsTarget}
+                      onChange={(e) => setStartVsTarget(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs font-black text-indigo-900 outline-none"
+                    >
+                      <option value="">Выберите соперника...</option>
+                      {Object.values(lanes || {})
+                        .filter((l: any) => l && Number(l.id) !== Number(showStartModal))
+                        .map((ol: any) => (
+                          <option key={ol.id} value={ol.id}>vs Дорожка {ol.id} ({ol.status === "busy" ? "играет" : "свободна"})</option>
+                        ))}
+                    </select>
+                    <select
+                      value={startVsScoring}
+                      onChange={(e) => setStartVsScoring(e.target.value as any)}
+                      className="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs font-black text-indigo-900 outline-none"
+                    >
+                      <option value="sum">Сумма очков</option>
+                      <option value="avg">Средний балл</option>
+                    </select>
+                  </div>
+                )}
+                {startSpecialMode === "elimination" && (
+                  <div className="mt-1.5">
+                    <select
+                      value={startElimRule}
+                      onChange={(e) => setStartElimRule(e.target.value as any)}
+                      className="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-lg text-xs font-black text-rose-900 outline-none"
+                    >
+                      <option value="knockout">💀 Вылет худшего после каждого фрейма</option>
+                      <option value="lives">❤️ Режим 3 жизни (вылет при 0)</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={async () => {
+                  if (newPlayers.length > 0 && showStartModal) {
+                    const lid = showStartModal;
+                    const chosenMode = startSpecialMode;
+                    const chosenTarget = Number(startVsTarget);
+                    const chosenScoring = startVsScoring;
+                    const chosenElim = startElimRule;
+                    await onStartGame(lid, newPlayers, duration, selectedTariff, paymentType, tone, tournamentGames > 0 ? tournamentGames : undefined);
+                    if (chosenMode === "lane_vs_lane" && chosenTarget) {
+                      await fetch(`/api/lanes/${lid}/special-mode`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          mode: "lane_vs_lane",
+                          target_lane_id: chosenTarget,
+                          vs_scoring: chosenScoring,
+                        }),
+                      }).catch(() => {});
+                    } else if (chosenMode === "elimination") {
+                      await fetch(`/api/lanes/${lid}/special-mode`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          mode: "elimination",
+                          elimination_rule: chosenElim,
+                        }),
+                      }).catch(() => {});
                     }
-                  }}
+                    if (tone === "adult") setTone("standard");
+                    setShowStartModal(null);
+                    setNewPlayers(["Игрок 1"]);
+                    setTournamentGames(0);
+                    setStartSpecialMode("normal");
+                  }
+                }}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-blue-600/20 transition-all flex items-center justify-center gap-3"
                 >
                   <MaterialIcon name="rocket_launch" /> ЗАПУСТИТЬ ИГРУ

@@ -42,17 +42,17 @@ const pacman_theme: ThemePlugin = {
   idle: {
     bgClass: "bg-black", textClass: "text-[#facc15]",
     ballClass: "bg-white/15 border-2 border-current",
-    emoji: "🟡", phase2: "READY! PLAYER 1 — ДОРОЖКА ЖДЁТ!", cta: "Съешь все кегли в лабиринте!",
+    emoji: "🟡", phase2: "ПРИГОТОВЬСЯ! ИГРОК 1 — ДОРОЖКА ЖДЁТ!", cta: "Съешь все кегли в лабиринте!",
   },
   standby: { color: "#facc15", rgb: "250,204,21", second: "#2563eb", gradient: "from-yellow-300 via-amber-400 to-blue-600" },
-  postGame: { bg: "bg-black", trophy: "🟡", title: "NEW HIGH SCORE! STAGE CLEAR!", subtitle: "ВСЕ ПРИЗРАКИ ПОВЕРЖЕНЫ!", winnerBadge: "🟡 PAC-MASTER", titleClass: "text-[#facc15]" },
+  postGame: { bg: "bg-black", trophy: "🟡", title: "НОВЫЙ РЕКОРД! УРОВЕНЬ ПРОЙДЕН!", subtitle: "ВСЕ ПРИЗРАКИ ПОВЕРЖЕНЫ!", winnerBadge: "🟡 PAC-MASTER", titleClass: "text-[#facc15]" },
   banners: {
     border: "#facc15", glow: "rgba(250,204,21,0.8)", badge: "🟡 Pac-Man", anim: "spark",
     emojis: { STRIKE: ["🟡","🍒","👻","⭐"], SPARE: ["🍒","🟡","✨"], TURKEY: ["👑","🟡","🍒","🏆"], PERFECT: ["👑","💎","🟡","🌟"], FOUL: ["⚠️","🚫"], _any: ["🟡","👻"] },
-    phrases: { good: ["WAKA-WAKA! {NAME} СЪЕЛ ВСЕ КЕГЛИ!","БОНУСНАЯ ВИШЕНКА ДЛЯ {NAME}!","ЭНЕРДЖАЙЗЕР АКТИВЕН, {NAME}!"], bad: ["ПРИЗРАК БЛИЗКО, {NAME} — УСКОРЯЙСЯ!","ПОТЕРЯЛ ЖИЗНЬ? ПРОДОЛЖАЙ, {NAME}!"] },
+    phrases: { good: ["АМ-НЯМ! {NAME} СЪЕЛ ВСЕ КЕГЛИ!","БОНУСНАЯ ВИШЕНКА ДЛЯ {NAME}!","ЭНЕРДЖАЙЗЕР АКТИВЕН, {NAME}!"], bad: ["ПРИЗРАК БЛИЗКО, {NAME} — УСКОРЯЙСЯ!","ПОТЕРЯЛ ЖИЗНЬ? ПРОДОЛЖАЙ, {NAME}!"] },
   },
   mascots: [
-    { emoji: "🟡", anim: "roll", quotes: ["WAKA-WAKA! {NAME} СЪЕЛ ВСЕ КЕГЛИ!"] },
+    { emoji: "🟡", anim: "roll", quotes: ["АМ-НЯМ! {NAME} СЪЕЛ ВСЕ КЕГЛИ!"] },
     { emoji: "👻", anim: "patrol", quotes: ["ПРИЗРАКИ ОХОТЯТСЯ ЗА {NAME}!"] },
   ],
   ballIndicator: {

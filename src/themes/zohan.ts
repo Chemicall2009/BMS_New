@@ -65,7 +65,7 @@ const zohan_theme: ThemePlugin = {
   postGame: {
     bg: "bg-gradient-to-br from-[#0284c7] via-[#0e7490] to-[#831843]",
     trophy: "🪩",
-    title: "DISCO DISCO GOOD GOOD!",
+    title: "ДИСКО-ДИСКО! ХОРОШО-ХОРОШО!",
     subtitle: "ВЕЧЕРИНКА 80-Х ЗАВЕРШИЛАСЬ ТРИУМФОМ!",
     winnerBadge: "✂️ КОРОЛЬ ДИСКО",
     titleClass: "text-[#fde047]",

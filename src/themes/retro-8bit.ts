@@ -57,7 +57,7 @@ const retro_8bit_theme: ThemePlugin = {
     textClass: "text-[#4ade80]",
     ballClass: "bg-white/15 border-2 border-current",
     emoji: "👾",
-    phase2: "INSERT COIN • PRESS START!",
+    phase2: "ВСТАВЬ МОНЕТУ • НАЖМИ СТАРТ!",
     cta: "Побей аркадный рекорд!",
   },
 
@@ -69,7 +69,7 @@ const retro_8bit_theme: ThemePlugin = {
   },
 
   welcome: {
-    title: "INSERT COIN · PRESS START!",
+    title: "ВСТАВЬ МОНЕТУ · НАЖМИ СТАРТ!",
     subtitle: "8-битный картридж загружен · Выбей комбо x10 и 1-UP!",
     badge: "👾 8-BIT ARCADE",
     borderColor: "#4ade80",
@@ -80,7 +80,7 @@ const retro_8bit_theme: ThemePlugin = {
   postGame: {
     bg: "bg-black",
     trophy: "👾",
-    title: "GAME OVER • NEW HIGH SCORE!",
+    title: "ИГРА ОКОНЧЕНА • НОВЫЙ РЕКОРД!",
     subtitle: "ВПИШИ ИМЯ В ЗАЛ СЛАВЫ 8-BIT!",
     winnerBadge: "🕹️ ARCADE LEGEND",
     titleClass: "text-[#4ade80]",
@@ -118,9 +118,9 @@ const retro_8bit_theme: ThemePlugin = {
     },
     phrases: {
       good: [
-        "CRITICAL HIT! {NAME} +1000 PTS!",
-        "COMBO X10 ОТ {NAME}!",
-        "1-UP ДЛЯ {NAME}!",
+        "КРИТИЧЕСКИЙ УДАР! {NAME} +1000 ОЧКОВ!",
+        "СУПЕР-КОМБО Х10 ОТ {NAME}!",
+        "БОНУС-ЖИЗНЬ ДЛЯ {NAME}!",
       ],
       bad: [
         "TRY AGAIN, {NAME}! ЖИЗНИ ЕЩЁ ЕСТЬ!",
@@ -131,12 +131,12 @@ const retro_8bit_theme: ThemePlugin = {
         "NEW CHALLENGER ENTERED — {NAME}!",
       ],
       farewell: [
-        "SCORE SAVED! ДО ВСТРЕЧИ, {NAME}!",
-        "GG WELL PLAYED, {NAME}!",
+        "РЕКОРД ЗАПИСАН! ДО ВСТРЕЧИ, {NAME}!",
+        "ОТЛИЧНАЯ ПАРТИЯ, {NAME}!",
       ],
       eliminated: [
-        "GAME OVER ДЛЯ {NAME} · ОТЛИЧНАЯ ПОПЫТКА!",
-        "CONTINUE 0 — {NAME} ЗАВЕРШАЕТ ИГРУ!",
+        "ИГРА ОКОНЧЕНА ДЛЯ {NAME} · ОТЛИЧНАЯ ПОПЫТКА!",
+        "ПОПЫТКИ ЗАКОНЧИЛИСЬ — {NAME} ЗАВЕРШАЕТ ИГРУ!",
       ],
     },
   },
@@ -146,7 +146,7 @@ const retro_8bit_theme: ThemePlugin = {
       emoji: "👾",
       anim: "patrol",
       quotes: [
-        "INSERT COIN, {NAME}! Жми на 1-UP!",
+        "ВСТАВЬ МОНЕТУ, {NAME}! Жми на 1-UP!",
         "8-BIT POWER заряжен для {NAME}!",
       ],
     },
@@ -196,7 +196,7 @@ const retro_8bit_theme: ThemePlugin = {
     fallenNumberColor: "#4ade80",
     deckBorder: "rgba(74,222,128,0.65)",
     deckGlow: "linear-gradient(to bottom, rgba(74,222,128,0.3), rgba(250,204,21,0.35))",
-    strikeText: "👾 1-UP! CRITICAL HIT!",
+    strikeText: "👾 БОНУС! КРИТИЧЕСКИЙ УДАР!",
     fallEffect: "glitch",
   },
 

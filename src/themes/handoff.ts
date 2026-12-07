@@ -42,7 +42,7 @@ const handoff_theme: ThemePlugin = {
     textClass: "text-[#FCD34D]",
     ballClass: "bg-white/15 border-2 border-current",
     emoji: "🏈",
-    phase2: "К БОЮ ГОТОВ! TOUCHDOWN ЖДЁТ!",
+    phase2: "К БОЮ ГОТОВ! ТАЧДАУН ЖДЁТ!",
     cta: "Прорвись в зачётную зону!",
   },
 
@@ -65,7 +65,7 @@ const handoff_theme: ThemePlugin = {
   postGame: {
     bg: "bg-gradient-to-br from-[#0C7C3F] via-[#15803D] to-[#064E3B]",
     trophy: "🏆",
-    title: "TOUCHDOWN! МАТЧ ЗАВЕРШЁН!",
+    title: "ТАЧДАУН! МАТЧ ЗАВЕРШЁН!",
     subtitle: "ПОБЕДНЫЙ ПРОРЫВ В ЗАЧЁТНУЮ ЗОНУ!",
     winnerBadge: "🏈 MVP МАТЧА",
     titleClass: "text-[#FCD34D]",
@@ -103,7 +103,7 @@ const handoff_theme: ThemePlugin = {
     },
     phrases: {
       good: [
-        "TOUCHDOWN! {NAME} ПРОРВАЛ ВСЮ ЗАЩИТУ!",
+        "ТАЧДАУН! {NAME} ПРОРВАЛ ВСЮ ЗАЩИТУ!",
         "МОЩНЫЙ ПАС И СТРАЙК ОТ {NAME}!",
         "ЗАЧЁТНАЯ ЗОНА ПОКОРЕНА, {NAME}!",
       ],
@@ -181,7 +181,7 @@ const handoff_theme: ThemePlugin = {
     fallenNumberColor: "#FCD34D",
     deckBorder: "rgba(251,191,36,0.65)",
     deckGlow: "linear-gradient(to bottom, rgba(21,128,61,0.32), rgba(251,191,36,0.38))",
-    strikeText: "🏈 TOUCHDOWN! СТРАЙК!",
+    strikeText: "🏈 ТАЧДАУН! СТРАЙК!",
     fallEffect: "sparks",
   },
 

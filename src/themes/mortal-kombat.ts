@@ -43,7 +43,7 @@ const mortal_kombat_theme: ThemePlugin = {
 [data-quality="4"] .tv-theme-fx--mortal-kombat::before,[data-quality="5"] .tv-theme-fx--mortal-kombat::before,[data-quality="6"] .tv-theme-fx--mortal-kombat::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(4px 26px at 10% 18%,#fff 22%,#f59e0b 55%,#dc2626 78%,transparent),radial-gradient(3.5px 22px at 28% 58%,#fef08a 25%,#ef4444 65%,transparent 80%),radial-gradient(4.5px 28px at 46% 28%,#fff 22%,#fbbf24 55%,#b91c1c 78%,transparent),radial-gradient(3.5px 22px at 64% 74%,#fde047 25%,#ea580c 65%,transparent 80%),radial-gradient(4px 26px at 80% 22%,#fff 22%,#f59e0b 55%,#dc2626 78%,transparent),radial-gradient(3.5px 20px at 92% 62%,#fef08a 25%,#ef4444 65%,transparent 80%);background-size:256px 256px;opacity:.65;animation:mkFlame 3.2s linear infinite}
 [data-quality="5"] .tv-theme-fx--mortal-kombat,[data-quality="6"] .tv-theme-fx--mortal-kombat{border:4px solid #f59e0b}
 [data-quality="5"] .tv-theme-fx--mortal-kombat::after,[data-quality="6"] .tv-theme-fx--mortal-kombat::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(26px 2.5px at 14% 24%,#fff 25%,#f59e0b 65%,transparent 76%),radial-gradient(24px 2.5px at 32% 68%,#fef08a 28%,#ef4444 68%,transparent 78%),radial-gradient(28px 3px at 50% 18%,#fff 25%,#dc2626 65%,transparent 76%),radial-gradient(24px 2.5px at 68% 62%,#fde047 28%,#f97316 68%,transparent 78%),radial-gradient(26px 2.5px at 84% 30%,#fff 25%,#f59e0b 65%,transparent 76%),radial-gradient(22px 2px at 94% 78%,#fef08a 28%,#ef4444 68%,transparent 78%);background-size:256px 256px;opacity:.55;animation:mkClaws 3.6s linear infinite}
-[data-quality="4"].tv-theme-mortal-kombat::after,[data-quality="5"].tv-theme-mortal-kombat::after,[data-quality="6"].tv-theme-mortal-kombat::after{content:"🐉 FINISH HIM! · FATALITY! 🔥";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#7f1d1d,#dc2626,#d97706);border:2px solid #fde047;color:#fef3c7;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:mkBanner 18s ease-in-out infinite}
+[data-quality="4"].tv-theme-mortal-kombat::after,[data-quality="5"].tv-theme-mortal-kombat::after,[data-quality="6"].tv-theme-mortal-kombat::after{content:"🐉 ДОБИВАЙ! · FATALITY! 🔥";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#7f1d1d,#dc2626,#d97706);border:2px solid #fde047;color:#fef3c7;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:mkBanner 18s ease-in-out infinite}
 @keyframes mkFlame{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes mkClaws{0%{transform:translate3d(-64px,32px,0)}100%{transform:translate3d(0,-32px,0)}}
 @keyframes mkBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
@@ -51,11 +51,11 @@ const mortal_kombat_theme: ThemePlugin = {
   },
   idle: {
     bgClass: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]", textClass: "text-amber-400", ballClass: "bg-red-600/20 border-2 border-amber-400/60",
-    emoji: "🐉", phase2: "TEST YOUR MIGHT!", cta: "Покажи сокрушительный удар!",
+    emoji: "🐉", phase2: "ИСПЫТАЙ СВОЮ СИЛУ!", cta: "Покажи сокрушительный удар!",
   },
   standby: { color: "#dc2626", rgb: "220,38,38", second: "#f59e0b", gradient: "from-red-600 via-orange-600 to-amber-400" },
   welcome: {
-    title: "TEST YOUR MIGHT · ROUND 1 — FIGHT!",
+    title: "ИСПЫТАЙ СВОЮ СИЛУ · РАУНД 1 — В БОЙ!",
     subtitle: "Арена огня открыта · Покажи сокрушительное комбо!",
     badge: "🐉 MORTAL KOMBAT",
     borderColor: "#dc2626",
@@ -65,7 +65,7 @@ const mortal_kombat_theme: ThemePlugin = {
   postGame: {
     bg: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",
     trophy: "🐉",
-    title: "FLAWLESS VICTORY!",
+    title: "ЧИСТАЯ ПОБЕДА!",
     subtitle: "ЧИСТАЯ ПОБЕДА В СМЕРТЕЛЬНОЙ БИТВЕ!",
     winnerBadge: "🐉 ЧЕМПИОН ТУРНИРА",
     titleClass: "text-amber-400",
@@ -98,17 +98,17 @@ const mortal_kombat_theme: ThemePlugin = {
       _any: ["🐉","🔥","⚔️"],
     },
     phrases: {
-      good: ["FATALITY! ЧИСТЫЙ СТРАЙК ОТ {NAME}!","FLAWLESS VICTORY, {NAME}!","СОКРУШИТЕЛЬНЫЙ УДАР ОТ {NAME}!"],
-      bad: ["ROUND 2 — FIGHT, {NAME}!","СОБЕРИСЬ И ДОБЕЙ КЕГЛИ, {NAME}!"],
-      welcome: ["НОВЫЙ БОЕЦ ВЫХОДИТ НА АРЕНУ — {NAME}!","CHOOSE YOUR FIGHTER: {NAME}!"],
+      good: ["СОКРУШИТЕЛЬНЫЙ СТРАЙК ОТ {NAME}!","ЧИСТАЯ ПОБЕДА, {NAME}!","СОКРУШИТЕЛЬНЫЙ УДАР ОТ {NAME}!"],
+      bad: ["РАУНД 2 — В БОЙ, {NAME}!","СОБЕРИСЬ И ДОБЕЙ КЕГЛИ, {NAME}!"],
+      welcome: ["НОВЫЙ БОЕЦ ВЫХОДИТ НА АРЕНУ — {NAME}!","ВЫБОР БОЙЦА: {NAME}!"],
       farewell: ["ДОСТОЙНАЯ БИТВА, {NAME} · ДО ВСТРЕЧИ НА АРЕНЕ!","ПОЕДИНОК ДЛЯ {NAME} ЗАВЕРШЁН!"],
-      eliminated: ["FATALITY! {NAME} ВЫБЫВАЕТ ИЗ ТУРНИРА!","FINISH HIM! {NAME} ПОКИДАЕТ АРЕНУ!"],
+      eliminated: ["НОКАУТ! {NAME} ВЫБЫВАЕТ ИЗ ТУРНИРА!","РЕШАЮЩИЙ УДАР! {NAME} ПОКИДАЕТ АРЕНУ!"],
     },
   },
   mascots: [
-    { emoji: "🐉", anim: "pulse", quotes: ["FATALITY! СТРАЙК ОТ {NAME}!","FLAWLESS VICTORY, {NAME}!"] },
+    { emoji: "🐉", anim: "pulse", quotes: ["СОКРУШИТЕЛЬНЫЙ СТРАЙК ОТ {NAME}!","ЧИСТАЯ ПОБЕДА, {NAME}!"] },
     { emoji: "🔥", anim: "float", quotes: ["Испытай свою силу в этом броске, {NAME}!"] },
-    { emoji: "⚔️", anim: "patrol", quotes: ["ROUND 1 — FIGHT, {NAME}!"] },
+    { emoji: "⚔️", anim: "patrol", quotes: ["РАУНД 1 — В БОЙ, {NAME}!"] },
   ],
   ballIndicator: {
     style: "mk-dragon",
@@ -139,7 +139,7 @@ const mortal_kombat_theme: ThemePlugin = {
     fallenNumberColor: "#fca5a5",
     deckBorder: "rgba(220,38,38,0.65)",
     deckGlow: "linear-gradient(to bottom, rgba(220,38,38,0.35), rgba(245,158,11,0.38))",
-    strikeText: "🐉 FATALITY! СТРАЙК!",
+    strikeText: "🐉 СОКРУШИТЕЛЬНЫЙ СТРАЙК!",
     fallEffect: "sparks",
   },
   audio: {

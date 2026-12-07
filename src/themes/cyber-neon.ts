@@ -55,7 +55,7 @@ const cyber_neon_theme: ThemePlugin = {
   },
   standby: { color: "#22d3ee", rgb: "34,211,238", second: "#d946ef", gradient: "from-cyan-300 via-blue-500 to-fuchsia-500" },
   welcome: {
-    title: "CYBER LANE · ИНИЦИАЛИЗАЦИЯ!",
+    title: "КИБЕР-ДОРОЖКА · ИНИЦИАЛИЗАЦИЯ!",
     subtitle: "Лазерный прицел откалиброван · Готов к серии страйков!",
     badge: "⚡ CYBER GRID · v2.8",
     borderColor: "#22d3ee",
@@ -98,7 +98,7 @@ const cyber_neon_theme: ThemePlugin = {
       _any: ["⚡","💠","🤖"],
     },
     phrases: {
-      good: ["OVERDRIVE! {NAME} ПРОБИЛ КИБЕР-ЗАЩИТУ!","100% ТОЧНОСТЬ У {NAME}!","ЛАЗЕРНЫЙ ИМПУЛЬС ОТ {NAME}!","{NAME} ВЫБИЛ ВСЕ КЕГЛИ В РЕЖИМЕ ТУРБО!"],
+      good: ["ФОРСАЖ! {NAME} ПРОБИЛ КИБЕР-ЗАЩИТУ!","100% ТОЧНОСТЬ У {NAME}!","ЛАЗЕРНЫЙ ИМПУЛЬС ОТ {NAME}!","{NAME} ВЫБИЛ ВСЕ КЕГЛИ В РЕЖИМЕ ТУРБО!"],
       bad: ["КАЛИБРОВКА ПРИЦЕЛА, {NAME}!","ПОМЕХИ В КАНАЛЕ СВЯЗИ, {NAME}!","ПЕРЕЗАПУСК ТРАЕКТОРИИ ДЛЯ {NAME}!"],
       welcome: ["НОВЫЙ ИГРОК АВТОРИЗОВАН — {NAME}!","ПОДКЛЮЧЕНИЕ КИБЕР-АТЛЕТА {NAME} ВЫПОЛНЕНО!"],
       farewell: ["СЕССИЯ {NAME} ЗАВЕРШЕНА · ДО НОВЫХ РЕКОРДОВ!","{NAME} ВЫШЕЛ ИЗ КИБЕР-АРЕНЫ!"],
@@ -139,7 +139,7 @@ const cyber_neon_theme: ThemePlugin = {
     fallenNumberColor: "#f0abfc",
     deckBorder: "rgba(34,211,238,0.6)",
     deckGlow: "linear-gradient(to bottom, rgba(34,211,238,0.28), rgba(217,70,239,0.35))",
-    strikeText: "⚡ OVERDRIVE STRIKE!",
+    strikeText: "⚡ ФОРСАЖ-СТРАЙК!",
     fallEffect: "glitch",
   },
   audio: {

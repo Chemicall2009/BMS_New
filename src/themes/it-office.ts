@@ -65,7 +65,7 @@ const it_office_theme: ThemePlugin = {
   postGame: {
     bg: "bg-gradient-to-br from-[#030d08] via-[#06170f] to-[#0a0f1e]",
     trophy: "🏆",
-    title: "РЕЛИЗ УСПЕШЕН · 100% COVERAGE!",
+    title: "РЕЛИЗ УСПЕШЕН · 100% ПОКРЫТИЕ!",
     subtitle: "КОД СКОМПИЛИРОВАН, ТЕСТЫ ЗЕЛЁНЫЕ!",
     winnerBadge: "💻 SENIOR BOWLER",
     titleClass: "text-emerald-300",

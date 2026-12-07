@@ -1018,7 +1018,7 @@ const IDLE_CONFIGS: Record<string, { bgClass: string; textClass: string; ballCla
     ballClass: "bg-transparent border-4 border-green-400",
     emoji: "👾",
     deco: <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(255,255,255,0.1)_2px,rgba(255,255,255,0.1)_4px)] pointer-events-none" />,
-    phase2: "PRESS START!"
+    phase2: "НАЖМИ СТАРТ!"
   },
   "royal-gold": {
     bgClass: "bg-[#0b0805]",
@@ -1201,12 +1201,12 @@ function IdleShow({ laneId, clubName, clubLogo, tone = "standard", activeThemeId
             <motion.div key="v2" initial={{ opacity: 0, rotateX: 90 }} animate={{ opacity: 1, rotateX: 0 }} exit={{ opacity: 0, rotateX: -90 }} className="w-[90%] max-w-4xl bg-black/60 border-4 border-cyan-500/50 backdrop-blur-md rounded-2xl p-8 shadow-[0_0_50px_rgba(34,211,238,0.3)]">
               <div className="flex justify-between items-center border-b border-cyan-500/30 pb-4 mb-6">
                 <h1 className={`text-4xl font-black uppercase ${conf.textClass}`}>{displayClub}</h1>
-                <span className="text-cyan-300 font-mono text-xl animate-pulse">● LIVE SCOREBOARD</span>
+                <span className="text-cyan-300 font-mono text-xl animate-pulse">● ТАБЛО В ЭФИРЕ</span>
               </div>
               <div className="grid grid-cols-3 gap-4 text-center font-mono mb-8">
-                <div className="bg-white/5 p-4 rounded-xl border border-white/10"><p className="text-slate-400 text-sm mb-1">1st PLACE</p><p className="text-4xl font-black text-amber-400">300</p></div>
-                <div className="bg-white/5 p-4 rounded-xl border border-white/10"><p className="text-slate-400 text-sm mb-1">2nd PLACE</p><p className="text-4xl font-black text-slate-300">280</p></div>
-                <div className="bg-white/5 p-4 rounded-xl border border-cyan-500/50 shadow-[inset_0_0_20px_rgba(34,211,238,0.2)]"><p className="text-cyan-400 text-sm mb-1 animate-pulse">YOUR SCORE</p><p className="text-5xl font-black text-white">???</p></div>
+                <div className="bg-white/5 p-4 rounded-xl border border-white/10"><p className="text-slate-400 text-sm mb-1">1-Е МЕСТО</p><p className="text-4xl font-black text-amber-400">300</p></div>
+                <div className="bg-white/5 p-4 rounded-xl border border-white/10"><p className="text-slate-400 text-sm mb-1">2-Е МЕСТО</p><p className="text-4xl font-black text-slate-300">280</p></div>
+                <div className="bg-white/5 p-4 rounded-xl border border-cyan-500/50 shadow-[inset_0_0_20px_rgba(34,211,238,0.2)]"><p className="text-cyan-400 text-sm mb-1 animate-pulse">ТВОЙ СЧЁТ</p><p className="text-5xl font-black text-white">???</p></div>
               </div>
               <div className="text-center">
                 <p className="text-2xl font-bold bg-cyan-600 text-white inline-block px-8 py-3 rounded-full animate-bounce shadow-[0_0_20px_rgba(34,211,238,0.6)]">{ctaText}</p>
@@ -1217,7 +1217,7 @@ function IdleShow({ laneId, clubName, clubLogo, tone = "standard", activeThemeId
           {/* ВАРИАНТ 4: РЕТРО-АРКАДА (Insert Coin) */}
           {variant === 3 && (
             <motion.div key="v3" initial={{ opacity: 0, scale: 2 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, filter: "blur(10px)" }} className="text-center font-mono w-full px-4">
-              <h2 className="text-green-400 text-xl md:text-3xl mb-4 tracking-[0.5em] animate-pulse">INSERT COIN</h2>
+              <h2 className="text-green-400 text-xl md:text-3xl mb-4 tracking-[0.5em] animate-pulse">ВСТАВЬ МОНЕТУ</h2>
               <h1 className={`text-5xl md:text-8xl font-black uppercase tracking-tighter mb-8 ${conf.textClass} drop-shadow-[0_0_20px_currentColor]`}>
                 {displayClub}
               </h1>
@@ -1225,10 +1225,10 @@ function IdleShow({ laneId, clubName, clubLogo, tone = "standard", activeThemeId
                  <div className="w-64 h-2 bg-green-500/50 rounded-full overflow-hidden">
                     <motion.div animate={{ x: ["-100%", "100%"] }} transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }} className="w-1/2 h-full bg-green-400 shadow-[0_0_10px_#4ade80]" />
                  </div>
-                 <p className="text-green-300 text-lg">LOADING CHALLENGER...</p>
+                 <p className="text-green-300 text-lg">ЗАГРУЗКА ИГРОКА...</p>
               </div>
               <h2 className="text-2xl md:text-4xl font-bold bg-yellow-400 text-black px-6 py-3 border-4 border-black shadow-[8px_8px_0_rgba(0,0,0,1)] uppercase">
-                PRESS START TO PLAY
+                НАЖМИ СТАРТ ДЛЯ ИГРЫ
               </h2>
             </motion.div>
           )}
@@ -1238,7 +1238,7 @@ function IdleShow({ laneId, clubName, clubLogo, tone = "standard", activeThemeId
             <motion.div key="v4" initial={{ opacity: 0, rotate: -10, scale: 0.8 }} animate={{ opacity: 1, rotate: -2, scale: 1 }} exit={{ opacity: 0, rotate: 10, scale: 1.2 }} className="relative w-full max-w-5xl mx-auto px-4">
               <div className="absolute inset-0 bg-gradient-to-tr from-fuchsia-600 to-cyan-500 rounded-3xl blur-2xl opacity-40 animate-pulse" />
               <div className="relative bg-black/80 border-4 border-white/20 p-10 md:p-16 rounded-3xl  text-center shadow-2xl">
-                <h3 className="text-2xl md:text-4xl font-black text-fuchsia-400 uppercase tracking-widest mb-4">— TONIGHT —</h3>
+                <h3 className="text-2xl md:text-4xl font-black text-fuchsia-400 uppercase tracking-widest mb-4">— СЕГОДНЯ В КЛУБЕ —</h3>
                 <h1 className={`text-6xl md:text-9xl font-black uppercase leading-none mb-6 ${conf.textClass} drop-shadow-[0_0_30px_rgba(255,255,255,0.8)]`}>
                   {displayClub}
                 </h1>
@@ -1598,7 +1598,7 @@ const POSTGAME_CONFIGS: Record<string, { bg?: string; trophy?: string; title: st
   "minecraft":     { bg: "bg-[#27272A]", trophy: "⛏️", title: "УРОВЕНЬ ПРОЙДЕН!",        titleClass: "text-[#AEEA00] font-mono uppercase" },
   "russia":        { bg: "bg-white", trophy: "🏅",     title: "ИГРА ОКОНЧЕНА",           titleClass: "text-[#0039A6] font-sans" },
   "matrix-green":  { bg: "bg-black", trophy: "💊",     title: "СИМУЛЯЦИЯ ЗАВЕРШЕНА",     titleClass: "text-green-400 font-mono" },
-  "retro-8bit":    { bg: "bg-black", trophy: "👾",     title: "GAME OVER",               titleClass: "text-green-400 font-mono tracking-widest" },
+  "retro-8bit":    { bg: "bg-black", trophy: "👾",     title: "ИГРА ОКОНЧЕНА",               titleClass: "text-green-400 font-mono tracking-widest" },
   "royal-gold":    { bg: "bg-[#0b0805]", trophy: "👑", title: "ВЕЛИЧЕСТВЕННАЯ ПОБЕДА!",  titleClass: "text-amber-300 font-serif" },
   "handoff":       { bg: "bg-[#0C7C3F]", trophy: "⚽", title: "МАТЧ ЗАВЕРШЁН",           titleClass: "text-yellow-300" },
   "labubu":        { bg: "bg-gradient-to-br from-[#FFE4E6] to-[#FBCFE8]", trophy: "🧸", title: "ПОИГРАЛИ И ХВАТИТ!", titleClass: "text-pink-700 font-serif" },
@@ -1928,16 +1928,16 @@ Object.assign(THEMES, {
 } as any);
 
 Object.assign(IDLE_CONFIGS, {
-  "gta6":             { bgClass: "bg-gradient-to-br from-[#190826] via-[#4c0519] to-[#082f49]", textClass: "text-[#00f0ff] font-black italic", ballClass: "bg-[#ff2a85]/30 border-2 border-[#00f0ff]", emoji: "🌴", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(255,42,133,0.4),transparent_65%)]" />, phase2: "VICE CITY BOWLING!" },
+  "gta6":             { bgClass: "bg-gradient-to-br from-[#190826] via-[#4c0519] to-[#082f49]", textClass: "text-[#00f0ff] font-black italic", ballClass: "bg-[#ff2a85]/30 border-2 border-[#00f0ff]", emoji: "🌴", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(255,42,133,0.4),transparent_65%)]" />, phase2: "БОУЛИНГ ВАЙС-СИТИ!" },
   "kill-bill":        { bgClass: "bg-[#facc15]", textClass: "text-[#09090b] font-black uppercase", ballClass: "bg-[#09090b] border-2 border-[#dc2626]", emoji: "⚔️", deco: <div className="absolute inset-y-0 left-10 w-6 bg-[#09090b]" />, phase2: "ВЫХВАТИ КАТАНУ!" },
-  "jdm":              { bgClass: "bg-[#090d16]", textClass: "text-[#f87171] font-mono uppercase", ballClass: "bg-[#ef4444]/30 border-2 border-[#ef4444]", emoji: "🏎️", deco: <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(239,68,68,0.28),transparent_70%)]" />, phase2: "TOKYO NIGHT DRIFT!" },
+  "jdm":              { bgClass: "bg-[#090d16]", textClass: "text-[#f87171] font-mono uppercase", ballClass: "bg-[#ef4444]/30 border-2 border-[#ef4444]", emoji: "🏎️", deco: <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(239,68,68,0.28),transparent_70%)]" />, phase2: "НОЧНОЙ ДРИФТ ТОКИО!" },
   "japan":            { bgClass: "bg-[#1e1024]", textClass: "text-[#fbcfe8] font-serif", ballClass: "bg-[#f472b6]/30 border-2 border-[#f472b6]", emoji: "🌸", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(244,114,182,0.25),transparent_70%)]" />, phase2: "ПУТЬ САМУРАЯ!" },
   "wot":              { bgClass: "bg-[#1a2216]", textClass: "text-[#fb923c] font-mono uppercase", ballClass: "bg-[#4d7c0f]/40 border-2 border-[#f97316]", emoji: "🪖", deco: <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_14px,rgba(0,0,0,0.35)_14px,rgba(0,0,0,0.35)_28px)]" />, phase2: "К БОЮ ГОТОВ!" },
   "prince-of-persia": { bgClass: "bg-[#231206]", textClass: "text-[#fcd34d] font-serif", ballClass: "bg-[#d97706]/30 border-2 border-[#2dd4bf]", emoji: "⏳", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.28),transparent_70%)]" />, phase2: "ПЕСКИ ВРЕМЕНИ ЖДУТ!" },
-  "mario":            { bgClass: "bg-gradient-to-b from-[#2563eb] to-[#60a5fa]", textClass: "text-[#facc15] font-black uppercase", ballClass: "bg-[#dc2626] border-4 border-white", emoji: "🍄", deco: <div className="absolute bottom-0 inset-x-0 h-16 bg-[#b45309] border-t-4 border-[#fde047]" />, phase2: "IT'S-A ME, BOWLING!" },
-  "mortal-kombat":    { bgClass: "bg-[#090505]", textClass: "text-[#f59e0b] font-serif uppercase", ballClass: "bg-[#991b1b]/50 border-2 border-[#f59e0b]", emoji: "🐉", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.35),transparent_70%)]" />, phase2: "TEST YOUR MIGHT!" },
+  "mario":            { bgClass: "bg-gradient-to-b from-[#2563eb] to-[#60a5fa]", textClass: "text-[#facc15] font-black uppercase", ballClass: "bg-[#dc2626] border-4 border-white", emoji: "🍄", deco: <div className="absolute bottom-0 inset-x-0 h-16 bg-[#b45309] border-t-4 border-[#fde047]" />, phase2: "МАММА МИА, ПОГНАЛИ В БОУЛИНГ!" },
+  "mortal-kombat":    { bgClass: "bg-[#090505]", textClass: "text-[#f59e0b] font-serif uppercase", ballClass: "bg-[#991b1b]/50 border-2 border-[#f59e0b]", emoji: "🐉", deco: <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.35),transparent_70%)]" />, phase2: "ИСПЫТАЙ СВОЮ СИЛУ!" },
   "zohan":            { bgClass: "bg-gradient-to-br from-[#0284c7] via-[#06b6d4] to-[#be185d]", textClass: "text-[#fde047] font-black italic", ballClass: "bg-[#ec4899]/40 border-2 border-[#fde047]", emoji: "✂️", deco: <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.08)_0px,rgba(255,255,255,0.08)_18px,transparent_18px,transparent_36px)]" />, phase2: "ШЁЛКОВО-ГЛАДКО! ДИСКО!" },
-  "pacman":           { bgClass: "bg-black", textClass: "text-[#facc15] font-mono uppercase", ballClass: "bg-[#facc15]/20 border-4 border-[#2563eb]", emoji: "🟡", deco: <div className="absolute inset-6 border-4 border-[#2563eb] rounded-2xl pointer-events-none" />, phase2: "READY! PLAYER 1" },
+  "pacman":           { bgClass: "bg-black", textClass: "text-[#facc15] font-mono uppercase", ballClass: "bg-[#facc15]/20 border-4 border-[#2563eb]", emoji: "🟡", deco: <div className="absolute inset-6 border-4 border-[#2563eb] rounded-2xl pointer-events-none" />, phase2: "ПРИГОТОВЬСЯ! ИГРОК 1" },
 } as any);
 
 
@@ -1967,16 +1967,16 @@ Object.assign(THEME_EMOJI, {
 } as any);
 
 Object.assign(POSTGAME_CONFIGS, {
-  "gta6":             { bg: "bg-[#190826]", trophy: "🌴", title: "MISSION PASSED! +RESPECT", titleClass: "text-[#00f0ff] font-black italic" },
+  "gta6":             { bg: "bg-[#190826]", trophy: "🌴", title: "МИССИЯ ВЫПОЛНЕНА! +УВАЖЕНИЕ", titleClass: "text-[#00f0ff] font-black italic" },
   "kill-bill":        { bg: "bg-[#facc15]", trophy: "⚔️", title: "МЕСТЬ СВЕРШИЛАСЬ!", titleClass: "text-[#09090b] font-black uppercase" },
   "jdm":              { bg: "bg-[#090d16]", trophy: "🏎️", title: "ФИНИШ! НОВЫЙ РЕКОРД ТРАССЫ", titleClass: "text-[#f87171] font-mono uppercase" },
   "japan":            { bg: "bg-[#1e1024]", trophy: "⛩️", title: "ПОЧЁТ И УВАЖЕНИЕ", titleClass: "text-[#fbcfe8] font-serif" },
   "wot":              { bg: "bg-[#1a2216]", trophy: "🪖", title: "БОЙ ОКОНЧЕН! ПОБЕДА!", titleClass: "text-[#fb923c] font-mono uppercase" },
   "prince-of-persia": { bg: "bg-[#231206]", trophy: "⏳", title: "ПЕСКИ ВРЕМЕНИ ПОКОРЕНЫ", titleClass: "text-[#fcd34d] font-serif" },
-  "mario":            { bg: "bg-[#2563eb]", trophy: "⭐", title: "COURSE CLEAR!", titleClass: "text-[#facc15] font-black uppercase" },
-  "mortal-kombat":    { bg: "bg-[#090505]", trophy: "🐉", title: "FLAWLESS VICTORY!", titleClass: "text-[#f59e0b] font-serif uppercase" },
+  "mario":            { bg: "bg-[#2563eb]", trophy: "⭐", title: "УРОВЕНЬ ПРОЙДЕН!", titleClass: "text-[#facc15] font-black uppercase" },
+  "mortal-kombat":    { bg: "bg-[#090505]", trophy: "🐉", title: "ЧИСТАЯ ПОБЕДА!", titleClass: "text-[#f59e0b] font-serif uppercase" },
   "zohan":            { bg: "bg-gradient-to-br from-[#082f49] to-[#831843]", trophy: "✂️", title: "ШЁЛКОВЫЙ ФИНИШ! ДИСКО-ДИСКО!", titleClass: "text-[#fde047] font-black italic" },
-  "pacman":           { bg: "bg-black", trophy: "🟡", title: "HIGH SCORE! GAME OVER", titleClass: "text-[#facc15] font-mono uppercase" },
+  "pacman":           { bg: "bg-black", trophy: "🟡", title: "НОВЫЙ РЕКОРД! ИГРА ОКОНЧЕНА", titleClass: "text-[#facc15] font-mono uppercase" },
 } as any);
 
 
@@ -2793,7 +2793,7 @@ React.useEffect(() => {
           const key = `${p.name}-${i}`;
           if (!shown67Ref.current.has(key)) {
             shown67Ref.current.add(key);
-            setCornerPopup({ text: "SIX SEVEN", emoji: "6️⃣7️⃣", id: Date.now() });
+            setCornerPopup({ text: "ШЕСТЬ-СЕМЬ", emoji: "6️⃣7️⃣", id: Date.now() });
             if (cornerTimerRef.current) clearTimeout(cornerTimerRef.current);
             cornerTimerRef.current = setTimeout(() => setCornerPopup(null), 3000);
             return;

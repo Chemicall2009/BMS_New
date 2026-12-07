@@ -51,11 +51,11 @@ const mario_theme: ThemePlugin = {
   },
   idle: {
     bgClass: "bg-gradient-to-b from-[#1d4ed8] via-[#3b82f6] to-[#60a5fa]", textClass: "text-[#facc15] font-black uppercase", ballClass: "bg-[#dc2626] border-4 border-white",
-    emoji: "🍄", phase2: "IT'S-A ME, BOWLING!", cta: "Собери все золотые монетки!",
+    emoji: "🍄", phase2: "МАММА МИА, ПОГНАЛИ В БОУЛИНГ!", cta: "Собери все золотые монетки!",
   },
   standby: { color: "#facc15", rgb: "250,204,21", second: "#ef4444", gradient: "from-yellow-300 via-amber-400 to-red-500" },
   welcome: {
-    title: "LET'S-A GO! СТАРТ УРОВНЯ!",
+    title: "ВПЕРЁД! СТАРТ УРОВНЯ!",
     subtitle: "Выбивай бонус-блоки и собирай золотые монетки!",
     badge: "🍄 SUPER BOWLING",
     borderColor: "#facc15",
@@ -65,7 +65,7 @@ const mario_theme: ThemePlugin = {
   postGame: {
     bg: "bg-gradient-to-b from-[#1d4ed8] to-[#1e3a8a]",
     trophy: "⭐",
-    title: "COURSE CLEAR! УРОВЕНЬ ПРОЙДЕН!",
+    title: "ПОБЕДА! УРОВЕНЬ ПРОЙДЕН!",
     subtitle: "ВСЕ ЗОЛОТЫЕ ЗВЁЗДЫ СОБРАНЫ!",
     winnerBadge: "🍄 SUPER CHAMPION",
     titleClass: "text-[#facc15]",
@@ -98,11 +98,11 @@ const mario_theme: ThemePlugin = {
       _any: ["🪙","🍄","⭐"],
     },
     phrases: {
-      good: ["1-UP! {NAME} ВЫБИВАЕТ СУПЕР-УДАР!","{NAME} СОБИРАЕТ ВСЕ ЗОЛОТЫЕ ЗВЁЗДЫ!","МАММА МИА! ВОТ ЭТО БРОСОК ОТ {NAME}!"],
+      good: ["БОНУС-ЖИЗНЬ! {NAME} ВЫБИВАЕТ СУПЕР-УДАР!","{NAME} СОБИРАЕТ ВСЕ ЗОЛОТЫЕ ЗВЁЗДЫ!","МАММА МИА! ВОТ ЭТО БРОСОК ОТ {NAME}!"],
       bad: ["НЕ СДАВАЙСЯ, {NAME} — ПРЫГАЙ ЗА СЛЕДУЮЩИМ ШАРОМ!","БОНУС-БЛОК ЖДЁТ СЛЕДУЮЩЕГО БРОСКА, {NAME}!"],
-      welcome: ["PLAYER 2 READY! ПРИВЕТСТВУЕМ {NAME}!","{NAME} ВЫХОДИТ НА УРОВЕНЬ!"],
-      farewell: ["THANK YOU FOR PLAYING, {NAME}!","УРОВЕНЬ ЗАВЕРШЁН ДЛЯ {NAME} · ДО НОВОЙ ИГРЫ!"],
-      eliminated: ["GAME OVER ДЛЯ {NAME} — ОТЛИЧНАЯ ПОПЫТКА!","{NAME} ЗАВЕРШАЕТ ПРОХОЖДЕНИЕ ТУРНИРА!"],
+      welcome: ["ИГРОК ГОТОВ! ПРИВЕТСТВУЕМ {NAME}!","{NAME} ВЫХОДИТ НА УРОВЕНЬ!"],
+      farewell: ["СПАСИБО ЗА СУПЕР-ИГРУ, {NAME}!","УРОВЕНЬ ЗАВЕРШЁН ДЛЯ {NAME} · ДО НОВОЙ ИГРЫ!"],
+      eliminated: ["ИГРА ОКОНЧЕНА ДЛЯ {NAME} — ОТЛИЧНАЯ ПОПЫТКА!","{NAME} ЗАВЕРШАЕТ ПРОХОЖДЕНИЕ ТУРНИРА!"],
     },
   },
   mascots: [
@@ -139,7 +139,7 @@ const mario_theme: ThemePlugin = {
     fallenNumberColor: "#9a3412",
     deckBorder: "rgba(250,204,21,0.7)",
     deckGlow: "linear-gradient(to bottom, rgba(250,204,21,0.35), rgba(22,163,74,0.35))",
-    strikeText: "🍄 1-UP! COURSE CLEAR!",
+    strikeText: "🍄 1-UP! УРОВЕНЬ ПРОЙДЕН!",
     fallEffect: "sparks",
   },
   audio: {

@@ -105,7 +105,7 @@ const lego_classic_theme: ThemePlugin = {
       good: [
         "СОБРАНО ПО ИНСТРУКЦИИ! БРАВО, {NAME}!",
         "ИДЕАЛЬНАЯ КОНСТРУКЦИЯ, {NAME}!",
-        "MASTER BUILDER {NAME} В ДЕЛЕ!",
+        "ГЛАВНЫЙ СТРОИТЕЛЬ {NAME} В ДЕЛЕ!",
       ],
       bad: [
         "ПЕРЕСТРОИМ, {NAME}!",
@@ -117,7 +117,7 @@ const lego_classic_theme: ThemePlugin = {
       ],
       farewell: [
         "ОТЛИЧНАЯ СБОРКА, {NAME} · ДО НОВОЙ ИГРЫ!",
-        "СПАСИБО ЗА ИГРУ, MASTER BUILDER {NAME}!",
+        "СПАСИБО ЗА ИГРУ, ГЛАВНЫЙ СТРОИТЕЛЬ {NAME}!",
       ],
       eliminated: [
         "КОНСТРУКЦИЯ {NAME} РАЗОБРАНА — ВЫБЫВАЕТ!",
@@ -181,7 +181,7 @@ const lego_classic_theme: ThemePlugin = {
     fallenNumberColor: "#1A1A1A",
     deckBorder: "rgba(26,26,26,0.7)",
     deckGlow: "linear-gradient(to bottom, rgba(227,0,11,0.3), rgba(255,213,0,0.4))",
-    strikeText: "🧱 MASTER BUILDER!",
+    strikeText: "🧱 ГЛАВНЫЙ СТРОИТЕЛЬ!",
     fallEffect: "shatter",
   },
 

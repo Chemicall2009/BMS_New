@@ -51,11 +51,11 @@ const gta6_theme: ThemePlugin = {
   },
   idle: {
     bgClass: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]", textClass: "text-[#00f0ff]", ballClass: "bg-[#ff2a85]/20 border-2 border-[#00f0ff]/60",
-    emoji: "🌴", phase2: "VICE CITY · НОЧНОЙ ЗАЕЗД!", cta: "Подними уровень розыска до 5 звёзд!",
+    emoji: "🌴", phase2: "ВАЙС-СИТИ · НОЧНОЙ ЗАЕЗД!", cta: "Подними уровень розыска до 5 звёзд!",
   },
   standby: { color: "#ff2a85", rgb: "255,42,133", second: "#00f0ff", gradient: "from-pink-500 via-purple-500 to-cyan-400" },
   welcome: {
-    title: "ДОБРО ПОЖАЛОВАТЬ В VICE CITY!",
+    title: "ДОБРО ПОЖАЛОВАТЬ В ВАЙС-СИТИ!",
     subtitle: "Ночной заезд начался · Поднимай уровень розыска страйками!",
     badge: "🌴 VICE CITY · GTA 6",
     borderColor: "#ff2a85",
@@ -65,7 +65,7 @@ const gta6_theme: ThemePlugin = {
   postGame: {
     bg: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]",
     trophy: "🌴",
-    title: "MISSION PASSED! RESPECT +",
+    title: "МИССИЯ ВЫПОЛНЕНА! +УВАЖЕНИЕ",
     subtitle: "КОРОЛЬ НОЧНОГО ВАЙС-СИТИ!",
     winnerBadge: "🌴 VICE CITY LEGEND",
     titleClass: "text-[#00f0ff]",
@@ -98,15 +98,15 @@ const gta6_theme: ThemePlugin = {
       _any: ["🌴","⚡","🦩"],
     },
     phrases: {
-      good: ["MISSION PASSED! СТРАЙК ОТ {NAME}!","ЖАРА ВАЙС-СИТИ, {NAME}!","RESPECT +100 ДЛЯ {NAME}!","{NAME} ПОДНИМАЕТ РОЗЫСК ДО 5 ЗВЁЗД!"],
+      good: ["МИССИЯ ВЫПОЛНЕНА! СТРАЙК ОТ {NAME}!","ЖАРА ВАЙС-СИТИ, {NAME}!","УВАЖЕНИЕ +100 ДЛЯ {NAME}!","{NAME} ПОДНИМАЕТ РОЗЫСК ДО 5 ЗВЁЗД!"],
       bad: ["НОВАЯ ПОПЫТКА В ВАЙС-СИТИ, {NAME}!","ГАЗ В ПОЛ НА СЛЕДУЮЩЕМ БРОСКЕ, {NAME}!","ЗАНОС НА ПОВОРОТЕ, {NAME} — ВЫРАВНИВАЙ!"],
       welcome: ["НОВЫЙ ИГРОК В БАНДЕ — ВСТРЕЧАЕМ {NAME}!","{NAME} ПРИБЫЛ В НОЧНОЙ ВАЙС-СИТИ!"],
-      farewell: ["{NAME} УЕХАЛ В ЗАКАТ ВАЙС-СИТИ · RESPECT!","ДО НОВОЙ ВСТРЕЧИ НА ОКЕАН-ДРАЙВ, {NAME}!"],
-      eliminated: ["WASTED! {NAME} ВЫБЫВАЕТ ИЗ ГОНКИ!","МИССИЯ ДЛЯ {NAME} ОКОНЧЕНА — +RESPECT ЗА БОРЬБУ!"],
+      farewell: ["{NAME} УЕХАЛ В ЗАКАТ ВАЙС-СИТИ · УВАЖЕНИЕ!","ДО НОВОЙ ВСТРЕЧИ НА ОКЕАН-ДРАЙВ, {NAME}!"],
+      eliminated: ["ПОТРАЧЕНО! {NAME} ВЫБЫВАЕТ ИЗ ГОНКИ!","МИССИЯ ДЛЯ {NAME} ОКОНЧЕНА — +УВАЖЕНИЕ ЗА БОРЬБУ!"],
     },
   },
   mascots: [
-    { emoji: "🌴", anim: "float", quotes: ["MISSION PASSED! СТРАЙК ОТ {NAME}!","RESPECT +100, {NAME}!"] },
+    { emoji: "🌴", anim: "float", quotes: ["МИССИЯ ВЫПОЛНЕНА! СТРАЙК ОТ {NAME}!","УВАЖЕНИЕ +100, {NAME}!"] },
     { emoji: "🦩", anim: "patrol", quotes: ["Вайс-Сити не спит, {NAME} — кати шар!"] },
     { emoji: "🏎️", anim: "pulse", quotes: ["Жми на газ, {NAME} — пора выбить все 10!"] },
   ],
@@ -139,7 +139,7 @@ const gta6_theme: ThemePlugin = {
     fallenNumberColor: "#f9a8d4",
     deckBorder: "rgba(255,42,133,0.6)",
     deckGlow: "linear-gradient(to bottom, rgba(255,42,133,0.28), rgba(0,240,255,0.38))",
-    strikeText: "🌴 MISSION PASSED!",
+    strikeText: "🌴 МИССИЯ ВЫПОЛНЕНА!",
     fallEffect: "glitch",
   },
   audio: {

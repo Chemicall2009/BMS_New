@@ -42,17 +42,17 @@ const jdm_theme: ThemePlugin = {
   idle: {
     bgClass: "bg-gradient-to-br from-[#090d16] via-[#171923] to-[#240b36]", textClass: "text-[#f87171]",
     ballClass: "bg-white/15 border-2 border-current",
-    emoji: "🏎️", phase2: "TOKYO NIGHT DRIFT — ГАЗ В ПОЛ!", cta: "Врубай закись азота на дорожке!",
+    emoji: "🏎️", phase2: "НОЧНОЙ ДРИФТ ТОКИО — ГАЗ В ПОЛ!", cta: "Врубай закись азота на дорожке!",
   },
   standby: { color: "#ef4444", rgb: "239,68,68", second: "#38bdf8", gradient: "from-red-400 via-orange-500 to-sky-400" },
   postGame: { bg: "bg-gradient-to-br from-[#090d16] via-[#171923] to-[#240b36]", trophy: "🏎️", title: "ФИНИШ! РЕКОРД ТРАССЫ!", subtitle: "БЕЗУПРЕЧНЫЙ ДРИФТ И МАКСИМАЛЬНЫЙ БУСТ!", winnerBadge: "🏎️ DRIFT KING", titleClass: "text-[#f87171]" },
   banners: {
     border: "#ef4444", glow: "rgba(239,68,68,0.8)", badge: "🏎️ JDM Дрифт", anim: "spark",
     emojis: { STRIKE: ["🏎️","💨","🔥","🇯🇵"], SPARE: ["🏎️","⚡","✨"], TURKEY: ["👑","🏎️","🔥","🏆"], PERFECT: ["👑","💎","🏎️","🌟"], FOUL: ["⚠️","🚫"], _any: ["🏎️","💨"] },
-    phrases: { good: ["NITRO STRIKE! {NAME} В ИДЕАЛЬНОМ ДРИФТЕ!","КРАСНАЯ ОТСЕЧКА! СКОРОСТЬ {NAME}!","ТОКИО ПОКОРЁН, {NAME}!"], bad: ["СБРОСЬ ГАЗ И НА ПОВТОРНЫЙ ВИРАЖ, {NAME}!","ЗАНОС! ВЫРУЛИВАЙ, {NAME}!"] },
+    phrases: { good: ["НИТРО-СТРАЙК! {NAME} В ИДЕАЛЬНОМ ДРИФТЕ!","КРАСНАЯ ОТСЕЧКА! СКОРОСТЬ {NAME}!","ТОКИО ПОКОРЁН, {NAME}!"], bad: ["СБРОСЬ ГАЗ И НА ПОВТОРНЫЙ ВИРАЖ, {NAME}!","ЗАНОС! ВЫРУЛИВАЙ, {NAME}!"] },
   },
   mascots: [
-    { emoji: "🏎️", anim: "patrol", quotes: ["NITRO STRIKE! {NAME} В ДРИФТЕ!"] },
+    { emoji: "🏎️", anim: "patrol", quotes: ["НИТРО-СТРАЙК! {NAME} В ДРИФТЕ!"] },
     { emoji: "💨", anim: "float", quotes: ["ДЫМ ПОКРЫШЕК ДЛЯ {NAME}!"] },
   ],
   ballIndicator: {

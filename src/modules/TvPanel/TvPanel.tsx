@@ -3174,6 +3174,73 @@ React.useEffect(() => {
   );
   const isEliminationMode = String((activeLane as any)?.mode || "") === "elimination";
   const isKidsMode = String((activeLane as any)?.tone || "") === "kids";
+  const [kidsBossVictory, setKidsBossVictory] = React.useState<{
+    emoji: string;
+    title: string;
+    subtitle: string;
+    mascots: string[];
+  } | null>(null);
+  const kidsBossWonOrderRef = React.useRef<string>("");
+
+  const kidsCoopState = React.useMemo(() => {
+    if (!isKidsMode || !Array.isArray(players) || players.length === 0) return null;
+    const BOSS_MAP: Record<string, { emoji: string; name: string; action: string; winTitle: string; winSub: string }> = {
+      kolobok: { emoji: "🦊", name: "Хитрая Лиса", action: "Перехитрим Лису", winTitle: "ХИТРАЯ ЛИСА ПЕРЕХИТРЕНА!", winSub: "Колобок и команда победили сказочное испытание!" },
+      fixies: { emoji: "🤖", name: "Мега-Робот", action: "Зарядим батарейку", winTitle: "МЕГА-РОБОТ ЗАРЯЖЕН НА 100%!", winSub: "Тыдыщ! Вся команда сработала как настоящие Фиксики!" },
+      "lego-classic": { emoji: "🦖", name: "Лего-Динозавр", action: "Соберём башню", winTitle: "СУПЕР-БАШНЯ ПОСТРОЕНА!", winSub: "Лего-Динозавр аплодирует Главным Строителям!" },
+      cosmic: { emoji: "👽", name: "Космический Гость", action: "Запустим ракету", winTitle: "РАКЕТА ВЫШЛА НА ОРБИТУ!", winSub: "Космический гость в восторге от меткости экипажа!" },
+      ocean: { emoji: "🐙", name: "Весёлый Осьминог", action: "Поднимем волну", winTitle: "МЕГА-ВОЛНА ПОКОРЕНА!", winSub: "Весёлый Осьминог хлопает всеми восемью щупальцами!" },
+      minecraft: { emoji: "🐲", name: "Дракон Края", action: "Добудем алмазы", winTitle: "ДРАКОН КРАЯ ПОКОРЁН!", winSub: "Команда добыла целый сундук алмазов!" },
+      "kids-pop": { emoji: "🦄", name: "Радужный Единорог", action: "Зажжём радугу", winTitle: "РАДУГА ЗАЖГЛАСЬ НА ВСЁ НЕБО!", winSub: "Волшебный Единорог дарит команде звёздный салют!" },
+      "kids-pop-ultra-v2": { emoji: "🦄", name: "Волшебный Единорог", action: "Зажжём звёзды", winTitle: "ЗВЁЗДНЫЙ САЛЮТ ОТКРЫТ!", winSub: "Вся команда зажгла самую яркую звезду!" },
+      "kids-cartoon": { emoji: "🐉", name: "Сонный Дракончик", action: "Разбудим Дракончика", winTitle: "ДРАКОНЧИК ПРОСНУЛСЯ И ТАНЦУЕТ!", winSub: "Такие громкие броски разбудили даже Дракончика!" },
+      "cartoon-modern": { emoji: "🎨", name: "Клякса-Художник", action: "Раскрасим мир", winTitle: "ШЕДЕВР НАРИСОВАН!", winSub: "Вся дорожка сияет самыми яркими красками!" },
+      popit: { emoji: "🫧", name: "Гигантский Поп-Ит", action: "Лопнем все пупырки", winTitle: "ВСЕ ПУПЫРКИ ЛОПНУЛИ!", winSub: "Супер-щелчок! Команда прошла Поп-Ит на 100%!" },
+      labubu: { emoji: "🧸", name: "Сонный Лабубу", action: "Развеселим Лабубу", winTitle: "ЛАБУБУ ПРЫГАЕТ ОТ СЧАСТЬЯ!", winSub: "Команда развеселила плюшевого друга!" },
+      russia: { emoji: "🐻", name: "Богатырский Мишка", action: "Покажем силушку", winTitle: "БОГАТЫРСКАЯ ПОБЕДА!", winSub: "Мишка жмёт лапу самым метким богатырям!" },
+      "new-year": { emoji: "⛄", name: "Снежный Великан", action: "Зажжём ёлочку", winTitle: "ПРАЗДНИЧНАЯ ЁЛОЧКА ГОРИТ!", winSub: "Снежный Великан запускает новогодний фейерверк!" },
+      futurama: { emoji: "🤖", name: "Робот Бендер", action: "Доставим посылку 3000", winTitle: "ПОСЫЛКА 3000 ГОДА ДОСТАВЛЕНА!", winSub: "Бендер и экипаж Экспресса празднуют победу!" },
+    };
+    const boss = BOSS_MAP[activeThemeId] || {
+      emoji: "🐉",
+      name: "Сказочный Дракончик",
+      action: "Победим вместе",
+      winTitle: "КОМАНДНАЯ ЦЕЛЬ ДОСТИГНУТА!",
+      winSub: "Вся команда вместе победила сказочное испытание!",
+    };
+    let totalKnockedPins = 0;
+    for (const pl of players) {
+      const frs = Array.isArray(pl.frames) ? pl.frames : [];
+      for (const fr of frs) {
+        const rls: number[] = Array.isArray(fr)
+          ? fr.filter((v: any) => typeof v === "number")
+          : (fr && Array.isArray((fr as any).rolls) ? (fr as any).rolls.filter((v: any) => typeof v === "number") : []);
+        totalKnockedPins += rls.reduce((a, b) => a + b, 0);
+      }
+    }
+    const goalPins = Math.max(40, players.length * 40);
+    const pct = Math.min(100, Math.round((totalKnockedPins / goalPins) * 100));
+    const won = totalKnockedPins >= goalPins;
+    const curF = Math.max(1, Math.min(10, Number((activeLane as any)?.currentFrame ?? (activeLane as any)?.current_frame ?? 1)));
+    const mascots = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁", "⭐", "🎉"];
+    return { boss, totalKnockedPins, goalPins, pct, won, curF, mascots };
+  }, [isKidsMode, players, activeThemeId, (activeLane as any)?.currentFrame, (activeLane as any)?.current_frame]);
+
+  React.useEffect(() => {
+    if (!kidsCoopState?.won) return;
+    const orderSig = `${(activeLane as any)?.id || 0}:${String((activeLane as any)?.order_id || (activeLane as any)?.orderId || "")}`;
+    if (kidsBossWonOrderRef.current === orderSig) return;
+    kidsBossWonOrderRef.current = orderSig;
+    setKidsBossVictory({
+      emoji: kidsCoopState.boss.emoji,
+      title: kidsCoopState.boss.winTitle,
+      subtitle: kidsCoopState.boss.winSub,
+      mascots: kidsCoopState.mascots,
+    });
+    try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
+    const t = setTimeout(() => setKidsBossVictory(null), 6500);
+    return () => clearTimeout(t);
+  }, [kidsCoopState?.won, activeThemeId, (activeLane as any)?.id, (activeLane as any)?.order_id, (activeLane as any)?.orderId]);
   const eliminationRule = String((activeLane as any)?.eliminationRule || (activeLane as any)?.elimination_rule || "knockout");
   const rawTeamSum = players.reduce((sum, p) => sum + calcPlayerScore(p), 0);
   const totalTeamScore = (isLaneVsLane && (activeLane as any)?.vsScoring === "avg" && players.length > 0)
@@ -3609,106 +3676,48 @@ React.useEffect(() => {
           onClose={() => setWelcomeData(null)}
         />
       )}
-
-      {/* ЭТАП 2 ДЕТСКОГО РЕЖИМА: Кооперативная шкала победы команды над персонажем темы */}
-      {isKidsMode && players.length > 0 && (() => {
-        const BOSS_MAP: Record<string, { emoji: string; name: string; action: string }> = {
-          kolobok: { emoji: "🦊", name: "Хитрая Лиса", action: "Перехитрим Лису" },
-          fixies: { emoji: "🤖", name: "Мега-Робот", action: "Зарядим батарейку" },
-          "lego-classic": { emoji: "🦖", name: "Лего-Динозавр", action: "Соберём башню" },
-          cosmic: { emoji: "👽", name: "Космический Гость", action: "Запустим ракету" },
-          ocean: { emoji: "🐙", name: "Весёлый Осьминог", action: "Поднимем волну" },
-          minecraft: { emoji: "🐲", name: "Дракон Края", action: "Добудем алмазы" },
-          "kids-pop": { emoji: "🦄", name: "Радужный Единорог", action: "Зажжём радугу" },
-          "kids-pop-ultra-v2": { emoji: "🦄", name: "Волшебный Единорог", action: "Зажжём звёзды" },
-          "kids-cartoon": { emoji: "🐉", name: "Сонный Дракончик", action: "Разбудим Дракончика" },
-          "cartoon-modern": { emoji: "🎨", name: "Клякса-Художник", action: "Раскрасим мир" },
-          popit: { emoji: "🫧", name: "Гигантский Поп-Ит", action: "Лопнем все пупырки" },
-          labubu: { emoji: "🧸", name: "Сонный Лабубу", action: "Развеселим Лабубу" },
-          russia: { emoji: "🐻", name: "Богатырский Мишка", action: "Покажем силушку" },
-          "new-year": { emoji: "⛄", name: "Снежный Великан", action: "Зажжём ёлочку" },
-        };
-        const boss = BOSS_MAP[activeThemeId] || { emoji: "🐉", name: "Сказочный Дракончик", action: "Победим вместе" };
-        // Считаем суммарно сбитые кегли всей команды
-        let totalKnockedPins = 0;
-        for (const pl of players) {
-          const frs = Array.isArray(pl.frames) ? pl.frames : [];
-          for (const fr of frs) {
-            const rls: number[] = Array.isArray(fr)
-              ? fr.filter((v: any) => typeof v === "number")
-              : (fr && Array.isArray((fr as any).rolls) ? (fr as any).rolls.filter((v: any) => typeof v === "number") : []);
-            totalKnockedPins += rls.reduce((a, b) => a + b, 0);
-          }
-        }
-        const goalPins = Math.max(40, players.length * 40);
-        const pct = Math.min(100, Math.round((totalKnockedPins / goalPins) * 100));
-        const won = totalKnockedPins >= goalPins;
-
-        return (
-          <div className="w-full px-5 py-2.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border-2 border-amber-300/80 shadow-[0_0_28px_rgba(251,191,36,0.35)] flex items-center gap-4">
-            <div className={cn("text-3xl md:text-4xl leading-none shrink-0", won ? "animate-bounce" : "animate-pulse")}>
-              {won ? "🏆" : boss.emoji}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2 text-xs md:text-sm font-black uppercase tracking-wider mb-1">
-                <span className="text-amber-300 truncate">
-                  {won ? `🎉 УРА! КОМАНДА ПОБЕДИЛА: ${boss.name.toUpperCase()}!` : `🎯 Командная цель: ${boss.action} (${boss.name})`}
-                </span>
-                <span className="text-white tabular-nums shrink-0">
-                  {totalKnockedPins} / {goalPins} кеглей ({pct}%)
-                </span>
+      {/* Тематическая победная анимация при достижении командной цели */}
+      {kidsBossVictory && (
+        <div className="fixed inset-0 z-[170] pointer-events-none flex items-center justify-center px-6 select-none">
+          <div className="relative w-full max-w-[min(88vw,1060px)] rounded-[2.5rem] px-10 py-8 bg-slate-950/92 backdrop-blur-xl border-4 border-amber-300 shadow-[0_0_90px_rgba(251,191,36,0.85),0_25px_70px_rgba(0,0,0,0.95)] text-center overflow-hidden animate-[popIn_0.35s_ease-out]">
+            <div
+              className="absolute inset-0 opacity-30 pointer-events-none"
+              style={{
+                background: "radial-gradient(circle at 50% 45%, #facc15, #ec4899 45%, transparent 75%)",
+              }}
+            />
+            <div className="relative z-10">
+              <div className="flex justify-center gap-4 mb-3 text-4xl md:text-5xl">
+                {kidsBossVictory.mascots.slice(0, 5).map((m, i) => (
+                  <span key={i} className="animate-bounce" style={{ animationDelay: `${i * 0.1}s` }}>
+                    {m}
+                  </span>
+                ))}
               </div>
-              <div className="w-full h-3.5 rounded-full bg-white/15 overflow-hidden p-0.5 border border-white/25">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
+              <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400 text-slate-950 text-xs md:text-sm font-black uppercase tracking-[0.2em] mb-3 shadow">
+                <span>🏆</span>
+                <span>КОМАНДНАЯ ПОБЕДА!</span>
+              </div>
+              <div className="flex items-center justify-center gap-4 mb-2">
+                <span className="text-5xl md:text-6xl animate-bounce">{kidsBossVictory.emoji}</span>
+                <h2
+                  className="font-black uppercase text-amber-200 leading-tight"
                   style={{
-                    width: `${pct}%`,
-                    background: won
-                      ? "linear-gradient(90deg, #34d399, #facc15, #f472b6)"
-                      : "linear-gradient(90deg, #38bdf8, #a855f7, #f59e0b)",
+                    fontSize: "clamp(1.7rem, 3.6vw, 3.8rem)",
+                    textShadow: "0 0 30px rgba(251,191,36,0.9), 0 4px 12px rgba(0,0,0,0.95)",
                   }}
-                />
+                >
+                  {kidsBossVictory.title}
+                </h2>
+                <span className="text-5xl md:text-6xl animate-bounce">🎉</span>
               </div>
-
-              {/* ЭТАП 3: Дорожка-сказка (прогресс партии по 10 фреймам) */}
-              {(() => {
-                const curF = Math.max(1, Math.min(10, Number((activeLane as any)?.currentFrame ?? (activeLane as any)?.current_frame ?? 1)));
-                const runnerPool = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁"];
-                const runnerIcon = runnerPool[0] || "🦄";
-                return (
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-200/90 shrink-0">
-                      Фрейм {curF}/10
-                    </span>
-                    <div className="flex-1 grid grid-cols-10 gap-1 items-center">
-                      {Array.from({ length: 10 }).map((_, stepIdx) => {
-                        const stepNum = stepIdx + 1;
-                        const isPassed = stepNum < curF;
-                        const isHere = stepNum === curF;
-                        return (
-                          <div
-                            key={stepNum}
-                            className={cn(
-                              "h-5 rounded-full flex items-center justify-center text-[10px] font-black border transition-all",
-                              isHere
-                                ? "bg-amber-400 border-white text-slate-950 scale-110 shadow"
-                                : isPassed
-                                ? "bg-emerald-400/80 border-emerald-200 text-slate-950"
-                                : "bg-white/10 border-white/15 text-white/50"
-                            )}
-                          >
-                            {isHere ? runnerIcon : stepNum === 10 ? "🏁" : isPassed ? "⭐" : stepNum}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
+              <p className="text-base md:text-xl font-bold text-white/95">
+                {kidsBossVictory.subtitle}
+              </p>
             </div>
           </div>
-        );
-      })()}
+        </div>
+      )}
       
         {/* Score Table */}
         <div className={cn(
@@ -3717,6 +3726,31 @@ React.useEffect(() => {
           theme.cardBg,
           theme.cardBorder
         )}>
+          {kidsCoopState && (
+            <div className="px-6 py-1.5 bg-slate-950/75 border-b border-white/10 flex items-center gap-3 text-xs font-black">
+              <span className="text-base leading-none shrink-0">{kidsCoopState.won ? "🏆" : kidsCoopState.boss.emoji}</span>
+              <span className="text-amber-300 uppercase tracking-wider shrink-0 truncate max-w-[34vw]">
+                {kidsCoopState.won ? `${kidsCoopState.boss.name} побеждён!` : `Цель: ${kidsCoopState.boss.action}`}
+              </span>
+              <div className="flex-1 h-2.5 rounded-full bg-white/15 overflow-hidden p-0.5 border border-white/20">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${kidsCoopState.pct}%`,
+                    background: kidsCoopState.won
+                      ? "linear-gradient(90deg, #34d399, #facc15, #f472b6)"
+                      : "linear-gradient(90deg, #38bdf8, #a855f7, #f59e0b)",
+                  }}
+                />
+              </div>
+              <span className="text-white/90 tabular-nums shrink-0">
+                {kidsCoopState.totalKnockedPins}/{kidsCoopState.goalPins} ({kidsCoopState.pct}%)
+              </span>
+              <span className="text-white/60 shrink-0 hidden sm:inline">
+                {kidsCoopState.mascots[0] || "🦄"} Фрейм {kidsCoopState.curF}/10
+              </span>
+            </div>
+          )}
           <table className={cn("w-full border-collapse tv-score-table", players.length > 2 && "h-full")}>
             <colgroup>
               <col style={{ width: "24%" }} />

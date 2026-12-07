@@ -1,15 +1,138 @@
 /**
  * ═══ ТЕМА BoWSys v5.33+ · «Матрица» ULTRA+ ═══
  * Все 11 компонентов самодостаточны внутри файла:
- *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
- *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
- *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ * 8 персонажей с векторными портретами, зелёный цифровой дождь,
+ * электронные джинглы и цифровые SFX прямо в блоке audio, пиндек и индикатор шаров.
  */
 import type { ThemePlugin } from "./types";
 
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  neo: {
+    name: "Нео",
+    role: "Избранный",
+    emoji: "🕶️",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#010804" stroke="#34d399" stroke-width="4"/>
+      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#09090b" stroke="#10b981" stroke-width="2"/>
+      <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <path d="M42 40 C44 22 76 22 78 40 Z" fill="#09090b"/>
+      <rect x="44" y="47" width="14" height="7" rx="3" fill="#09090b" stroke="#34d399" stroke-width="1.5"/>
+      <rect x="62" y="47" width="14" height="7" rx="3" fill="#09090b" stroke="#34d399" stroke-width="1.5"/>
+      <line x1="58" y1="50" x2="62" y2="50" stroke="#34d399" stroke-width="1.5"/>
+      <path d="M53 67 H67" stroke="#09090b" stroke-width="2.2"/>
+    </svg>`),
+  },
+  morpheus: {
+    name: "Морфеус",
+    role: "Капитан «Навуходоносора»",
+    emoji: "💊",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#03170b" stroke="#10b981" stroke-width="4"/>
+      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#18181b" stroke="#34d399" stroke-width="2"/>
+      <polygon points="52,80 68,80 60,104" fill="#059669"/>
+      <ellipse cx="60" cy="54" rx="16" ry="22" fill="#92400e" stroke="#09090b" stroke-width="2"/>
+      <circle cx="52" cy="50" r="6" fill="#09090b" stroke="#e2e8f0" stroke-width="1.5"/>
+      <circle cx="68" cy="50" r="6" fill="#09090b" stroke="#e2e8f0" stroke-width="1.5"/>
+      <path d="M52 67 Q60 71 68 67" fill="none" stroke="#09090b" stroke-width="2.2"/>
+    </svg>`),
+  },
+  trinity: {
+    name: "Тринити",
+    role: "Хакер-легенда",
+    emoji: "🏍️",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#022c22" stroke="#6ee7b7" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#09090b" stroke="#34d399" stroke-width="2"/>
+      <path d="M40 52 C40 24 80 24 80 52 Z" fill="#09090b"/>
+      <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <rect x="44" y="47" width="32" height="7" rx="2" fill="#09090b" stroke="#34d399" stroke-width="1.5"/>
+      <path d="M53 67 H67" stroke="#09090b" stroke-width="2.2"/>
+    </svg>`),
+  },
+  smith: {
+    name: "Агент Смит",
+    role: "Программа-страж",
+    emoji: "👔",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#042411" stroke="#34d399" stroke-width="4"/>
+      <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#18181b" stroke="#09090b" stroke-width="2"/>
+      <polygon points="52,80 68,80 60,104" fill="#ffffff"/>
+      <polygon points="58,80 62,80 61,102 59,102" fill="#09090b"/>
+      <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <path d="M42 38 C44 22 76 22 78 38 Z" fill="#334155"/>
+      <rect x="44" y="46" width="32" height="8" rx="2" fill="#09090b"/>
+      <path d="M52 67 Q60 64 68 67" fill="none" stroke="#09090b" stroke-width="2.2"/>
+    </svg>`),
+  },
+  oracle: {
+    name: "Пифия",
+    role: "Провидица Матрицы",
+    emoji: "🍪",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#064e3b" stroke="#a7f3d0" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#047857" stroke="#ecfdf5" stroke-width="2"/>
+      <rect x="45" y="36" width="30" height="42" rx="14" fill="#b45309" stroke="#09090b" stroke-width="2"/>
+      <path d="M40 46 C42 22 78 22 80 46 Z" fill="#3f2305"/>
+      <circle cx="53" cy="52" r="3" fill="#09090b"/>
+      <circle cx="67" cy="52" r="3" fill="#09090b"/>
+      <path d="M51 66 Q60 73 69 66" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`),
+  },
+  niobe: {
+    name: "Ниобе",
+    role: "Пилот Зиона",
+    emoji: "🚀",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#03170b" stroke="#34d399" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#451a03" stroke="#34d399" stroke-width="2"/>
+      <rect x="45" y="36" width="30" height="42" rx="14" fill="#92400e" stroke="#09090b" stroke-width="2"/>
+      <path d="M38 56 C38 24 82 24 82 56 Z" fill="#09090b"/>
+      <circle cx="53" cy="52" r="3" fill="#09090b"/>
+      <circle cx="67" cy="52" r="3" fill="#09090b"/>
+      <path d="M52 67 Q60 72 68 67" fill="none" stroke="#ffffff" stroke-width="2.2"/>
+    </svg>`),
+  },
+  merovingian: {
+    name: "Меровинген",
+    role: "Архитектор кодов",
+    emoji: "🍷",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#021208" stroke="#6ee7b7" stroke-width="4"/>
+      <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#1e293b" stroke="#6ee7b7" stroke-width="2"/>
+      <polygon points="54,80 66,80 60,104" fill="#9f1239"/>
+      <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <path d="M42 38 C44 22 76 22 78 38 Z" fill="#1e293b"/>
+      <circle cx="53" cy="50" r="3" fill="#09090b"/>
+      <circle cx="67" cy="50" r="3" fill="#09090b"/>
+      <path d="M52 67 Q60 72 68 67" fill="none" stroke="#09090b" stroke-width="2.2"/>
+    </svg>`),
+  },
+  rabbit: {
+    name: "Белый Кролик",
+    role: "Сигнал пробуждения",
+    emoji: "🐇",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#010804" stroke="#34d399" stroke-width="4"/>
+      <ellipse cx="48" cy="30" rx="6" ry="20" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
+      <ellipse cx="72" cy="30" rx="6" ry="20" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
+      <circle cx="60" cy="66" r="24" fill="#ffffff" stroke="#10b981" stroke-width="2.5"/>
+      <circle cx="52" cy="62" r="3.5" fill="#10b981"/>
+      <circle cx="68" cy="62" r="3.5" fill="#10b981"/>
+      <polygon points="57,68 63,68 60,72" fill="#f43f5e"/>
+    </svg>`),
+  },
+};
+
 const matrix_green_theme: ThemePlugin = {
-  id: "matrix-green", name: "Матрица", category: "movies",
-  genre: "Кибер-код", styleLabel: "ULTRA+", emoji: "💊",
+  id: "matrix-green",
+  name: "Матрица",
+  category: "movies",
+  genre: "Кибер-код",
+  styleLabel: "ULTRA+",
+  emoji: "💊",
   previewBg: "linear-gradient(135deg,#010a04 0%,#052e16 55%,#10b981 100%)",
   board: {
     bg: "bg-gradient-to-b from-[#010804] via-[#03170b] to-[#010a04]",
@@ -32,26 +155,32 @@ const matrix_green_theme: ThemePlugin = {
     fontFamily: "font-mono font-bold",
     accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--matrix-green",
-    customCss: `.tv-theme-matrix-green{background:#010804}
-.tv-theme-matrix-green td[data-active-frame="true"]{background:rgba(16,185,129,.16);box-shadow:inset 0 0 0 1.5px rgba(52,211,153,.7)}
-.tv-theme-matrix-green [data-pin-state="fallen"]{animation:mxPinDecode .45s steps(2,end) 1}
-.tv-theme-fx--matrix-green{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
-[data-quality="1"] .tv-theme-fx--matrix-green{display:none!important}
-[data-quality="2"] .tv-theme-fx--matrix-green{border:3px solid rgba(16,185,129,.5)}
-[data-quality="3"] .tv-theme-fx--matrix-green{border:3px solid rgba(52,211,153,.65);background-image:radial-gradient(2px 10px at 16% 24%,#34d399 65%,transparent 78%),radial-gradient(2px 12px at 52% 68%,#10b981 65%,transparent 78%),radial-gradient(2px 10px at 84% 32%,#6ee7b7 65%,transparent 78%);background-size:256px 256px;opacity:.45}
-[data-quality="4"] .tv-theme-fx--matrix-green,[data-quality="5"] .tv-theme-fx--matrix-green,[data-quality="6"] .tv-theme-fx--matrix-green{border:3px solid rgba(52,211,153,.85);background-image:radial-gradient(2.5px 14px at 12% 20%,#ecfdf5 30%,#34d399 72%,transparent 80%),radial-gradient(2.5px 16px at 44% 68%,#a7f3d0 30%,#10b981 72%,transparent 80%),radial-gradient(2.5px 14px at 78% 28%,#ecfdf5 30%,#34d399 72%,transparent 80%),radial-gradient(2px 12px at 88% 78%,#6ee7b7 35%,#059669 75%,transparent 82%);background-size:256px 256px;opacity:.48}
-[data-quality="4"] .tv-theme-fx--matrix-green::before,[data-quality="5"] .tv-theme-fx--matrix-green::before,[data-quality="6"] .tv-theme-fx--matrix-green::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2.5px 24px at 8% 16%,#fff 22%,#34d399 65%,transparent 78%),radial-gradient(3px 26px at 22% 54%,#d1fae5 25%,#10b981 68%,transparent 80%),radial-gradient(2.5px 22px at 38% 28%,#fff 22%,#34d399 65%,transparent 78%),radial-gradient(3px 28px at 54% 72%,#a7f3d0 25%,#059669 68%,transparent 80%),radial-gradient(2.5px 24px at 70% 20%,#fff 22%,#34d399 65%,transparent 78%),radial-gradient(3px 26px at 84% 60%,#d1fae5 25%,#10b981 68%,transparent 80%),radial-gradient(2px 20px at 94% 38%,#fff 25%,#6ee7b7 68%,transparent 80%);background-size:256px 256px;opacity:.68;animation:mxRain 2.8s linear infinite}
-[data-quality="5"] .tv-theme-fx--matrix-green,[data-quality="6"] .tv-theme-fx--matrix-green{border:4px solid #34d399}
-[data-quality="5"] .tv-theme-fx--matrix-green::after,[data-quality="6"] .tv-theme-fx--matrix-green::after{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 20px at 15% 30%,#fff 25%,#6ee7b7 65%,transparent 78%),radial-gradient(3.5px 24px at 33% 70%,#fff 25%,#34d399 65%,transparent 78%),radial-gradient(3px 22px at 50% 18%,#fff 25%,#10b981 65%,transparent 78%),radial-gradient(3.5px 24px at 68% 64%,#fff 25%,#6ee7b7 65%,transparent 78%),radial-gradient(3px 20px at 86% 34%,#fff 25%,#34d399 65%,transparent 78%);background-size:256px 256px;opacity:.55;animation:mxFast 2.1s linear infinite}
-[data-quality="4"].tv-theme-matrix-green::after,[data-quality="5"].tv-theme-matrix-green::after,[data-quality="6"].tv-theme-matrix-green::after{content:"💊 СИСТЕМА ВЗЛОМАНА · ТЫ ИЗБРАННЫЙ! 🟢";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#022c22,#059669,#10b981);border:2px solid #6ee7b7;color:#ecfdf5;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:mxBanner 18s ease-in-out infinite}
-@keyframes mxRain{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes mxFast{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes mxBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
-@keyframes mxPinDecode{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(-4px,2px,0) skewX(-16deg) scale(.86);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-10deg) scale(.75);opacity:.38}}`,
+    customCss: [
+      ".tv-theme-matrix-green{background:#010804}",
+      ".tv-theme-matrix-green td[data-active-frame=\"true\"]{background:rgba(16,185,129,.16);box-shadow:inset 0 0 0 1.5px rgba(52,211,153,.7)}",
+      ".tv-theme-matrix-green [data-pin-state=\"fallen\"]{animation:mxPinDecode .45s steps(2,end) 1}",
+      ".tv-theme-fx--matrix-green{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
+      "[data-quality=\"1\"] .tv-theme-fx--matrix-green{display:none!important}",
+      "[data-quality=\"2\"] .tv-theme-fx--matrix-green{border:3px solid rgba(16,185,129,.5)}",
+      "[data-quality=\"3\"] .tv-theme-fx--matrix-green{border:3px solid rgba(52,211,153,.65);background-image:radial-gradient(2px 10px at 16% 24%,#34d399 65%,transparent 78%),radial-gradient(2px 12px at 52% 68%,#10b981 65%,transparent 78%),radial-gradient(2px 10px at 84% 32%,#6ee7b7 65%,transparent 78%);background-size:256px 256px;opacity:.45}",
+      "[data-quality=\"4\"] .tv-theme-fx--matrix-green,[data-quality=\"5\"] .tv-theme-fx--matrix-green,[data-quality=\"6\"] .tv-theme-fx--matrix-green{border:3px solid rgba(52,211,153,.85);background-image:radial-gradient(2.5px 14px at 12% 20%,#ecfdf5 30%,#34d399 72%,transparent 80%),radial-gradient(2.5px 16px at 44% 68%,#a7f3d0 30%,#10b981 72%,transparent 80%),radial-gradient(2.5px 14px at 78% 28%,#ecfdf5 30%,#34d399 72%,transparent 80%),radial-gradient(2px 12px at 88% 78%,#6ee7b7 35%,#059669 75%,transparent 82%);background-size:256px 256px;opacity:.48}",
+      "[data-quality=\"4\"] .tv-theme-fx--matrix-green::before,[data-quality=\"5\"] .tv-theme-fx--matrix-green::before,[data-quality=\"6\"] .tv-theme-fx--matrix-green::before{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2.5px 24px at 8% 16%,#fff 22%,#34d399 65%,transparent 78%),radial-gradient(3px 26px at 22% 54%,#d1fae5 25%,#10b981 68%,transparent 80%),radial-gradient(2.5px 22px at 38% 28%,#fff 22%,#34d399 65%,transparent 78%),radial-gradient(3px 28px at 54% 72%,#a7f3d0 25%,#059669 68%,transparent 80%),radial-gradient(2.5px 24px at 70% 20%,#fff 22%,#34d399 65%,transparent 78%),radial-gradient(3px 26px at 84% 60%,#d1fae5 25%,#10b981 68%,transparent 80%),radial-gradient(2px 20px at 94% 38%,#fff 25%,#6ee7b7 68%,transparent 80%);background-size:256px 256px;opacity:.68;animation:mxRain 2.8s linear infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--matrix-green,[data-quality=\"6\"] .tv-theme-fx--matrix-green{border:4px solid #34d399}",
+      "[data-quality=\"5\"] .tv-theme-fx--matrix-green::after,[data-quality=\"6\"] .tv-theme-fx--matrix-green::after{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 20px at 15% 30%,#fff 25%,#6ee7b7 65%,transparent 78%),radial-gradient(3.5px 24px at 33% 70%,#fff 25%,#34d399 65%,transparent 78%),radial-gradient(3px 22px at 50% 18%,#fff 25%,#10b981 65%,transparent 78%),radial-gradient(3.5px 24px at 68% 64%,#fff 25%,#6ee7b7 65%,transparent 78%),radial-gradient(3px 20px at 86% 34%,#fff 25%,#34d399 65%,transparent 78%);background-size:256px 256px;opacity:.55;animation:mxFast 2.1s linear infinite}",
+      "[data-quality=\"4\"].tv-theme-matrix-green::after,[data-quality=\"5\"].tv-theme-matrix-green::after,[data-quality=\"6\"].tv-theme-matrix-green::after{content:\"💊 СИСТЕМА ВЗЛОМАНА · ТЫ ИЗБРАННЫЙ! 🟢\";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#022c22,#059669,#10b981);border:2px solid #6ee7b7;color:#ecfdf5;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:mxBanner 18s ease-in-out infinite}",
+      "@keyframes mxRain{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes mxFast{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes mxBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}",
+      "@keyframes mxPinDecode{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(-4px,2px,0) skewX(-16deg) scale(.86);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-10deg) scale(.75);opacity:.38}}",
+    ].join("\n"),
   },
   idle: {
-    bgClass: "bg-gradient-to-b from-[#010804] via-[#03170b] to-[#010a04]", textClass: "text-emerald-300 font-mono", ballClass: "bg-emerald-500/20 border-2 border-emerald-400/60",
-    emoji: "💊", phase2: "СЛЕДУЙ ЗА БЕЛЫМ ШАРОМ…", cta: "Ты Избранный — выбей страйк!",
+    bgClass: "bg-gradient-to-b from-[#010804] via-[#03170b] to-[#010a04]",
+    textClass: "text-emerald-300 font-mono",
+    ballClass: "bg-emerald-500/20 border-2 border-emerald-400/60",
+    emoji: "💊",
+    phase2: "СЛЕДУЙ ЗА БЕЛЫМ ШАРОМ…",
+    cta: "Ты Избранный — выбей страйк!",
   },
   standby: { color: "#34d399", rgb: "52,211,153", second: "#10b981", gradient: "from-emerald-300 via-green-400 to-emerald-600" },
   welcome: {
@@ -60,7 +189,7 @@ const matrix_green_theme: ThemePlugin = {
     badge: "💊 МАТРИЦА · КОД 01",
     borderColor: "#34d399",
     glowColor: "rgba(16,185,129,0.75)",
-    emojis: ["💊","🕶️","🟢","⚡"],
+    emojis: ["💊", "🕶️", "🟢", "⚡"],
   },
   postGame: {
     bg: "bg-gradient-to-b from-[#010804] via-[#03170b] to-[#010a04]",
@@ -71,7 +200,10 @@ const matrix_green_theme: ThemePlugin = {
     titleClass: "text-emerald-300 font-mono",
   },
   banners: {
-    border: "#34d399", glow: "rgba(16,185,129,0.75)", badge: "💊 Матрица ULTRA+", anim: "spark",
+    border: "#34d399",
+    glow: "rgba(16,185,129,0.75)",
+    badge: "💊 Матрица ULTRA+",
+    anim: "spark",
     bannerStyle: {
       bg: "bg-gradient-to-r from-[#010804] via-[#064e3b] to-[#022c22]",
       border: "border-emerald-300",
@@ -79,36 +211,115 @@ const matrix_green_theme: ThemePlugin = {
       font: "font-mono font-black tracking-wider",
     },
     emojis: {
-      STRIKE: ["💊","🕶️","🟢","⚡","💥"],
-      DOUBLE: ["🟢","🟢","⚡"],
-      TRIPLE: ["🕶️","💊","🟢","🔥"],
-      TURKEY: ["👑","🕶️","💊","🟢","⚡"],
-      QUAD: ["🟢","👑","🕶️","💊"],
-      FIVE_PLUS: ["🚀","🟢","🕶️","👑"],
-      PERFECT: ["👑","🕶️","💊","🏆","🟢"],
-      SPARE: ["🟢","✨","💊","⚡"],
-      SPLIT: ["🔀","🟢","🕶️"],
-      FOUL: ["⚠️","🚫","🔴"],
-      GUTTER: ["💨","🟢","💊"],
-      MISS: ["📟","💨","🟢"],
-      PLAYER_JOINED: ["🕶️","💊","🟢","✨"],
-      PLAYER_LEFT: ["👋","🟢","💫"],
-      PLAYER_ELIMINATED: ["💀","🔴","🕶️"],
-      PLAYER_LIFE_LOST: ["💔","⚠️","🟢"],
-      _any: ["💊","🟢","🕶️"],
+      STRIKE: ["💊", "🕶️", "🟢", "⚡", "💥"],
+      DOUBLE: ["🟢", "🟢", "⚡"],
+      TRIPLE: ["🕶️", "💊", "🟢", "🔥"],
+      TURKEY: ["👑", "🕶️", "💊", "🟢", "⚡"],
+      QUAD: ["🟢", "👑", "🕶️", "💊"],
+      FIVE_PLUS: ["🚀", "🟢", "🕶️", "👑"],
+      PERFECT: ["👑", "🕶️", "💊", "🏆", "🟢"],
+      SPARE: ["🟢", "✨", "💊", "⚡"],
+      SPLIT: ["🔀", "🟢", "🕶️"],
+      FOUL: ["⚠️", "🚫", "🔴"],
+      GUTTER: ["💨", "🟢", "💊"],
+      MISS: ["📟", "💨", "🟢"],
+      PLAYER_JOINED: ["🕶️", "💊", "🟢", "✨"],
+      PLAYER_LEFT: ["👋", "🟢", "💫"],
+      PLAYER_ELIMINATED: ["💀", "🔴", "🕶️"],
+      PLAYER_LIFE_LOST: ["💔", "⚠️", "🟢"],
+      _any: ["💊", "🟢", "🕶️"],
     },
     phrases: {
-      good: ["СИСТЕМА ВЗЛОМАНА, {NAME}!","ТЫ ИЗБРАННЫЙ, {NAME}!","ИДЕАЛЬНЫЙ КОД СТРАЙКА, {NAME}!","{NAME} ОСТАНОВИЛ ПУЛИ И ВЫБИЛ ВСЕ 10!"],
-      bad: ["ЛОЖКИ НЕТ, {NAME} — ПОВТОРИ!","ПЕРЕЗАГРУЗКА МАТРИЦЫ ДЛЯ {NAME}!","СБОЙ КОДА, {NAME} — СЛЕДУЮЩИЙ БРОСОК ТОЧНЫЙ!"],
-      welcome: ["НОВЫЙ ОПЕРАТОР В СЕТИ — ПРИВЕТСТВУЕМ {NAME}!","{NAME} ПОДКЛЮЧИЛСЯ К МАТРИЦЕ!"],
-      farewell: ["ВЫХОД ИЗ МАТРИЦЫ ВЫПОЛНЕН · ДО ВСТРЕЧИ, {NAME}!","СЕАНС {NAME} ЗАВЕРШЁН — ОТЛИЧНЫЙ КОД!"],
-      eliminated: ["АГЕНТЫ ПЕРЕХВАТИЛИ {NAME} — ВЫБЫВАЕТ ИЗ СИМУЛЯЦИИ!","СИМУЛЯЦИЯ ДЛЯ {NAME} ОКОНЧЕНА!"],
+      good: [
+        "НЕО: СИСТЕМА ВЗЛОМАНА, {NAME}! ТЫ ИЗБРАННЫЙ!",
+        "МОРФЕУС: ОН НАЧИНАЕТ ВЕРИТЬ! ИДЕАЛЬНЫЙ КОД СТРАЙКА, {NAME}!",
+        "ТРИНИТИ: {NAME} ОСТАНОВИЛ ПУЛИ И ВЫБИЛ ВСЕ 10!",
+        "ПИФИЯ: Я ТАК И ЗНАЛА, ЧТО {NAME} ВЫБЬЕТ ЭТОТ СТРАЙК!",
+      ],
+      bad: [
+        "ПИФИЯ: ЛОЖКИ НЕТ, {NAME} — ПОВТОРИ!",
+        "МОРФЕУС: ПЕРЕЗАГРУЗКА МАТРИЦЫ ДЛЯ {NAME}!",
+        "АГЕНТ СМИТ: СБОЙ КОДА, {NAME} — СЛЕДУЮЩИЙ БРОСОК РЕШАЮЩИЙ!",
+      ],
+      welcome: [
+        "МОРФЕУС: НОВЫЙ ОПЕРАТОР В СЕТИ — ПРИВЕТСТВУЕМ {NAME}!",
+        "БЕЛЫЙ КРОЛИК: {NAME} ПОДКЛЮЧИЛСЯ К МАТРИЦЕ!",
+      ],
+      farewell: [
+        "ТРИНИТИ: ВЫХОД ИЗ МАТРИЦЫ ВЫПОЛНЕН · ДО ВСТРЕЧИ, {NAME}!",
+        "МОРФЕУС: СЕАНС {NAME} ЗАВЕРШЁН — ОТЛИЧНЫЙ КОД!",
+      ],
+      eliminated: [
+        "АГЕНТ СМИТ: АГЕНТЫ ПЕРЕХВАТИЛИ {NAME} — ВЫБЫВАЕТ ИЗ СИМУЛЯЦИИ!",
+        "МЕРОВИНГЕН: СИМУЛЯЦИЯ ДЛЯ {NAME} ОКОНЧЕНА!",
+      ],
     },
   },
   mascots: [
-    { emoji: "💊", anim: "float", quotes: ["Синяя или красная пилюля, {NAME}? Выбирай страйк!","Проснись, {NAME}… кегли ждут тебя!"] },
-    { emoji: "🕶️", anim: "patrol", quotes: ["Ты Избранный для этого страйка, {NAME}!"] },
-    { emoji: "🟢", anim: "pulse", quotes: ["Код траектории расшифрован на 100%, {NAME}!"] },
+    {
+      name: MATRIX_GREEN_CAST.neo.name,
+      role: MATRIX_GREEN_CAST.neo.role,
+      avatar: MATRIX_GREEN_CAST.neo.avatar,
+      emoji: "🕶️",
+      anim: "patrol",
+      quotes: ["Ты Избранный для этого страйка, {NAME}!", "Освободи свой разум и бросай в центр!"],
+    },
+    {
+      name: MATRIX_GREEN_CAST.morpheus.name,
+      role: MATRIX_GREEN_CAST.morpheus.role,
+      avatar: MATRIX_GREEN_CAST.morpheus.avatar,
+      emoji: "💊",
+      anim: "float",
+      quotes: ["Синяя или красная пилюля, {NAME}? Выбирай страйк!"],
+    },
+    {
+      name: MATRIX_GREEN_CAST.trinity.name,
+      role: MATRIX_GREEN_CAST.trinity.role,
+      avatar: MATRIX_GREEN_CAST.trinity.avatar,
+      emoji: "🏍️",
+      anim: "salute",
+      quotes: ["Взламываем защиту кеглей на полной скорости, {NAME}!"],
+    },
+    {
+      name: MATRIX_GREEN_CAST.smith.name,
+      role: MATRIX_GREEN_CAST.smith.role,
+      avatar: MATRIX_GREEN_CAST.smith.avatar,
+      emoji: "👔",
+      anim: "wobble",
+      quotes: ["Мистер {NAME}, неизбежность страйка уже близка…"],
+    },
+    {
+      name: MATRIX_GREEN_CAST.oracle.name,
+      role: MATRIX_GREEN_CAST.oracle.role,
+      avatar: MATRIX_GREEN_CAST.oracle.avatar,
+      emoji: "🍪",
+      anim: "sway",
+      quotes: ["Возьми печенье — и выбей все 10 кеглей, {NAME}!"],
+    },
+    {
+      name: MATRIX_GREEN_CAST.niobe.name,
+      role: MATRIX_GREEN_CAST.niobe.role,
+      avatar: MATRIX_GREEN_CAST.niobe.avatar,
+      emoji: "🚀",
+      anim: "patrol",
+      quotes: ["Точный манёвр — и дорожка наша, {NAME}!"],
+    },
+    {
+      name: MATRIX_GREEN_CAST.merovingian.name,
+      role: MATRIX_GREEN_CAST.merovingian.role,
+      avatar: MATRIX_GREEN_CAST.merovingian.avatar,
+      emoji: "🍷",
+      anim: "pulse",
+      quotes: ["Причина и следствие: точный бросок рождает страйк!"],
+    },
+    {
+      name: MATRIX_GREEN_CAST.rabbit.name,
+      role: MATRIX_GREEN_CAST.rabbit.role,
+      avatar: MATRIX_GREEN_CAST.rabbit.avatar,
+      emoji: "🐇",
+      anim: "bounce",
+      quotes: ["Проснись, {NAME}… кегли ждут тебя!"],
+    },
   ],
   ballIndicator: {
     style: "matrix-code",
@@ -123,6 +334,8 @@ const matrix_green_theme: ThemePlugin = {
       closedIcon: "🟢",
       missIcon: "🔴",
       aimIcon: "🎯",
+      ball1Icon: "💊",
+      ball2Icon: "🟢",
       bonusIcon: "🕶️",
       label: "💊 CODE",
       labelColor: "text-emerald-300",
@@ -143,7 +356,41 @@ const matrix_green_theme: ThemePlugin = {
     fallEffect: "glitch",
   },
   audio: {
-    leadWave: "sawtooth", subWave: "sine", fx: "matrix_blip", reverbMix: 0.25, rhythmStyle: "synth", tempoBpm: 126, scale: Array.of(220,261.63,293.66,329.63,392.0,440.0,523.25,659.25),
+    leadWave: "sawtooth",
+    subWave: "sine",
+    fx: "matrix_blip",
+    reverbMix: 0.25,
+    rhythmStyle: "synth",
+    tempoBpm: 126,
+    scale: Array.of(220, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 659.25),
+    strikeJingle: {
+      notes: [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 659.25],
+      durs: [0.09, 0.09, 0.09, 0.1, 0.1, 0.11, 0.13, 0.28],
+      wave: "sawtooth",
+      subWave: "sine",
+    },
+    welcomeJingle: {
+      notes: [220.0, 329.63, 440.0, 523.25],
+      durs: [0.11, 0.11, 0.12, 0.25],
+      wave: "sawtooth",
+    },
+    missJingle: {
+      notes: [329.63, 293.66, 261.63, 220.0, 164.81],
+      durs: [0.11, 0.11, 0.12, 0.13, 0.25],
+      wave: "sawtooth",
+    },
+    bgLoop: {
+      notes: [220.0, 329.63, 392.0, 329.63, 261.63, 392.0, 440.0, 329.63],
+      bass: [110.0, 110.0, 164.81, 164.81, 130.81, 130.81, 110.0, 110.0],
+      stepMs: 225,
+      wave: "sawtooth",
+    },
+    sfx: {
+      strike: "matrix_decode",
+      spare: "bullet_time",
+      miss: "agent_trace",
+      foul: "red_pill_drop",
+    },
   },
 };
 export default matrix_green_theme;

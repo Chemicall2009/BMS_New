@@ -250,11 +250,16 @@ class TVSoundEngine {
     if(norm!=="BUTTON"&&norm!=="TVMESSAGE")this.fx(profile,norm);
     if(BIG_EVENTS.has(norm)){const extra=pool[(idx+1)%4];const start=ctx.currentTime+.42;this.playNotes(extra.map(n=>[n[0],n[1]+.42,n[2],(n[3]??1)*.6]),profile,"fx");}
   }
-  welcome(themeId?:string){if(themeId)this._theme=themeId;this.event("WELCOME",undefined,this._theme);}
+  welcome(themeId?:string){
+    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "welcome"); } catch {}if(themeId)this._theme=themeId;this.event("WELCOME",undefined,this._theme);}
   gameStart(themeId?:string){if(themeId)this._theme=themeId;this.event("GAMESTART",undefined,this._theme);}
   gameOver(themeId?:string){this.event("GAMEOVER");}
-  strike(){this.event("STRIKE");} spare(){this.event("SPARE");} double(){this.event("DOUBLE");} triple(){this.event("TRIPLE");} turkey(){this.event("TURKEY");} quad(){this.event("QUAD");} fivePlus(){this.event("FIVE_PLUS");} perfect(){this.event("PERFECT");}
-  foul(){this.event("FOUL");} gutter(){this.event("GUTTER");} miss(){this.event("MISS");} split(){this.event("SPLIT");} cameraFailed(){this.event("CAMERA_FAILED");}
+  strike(){
+    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "strike"); } catch {}this.event("STRIKE");} spare(){this.event("SPARE");} double(){this.event("DOUBLE");} triple(){this.event("TRIPLE");} turkey(){this.event("TURKEY");} quad(){this.event("QUAD");} fivePlus(){this.event("FIVE_PLUS");} perfect(){this.event("PERFECT");}
+  foul(){
+    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "miss"); } catch {}this.event("FOUL");} gutter(){
+    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "miss"); } catch {}this.event("GUTTER");} miss(){
+    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "miss"); } catch {}this.event("MISS");} split(){this.event("SPLIT");} cameraFailed(){this.event("CAMERA_FAILED");}
   ballRoll(duration=.65){const ctx=this.context();if(!ctx)return;const t=ctx.currentTime;this.noise(t,duration,.045,"gameplay",180);this.tone(95,t,duration,.035,"gameplay",{wave:"sawtooth",filter:260});}
   pinAction(count=1){const ctx=this.context();if(!ctx)return;const t=ctx.currentTime;for(let i=0;i<Math.max(1,Math.min(5,count));i++){const at=t+i*.035;this.noise(at,.09,.12,"gameplay",pickFreq(500,1800));this.tone(pickFreq(160,520),at,.16,.06,"gameplay",{wave:"triangle",harmonic:true});}}
   countdown(n=3){const ev=n===3?"COUNTDOWN3":n===2?"COUNTDOWN2":n===1?"COUNTDOWN1":"BUTTON";this.event(ev);}
@@ -267,5 +272,160 @@ class TVSoundEngine {
   destroy(){for(const timer of this.pendingTimers)clearTimeout(timer);this.pendingTimers.clear();this.stopAll();this.disposeNodes();this.unlocked=false;this.voiceCount=0;}
 }
 function pickFreq(min:number,max:number){return min+Math.random()*(max-min);}
+
+// ─── Индивидуальные тематические мотивы, джинглы и SFX для тем оформления ───
+const THEME_SIGNATURE_MOTIFS: Record<string, {
+  wave: OscillatorType;
+  subWave: OscillatorType;
+  strikeNotes: number[];
+  strikeDurs: number[];
+  welcomeNotes: number[];
+  missNotes: number[];
+  fxType: "simpsons" | "futurama" | "marvel" | "trikota" | "spongebob" | "watermelon" | "pacman" | "jdm" | "mk" | "mario" | "pro" | "default";
+}> = {
+  simpsons: {
+    wave: "triangle",
+    subWave: "sine",
+    strikeNotes: [261.63, 329.63, 369.99, 440.0, 392.0, 329.63, 261.63, 523.25],
+    strikeDurs: [0.14, 0.12, 0.12, 0.18, 0.14, 0.12, 0.12, 0.28],
+    welcomeNotes: [261.63, 329.63, 369.99, 392.0, 523.25],
+    missNotes: [392.0, 369.99, 329.63, 261.63, 196.0],
+    fxType: "simpsons",
+  },
+  futurama: {
+    wave: "sine",
+    subWave: "triangle",
+    strikeNotes: [329.63, 329.63, 440.0, 440.0, 493.88, 493.88, 659.25],
+    strikeDurs: [0.13, 0.13, 0.13, 0.13, 0.13, 0.13, 0.3],
+    welcomeNotes: [329.63, 440.0, 493.88, 659.25],
+    missNotes: [440.0, 392.0, 329.63, 220.0],
+    fxType: "futurama",
+  },
+  marvel: {
+    wave: "sawtooth",
+    subWave: "triangle",
+    strikeNotes: [196.0, 293.66, 261.63, 246.94, 220.0, 392.0, 493.88, 587.33],
+    strikeDurs: [0.16, 0.2, 0.12, 0.12, 0.14, 0.16, 0.16, 0.32],
+    welcomeNotes: [196.0, 293.66, 392.0, 493.88],
+    missNotes: [246.94, 220.0, 196.0, 146.83],
+    fxType: "marvel",
+  },
+  "tri-kota": {
+    wave: "triangle",
+    subWave: "sine",
+    strikeNotes: [523.25, 659.25, 783.99, 659.25, 523.25, 783.99, 1046.5],
+    strikeDurs: [0.11, 0.11, 0.15, 0.11, 0.11, 0.14, 0.26],
+    welcomeNotes: [523.25, 659.25, 783.99, 1046.5],
+    missNotes: [523.25, 493.88, 440.0, 392.0],
+    fxType: "trikota",
+  },
+  spongebob: {
+    wave: "triangle",
+    subWave: "sine",
+    strikeNotes: [392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 783.99],
+    strikeDurs: [0.1, 0.1, 0.1, 0.12, 0.1, 0.1, 0.26],
+    welcomeNotes: [392.0, 493.88, 587.33, 783.99],
+    missNotes: [493.88, 440.0, 392.0, 293.66],
+    fxType: "spongebob",
+  },
+  watermelon: {
+    wave: "sine",
+    subWave: "triangle",
+    strikeNotes: [349.23, 440.0, 523.25, 659.25, 698.46, 880.0],
+    strikeDurs: [0.11, 0.11, 0.11, 0.13, 0.13, 0.26],
+    welcomeNotes: [349.23, 440.0, 523.25, 698.46],
+    missNotes: [440.0, 392.0, 349.23, 261.63],
+    fxType: "watermelon",
+  },
+  pacman: {
+    wave: "square",
+    subWave: "triangle",
+    strikeNotes: [493.88, 987.77, 739.99, 622.25, 987.77, 739.99, 622.25, 1046.5],
+    strikeDurs: [0.09, 0.09, 0.09, 0.09, 0.09, 0.09, 0.12, 0.24],
+    welcomeNotes: [493.88, 987.77, 739.99, 622.25],
+    missNotes: [622.25, 587.33, 554.37, 523.25, 493.88, 329.63],
+    fxType: "pacman",
+  },
+  jdm: {
+    wave: "sawtooth",
+    subWave: "square",
+    strikeNotes: [220.0, 246.94, 293.66, 329.63, 440.0, 493.88, 659.25],
+    strikeDurs: [0.09, 0.09, 0.09, 0.1, 0.1, 0.12, 0.25],
+    welcomeNotes: [220.0, 329.63, 440.0, 659.25],
+    missNotes: [329.63, 246.94, 164.81, 110.0],
+    fxType: "jdm",
+  },
+  "mortal-kombat": {
+    wave: "sawtooth",
+    subWave: "square",
+    strikeNotes: [220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66],
+    strikeDurs: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.14, 0.24],
+    welcomeNotes: [220.0, 261.63, 293.66, 329.63],
+    missNotes: [220.0, 196.0, 164.81, 110.0],
+    fxType: "mk",
+  },
+  mario: {
+    wave: "square",
+    subWave: "triangle",
+    strikeNotes: [659.25, 659.25, 659.25, 523.25, 659.25, 783.99, 392.0],
+    strikeDurs: [0.1, 0.12, 0.12, 0.1, 0.12, 0.18, 0.25],
+    welcomeNotes: [523.25, 659.25, 783.99, 1046.5],
+    missNotes: [493.88, 698.46, 698.46, 659.25, 587.33, 523.25],
+    fxType: "mario",
+  },
+  "pro-league": {
+    wave: "triangle",
+    subWave: "sawtooth",
+    strikeNotes: [261.63, 329.63, 392.0, 523.25, 392.0, 523.25, 659.25],
+    strikeDurs: [0.11, 0.11, 0.11, 0.15, 0.11, 0.13, 0.28],
+    welcomeNotes: [261.63, 392.0, 523.25, 659.25],
+    missNotes: [329.63, 293.66, 261.63, 196.0],
+    fxType: "pro",
+  },
+};
+
+function playThemeSignatureJingle(ctx: AudioContext | null, themeId: string | undefined, kind: "strike" | "welcome" | "miss") {
+  if (!ctx || !themeId) return;
+  const sig = THEME_SIGNATURE_MOTIFS[themeId];
+  if (!sig) return;
+  try {
+    const now = ctx.currentTime + 0.02;
+    const notes = kind === "strike" ? sig.strikeNotes : kind === "welcome" ? sig.welcomeNotes : sig.missNotes;
+    const durs = kind === "strike" ? sig.strikeDurs : notes.map(() => 0.12);
+    let t = now;
+    notes.forEach((freq, idx) => {
+      const dur = durs[idx] || 0.12;
+      const osc = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = sig.wave;
+      sub.type = sig.subWave;
+      osc.frequency.setValueAtTime(freq, t);
+      sub.frequency.setValueAtTime(freq * 0.5, t);
+
+      // Тематический слайд/вибрато для мультяшных и турбо-тем
+      if (sig.fxType === "simpsons" || sig.fxType === "trikota" || sig.fxType === "spongebob") {
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + dur * 0.85);
+      } else if (sig.fxType === "jdm" && kind === "strike") {
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.08, t + dur);
+      }
+
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(kind === "strike" ? 0.13 : 0.10, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+      osc.connect(gain);
+      sub.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(t);
+      sub.start(t);
+      osc.stop(t + dur + 0.02);
+      sub.stop(t + dur + 0.02);
+      t += dur * 0.92;
+    });
+  } catch {}
+}
+
 export const tvSounds=new TVSoundEngine();
 export type {SoundCategory,SoundQuality,TVSoundSettings};

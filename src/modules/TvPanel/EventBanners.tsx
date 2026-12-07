@@ -23,6 +23,8 @@ export const BANNER_CONFIG: Record<string, { text: string; color: string; glow: 
   PERFECT:   { text: "ИДЕАЛЬНАЯ ИГРА!",   color: "text-yellow-200",  glow: "drop-shadow-[0_0_80px_rgba(254,240,138,1)]" },
   FOUL:      { text: "ЗАСТУП!",           color: "text-rose-400",    glow: "drop-shadow-[0_0_40px_rgba(244,63,94,0.9)]" },
   GUTTER:    { text: "МИМО!",             color: "text-slate-300",   glow: "drop-shadow-[0_0_30px_rgba(148,163,184,0.7)]" },
+  PLAYER_JOINED: { text: "НОВЫЙ ИГРОК!",  color: "text-emerald-300", glow: "drop-shadow-[0_0_45px_rgba(52,211,153,0.95)]" },
+  PLAYER_LEFT:   { text: "ДО ВСТРЕЧИ!",   color: "text-sky-300",     glow: "drop-shadow-[0_0_45px_rgba(56,189,248,0.95)]" },
   PLAYER_JOINED: {
     icons: ["🎉","🦄","🚀","🎈","🌟","🤖","🦁","🎊"],
     satellites: ["✨","⭐","🎈","🌟","💫","🎉","🌈","🍀"],
@@ -981,6 +983,117 @@ export function EventBanner({
       if (ctx && ctx.state === "running") tvSounds.event(type, 0);
     } catch {}
   }, [laneKey, type]);
+
+  // ═══ Яркий тематический Hero-баннер входа/выхода игрока (PLAYER_JOINED / PLAYER_LEFT) ═══
+  if (type === "PLAYER_JOINED" || type === "PLAYER_LEFT") {
+    const isJoin = type === "PLAYER_JOINED";
+    const cleanName = String(playerName || "").trim() || "Игрок";
+    const initials = cleanName.slice(0, 2).toUpperCase();
+    const themePool =
+      (themeId && THEME_EMOJI[themeId]?.[type]) ||
+      (themeId && THEME_EMOJI[themeId]?._any) ||
+      (isJoin ? ["🎳", "✨", "🔥", "🏆"] : ["👋", "🎳", "✨", "🌟"]);
+    const leftIcon = themePool[0] || (isJoin ? "🎉" : "👋");
+    const rightIcon = themePool[1] || themePool[0] || "🎳";
+    const cornerIcon = themePool[2] || (isJoin ? "⚡" : "💫");
+    const statusPill = isJoin
+      ? (safeTone === "kids" ? "🎈 НОВЫЙ ДРУГ В ИГРЕ!" : "➕ НОВЫЙ ИГРОК В ИГРЕ")
+      : (safeTone === "kids" ? "👋 СПАСИБО ЗА ИГРУ!" : "👋 ИГРОК ЗАВЕРШИЛ ПАРТИЮ");
+    const accentColor = themeAccent.border || (isJoin ? "#34d399" : "#38bdf8");
+    const glowColor = themeAccent.glow || (isJoin ? "rgba(52,211,153,0.75)" : "rgba(56,189,248,0.75)");
+
+    return (
+      <div className="fixed inset-x-0 top-1/2 -translate-y-1/2 z-[165] pointer-events-none flex items-center justify-center px-6 select-none">
+        <div
+          className={cn(
+            `relative tv-fx-enter-${entry} w-full max-w-[min(86vw,1080px)] rounded-[2.2rem] px-8 py-6 md:px-12 md:py-8 bg-slate-950/92 backdrop-blur-xl border-[3px] overflow-hidden`
+          )}
+          style={{
+            borderColor: accentColor,
+            boxShadow: `0 0 65px ${glowColor}, 0 24px 64px rgba(0,0,0,0.92), inset 0 0 36px ${glowColor}`,
+          }}
+        >
+          {/* Тематическая градиентная подсветка внутри карточки */}
+          <div
+            className="absolute inset-0 opacity-25 pointer-events-none"
+            style={{
+              background: `radial-gradient(circle at 20% 50%, ${accentColor}, transparent 55%), radial-gradient(circle at 85% 50%, ${accentColor}, transparent 60%)`,
+            }}
+          />
+
+          {/* Верхняя светящаяся полоса */}
+          <div
+            className="absolute top-0 inset-x-0 h-1.5"
+            style={{ background: `linear-gradient(90deg, transparent, ${accentColor}, transparent)` }}
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-6">
+            {/* Левый тематический аватар игрока с инициалами */}
+            <div className="relative shrink-0 hidden sm:flex items-center justify-center">
+              <div
+                className="w-20 h-20 md:w-24 md:h-24 rounded-full flex items-center justify-center font-black text-3xl md:text-4xl text-white border-[3px]"
+                style={{
+                  borderColor: accentColor,
+                  background: `radial-gradient(circle at 30% 30%, ${accentColor}, #0f172a 85%)`,
+                  boxShadow: `0 0 30px ${glowColor}`,
+                }}
+              >
+                {initials}
+              </div>
+              <span className="absolute -bottom-1 -right-2 text-3xl md:text-4xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.85)] animate-bounce">
+                {cornerIcon}
+              </span>
+            </div>
+
+            {/* Центральный блок: статус + бейдж темы + крупная фраза */}
+            <div className="flex-1 min-w-0 text-center">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 mb-2.5">
+                <span
+                  className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs md:text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-lg"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  <span>{leftIcon}</span>
+                  <span>{statusPill}</span>
+                </span>
+                {themeAccent.badge && (
+                  <span
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-widest border text-white bg-black/55"
+                    style={{ borderColor: accentColor }}
+                  >
+                    {themeAccent.badge}
+                  </span>
+                )}
+              </div>
+
+              <h1
+                className="font-black uppercase leading-tight text-white break-words"
+                style={{
+                  fontSize: title.length > 34
+                    ? "clamp(1.45rem, 2.9vw, 3.1rem)"
+                    : "clamp(1.85rem, 3.8vw, 4.0rem)",
+                  fontFamily: themeBanner.fontFamily,
+                  color: themeBanner.color || "#ffffff",
+                  textShadow: themeBanner.textShadow || `0 0 28px ${glowColor}, 0 4px 12px rgba(0,0,0,0.95)`,
+                  letterSpacing: themeBanner.letterSpacing || "0.02em",
+                }}
+              >
+                {title}
+              </h1>
+            </div>
+
+            {/* Правый тематический символ с анимацией */}
+            <div className="shrink-0 hidden sm:flex flex-col items-center justify-center">
+              <span
+                className="text-5xl md:text-6xl leading-none drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)] animate-pulse"
+              >
+                {rightIcon}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (safeTone === "kids") {
     const k = KIDS_ICONS[type] || {

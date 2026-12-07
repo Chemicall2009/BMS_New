@@ -2981,6 +2981,27 @@ React.useEffect(() => {
   );
   const prevTvModeRef = React.useRef<string>(tvMode);
   const [tvFlash, setTvFlash] = React.useState<null | { text: string; kind: "extended" | "wake" }>(null);
+  const [expiredDismissed, setExpiredDismissed] = React.useState(false);
+  const [expiredSecondsLeft, setExpiredSecondsLeft] = React.useState(45);
+  React.useEffect(() => {
+    if (tvMode !== "expired") {
+      setExpiredDismissed(false);
+      setExpiredSecondsLeft(45);
+      return;
+    }
+    setExpiredDismissed(false);
+    setExpiredSecondsLeft(45);
+    const endAt = Date.now() + 45000;
+    const hideTimer = setTimeout(() => setExpiredDismissed(true), 45000);
+    const tickTimer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      setExpiredSecondsLeft(left);
+    }, 1000);
+    return () => {
+      clearTimeout(hideTimer);
+      clearInterval(tickTimer);
+    };
+  }, [tvMode, lane?.id]);
   React.useEffect(() => {
     const prev = prevTvModeRef.current;
     prevTvModeRef.current = tvMode;
@@ -3955,36 +3976,108 @@ React.useEffect(() => {
         </div>
       )}
 
-      {/* expired: время истекло */}
-      {tvMode === "expired" && !postGameVisible && (
-        <div className="tv-expired-overlay">
-          <h2 className="tv-expired-title">ВРЕМЯ ИСТЕКЛО</h2>
-          <p className="tv-expired-sub">Игра приостановлена, счёт сохранён</p>
-          <div className="tv-expired-card">
-            <h3>ИТОГИ ИГРЫ</h3>
-            {expiredRows.length === 0 ? (
-              <p className="tv-expired-empty">Игра не была начата</p>
-            ) : (
-              <table>
-                <thead>
-                  <tr><th>#</th><th>Игрок</th><th>Счёт</th><th>Страйки</th><th>Спэры</th></tr>
-                </thead>
-                <tbody>
-                  {expiredRows.slice(0, 8).map((r: any) => (
-                    <tr key={r.name + r.place} className={r.place === 1 ? "is-first" : undefined}>
-                      <td>{r.place === 1 ? "🥇" : r.place}</td>
-                      <td>{r.name}</td>
-                      <td>{r.score}</td>
-                      <td>{r.strikes}</td>
-                      <td>{r.spares}</td>
+      {/* expired: время истекло (крупный читаемый текст + автоскрытие через 45 сек) */}
+      {tvMode === "expired" && !postGameVisible && !expiredDismissed && (
+        <div
+          className="tv-expired-overlay fixed inset-0 z-[110] flex flex-col items-center justify-center px-6 py-8 bg-slate-950/90 backdrop-blur-md text-white select-none cursor-pointer"
+          onClick={() => setExpiredDismissed(true)}
+        >
+          <div
+            className="w-full max-w-5xl rounded-[2rem] bg-slate-900/95 border-2 border-amber-400/75 shadow-[0_24px_80px_rgba(0,0,0,0.92)] px-8 py-7 md:px-12 md:py-9 flex flex-col items-center text-center cursor-default"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="inline-flex items-center gap-3 px-5 py-1.5 rounded-full bg-rose-600/25 border border-rose-400/60 text-rose-200 font-black uppercase tracking-[0.2em] mb-3"
+                 style={{ fontSize: "clamp(14px, 1.35vw, 22px)" }}>
+              <span>⏳ 00:00</span>
+              <span>•</span>
+              <span>ДОРОЖКА {activeLane?.id}</span>
+            </div>
+
+            <h2
+              className="tv-expired-title font-black uppercase italic tracking-tight text-amber-300 leading-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+              style={{ fontSize: "clamp(38px, 5.4vw, 84px)" }}
+            >
+              ВРЕМЯ ИСТЕКЛО
+            </h2>
+
+            <p
+              className="tv-expired-sub mt-2 font-bold text-slate-100 tracking-wide"
+              style={{ fontSize: "clamp(20px, 2.3vw, 36px)" }}
+            >
+              Игра приостановлена, счёт сохранён
+            </p>
+
+            <div className="tv-expired-card w-full mt-6 rounded-2xl bg-slate-950/90 border border-white/15 p-5 md:p-6">
+              <h3
+                className="font-black uppercase tracking-[0.22em] text-cyan-300 mb-4"
+                style={{ fontSize: "clamp(16px, 1.6vw, 26px)" }}
+              >
+                🏆 ИТОГИ ИГРЫ
+              </h3>
+
+              {expiredRows.length === 0 ? (
+                <p
+                  className="tv-expired-empty py-6 font-bold text-slate-300"
+                  style={{ fontSize: "clamp(20px, 2.1vw, 32px)" }}
+                >
+                  Игра не была начата
+                </p>
+              ) : (
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr
+                      className="border-b-2 border-white/15 text-slate-300 uppercase font-black tracking-wider"
+                      style={{ fontSize: "clamp(14px, 1.35vw, 22px)" }}
+                    >
+                      <th className="py-2.5 px-3 w-[10%] text-center">#</th>
+                      <th className="py-2.5 px-3">Игрок</th>
+                      <th className="py-2.5 px-3 text-right">Счёт</th>
+                      <th className="py-2.5 px-3 text-center">Страйки</th>
+                      <th className="py-2.5 px-3 text-center">Спэры</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody>
+                    {expiredRows.slice(0, 8).map((r: any) => (
+                      <tr
+                        key={r.name + r.place}
+                        className={cn(
+                          "border-b border-white/10 font-black",
+                          r.place === 1 ? "is-first bg-amber-400/15 text-amber-200" : "text-white"
+                        )}
+                        style={{ fontSize: "clamp(20px, 2.2vw, 34px)" }}
+                      >
+                        <td className="py-2.5 px-3 text-center">{r.place === 1 ? "🥇" : r.place}</td>
+                        <td className="py-2.5 px-3 uppercase italic truncate max-w-[280px]">{r.name}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums text-amber-300">{r.score}</td>
+                        <td className="py-2.5 px-3 text-center tabular-nums text-emerald-300">{r.strikes}</td>
+                        <td className="py-2.5 px-3 text-center tabular-nums text-cyan-300">{r.spares}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <p
+              className="tv-expired-hint mt-6 font-extrabold text-amber-200 leading-snug"
+              style={{ fontSize: "clamp(18px, 2vw, 32px)" }}
+            >
+              💳 Для продолжения обратитесь к администратору · продление от 15 минут
+            </p>
+
+            <div className="mt-4 flex items-center justify-center gap-4 text-slate-300 font-bold uppercase tracking-widest"
+                 style={{ fontSize: "clamp(13px, 1.15vw, 18px)" }}>
+              <span>Окно закроется через {expiredSecondsLeft} сек</span>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={() => setExpiredDismissed(true)}
+                className="px-4 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+              >
+                Скрыть сейчас
+              </button>
+            </div>
           </div>
-          <p className="tv-expired-hint">💳 Для продолжения обратитесь к администратору · продление от 15 минут</p>
-          <div className="tv-expired-timer">00:00</div>
         </div>
       )}
 

@@ -3589,6 +3589,70 @@ React.useEffect(() => {
           onClose={() => setWelcomeData(null)}
         />
       )}
+
+      {/* ЭТАП 2 ДЕТСКОГО РЕЖИМА: Кооперативная шкала победы команды над персонажем темы */}
+      {isKidsMode && players.length > 0 && (() => {
+        const BOSS_MAP: Record<string, { emoji: string; name: string; action: string }> = {
+          kolobok: { emoji: "🦊", name: "Хитрая Лиса", action: "Перехитрим Лису" },
+          fixies: { emoji: "🤖", name: "Мега-Робот", action: "Зарядим батарейку" },
+          "lego-classic": { emoji: "🦖", name: "Лего-Динозавр", action: "Соберём башню" },
+          cosmic: { emoji: "👽", name: "Космический Гость", action: "Запустим ракету" },
+          ocean: { emoji: "🐙", name: "Весёлый Осьминог", action: "Поднимем волну" },
+          minecraft: { emoji: "🐲", name: "Дракон Края", action: "Добудем алмазы" },
+          "kids-pop": { emoji: "🦄", name: "Радужный Единорог", action: "Зажжём радугу" },
+          "kids-pop-ultra-v2": { emoji: "🦄", name: "Волшебный Единорог", action: "Зажжём звёзды" },
+          "kids-cartoon": { emoji: "🐉", name: "Сонный Дракончик", action: "Разбудим Дракончика" },
+          "cartoon-modern": { emoji: "🎨", name: "Клякса-Художник", action: "Раскрасим мир" },
+          popit: { emoji: "🫧", name: "Гигантский Поп-Ит", action: "Лопнем все пупырки" },
+          labubu: { emoji: "🧸", name: "Сонный Лабубу", action: "Развеселим Лабубу" },
+          russia: { emoji: "🐻", name: "Богатырский Мишка", action: "Покажем силушку" },
+          "new-year": { emoji: "⛄", name: "Снежный Великан", action: "Зажжём ёлочку" },
+        };
+        const boss = BOSS_MAP[activeThemeId] || { emoji: "🐉", name: "Сказочный Дракончик", action: "Победим вместе" };
+        // Считаем суммарно сбитые кегли всей команды
+        let totalKnockedPins = 0;
+        for (const pl of players) {
+          const frs = Array.isArray(pl.frames) ? pl.frames : [];
+          for (const fr of frs) {
+            const rls: number[] = Array.isArray(fr)
+              ? fr.filter((v: any) => typeof v === "number")
+              : (fr && Array.isArray((fr as any).rolls) ? (fr as any).rolls.filter((v: any) => typeof v === "number") : []);
+            totalKnockedPins += rls.reduce((a, b) => a + b, 0);
+          }
+        }
+        const goalPins = Math.max(40, players.length * 40);
+        const pct = Math.min(100, Math.round((totalKnockedPins / goalPins) * 100));
+        const won = totalKnockedPins >= goalPins;
+
+        return (
+          <div className="w-full px-5 py-2.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border-2 border-amber-300/80 shadow-[0_0_28px_rgba(251,191,36,0.35)] flex items-center gap-4">
+            <div className={cn("text-3xl md:text-4xl leading-none shrink-0", won ? "animate-bounce" : "animate-pulse")}>
+              {won ? "🏆" : boss.emoji}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-xs md:text-sm font-black uppercase tracking-wider mb-1">
+                <span className="text-amber-300 truncate">
+                  {won ? `🎉 УРА! КОМАНДА ПОБЕДИЛА: ${boss.name.toUpperCase()}!` : `🎯 Командная цель: ${boss.action} (${boss.name})`}
+                </span>
+                <span className="text-white tabular-nums shrink-0">
+                  {totalKnockedPins} / {goalPins} кеглей ({pct}%)
+                </span>
+              </div>
+              <div className="w-full h-3.5 rounded-full bg-white/15 overflow-hidden p-0.5 border border-white/25">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${pct}%`,
+                    background: won
+                      ? "linear-gradient(90deg, #34d399, #facc15, #f472b6)"
+                      : "linear-gradient(90deg, #38bdf8, #a855f7, #f59e0b)",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       
         {/* Score Table */}
         <div className={cn(

@@ -75,6 +75,61 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
 
   const caption = state === "BONUS" ? "БОНУСНЫЙ ШАР" : state === "SECOND" ? "2-Й БРОСОК" : "1-Й БРОСОК";
 
+
+  // ═══ CUSTOM PLUGIN THEME (высший приоритет над встроенными style) ═══
+
+  if ((themeCfg as any).custom) {
+
+    const c = (themeCfg as any).custom;
+
+    const shape = c.shape || "rounded-xl";
+
+    return (
+
+      <div className={`inline-flex items-center gap-3 px-3.5 py-1.5 rounded-xl ${c.frameBg || "bg-slate-950/95"} border-2 ${c.frameBorder || "border-cyan-400"} select-none`} data-ball={state} data-indicator-style="custom-plugin">
+
+        <div className="flex items-center gap-2">
+
+          {slots.map((t) => {
+
+            const isClosed = t.status === "closed", isMiss = t.status === "miss", isAim = t.status === "aim";
+
+            const slotCls = isClosed ? (c.closedCls || "bg-cyan-500 border-white text-white scale-105")
+
+              : isMiss ? (c.missCls || "bg-slate-900 border-slate-700 text-slate-400")
+
+              : isAim ? (c.aimCls || "bg-fuchsia-900/90 border-cyan-300 text-cyan-200 animate-pulse")
+
+              : (c.readyCls || "bg-slate-950 border-fuchsia-500/45 text-fuchsia-200/55");
+
+            return (
+
+              <div key={t.idx} className={`relative w-10 h-10 ${shape} flex items-center justify-center border-2 font-black transition-all duration-300 ${slotCls}`}>
+
+                <span className="text-sm leading-none">{isClosed ? (t.symbol === "X" ? (c.closedIcon || "⚡") : t.symbol) : isMiss ? (c.missIcon || "💨") : isAim ? (c.aimIcon || "🎯") : t.symbol}</span>
+
+              </div>
+
+            );
+
+          })}
+
+        </div>
+
+        <div className="text-left leading-tight">
+
+          <div className={`text-[9px] font-black uppercase tracking-[0.2em] ${c.labelColor || "text-cyan-300"}`}>{c.label || "CUSTOM"} {frame}/10</div>
+
+          <div className="text-xs font-black uppercase tracking-wider text-white mt-0.5">{caption}</div>
+
+        </div>
+
+      </div>
+
+    );
+
+  }
+
   // ═══ PANDORA SEEDS: медузы-семена Древа Душ ═══
   if (style === "pandora-seeds") {
     return (

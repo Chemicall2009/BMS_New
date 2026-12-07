@@ -1409,11 +1409,19 @@ function NewGameWelcomeOverlay({
 
   const safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard";
   const tCfg = THEMES[themeId] || THEMES["modern-dark"];
-  const accentMeta = THEME_ACCENT_META[themeId] || {
+
+  const plWelcome = (PLUGIN_THEMES[themeId] as any)?.welcome;
+  const baseAccentMeta = THEME_ACCENT_META[themeId] || {
     border: "#38bdf8",
     glow: "rgba(56,189,248,0.65)",
     anim: "float" as const,
     badge: "",
+  };
+  const accentMeta = {
+    ...baseAccentMeta,
+    border: plWelcome?.borderColor || baseAccentMeta.border,
+    glow: plWelcome?.glowColor || baseAccentMeta.glow,
+    badge: plWelcome?.badge || baseAccentMeta.badge,
   };
   const bannerStyle = THEME_BANNER_STYLE[themeId] || {};
   const emojiPool: string[] =
@@ -1427,8 +1435,6 @@ function NewGameWelcomeOverlay({
   const emRight = emojiPool.at(1) || emojiPool.at(-1) || "✨";
   const emTop1 = emojiPool.at(2) || emLeft;
   const emTop2 = emojiPool.at(3) || emRight;
-
-  const plWelcome = (PLUGIN_THEMES[themeId] as any)?.welcome;
 
   const welcomeTitle =
     safeTone === "kids"
@@ -3234,6 +3240,11 @@ React.useEffect(() => {
         <div className={`absolute inset-0 z-[100] tv-postgame flex flex-col items-center justify-center px-4 py-6 overflow-y-auto ${pgCfg?.bg || ""}`}>
           <div className="tv-postgame-halo" />
           <div className="flex flex-col items-center text-center relative z-10">
+            {(pgCfg as any)?.winnerBadge && (
+              <span className="mb-2 px-4 py-1 rounded-full bg-black/50 border border-white/25 text-xs font-black uppercase tracking-[0.22em] text-cyan-300 shadow-lg">
+                {(pgCfg as any).winnerBadge}
+              </span>
+            )}
             <div className="tv-postgame-trophy">{pgCfg?.trophy ? <span className="text-7xl leading-none">{pgCfg.trophy}</span> : <IconTrophy className="w-1/2 h-1/2" />}</div>
             <h2 className={`${pgCfg?.titleClass || "text-white"} font-black uppercase italic tracking-tight leading-tight px-4 max-w-[92vw] break-words`} style={{ fontSize: "clamp(22px, 3.4vw, 52px)" }}>
               {(activeLane as any)?.mode === "game" && (activeLane as any)?.gameCountLeft === 0
@@ -3242,6 +3253,11 @@ React.useEffect(() => {
                   ? `ПАРТИЯ ${(activeLane as any).gameCountPlayed}/${(activeLane as any).gameCountPlayed + (activeLane as any).gameCountLeft}`
                   : (pgCfg?.title || "Партия завершена")}
             </h2>
+            {(pgCfg as any)?.subtitle && (
+              <p className="mt-1 text-sm md:text-base font-extrabold uppercase tracking-[0.18em] text-fuchsia-200/90">
+                {(pgCfg as any).subtitle}
+              </p>
+            )}
             <p className="uppercase tracking-[0.35em] text-amber-300/90 font-bold" style={{ fontSize: "clamp(9px, 0.8vw, 13px)" }}>
               Дорожка {(activeLane as any)?.id}
             </p>
@@ -3703,25 +3719,8 @@ React.useEffect(() => {
         </div>
 
         {/* Footer Widgets */}
-        {/* WELCOME_SCREEN_V1 (MAIN PRECISE) */}
-      {welcomeData && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
-        <NewGameWelcomeOverlay
-          data={welcomeData}
-          themeId={activeThemeId}
-          durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
-          onClose={() => setWelcomeData(null)}
-        />
-      )}
-      {/* WELCOME_SCREEN_V1_FINAL */}
-      {welcomeData && (
-        <><NewGameWelcomeOverlay
-            data={welcomeData}
-            themeId={activeThemeId || "modern-dark"}
-            durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
-            onClose={() => { console.log("[WELCOME] closed by user/timer"); setWelcomeData(null); }}
-          />
-        </>
-      )}
+
+
       <footer
           className="tv-footer tv-footer-oneline"
           style={{
@@ -3879,15 +3878,7 @@ React.useEffect(() => {
 
       {tickerMsgs.length > 0 && (tvSettings as any)?.showTicker !== false && <TickerBar laneId={activeLane?.id} theme={theme} />}
 
-{/* WELCOME_SCREEN_V1 (MAIN) */}
-      {welcomeData && activeLane?.status === "busy" && (settings as any)?.tvSettings?.welcomeScreenEnabled !== false && (
-        <NewGameWelcomeOverlay
-          data={welcomeData}
-          themeId={activeThemeId}
-          durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
-          onClose={() => setWelcomeData(null)}
-        />
-      )}
+
       {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
       {typeof document !== "undefined" && document.body && cornerPopup && createPortal(
         <motion.div

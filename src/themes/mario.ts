@@ -1,16 +1,153 @@
 /**
  * ═══ ТЕМА BoWSys v5.33+ · «Марио» ULTRA+ ═══
  * Все 11 компонентов самодостаточны внутри файла:
- *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
- *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
- *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ * 8 персонажей Грибного королевства с векторными портретами, золотые монетки,
+ * 8-битные джинглы и фоновая музыка прямо в блоке audio, пиндек и индикатор шаров.
  */
 import type { ThemePlugin } from "./types";
 
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+export const MARIO_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  mario: {
+    name: "Марио",
+    role: "Супер-герой",
+    emoji: "🍄",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1d4ed8" stroke="#facc15" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#dc2626" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="44" y="82" width="32" height="30" fill="#2563eb"/>
+      <circle cx="48" cy="90" r="3.5" fill="#facc15"/>
+      <circle cx="72" cy="90" r="3.5" fill="#facc15"/>
+      <rect x="44" y="38" width="32" height="42" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M36 40 C38 20 82 20 84 40 Z" fill="#dc2626" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="60" cy="30" r="7" fill="#ffffff"/>
+      <text x="60" y="34" text-anchor="middle" font-size="11" font-weight="900" fill="#dc2626" font-family="sans-serif">M</text>
+      <circle cx="52" cy="52" r="3" fill="#0f172a"/>
+      <circle cx="68" cy="52" r="3" fill="#0f172a"/>
+      <ellipse cx="60" cy="60" rx="7" ry="5" fill="#fdba74" stroke="#0f172a" stroke-width="1.5"/>
+      <path d="M46 66 Q60 72 74 66" fill="none" stroke="#451a03" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  luigi: {
+    name: "Луиджи",
+    role: "Зелёный чемпион",
+    emoji: "💚",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#064e3b" stroke="#4ade80" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#16a34a" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="44" y="82" width="32" height="30" fill="#1d4ed8"/>
+      <rect x="45" y="36" width="30" height="44" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M36 38 C38 18 82 18 84 38 Z" fill="#16a34a" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="60" cy="28" r="7" fill="#ffffff"/>
+      <text x="60" y="32" text-anchor="middle" font-size="11" font-weight="900" fill="#16a34a" font-family="sans-serif">L</text>
+      <circle cx="52" cy="50" r="3" fill="#0f172a"/>
+      <circle cx="68" cy="50" r="3" fill="#0f172a"/>
+      <path d="M48 65 Q60 70 72 65" fill="none" stroke="#451a03" stroke-width="4" stroke-linecap="round"/>
+    </svg>`),
+  },
+  peach: {
+    name: "Принцесса Пич",
+    role: "Королева страйков",
+    emoji: "👑",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#831843" stroke="#f472b6" stroke-width="4"/>
+      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#f472b6" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M34 74 C34 28 86 28 86 74 Z" fill="#facc15" stroke="#b45309" stroke-width="2"/>
+      <rect x="45" y="38" width="30" height="40" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+      <polygon points="48,26 54,16 60,24 66,16 72,26" fill="#facc15" stroke="#0f172a" stroke-width="1.8"/>
+      <circle cx="53" cy="52" r="3.5" fill="#0284c7"/>
+      <circle cx="67" cy="52" r="3.5" fill="#0284c7"/>
+      <path d="M53 67 Q60 72 67 67" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  bowser: {
+    name: "Боузер",
+    role: "Король Купа",
+    emoji: "🔥",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#450a0a" stroke="#f97316" stroke-width="4"/>
+      <polygon points="34,42 22,26 42,32" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+      <polygon points="86,42 98,26 78,32" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+      <ellipse cx="60" cy="62" rx="30" ry="26" fill="#16a34a" stroke="#0f172a" stroke-width="2.5"/>
+      <ellipse cx="60" cy="70" rx="24" ry="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+      <path d="M44 36 L60 22 L76 36 Z" fill="#dc2626"/>
+      <circle cx="50" cy="50" r="4.5" fill="#ef4444"/>
+      <circle cx="70" cy="50" r="4.5" fill="#ef4444"/>
+      <path d="M46 72 Q60 66 74 72" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+    </svg>`),
+  },
+  yoshi: {
+    name: "Йоши",
+    role: "Верный динозаврик",
+    emoji: "🦖",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#14532d" stroke="#86efac" stroke-width="4"/>
+      <ellipse cx="60" cy="68" rx="28" ry="22" fill="#22c55e" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="50" cy="44" r="10" fill="#22c55e" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="70" cy="44" r="10" fill="#22c55e" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="50" cy="44" r="5" fill="#ffffff"/>
+      <circle cx="70" cy="44" r="5" fill="#ffffff"/>
+      <circle cx="51" cy="44" r="2.2" fill="#0f172a"/>
+      <circle cx="69" cy="44" r="2.2" fill="#0f172a"/>
+      <path d="M46 72 Q60 82 74 72" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  toad: {
+    name: "Тоад",
+    role: "Хранитель монеток",
+    emoji: "🍄",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1e3a8a" stroke="#ffffff" stroke-width="4"/>
+      <ellipse cx="60" cy="42" rx="34" ry="22" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="60" cy="36" r="10" fill="#ef4444"/>
+      <circle cx="36" cy="44" r="7" fill="#ef4444"/>
+      <circle cx="84" cy="44" r="7" fill="#ef4444"/>
+      <rect x="44" y="54" width="32" height="32" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="53" cy="66" r="3" fill="#0f172a"/>
+      <circle cx="67" cy="66" r="3" fill="#0f172a"/>
+      <path d="M53 76 Q60 82 67 76" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`),
+  },
+  dk: {
+    name: "Донки Конг",
+    role: "Богатырь арены",
+    emoji: "🦍",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#422006" stroke="#facc15" stroke-width="4"/>
+      <ellipse cx="60" cy="62" rx="30" ry="28" fill="#78350f" stroke="#0f172a" stroke-width="2.5"/>
+      <ellipse cx="60" cy="68" rx="22" ry="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+      <polygon points="56,88 64,88 62,108 58,108" fill="#dc2626"/>
+      <circle cx="51" cy="50" r="4" fill="#ffffff"/>
+      <circle cx="69" cy="50" r="4" fill="#ffffff"/>
+      <circle cx="51" cy="50" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="50" r="2" fill="#0f172a"/>
+      <path d="M48 70 Q60 78 72 70" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  star: {
+    name: "Супер-Звезда",
+    role: "Режим неуязвимости",
+    emoji: "⭐",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#fde047" stroke-width="4"/>
+      <polygon points="60,18 72,46 102,48 79,68 86,98 60,82 34,98 41,68 18,48 48,46" fill="#facc15" stroke="#ffffff" stroke-width="2.5"/>
+      <rect x="52" y="52" width="4" height="12" rx="2" fill="#0f172a"/>
+      <rect x="64" y="52" width="4" height="12" rx="2" fill="#0f172a"/>
+    </svg>`),
+  },
+};
+
 const mario_theme: ThemePlugin = {
-  id: "mario", name: "Марио", category: "games",
-  genre: "Аркада", styleLabel: "ULTRA+", emoji: "🍄",
+  id: "mario",
+  name: "Марио",
+  category: "games",
+  genre: "Аркада",
+  styleLabel: "ULTRA+",
+  emoji: "🍄",
   previewBg: "linear-gradient(180deg,#2563eb 0%,#60a5fa 68%,#16a34a 68%,#b45309 100%)",
+
   board: {
     bg: "bg-gradient-to-b from-[#1d4ed8] via-[#3b82f6] to-[#60a5fa]",
     headerBg: "bg-[#b91c1c]/95 text-white border-b-4 border-[#facc15]",
@@ -49,19 +186,27 @@ const mario_theme: ThemePlugin = {
 @keyframes marioBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
 @keyframes marioPinCoin{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(0,-7px,0) rotate(18deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(12deg) scale(.75);opacity:.4}}`,
   },
+
   idle: {
-    bgClass: "bg-gradient-to-b from-[#1d4ed8] via-[#3b82f6] to-[#60a5fa]", textClass: "text-[#facc15] font-black uppercase", ballClass: "bg-[#dc2626] border-4 border-white",
-    emoji: "🍄", phase2: "МАММА МИА, ПОГНАЛИ В БОУЛИНГ!", cta: "Собери все золотые монетки!",
+    bgClass: "bg-gradient-to-b from-[#1d4ed8] via-[#3b82f6] to-[#60a5fa]",
+    textClass: "text-[#facc15] font-black uppercase",
+    ballClass: "bg-[#dc2626] border-4 border-white",
+    emoji: "🍄",
+    phase2: "МАММА МИА, ПОГНАЛИ В БОУЛИНГ!",
+    cta: "Собери все золотые монетки!",
   },
+
   standby: { color: "#facc15", rgb: "250,204,21", second: "#ef4444", gradient: "from-yellow-300 via-amber-400 to-red-500" },
+
   welcome: {
     title: "ВПЕРЁД! СТАРТ УРОВНЯ!",
     subtitle: "Выбивай бонус-блоки и собирай золотые монетки!",
     badge: "🍄 СУПЕР-БОУЛИНГ",
     borderColor: "#facc15",
     glowColor: "rgba(250,204,21,0.75)",
-    emojis: ["🍄","⭐","🪙","🔥"],
+    emojis: ["🍄", "⭐", "🪙", "🔥"],
   },
+
   postGame: {
     bg: "bg-gradient-to-b from-[#1d4ed8] to-[#1e3a8a]",
     trophy: "⭐",
@@ -70,8 +215,12 @@ const mario_theme: ThemePlugin = {
     winnerBadge: "🍄 SUPER CHAMPION",
     titleClass: "text-[#facc15]",
   },
+
   banners: {
-    border: "#facc15", glow: "rgba(250,204,21,0.85)", badge: "🍄 Марио ULTRA+", anim: "spark",
+    border: "#facc15",
+    glow: "rgba(250,204,21,0.85)",
+    badge: "🍄 Марио ULTRA+",
+    anim: "spark",
     bannerStyle: {
       bg: "bg-gradient-to-r from-[#b91c1c] via-[#d97706] to-[#15803d]",
       border: "border-[#facc15]",
@@ -79,37 +228,118 @@ const mario_theme: ThemePlugin = {
       font: "font-sans font-black tracking-wide",
     },
     emojis: {
-      STRIKE: ["🍄","⭐","🪙","🔥","💥"],
-      DOUBLE: ["🪙","🪙","⭐"],
-      TRIPLE: ["⭐","🍄","🔥","🪙"],
-      TURKEY: ["👑","⭐","🍄","🔥","🪙"],
-      QUAD: ["⭐","👑","🍄","🪙"],
-      FIVE_PLUS: ["🌟","👑","🍄","⭐"],
-      PERFECT: ["👑","⭐","🍄","🏆","🪙"],
-      SPARE: ["🪙","🍄","✨","👏"],
-      SPLIT: ["❓","🍄","🪙"],
-      FOUL: ["🐢","⚠️","🍄"],
-      GUTTER: ["🕳️","💨","🍄"],
-      MISS: ["🐢","💨","🪙"],
-      PLAYER_JOINED: ["🍄","⭐","🪙","✨"],
-      PLAYER_LEFT: ["👋","🍄","⭐"],
-      PLAYER_ELIMINATED: ["🕳️","🐢","🍄"],
-      PLAYER_LIFE_LOST: ["💔","🍄","⚠️"],
-      _any: ["🪙","🍄","⭐"],
+      STRIKE: ["🍄", "⭐", "🪙", "🔥", "💥"],
+      DOUBLE: ["🪙", "🪙", "⭐"],
+      TRIPLE: ["⭐", "🍄", "🔥", "🪙"],
+      TURKEY: ["👑", "⭐", "🍄", "🔥", "🪙"],
+      QUAD: ["⭐", "👑", "🍄", "🪙"],
+      FIVE_PLUS: ["🌟", "👑", "🍄", "⭐"],
+      PERFECT: ["👑", "⭐", "🍄", "🏆", "🪙"],
+      SPARE: ["🪙", "🍄", "✨", "👏"],
+      SPLIT: ["❓", "🍄", "🪙"],
+      FOUL: ["🐢", "⚠️", "🍄"],
+      GUTTER: ["🕳️", "💨", "🍄"],
+      MISS: ["🐢", "💨", "🪙"],
+      PLAYER_JOINED: ["🍄", "⭐", "🪙", "✨"],
+      PLAYER_LEFT: ["👋", "🍄", "⭐"],
+      PLAYER_ELIMINATED: ["🕳️", "🐢", "🍄"],
+      PLAYER_LIFE_LOST: ["💔", "🍄", "⚠️"],
+      _any: ["🪙", "🍄", "⭐"],
     },
     phrases: {
-      good: ["БОНУС-ЖИЗНЬ! {NAME} ВЫБИВАЕТ СУПЕР-УДАР!","{NAME} СОБИРАЕТ ВСЕ ЗОЛОТЫЕ ЗВЁЗДЫ!","МАММА МИА! ВОТ ЭТО БРОСОК ОТ {NAME}!"],
-      bad: ["НЕ СДАВАЙСЯ, {NAME} — ПРЫГАЙ ЗА СЛЕДУЮЩИМ ШАРОМ!","БОНУС-БЛОК ЖДЁТ СЛЕДУЮЩЕГО БРОСКА, {NAME}!"],
-      welcome: ["ИГРОК ГОТОВ! ПРИВЕТСТВУЕМ {NAME}!","{NAME} ВЫХОДИТ НА УРОВЕНЬ!"],
-      farewell: ["СПАСИБО ЗА СУПЕР-ИГРУ, {NAME}!","УРОВЕНЬ ЗАВЕРШЁН ДЛЯ {NAME} · ДО НОВОЙ ИГРЫ!"],
-      eliminated: ["ИГРА ОКОНЧЕНА ДЛЯ {NAME} — ОТЛИЧНАЯ ПОПЫТКА!","{NAME} ЗАВЕРШАЕТ ПРОХОЖДЕНИЕ ТУРНИРА!"],
+      good: [
+        "МАРИО: МАММА МИА! {NAME} ВЫБИВАЕТ БОНУС-ЖИЗНЬ 1-UP!",
+        "ПРИНЦЕССА ПИЧ: БРАВО, {NAME}! ВСЕ ЗОЛОТЫЕ ЗВЁЗДЫ СОБРАНЫ!",
+        "ЛУИДЖИ: ОГО-ГО, {NAME}! НАСТОЯЩИЙ СУПЕР-УДАР!",
+        "СУПЕР-ЗВЕЗДА: НЕУЯЗВИМОСТЬ АКТИВИРОВАНА ДЛЯ {NAME}!",
+      ],
+      bad: [
+        "БОУЗЕР: МУА-ХА-ХА! {NAME} УГОДИЛ В ТРУБУ!",
+        "ТОАД: НЕ СДАВАЙСЯ, {NAME} — ПРЫГАЙ ЗА СЛЕДУЮЩИМ ШАРОМ!",
+        "ЙОШИ: БОНУС-БЛОК ЖДЁТ СЛЕДУЮЩЕГО БРОСКА, {NAME}!",
+      ],
+      welcome: [
+        "МАРИО: PLAYER READY! ПРИВЕТСТВУЕМ {NAME} В ГРИБНОМ КОРОЛЕВСТВЕ!",
+        "ТОАД: {NAME} ВЫХОДИТ НА УРОВЕНЬ — СОБИРАЙ МОНЕТКИ!",
+      ],
+      farewell: [
+        "ПРИНЦЕССА ПИЧ: СПАСИБО ЗА СУПЕР-ИГРУ, {NAME}!",
+        "МАРИО: УРОВЕНЬ ЗАВЕРШЁН ДЛЯ {NAME} · ДО НОВОЙ ВСТРЕЧИ!",
+      ],
+      eliminated: [
+        "БОУЗЕР: GAME OVER ДЛЯ {NAME} — ОТЛИЧНАЯ ПОПЫТКА!",
+        "ЛУИДЖИ: {NAME} ЗАВЕРШАЕТ ПРОХОЖДЕНИЕ ТУРНИРА!",
+      ],
     },
   },
+
   mascots: [
-    { emoji: "🍄", anim: "float", quotes: ["Мамма миа, {NAME}! Пора прыгать за страйком!","Время собрать все золотые монетки, {NAME}!"] },
-    { emoji: "⭐", anim: "patrol", quotes: ["Супер-звезда активирована — вперёд, {NAME}!"] },
-    { emoji: "🪙", anim: "pulse", quotes: ["+100 монеток за точный бросок, {NAME}!"] },
+    {
+      name: MARIO_CAST.mario.name,
+      role: MARIO_CAST.mario.role,
+      avatar: MARIO_CAST.mario.avatar,
+      emoji: "🍄",
+      anim: "bounce",
+      quotes: ["Мамма миа, {NAME}! Пора прыгать за страйком!", "Время собрать все золотые монетки, {NAME}!"],
+    },
+    {
+      name: MARIO_CAST.luigi.name,
+      role: MARIO_CAST.luigi.role,
+      avatar: MARIO_CAST.luigi.avatar,
+      emoji: "💚",
+      anim: "jump-spin",
+      quotes: ["Вперёд, {NAME}! Выбей бонус-блок одним ударом!"],
+    },
+    {
+      name: MARIO_CAST.peach.name,
+      role: MARIO_CAST.peach.role,
+      avatar: MARIO_CAST.peach.avatar,
+      emoji: "👑",
+      anim: "sway",
+      quotes: ["Грибное королевство верит в твой страйк, {NAME}!"],
+    },
+    {
+      name: MARIO_CAST.bowser.name,
+      role: MARIO_CAST.bowser.role,
+      avatar: MARIO_CAST.bowser.avatar,
+      emoji: "🔥",
+      anim: "wobble",
+      quotes: ["Посмотрим, сможешь ли ты разбить мою пирамиду кеглей!"],
+    },
+    {
+      name: MARIO_CAST.yoshi.name,
+      role: MARIO_CAST.yoshi.role,
+      avatar: MARIO_CAST.yoshi.avatar,
+      emoji: "🦖",
+      anim: "patrol",
+      quotes: ["Йоши! Вперёд к финишному флагу, {NAME}!"],
+    },
+    {
+      name: MARIO_CAST.toad.name,
+      role: MARIO_CAST.toad.role,
+      avatar: MARIO_CAST.toad.avatar,
+      emoji: "🍄",
+      anim: "pulse",
+      quotes: ["+100 монеток за точный бросок, {NAME}!"],
+    },
+    {
+      name: MARIO_CAST.dk.name,
+      role: MARIO_CAST.dk.role,
+      avatar: MARIO_CAST.dk.avatar,
+      emoji: "🦍",
+      anim: "patrol",
+      quotes: ["Запусти шар как бочку прямо в центр!"],
+    },
+    {
+      name: MARIO_CAST.star.name,
+      role: MARIO_CAST.star.role,
+      avatar: MARIO_CAST.star.avatar,
+      emoji: "⭐",
+      anim: "float",
+      quotes: ["Супер-звезда активирована — вперёд, {NAME}!"],
+    },
   ],
+
   ballIndicator: {
     style: "mario-blocks",
     custom: {
@@ -129,6 +359,7 @@ const mario_theme: ThemePlugin = {
       shape: "rounded-xl",
     },
   },
+
   pinDeck: {
     standFill: "#ffffff",
     standStroke: "#1e3a8a",
@@ -142,8 +373,44 @@ const mario_theme: ThemePlugin = {
     strikeText: "🍄 БОНУС-ЖИЗНЬ! УРОВЕНЬ ПРОЙДЕН!",
     fallEffect: "sparks",
   },
+
   audio: {
-    leadWave: "square", subWave: "triangle", fx: "mario_coin", reverbMix: 0.14, rhythmStyle: "arcade", tempoBpm: 130, scale: Array.of(523,659,784,1047,1319,1568,2093,2637),
+    leadWave: "square",
+    subWave: "triangle",
+    fx: "mario_coin",
+    reverbMix: 0.14,
+    rhythmStyle: "arcade",
+    tempoBpm: 130,
+    scale: Array.of(523, 659, 784, 1047, 1319, 1568, 2093, 2637),
+    strikeJingle: {
+      notes: [659.25, 659.25, 659.25, 523.25, 659.25, 783.99, 392.0],
+      durs: [0.1, 0.12, 0.12, 0.1, 0.12, 0.18, 0.25],
+      wave: "square",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [523.25, 659.25, 783.99, 1046.5],
+      durs: [0.1, 0.1, 0.1, 0.22],
+      wave: "square",
+    },
+    missJingle: {
+      notes: [493.88, 698.46, 698.46, 659.25, 587.33, 523.25],
+      durs: [0.1, 0.1, 0.1, 0.11, 0.11, 0.24],
+      wave: "square",
+    },
+    bgLoop: {
+      notes: [659.25, 659.25, 659.25, 523.25, 659.25, 783.99, 392.0, 523.25],
+      bass: [261.63, 261.63, 329.63, 329.63, 392.0, 392.0, 196.0, 261.63],
+      stepMs: 220,
+      wave: "square",
+    },
+    sfx: {
+      strike: "coin_1up",
+      spare: "star_power",
+      miss: "pipe_drop",
+      foul: "bowser_roar",
+    },
   },
 };
+
 export default mario_theme;

@@ -3649,6 +3649,42 @@ React.useEffect(() => {
                   }}
                 />
               </div>
+
+              {/* ЭТАП 3: Дорожка-сказка (прогресс партии по 10 фреймам) */}
+              {(() => {
+                const curF = Math.max(1, Math.min(10, Number((activeLane as any)?.currentFrame ?? (activeLane as any)?.current_frame ?? 1)));
+                const runnerPool = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁"];
+                const runnerIcon = runnerPool[0] || "🦄";
+                return (
+                  <div className="mt-2 flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-200/90 shrink-0">
+                      Фрейм {curF}/10
+                    </span>
+                    <div className="flex-1 grid grid-cols-10 gap-1 items-center">
+                      {Array.from({ length: 10 }).map((_, stepIdx) => {
+                        const stepNum = stepIdx + 1;
+                        const isPassed = stepNum < curF;
+                        const isHere = stepNum === curF;
+                        return (
+                          <div
+                            key={stepNum}
+                            className={cn(
+                              "h-5 rounded-full flex items-center justify-center text-[10px] font-black border transition-all",
+                              isHere
+                                ? "bg-amber-400 border-white text-slate-950 scale-110 shadow"
+                                : isPassed
+                                ? "bg-emerald-400/80 border-emerald-200 text-slate-950"
+                                : "bg-white/10 border-white/15 text-white/50"
+                            )}
+                          >
+                            {isHere ? runnerIcon : stepNum === 10 ? "🏁" : isPassed ? "⭐" : stepNum}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         );
@@ -3742,12 +3778,26 @@ React.useEffect(() => {
                           </div>
                           <div className="flex flex-col min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className={cn(
-                                "uppercase italic tracking-tight tv-player-name",
-                                isCurrent ? theme.textPrimary : theme.textSecondary
-                              )}>
-                                {player.name}
-                              </span>
+                              {(() => {
+                                const rawNm = String(player.name || "");
+                                const isBirthdayKid = /🎂|\(др\)|именинник/i.test(rawNm);
+                                const cleanNm = rawNm.replace(/\s*🎂|\s*\(др\)|\s*именинник/gi, "").trim() || rawNm;
+                                return (
+                                  <>
+                                    <span className={cn(
+                                      "uppercase italic tracking-tight tv-player-name",
+                                      isBirthdayKid ? "text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.75)]" : (isCurrent ? theme.textPrimary : theme.textSecondary)
+                                    )}>
+                                      {isBirthdayKid ? `👑 ${cleanNm}` : cleanNm}
+                                    </span>
+                                    {isBirthdayKid && (
+                                      <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-sm border border-white animate-pulse">
+                                        {isCurrent ? "🎂 Бросает!" : "🎂 Именинник"}
+                                      </span>
+                                    )}
+                                  </>
+                                );
+                              })()}
                               {isKidsMode && kidsStickers.map((st) => (
                                 <span
                                   key={st}

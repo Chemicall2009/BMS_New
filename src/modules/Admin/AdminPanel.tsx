@@ -2403,11 +2403,16 @@ export const AdminPanel = ({
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    {newPlayers.map((name, idx) => (
-                      <div key={idx} className="flex gap-2">
+                    {newPlayers.map((name, idx) => {
+                      const isBday = /🎂|\(др\)|именинник/i.test(name);
+                      return (
+                      <div key={idx} className="flex gap-1.5">
                         <input 
                           type="text" 
-                          className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm font-bold"
+                          className={cn(
+                            "flex-1 min-w-0 px-3.5 py-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-sm font-bold",
+                            isBday ? "bg-amber-50 border-amber-400 text-amber-950" : "bg-slate-50 border-slate-200 focus:border-blue-500"
+                          )}
                           value={name}
                           onChange={(e) => {
                             const updated = [...newPlayers];
@@ -2415,14 +2420,33 @@ export const AdminPanel = ({
                             setNewPlayers(updated);
                           }}
                         />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = [...newPlayers];
+                            const clean = updated[idx].replace(/\s*🎂|\s*\(др\)|\s*именинник/gi, "").trim();
+                            updated[idx] = isBday ? clean : `${clean} 🎂`;
+                            setNewPlayers(updated);
+                          }}
+                          title="Отметить именинника (праздничная корона и конфетти на ТВ)"
+                          className={cn(
+                            "size-11 rounded-xl flex items-center justify-center text-base font-black border transition-all shrink-0",
+                            isBday
+                              ? "bg-amber-400 border-amber-500 text-slate-950 shadow-sm"
+                              : "bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-600 hover:border-amber-300"
+                          )}
+                        >
+                          🎂
+                        </button>
                         <button 
                           onClick={() => setNewPlayers(newPlayers.filter((_, i) => i !== idx))}
-                          className="size-11 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-100 transition-colors"
+                          className="size-11 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-100 transition-colors shrink-0"
                         >
                           <MaterialIcon name="delete" className="text-lg" />
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 

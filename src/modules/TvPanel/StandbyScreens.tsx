@@ -407,7 +407,7 @@ export function StandbyShow({
 
       {/* Центральная безопасная зона 16:9 (1920x1080 safe-zone, адаптируется под любое соотношение сторон) */}
       <motion.div
-        className="relative z-10 w-full max-w-[1920px] max-h-[1080px] aspect-video flex flex-col justify-between px-[clamp(18px,3.2vw,52px)] py-[clamp(14px,2.2vh,28px)] box-border overflow-hidden"
+        className="relative z-10 w-full h-full max-w-[min(100vw,177.78vh)] max-h-[min(100vh,56.25vw)] flex flex-col justify-between px-[clamp(16px,2.8vw,48px)] py-[clamp(10px,1.8vh,24px)] box-border overflow-hidden"
         animate={{ x: offset.x, y: offset.y }}
         transition={{ duration: 1.2 }}
       >
@@ -775,12 +775,10 @@ export function SleepShow({
         <h2 className={`text-3xl md:text-5xl font-black uppercase tracking-tight mt-5 bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}>
           {clubName || "БОУЛИНГ"}
         </h2>
-        <div className="mt-4">
+        <div className="mt-4 flex items-end justify-center gap-5">
+          <MascotBallSharrik color={accent.color} size={52} />
           <PinRack accent={accent} level={Math.min(2, effLevel)} />
-        </div>
-        <div className="mt-3 flex items-center justify-center gap-5 opacity-80">
-          <MascotBallSharrik color={accent.color} size={54} />
-          <MascotPinKeglyash size={48} />
+          <MascotPinKeglyash size={46} />
         </div>
         <div className="mt-3 text-xs md:text-sm uppercase tracking-[0.25em] text-white/55">
           {conf.phase2 || "💤 ЭКО-РЕЖИМ ОЖИДАНИЯ · ОБРАТИТЕСЬ К АДМИНИСТРАТОРУ"}

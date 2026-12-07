@@ -23,8 +23,6 @@ export const BANNER_CONFIG: Record<string, { text: string; color: string; glow: 
   PERFECT:   { text: "ИДЕАЛЬНАЯ ИГРА!",   color: "text-yellow-200",  glow: "drop-shadow-[0_0_80px_rgba(254,240,138,1)]" },
   FOUL:      { text: "ЗАСТУП!",           color: "text-rose-400",    glow: "drop-shadow-[0_0_40px_rgba(244,63,94,0.9)]" },
   GUTTER:    { text: "МИМО!",             color: "text-slate-300",   glow: "drop-shadow-[0_0_30px_rgba(148,163,184,0.7)]" },
-  PLAYER_JOINED: { text: "НОВЫЙ ИГРОК!",  color: "text-emerald-300", glow: "drop-shadow-[0_0_45px_rgba(52,211,153,0.95)]" },
-  PLAYER_LEFT:   { text: "ДО ВСТРЕЧИ!",   color: "text-sky-300",     glow: "drop-shadow-[0_0_45px_rgba(56,189,248,0.95)]" },
   PLAYER_JOINED: {
     icons: ["🎉","🦄","🚀","🎈","🌟","🤖","🦁","🎊"],
     satellites: ["✨","⭐","🎈","🌟","💫","🎉","🌈","🍀"],

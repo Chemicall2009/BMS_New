@@ -1111,6 +1111,30 @@ export function EventBanner({
       ring: "rgba(251,191,36,0.65)",
       labels: ["СУПЕР!"],
     };
+    const isChestReward = ["STRIKE", "SPARE", "DOUBLE", "TRIPLE", "TURKEY", "QUAD", "FIVE_PLUS", "PERFECT"].includes(type);
+    const THEME_CHEST_TITLES: Record<string, string[]> = {
+      fixies: ["Главный Фиксик 🔧", "Мастер гаечек ⚙️", "Изобретатель дня 💡"],
+      kolobok: ["Герой сказки 🥯", "Быстрее Лисы 🦊", "Лесной чемпион 🐻"],
+      "lego-classic": ["Мастер-строитель 🧱", "Супер-инженер 👷", "Лего-чемпион 🏆"],
+      cosmic: ["Космический капитан 🚀", "Звёздный рейнджер 🌟", "Покоритель галактики 🪐"],
+      ocean: ["Повелитель волн 🌊", "Капитан глубин 🐬", "Морской чемпион 🐙"],
+      minecraft: ["Алмазный мастер 💎", "Герой кубов ⛏️", "Чемпион сервера 🏆"],
+      "kids-pop": ["Радужный герой 🌈", "Друг единорога 🦄", "Звёздный чемпион ⭐"],
+      "kids-pop-ultra-v2": ["Волшебник арены ✨", "Супер-звезда 🦄", "Король радуги 🌈"],
+      "kids-cartoon": ["Мульт-герой 🐻", "Супер-чемпион 🦁", "Повелитель кеглей 👑"],
+      popit: ["Мастер Поп-Ит 🫧", "Супер-щелчок 🎈", "Чемпион антистресса 🌈"],
+      labubu: ["Друг Лабубу 🧸", "Плюшевый чемпион 💖", "Звёздный малыш 🌸"],
+    };
+    const defaultTitles = [
+      "Повелитель кеглей 👑",
+      "Звёздный снайпер ⭐",
+      "Супер-молния ⚡",
+      "Волшебный бросок 🪄",
+      "Чемпион дорожки 🏆",
+      "Мастер страйков 🚀",
+    ];
+    const chestPool = (themeId && THEME_CHEST_TITLES[themeId]) || defaultTitles;
+    const chestTitle = isChestReward ? pickRandomLocal(chestPool) : "";
     const mascotPool = (themeId && KIDS_THEME_MASCOTS[themeId]) || k.icons;
     const heroEmoji = pickRandomLocal(mascotPool);
     const otherIcons = k.icons.filter((ic) => ic !== heroEmoji);
@@ -1153,6 +1177,12 @@ export function EventBanner({
             >
               {kidsLabel}
             </span>
+            {isChestReward && chestTitle && (
+              <div className="mt-2 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-pink-400 text-slate-950 text-xs md:text-sm font-black uppercase tracking-wider shadow-lg border-2 border-white animate-bounce">
+                <span>🎁</span>
+                <span>Сундук сюрпризов: {chestTitle}</span>
+              </div>
+            )}
           </div>
 
           <span className="tv-kids-side-right text-4xl md:text-5xl leading-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">

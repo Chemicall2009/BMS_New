@@ -3080,7 +3080,7 @@ React.useEffect(() => {
       <div className="fixed inset-0 w-screen h-screen overflow-hidden flex flex-col">
         <div className="flex-1 w-full h-full min-h-0 overflow-hidden relative">
           {tvMode === "sleep"
-            ? <SleepShow clubName={settings.clubName} laneId={lane?.id} clubLogo={settings.clubLogo} activeThemeId={activeThemeId} />
+            ? <SleepShow clubName={settings.clubName} laneId={lane?.id} clubLogo={settings.clubLogo} activeThemeId={activeThemeId} quality={Number((settings.tvSettings as any)?.quality ?? 3)} />
             : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} clubLogo={settings.clubLogo} quality={tvQuality} standbyMode={(settings.tvSettings as any)?.standbyMode || "all"} slideSec={Number((settings.tvSettings as any)?.standbySlideSec ?? 9)} burnInProtection={(settings.tvSettings as any)?.oledBurnInProtection !== false} currency={settings.currency === "USD" ? "$" : settings.currency === "EUR" ? "€" : "₽"} />}
         </div>
         <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />

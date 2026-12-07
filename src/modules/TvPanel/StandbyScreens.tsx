@@ -4,8 +4,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { IDLE_THEMES, IDLE_CTAS, LogoInline } from "./IdleAnimation";
 
 // ═══════════════════════════════════════════════════════════════
-// STANDBY & SLEEP SCREENS — тематический дизайн, рекорды клуба,
-// тарифы, 60 FPS оптимизация по уровням качества (Q1..Q6)
+// STANDBY & SLEEP SHOW — 5 УРОВНЕЙ ДИНАМИЧНЫХ ПРОДАЮЩИХ ЭФФЕКТОВ
+// Q1: Статика + контраст | Q2: Перспектива дорожки + блики
+// Q3: Шар + разлёт кегль + ударная волна | Q4: Прожекторы + искры
+// Q5+: Двойные лазеры + парящие символы темы + золотой салют
 // ═══════════════════════════════════════════════════════════════
 
 type Accent = { color: string; rgb: string; second: string; gradient: string };
@@ -66,27 +68,40 @@ const hexToRgb = (hex: string): string => {
   return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
 };
 
-function BowlingPin({ index = 0, topple = false, accent }: { index?: number; topple?: boolean; accent: Accent }) {
-  const delay = 0.85 + index * 0.06;
+function BowlingPin({
+  index = 0,
+  topple = false,
+  accent,
+  level = 3,
+}: {
+  index?: number;
+  topple?: boolean;
+  accent: Accent;
+  level?: number;
+}) {
+  const delay = 0.8 + index * 0.055;
   const uid = useId().replace(/:/g, "");
   const pinPath = "M50 6 C35 6 31 19 33 35 C35 49 38 58 37 72 C36 86 29 102 22 124 C13 152 13 188 21 220 C26 239 33 250 38 253 C44 255 56 255 62 253 C67 250 74 239 79 220 C87 188 87 152 78 124 C71 102 64 86 63 72 C62 58 65 49 67 35 C69 19 65 6 50 6 Z";
+  const canAnimate = level >= 2;
   return (
     <motion.div
       className="relative"
       animate={
-        topple
+        !canAnimate
+          ? undefined
+          : topple && level >= 3
           ? {
-              rotate: [0, index % 2 ? 78 : -74, index % 2 ? 105 : -98],
-              x: [0, index % 2 ? 34 : -30, index % 2 ? 58 : -52],
-              y: [0, -12, 8],
-              opacity: [1, 1, 0.25],
+              rotate: [0, index % 2 ? 84 : -78, index % 2 ? 112 : -104],
+              x: [0, index % 2 ? 36 : -32, index % 2 ? 64 : -58],
+              y: [0, -18, 42],
+              opacity: [1, 1, 0.2],
             }
-          : { y: [0, -5, 0], rotate: [0, index % 2 ? 1.8 : -1.8, 0] }
+          : { y: [0, -6, 0], rotate: [0, index % 2 ? 2.2 : -2.2, 0] }
       }
       transition={
-        topple
-          ? { duration: 1.0, delay, repeat: Infinity, repeatDelay: 2.0, ease: "easeOut" }
-          : { duration: 2.8 + index * 0.18, repeat: Infinity, delay: index * 0.1, ease: "easeInOut" }
+        topple && level >= 3
+          ? { duration: 0.95, delay, repeat: Infinity, repeatDelay: 2.05, ease: "easeOut" }
+          : { duration: 2.6 + index * 0.16, repeat: Infinity, delay: index * 0.09, ease: "easeInOut" }
       }
     >
       <svg viewBox="0 0 100 262" className="w-[clamp(22px,3.2vw,48px)] max-h-[14vh] h-auto drop-shadow-[0_12px_18px_rgba(0,0,0,.55)]" aria-hidden="true">
@@ -115,83 +130,137 @@ function BowlingPin({ index = 0, topple = false, accent }: { index?: number; top
   );
 }
 
-function PinRack({ strike = false, accent }: { strike?: boolean; accent: Accent }) {
+function PinRack({ strike = false, accent, level = 3 }: { strike?: boolean; accent: Accent; level?: number }) {
   const layout = [[0, 0], [1, 1], [2, 1], [3, 2], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3], [9, 3]];
   return (
     <div className="flex items-end justify-center gap-[clamp(0px,1vw,12px)] relative">
       {layout.map(([n, row]) => (
         <div key={n} className="-ml-[clamp(0px,1vw,8px)]" style={{ transform: `translateY(${row * -5}px)` }}>
-          <BowlingPin index={n} topple={strike} accent={accent} />
+          <BowlingPin index={n} topple={strike} accent={accent} level={level} />
         </div>
       ))}
     </div>
   );
 }
 
-function Ball({ accent }: { accent: Accent }) {
+function BallWithTrail({ accent, level = 3 }: { accent: Accent; level?: number }) {
+  if (level < 3) return null;
   return (
-    <motion.div
-      className="absolute bottom-[4%] left-1/2 z-20"
-      animate={{ x: ["-50%", "-50%", "-50%"], y: [0, -140, -440], scale: [1, 0.72, 0.34], rotate: [0, 360, 1080] }}
-      transition={{ duration: 3.0, repeat: Infinity, ease: "easeIn" }}
-    >
-      <div
-        className="w-[clamp(44px,5.8vw,82px)] aspect-square rounded-full relative shadow-2xl"
-        style={{
-          background: `radial-gradient(circle at 28% 22%, #ffffff, ${accent.color} 28%, #0c1937 82%)`,
-          boxShadow: `0 0 45px rgba(${accent.rgb},.7)`,
-        }}
+    <>
+      {/* Ударная волна при попадании в кегли */}
+      <motion.div
+        className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 pointer-events-none z-20"
+        style={{ borderColor: accent.color, width: 120, height: 120 }}
+        animate={{ scale: [0.2, 3.2], opacity: [0, 0.9, 0] }}
+        transition={{ duration: 1.1, delay: 0.78, repeat: Infinity, repeatDelay: 1.9, ease: "easeOut" }}
       />
-    </motion.div>
+      {/* Катящийся шар со световым шлейфом */}
+      <motion.div
+        className="absolute bottom-[4%] left-1/2 z-20"
+        animate={{ x: ["-50%", "-50%", "-50%"], y: [0, -140, -440], scale: [1, 0.72, 0.34], rotate: [0, 360, 1080] }}
+        transition={{ duration: 3.0, repeat: Infinity, ease: "easeIn" }}
+      >
+        <div
+          className="w-[clamp(44px,5.8vw,82px)] aspect-square rounded-full relative shadow-2xl"
+          style={{
+            background: `radial-gradient(circle at 28% 22%, #ffffff, ${accent.color} 28%, #0c1937 82%)`,
+            boxShadow: `0 0 45px rgba(${accent.rgb},.8)`,
+          }}
+        >
+          {/* Три отверстия на шаре */}
+          <span className="absolute w-[13%] h-[13%] rounded-full bg-black/60" style={{ top: "22%", left: "40%" }} />
+          <span className="absolute w-[13%] h-[13%] rounded-full bg-black/60" style={{ top: "36%", left: "28%" }} />
+          <span className="absolute w-[13%] h-[13%] rounded-full bg-black/60" style={{ top: "36%", left: "52%" }} />
+          {/* Световой шлейф за шаром */}
+          <span
+            className="absolute left-1/2 top-[70%] -translate-x-1/2 w-[45%] h-[220%] rounded-full blur-md pointer-events-none"
+            style={{ background: `linear-gradient(180deg, rgba(${accent.rgb},0.55), transparent)` }}
+          />
+        </div>
+      </motion.div>
+    </>
   );
 }
 
-// Единый оптимизированный фон с учётом качества (quality 1..6)
-function UnifiedAtmosphere({ accent, quality = 3 }: { accent: Accent; quality?: number }) {
-  const isUltra = quality >= 4;
-  const isMid = quality >= 2;
+// 5-уровневая динамическая атмосфера экрана ожидания
+function StageAtmosphere({
+  accent,
+  level = 3,
+  themeEmoji = "🎳",
+}: {
+  accent: Accent;
+  level?: number;
+  themeEmoji?: string;
+}) {
   const secRgb = hexToRgb(accent.second);
   const sparks = useMemo(
     () =>
-      Array.from({ length: 10 }, (_, i) => ({
+      Array.from({ length: level >= 5 ? 18 : 10 }, (_, i) => ({
         id: i,
-        left: `${(i * 9.3 + 5) % 92}%`,
-        size: 3 + (i % 3) * 2,
-        dur: 4.8 + (i % 4) * 1.1,
-        delay: (i % 5) * 0.7,
+        left: `${(i * 5.7 + 4) % 94}%`,
+        size: 3 + (i % 4) * 2,
+        dur: 4.2 + (i % 5) * 0.9,
+        delay: (i % 6) * 0.55,
+      })),
+    [level]
+  );
+  const floaters = useMemo(
+    () =>
+      Array.from({ length: 6 }, (_, i) => ({
+        id: i,
+        left: `${10 + i * 16}%`,
+        top: `${16 + (i % 3) * 26}%`,
+        dur: 6 + i * 1.1,
       })),
     []
   );
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {/* Уровень 1+: Базовый насыщенный градиент темы */}
       <div
         className="absolute inset-0"
         style={{
-          background: `radial-gradient(ellipse at 20% 15%, rgba(${accent.rgb},.24), transparent 48%), radial-gradient(ellipse at 82% 78%, rgba(${secRgb},.18), transparent 52%), linear-gradient(135deg,#050811 0%,#0d1526 52%,#04060b 100%)`,
+          background: `radial-gradient(ellipse at 18% 16%, rgba(${accent.rgb},.26), transparent 48%), radial-gradient(ellipse at 84% 80%, rgba(${secRgb},.22), transparent 52%), linear-gradient(135deg,#050811 0%,#0d1526 52%,#04060b 100%)`,
         }}
       />
-      {isUltra && (
+      {/* Уровень 4+: Вращающийся клубный прожектор */}
+      {level >= 4 && (
         <motion.div
-          className="absolute -inset-[40%] opacity-25 will-change-transform"
+          className="absolute -inset-[45%] opacity-30 will-change-transform"
           style={{
-            background: `conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(${accent.rgb},0.35) 25deg, transparent 55deg, rgba(${secRgb},0.3) 180deg, transparent 215deg)`,
+            background: `conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(${accent.rgb},0.42) 22deg, transparent 50deg, rgba(${secRgb},0.35) 180deg, transparent 210deg)`,
           }}
           animate={{ rotate: 360 }}
-          transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
+          transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
         />
       )}
-      {isMid && (
-        <div
-          className="absolute inset-x-[-15%] bottom-[-10%] h-[50%] opacity-20"
+      {/* Уровень 5+: Встречный лазерный луч */}
+      {level >= 5 && (
+        <motion.div
+          className="absolute -inset-[45%] opacity-20 will-change-transform"
           style={{
-            backgroundImage: `linear-gradient(rgba(${accent.rgb},0.32) 1px, transparent 1px), linear-gradient(90deg, rgba(${accent.rgb},0.32) 1px, transparent 1px)`,
+            background: `conic-gradient(from 90deg at 50% 50%, transparent 0deg, rgba(${secRgb},0.45) 14deg, transparent 36deg, rgba(${accent.rgb},0.35) 200deg, transparent 225deg)`,
+          }}
+          animate={{ rotate: -360 }}
+          transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+        />
+      )}
+      {/* Уровень 2+: Перспективная 3D-дорожка боулинга */}
+      {level >= 2 && (
+        <motion.div
+          className="absolute inset-x-[-18%] bottom-[-10%] h-[52%] opacity-25"
+          style={{
+            backgroundImage: `linear-gradient(rgba(${accent.rgb},0.36) 1px, transparent 1px), linear-gradient(90deg, rgba(${accent.rgb},0.36) 1px, transparent 1px)`,
             backgroundSize: "52px 52px",
             transform: "perspective(520px) rotateX(62deg)",
             transformOrigin: "bottom center",
           }}
+          animate={level >= 3 ? { backgroundPositionY: ["0px", "52px"] } : undefined}
+          transition={{ duration: 1.35, repeat: Infinity, ease: "linear" }}
         />
       )}
-      {isUltra &&
+      {/* Уровень 4+: Восходящие искры и огни */}
+      {level >= 4 &&
         sparks.map((sp) => (
           <motion.span
             key={sp.id}
@@ -201,11 +270,24 @@ function UnifiedAtmosphere({ accent, quality = 3 }: { accent: Accent; quality?: 
               width: sp.size,
               height: sp.size,
               backgroundColor: sp.id % 2 === 0 ? accent.color : accent.second,
-              boxShadow: `0 0 10px ${sp.id % 2 === 0 ? accent.color : accent.second}`,
+              boxShadow: `0 0 12px ${sp.id % 2 === 0 ? accent.color : accent.second}`,
             }}
-            animate={{ y: [0, -640], opacity: [0, 0.85, 0] }}
+            animate={{ y: [0, -680], opacity: [0, 0.9, 0], scale: [0.7, 1.25, 0.5] }}
             transition={{ duration: sp.dur, delay: sp.delay, repeat: Infinity, ease: "easeOut" }}
           />
+        ))}
+      {/* Уровень 5+: Парящие тематические эмблемы на заднем плане */}
+      {level >= 5 &&
+        floaters.map((fl) => (
+          <motion.span
+            key={fl.id}
+            className="absolute text-3xl md:text-5xl opacity-15 select-none"
+            style={{ left: fl.left, top: fl.top }}
+            animate={{ y: [0, -24, 0], rotate: [-8, 8, -8], scale: [0.95, 1.08, 0.95] }}
+            transition={{ duration: fl.dur, repeat: Infinity, ease: "easeInOut" }}
+          >
+            {themeEmoji}
+          </motion.span>
         ))}
     </div>
   );
@@ -213,7 +295,7 @@ function UnifiedAtmosphere({ accent, quality = 3 }: { accent: Accent; quality?: 
 
 function Clock({ date, accent }: { date: Date; accent: Accent }) {
   return (
-    <div className="font-mono tabular-nums tracking-tight" style={{ textShadow: `0 0 30px rgba(${accent.rgb},.35)` }}>
+    <div className="font-mono tabular-nums tracking-tight" style={{ textShadow: `0 0 30px rgba(${accent.rgb},.4)` }}>
       {date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
     </div>
   );
@@ -270,13 +352,13 @@ export function StandbyShow({
     if (standbyMode === "rules") return [5, 6, 7];
     if (standbyMode === "promo") {
       const base = [0, 1, 2];
-      if (clubRecords.length > 0) base.push(8);
-      if (tariffs.length > 0) base.push(9);
+      if (tariffs.length > 0) base.splice(1, 0, 9);
+      if (clubRecords.length > 0) base.splice(2, 0, 8);
       return base;
     }
     const all = [0, 1, 2, 3, 4, 5, 6, 7];
-    if (clubRecords.length > 0) all.splice(2, 0, 8); // Рекорды клуба
-    if (tariffs.length > 0) all.splice(4, 0, 9);     // Тарифы клуба
+    if (tariffs.length > 0) all.splice(1, 0, 9);     // Продающие тарифы сразу вторым слайдом
+    if (clubRecords.length > 0) all.splice(3, 0, 8); // Рекорды клуба
     return all;
   }, [standbyMode, clubRecords.length, tariffs.length]);
 
@@ -294,6 +376,7 @@ export function StandbyShow({
   const name = clubName || "БОУЛИНГ";
   const ctas = IDLE_CTAS[tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard"] || IDLE_CTAS.standard;
   const durSec = Math.max(5, Number(slideSec) || 9);
+  const effLevel = Math.max(1, Math.min(5, Number(quality) || 3));
 
   useEffect(() => {
     if (!scenes.includes(scene)) setScene(scenes[0] ?? 0);
@@ -311,7 +394,7 @@ export function StandbyShow({
       setNow(new Date());
       setOffset(
         burnInProtection
-          ? { x: Math.round((Math.random() - 0.5) * 20), y: Math.round((Math.random() - 0.5) * 14) }
+          ? { x: Math.round((Math.random() - 0.5) * 18), y: Math.round((Math.random() - 0.5) * 12) }
           : { x: 0, y: 0 }
       );
     }, 20000);
@@ -321,48 +404,65 @@ export function StandbyShow({
     };
   }, [scenes, durSec, burnInProtection, ctas.length]);
 
-  const isLow = quality <= 1;
   const isEcoScene = scene === 4;
   const cta = ctas[ctaIdx % ctas.length] || "СДЕЛАЙ СВОЙ СТРАЙК";
   const laneTag = `ДОРОЖКА ${String(lane).padStart(2, "0")}`;
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#04060b] text-white select-none">
-      <UnifiedAtmosphere accent={accent} quality={isEcoScene ? 1 : quality} />
+      <StageAtmosphere accent={accent} level={isEcoScene ? 1 : effLevel} themeEmoji={themeEmoji} />
 
-      {/* Верхняя линия акцента */}
-      <div
-        className="absolute top-0 left-0 right-0 h-[3px] z-50"
-        style={{ background: `linear-gradient(90deg,transparent,${accent.color},${accent.second},transparent)` }}
-      />
+      {/* Прогресс-полоса смены слайда сверху */}
+      <div className="absolute top-0 left-0 right-0 h-[4px] z-50 bg-white/10 overflow-hidden">
+        <motion.div
+          key={`bar-${scene}-${ctaIdx}`}
+          className="h-full"
+          style={{ background: `linear-gradient(90deg, ${accent.color}, ${accent.second})` }}
+          initial={{ width: "0%" }}
+          animate={{ width: "100%" }}
+          transition={{ duration: durSec, ease: "linear" }}
+        />
+      </div>
 
       <motion.div
-        className="relative z-10 w-full h-full flex flex-col justify-between px-[clamp(16px,2.8vw,44px)] py-[clamp(10px,1.8vh,24px)] box-border overflow-hidden"
+        className="relative z-10 w-full h-full flex flex-col justify-between px-[clamp(16px,2.8vw,44px)] py-[clamp(12px,2vh,26px)] box-border overflow-hidden"
         animate={{ x: offset.x, y: offset.y }}
         transition={{ duration: 1.2 }}
       >
-        {/* Верхняя панель статуса, темы и времени */}
-        <header className="flex items-center justify-between gap-4 text-[clamp(11px,1.4vw,18px)] font-black uppercase tracking-[0.22em] text-white/85">
+        {/* Верхняя панель статуса, темы, уровня FX и часов */}
+        <header className="flex items-center justify-between gap-4 text-white/85">
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="size-3.5 rounded-full animate-pulse shrink-0"
-              style={{ background: accent.color, boxShadow: `0 0 18px ${accent.color}` }}
-            />
-            <span className="truncate">
-              {laneTag} <span style={{ color: accent.color }}>· СВОБОДНА</span>
+            <span
+              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-xs md:text-base font-black tracking-[0.2em] uppercase"
+              style={{
+                borderColor: `rgba(${accent.rgb},0.55)`,
+                background: `rgba(${accent.rgb},0.14)`,
+                boxShadow: effLevel >= 3 ? `0 0 20px rgba(${accent.rgb},0.3)` : undefined,
+              }}
+            >
+              <span className="size-2.5 rounded-full animate-pulse" style={{ background: accent.color }} />
+              <span className="truncate">{laneTag} · СВОБОДНА</span>
             </span>
             {themeName && (
               <span
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border text-xs font-bold uppercase tracking-wider"
-                style={{ borderColor: `rgba(${accent.rgb},0.35)`, background: `rgba(${accent.rgb},0.1)`, color: accent.color }}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-wider bg-slate-900/60"
+                style={{ borderColor: `rgba(${accent.rgb},0.3)`, color: accent.color }}
               >
                 <span>{themeEmoji}</span>
                 <span>{themeName}</span>
               </span>
             )}
           </div>
-          <div className="text-[clamp(14px,1.8vw,24px)] shrink-0">
-            <Clock date={now} accent={accent} />
+          <div className="flex items-center gap-3 shrink-0">
+            <span
+              className="hidden md:inline-flex px-2.5 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-widest"
+              style={{ borderColor: `rgba(${accent.rgb},0.35)`, color: accent.color }}
+            >
+              FX {effLevel}/5
+            </span>
+            <div className="text-[clamp(14px,1.8vw,24px)] font-black">
+              <Clock date={now} accent={accent} />
+            </div>
           </div>
         </header>
 
@@ -373,7 +473,7 @@ export function StandbyShow({
               key={scId}
               className="h-1.5 rounded-full transition-all duration-300"
               style={{
-                width: scId === scene ? "26px" : "7px",
+                width: scId === scene ? "28px" : "7px",
                 backgroundColor: scId === scene ? accent.color : "rgba(255,255,255,0.22)",
               }}
             />
@@ -388,70 +488,77 @@ export function StandbyShow({
               <motion.section
                 key="welcome"
                 className="w-full text-center flex flex-col items-center"
-                initial={{ opacity: 0, y: 22 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -18 }}
                 transition={{ duration: 0.5 }}
               >
                 <LogoInline settings={{ clubLogo }} />
                 <div
                   className="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full border mb-3"
-                  style={{ borderColor: `rgba(${accent.rgb},0.45)`, background: `rgba(${accent.rgb},0.12)` }}
+                  style={{
+                    borderColor: `rgba(${accent.rgb},0.5)`,
+                    background: `rgba(${accent.rgb},0.14)`,
+                    boxShadow: effLevel >= 4 ? `0 0 28px rgba(${accent.rgb},0.35)` : undefined,
+                  }}
                 >
                   <span className="text-xl md:text-2xl">{themeEmoji}</span>
-                  <span className="text-xs md:text-sm font-black tracking-[0.28em] uppercase" style={{ color: accent.color }}>
+                  <span className="text-xs md:text-base font-black tracking-[0.26em] uppercase" style={{ color: accent.color }}>
                     {conf.phase2 || "ДОБРО ПОЖАЛОВАТЬ В ИГРУ"}
                   </span>
                 </div>
                 <h1
-                  className={`font-black leading-[.94] uppercase text-[clamp(32px,min(6.8vw,10vh),104px)] bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}
+                  className={`font-black leading-[.94] uppercase text-[clamp(34px,min(7vw,10.5vh),108px)] bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}
                 >
                   {name}
                 </h1>
-                <div className="mt-3 text-sm md:text-lg font-bold uppercase tracking-[0.3em] text-white/80">
-                  {laneTag} <span style={{ color: accent.color }}>· ГОТОВА К БРОСКУ</span>
+                <div className="mt-4">
+                  <PinRack accent={accent} level={effLevel} />
                 </div>
-                <div className="mt-5">
-                  <PinRack accent={accent} />
+                <div
+                  className="mt-5 inline-flex items-center gap-3 px-6 py-2 rounded-2xl border bg-slate-900/75"
+                  style={{ borderColor: `rgba(${accent.rgb},0.4)` }}
+                >
+                  <span className="text-xl md:text-2xl">🎳</span>
+                  <span className="text-sm md:text-lg font-black uppercase tracking-[0.25em]">
+                    {laneTag} <span style={{ color: accent.color }}>· ГОТОВА К БРОСКУ!</span>
+                  </span>
                 </div>
               </motion.section>
             )}
 
-            {/* СЦЕНА 1: КИНЕМАТОГРАФИЧЕСКИЙ ПОСТЕР */}
+            {/* СЦЕНА 1: КИНЕМАТОГРАФИЧЕСКИЙ ПРОДАЮЩИЙ ПОСТЕР */}
             {scene === 1 && (
               <motion.section
                 key="poster"
                 className="text-center w-full flex flex-col items-center"
-                initial={{ opacity: 0, scale: 0.94 }}
+                initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1.04 }}
                 transition={{ duration: 0.55 }}
               >
-                <div
-                  className="w-[clamp(84px,12vw,160px)] aspect-square rounded-full border-2 flex items-center justify-center mb-4 text-[clamp(44px,7vw,96px)]"
-                  style={{
-                    borderColor: `rgba(${accent.rgb},0.5)`,
-                    background: `radial-gradient(circle at 35% 30%, rgba(${accent.rgb},0.28), rgba(0,0,0,0.55))`,
-                    boxShadow: `0 0 60px rgba(${accent.rgb},0.35)`,
-                  }}
+                <motion.div
+                  className="text-[clamp(52px,7.5vw,98px)] mb-2 drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
+                  animate={effLevel >= 3 ? { scale: [1, 1.1, 1], rotate: [-4, 4, -4] } : undefined}
+                  transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
                 >
                   {themeEmoji}
-                </div>
+                </motion.div>
                 <div
-                  className="inline-flex px-5 py-1.5 rounded-full border text-xs md:text-base tracking-[.32em] uppercase mb-4"
-                  style={{ borderColor: `rgba(${accent.rgb},.45)`, background: `rgba(${accent.rgb},.08)`, color: accent.color }}
+                  className="inline-flex px-5 py-1.5 rounded-full border text-xs md:text-base tracking-[.3em] uppercase mb-3 font-black"
+                  style={{ borderColor: `rgba(${accent.rgb},.5)`, background: `rgba(${accent.rgb},.12)`, color: accent.color }}
                 >
-                  <span>Твоя лучшая партия начинается здесь</span>
+                  <span>Твоя лучшая партия начинается прямо сейчас</span>
                 </div>
                 <h1 className={`text-[clamp(44px,9.2vw,148px)] font-black leading-none uppercase bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}>
                   {name}
                 </h1>
-                <div className="w-36 h-1 mx-auto my-5 rounded-full" style={{ background: accent.color }} />
-                <div className="text-sm md:text-xl font-bold uppercase tracking-[0.4em] text-white/75">КАТИ. ИГРАЙ. ПОБЕЖДАЙ.</div>
+                <div className="w-40 h-1.5 mx-auto my-5 rounded-full" style={{ background: `linear-gradient(90deg, ${accent.color}, ${accent.second})` }} />
+                <div className="text-sm md:text-xl font-bold uppercase tracking-[0.35em] text-white/75">КАТИ. ВЫБИВАЙ СТРАЙК. ПОБЕЖДАЙ.</div>
               </motion.section>
             )}
 
-            {/* СЦЕНА 2: КАТЯЩИЙСЯ ШАР И РАЗЛЁТ КЕГЛЬ */}
+            {/* СЦЕНА 2: КАТЯЩИЙСЯ ШАР И РАЗЛЁТ 10 КЕГЛЬ */}
             {scene === 2 && (
               <motion.section
                 key="strike"
@@ -461,23 +568,42 @@ export function StandbyShow({
                 exit={{ opacity: 0 }}
               >
                 <div
-                  className="absolute inset-x-0 bottom-0 h-[65%]"
+                  className="absolute inset-x-0 bottom-0 h-[66%]"
                   style={{
-                    background: `linear-gradient(0deg,rgba(${accent.rgb},.16),transparent)`,
+                    background: `linear-gradient(0deg,rgba(${accent.rgb},.18),transparent)`,
                     clipPath: "polygon(18% 0,82% 0,100% 100%,0 100%)",
                   }}
                 />
                 <div className="text-xs md:text-base font-bold uppercase tracking-[0.35em] text-white/70 z-30">ГОТОВ К ИДЕАЛЬНОЙ ИГРЕ?</div>
                 <h2
-                  className="font-black text-[clamp(38px,min(8vw,11vh),112px)] uppercase leading-none mt-1 z-30"
-                  style={{ color: accent.color, textShadow: `0 0 40px rgba(${accent.rgb},.4)` }}
+                  className="font-black text-[clamp(42px,min(8.5vw,11.5vh),118px)] uppercase leading-none mt-1 z-30 italic"
+                  style={{ color: accent.color, textShadow: `0 0 45px rgba(${accent.rgb},.5)` }}
                 >
                   STRIKE!
                 </h2>
                 <div className="mt-6 z-10">
-                  <PinRack strike accent={accent} />
+                  <PinRack strike={effLevel >= 3} accent={accent} level={effLevel} />
                 </div>
-                {!isLow && <Ball accent={accent} />}
+                {effLevel >= 3 && <BallWithTrail accent={accent} level={effLevel} />}
+                {/* Уровень 5+: Золотой салют частиц на STRIKE! */}
+                {effLevel >= 5 && (
+                  <div className="absolute inset-0 pointer-events-none z-20">
+                    {Array.from({ length: 14 }, (_, i) => (
+                      <motion.span
+                        key={i}
+                        className="absolute left-1/2 top-[42%] w-2 h-2 rounded-full"
+                        style={{ backgroundColor: i % 2 ? "#fde047" : accent.color, boxShadow: `0 0 10px #fde047` }}
+                        animate={{
+                          x: [0, Math.cos((i / 14) * Math.PI * 2) * 260],
+                          y: [0, Math.sin((i / 14) * Math.PI * 2) * 200],
+                          opacity: [0, 1, 0],
+                          scale: [0.4, 1.2, 0.3],
+                        }}
+                        transition={{ duration: 1.4, delay: 0.85, repeat: Infinity, repeatDelay: 1.6, ease: "easeOut" }}
+                      />
+                    ))}
+                  </div>
+                )}
               </motion.section>
             )}
 
@@ -499,18 +625,24 @@ export function StandbyShow({
                     { num: "01", title: "ВЫБЕРИ ШАР", desc: "Подбери шар комфортного веса (6–16 фунтов)" },
                     { num: "02", title: "ЦЕЛЬСЯ", desc: "Дождись зелёного сигнала и выбери линию" },
                     { num: "03", title: "БРОСАЙ!", desc: "Плавный разбег и точный бросок в карман" },
-                  ].map((st) => (
-                    <div
+                  ].map((st, idx) => (
+                    <motion.div
                       key={st.num}
-                      className="rounded-2xl md:rounded-3xl border bg-slate-900/75 p-[clamp(16px,2.4vw,30px)] text-center"
-                      style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
+                      initial={effLevel >= 3 ? { opacity: 0, y: 20 } : undefined}
+                      animate={effLevel >= 3 ? { opacity: 1, y: 0 } : undefined}
+                      transition={{ delay: idx * 0.12 }}
+                      className="rounded-2xl md:rounded-3xl border-2 bg-slate-900/80 p-[clamp(16px,2.4vw,30px)] text-center shadow-xl"
+                      style={{
+                        borderColor: `rgba(${accent.rgb},0.42)`,
+                        boxShadow: effLevel >= 4 ? `0 12px 35px rgba(${accent.rgb},0.16)` : undefined,
+                      }}
                     >
-                      <div className="font-black text-[clamp(28px,min(4.6vw,6.5vh),64px)] leading-none mb-2" style={{ color: accent.color }}>
+                      <div className="font-black text-[clamp(30px,min(4.8vw,6.8vh),66px)] leading-none mb-2" style={{ color: accent.color }}>
                         {st.num}
                       </div>
                       <div className="font-black uppercase text-lg md:text-xl mb-1">{st.title}</div>
                       <div className="text-sm md:text-base text-white/70">{st.desc}</div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </motion.section>
@@ -557,15 +689,15 @@ export function StandbyShow({
                     <div
                       key={rule.badge}
                       className="bg-slate-900/80 border rounded-2xl p-4 shadow-xl text-left flex gap-4 items-start"
-                      style={{ borderColor: `rgba(${accent.rgb},0.30)` }}
+                      style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
                     >
                       <div className="text-3xl md:text-4xl shrink-0">{rule.icon}</div>
                       <div>
                         <span
                           className="inline-block px-3 py-0.5 rounded-full border font-mono text-xs md:text-sm font-black mb-1.5"
                           style={{
-                            borderColor: `rgba(${accent.rgb},0.5)`,
-                            background: `rgba(${accent.rgb},0.14)`,
+                            borderColor: `rgba(${accent.rgb},0.55)`,
+                            background: `rgba(${accent.rgb},0.16)`,
                             color: accent.color,
                           }}
                         >
@@ -602,7 +734,7 @@ export function StandbyShow({
                     <div
                       key={item.title}
                       className="bg-slate-900/80 border rounded-2xl p-4 shadow-xl flex items-start gap-4 text-left"
-                      style={{ borderColor: `rgba(${accent.rgb},0.30)` }}
+                      style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
                     >
                       <div className="text-3xl md:text-4xl shrink-0">{item.icon}</div>
                       <div>
@@ -636,7 +768,7 @@ export function StandbyShow({
                     <div
                       key={tip.title}
                       className="bg-slate-900/80 border rounded-2xl p-5 shadow-xl text-center"
-                      style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
+                      style={{ borderColor: `rgba(${accent.rgb},0.38)` }}
                     >
                       <div className="flex items-baseline justify-center gap-2 mb-2">
                         <span className="font-mono text-[clamp(26px,min(3.4vw,4.5vh),44px)] font-black leading-none" style={{ color: accent.color }}>
@@ -656,22 +788,32 @@ export function StandbyShow({
             {scene === 8 && (
               <motion.section
                 key="records"
-                initial={{ opacity: 0, scale: 0.95 }}
+                initial={{ opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1.03 }}
                 className="w-[95%] max-w-4xl text-center"
               >
-                <div className="text-xs md:text-sm font-bold uppercase tracking-[0.3em] text-white/60 mb-1">СМОЖЕШЬ ПОБИТЬ РЕКОРД?</div>
+                <div className="text-xs md:text-sm font-bold uppercase tracking-[0.3em] text-white/60 mb-1">СМОЖЕШЬ ПОБИТЬ РЕКОРД ЗАЛА?</div>
                 <h2 className="text-[clamp(26px,4.5vw,56px)] font-black uppercase mb-5">
-                  🏆 РЕКОРДЫ <span style={{ color: accent.color }}>КЛУБА</span>
+                  🏆 ЗАЛ СЛАВЫ <span style={{ color: accent.color }}>КЛУБА</span>
                 </h2>
-                <div className="rounded-3xl bg-slate-900/85 border-2 p-4 md:p-6 space-y-2.5 shadow-2xl" style={{ borderColor: `rgba(${accent.rgb},0.4)` }}>
+                <div
+                  className="rounded-3xl bg-slate-900/85 border-2 p-4 md:p-6 space-y-2.5 shadow-2xl"
+                  style={{
+                    borderColor: `rgba(${accent.rgb},0.5)`,
+                    boxShadow: effLevel >= 4 ? `0 0 45px rgba(${accent.rgb},0.22)` : undefined,
+                  }}
+                >
                   {clubRecords.slice(0, 5).map((rec, idx) => (
-                    <div
+                    <motion.div
                       key={`${rec.name}-${idx}`}
-                      className="flex items-center justify-between px-4 py-3 rounded-2xl"
+                      initial={effLevel >= 3 ? { opacity: 0, x: -24 } : undefined}
+                      animate={effLevel >= 3 ? { opacity: 1, x: 0 } : undefined}
+                      transition={{ delay: idx * 0.08 }}
+                      className="flex items-center justify-between px-4 py-3 rounded-2xl border"
                       style={{
-                        backgroundColor: idx === 0 ? `rgba(${accent.rgb},0.18)` : "rgba(255,255,255,0.04)",
+                        borderColor: idx === 0 ? `rgba(${accent.rgb},0.55)` : "rgba(255,255,255,0.06)",
+                        backgroundColor: idx === 0 ? `rgba(${accent.rgb},0.20)` : "rgba(255,255,255,0.04)",
                       }}
                     >
                       <div className="flex items-center gap-4 min-w-0">
@@ -683,13 +825,13 @@ export function StandbyShow({
                       <span className="text-2xl md:text-4xl font-mono font-black tabular-nums shrink-0" style={{ color: accent.color }}>
                         {rec.score}
                       </span>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </motion.section>
             )}
 
-            {/* СЦЕНА 9: ТАРИФЫ И ВРЕМЯ ИГРЫ */}
+            {/* СЦЕНА 9: ПРОДАЮЩАЯ ВИТРИНА ТАРИФОВ */}
             {scene === 9 && (
               <motion.section
                 key="tariffs"
@@ -698,17 +840,31 @@ export function StandbyShow({
                 exit={{ opacity: 0, y: -20 }}
                 className="w-[95%] max-w-5xl text-center"
               >
-                <div className="text-xs md:text-sm font-bold uppercase tracking-[0.3em] text-white/60 mb-1">ВЫБЕРИТЕ СВОЁ ВРЕМЯ</div>
+                <div className="text-xs md:text-sm font-bold uppercase tracking-[0.3em] text-white/60 mb-1">ДОРОЖКА ОТКРЫТА ДЛЯ БРОНИРОВАНИЯ</div>
                 <h2 className="text-[clamp(26px,4.5vw,56px)] font-black uppercase mb-5">
-                  🎟️ ТАРИФЫ <span style={{ color: accent.color }}>КЛУБА</span>
+                  🎟️ ТАРИФЫ <span style={{ color: accent.color }}>НА ИГРУ</span>
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {tariffs.map((t) => (
-                    <div
+                  {tariffs.map((t, idx) => (
+                    <motion.div
                       key={t.id}
-                      className="rounded-3xl bg-slate-900/85 border-2 p-6 flex items-center justify-between gap-4 shadow-xl"
-                      style={{ borderColor: `rgba(${accent.rgb},0.35)` }}
+                      initial={effLevel >= 3 ? { opacity: 0, scale: 0.94 } : undefined}
+                      animate={effLevel >= 3 ? { opacity: 1, scale: 1 } : undefined}
+                      transition={{ delay: idx * 0.1 }}
+                      className="relative rounded-3xl bg-slate-900/85 border-2 p-6 flex items-center justify-between gap-4 shadow-2xl overflow-hidden"
+                      style={{
+                        borderColor: idx === 0 ? accent.color : `rgba(${accent.rgb},0.35)`,
+                        boxShadow: idx === 0 && effLevel >= 4 ? `0 0 35px rgba(${accent.rgb},0.28)` : undefined,
+                      }}
                     >
+                      {idx === 0 && (
+                        <span
+                          className="absolute top-0 right-0 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest rounded-bl-xl text-slate-950"
+                          style={{ backgroundColor: accent.color }}
+                        >
+                          🔥 ПОПУЛЯРНЫЙ
+                        </span>
+                      )}
                       <div className="text-left min-w-0">
                         <div className="text-[10px] uppercase tracking-widest text-white/50">Тариф дорожки</div>
                         <div className="text-lg md:text-2xl font-black uppercase truncate">{t.name}</div>
@@ -719,33 +875,30 @@ export function StandbyShow({
                         </div>
                         <div className="text-[10px] uppercase tracking-widest text-white/50">за 1 час</div>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
+                </div>
+                <div className="mt-5 text-sm md:text-lg font-black uppercase tracking-[0.2em] text-white/75">
+                  ✨ ДЛЯ ЗАПУСКА ДОРОЖКИ ОБРАТИТЕСЬ К АДМИНИСТРАТОРУ
                 </div>
               </motion.section>
             )}
           </AnimatePresence>
         </main>
 
-        {/* Полоса прогресса смены слайда */}
-        <div className="h-[3px] rounded-full bg-white/10 overflow-hidden mt-2">
-          <motion.div
-            key={`${scene}-${ctaIdx}`}
-            className="h-full rounded-full"
-            style={{ background: accent.color }}
-            initial={{ width: "0%" }}
-            animate={{ width: "100%" }}
-            transition={{ duration: durSec, ease: "linear" }}
-          />
-        </div>
-
-        {/* Нижняя строка с призывом к действию */}
+        {/* Нижняя продающая строка */}
         <footer className="flex items-center justify-between gap-4 pt-2">
           <div className="hidden md:block text-[10px] font-bold uppercase tracking-[0.3em] text-white/45">БОУЛИНГ · ДРАЙВ · ДРУЗЬЯ</div>
-          <div className="text-[clamp(15px,2.1vw,30px)] font-black uppercase tracking-wide text-center" style={{ color: accent.color }}>
+          <motion.div
+            key={cta}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mx-auto text-[clamp(15px,2.2vw,32px)] font-black uppercase tracking-wide text-center"
+            style={{ color: accent.color, textShadow: effLevel >= 3 ? `0 0 24px rgba(${accent.rgb},0.45)` : undefined }}
+          >
             {cta}
-          </div>
-          <div className="hidden md:block text-[10px] font-bold uppercase tracking-[0.3em] text-white/45">{laneTag} — ЖДЁМ ИГРОКОВ</div>
+          </motion.div>
+          <div className="hidden md:block text-[10px] font-bold uppercase tracking-[0.3em] text-white/45">{laneTag} — СВОБОДНА</div>
         </footer>
       </motion.div>
     </div>
@@ -757,11 +910,13 @@ export function SleepShow({
   clubLogo,
   laneId,
   activeThemeId = "modern-dark",
+  quality = 3,
 }: {
   clubName?: string;
   clubLogo?: any;
   laneId?: number;
   activeThemeId?: string;
+  quality?: number;
 }) {
   const [now, setNow] = useState(() => new Date());
   const [shift, setShift] = useState({ x: 0, y: 0 });
@@ -770,6 +925,7 @@ export function SleepShow({
   const pluginMeta = PLUGIN_THEMES[activeThemeId];
   const themeEmoji = conf.emoji || pluginMeta?.emoji || "🎳";
   const laneTag = `ДОРОЖКА ${String(laneId || 1).padStart(2, "0")}`;
+  const effLevel = Math.max(1, Math.min(5, Number(quality) || 3));
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -784,13 +940,10 @@ export function SleepShow({
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#03050a] text-white select-none flex items-center justify-center">
+      <StageAtmosphere accent={accent} level={Math.min(3, effLevel)} themeEmoji={themeEmoji} />
       <div
-        className="absolute inset-0"
-        style={{ background: `radial-gradient(ellipse at 50% 40%, rgba(${accent.rgb},0.10), transparent 60%)` }}
-      />
-      <div
-        className="absolute top-0 left-0 right-0 h-[2px] opacity-60"
-        style={{ background: `linear-gradient(90deg,transparent,${accent.color},transparent)` }}
+        className="absolute top-0 left-0 right-0 h-[3px] opacity-75"
+        style={{ background: `linear-gradient(90deg,transparent,${accent.color},${accent.second},transparent)` }}
       />
       <motion.div
         className="relative z-10 text-center px-6 flex flex-col items-center max-w-4xl"
@@ -799,22 +952,41 @@ export function SleepShow({
       >
         <LogoInline settings={{ clubLogo }} />
         <div
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border mb-4"
-          style={{ borderColor: `rgba(${accent.rgb},0.35)`, background: `rgba(${accent.rgb},0.08)` }}
+          className="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full border mb-4"
+          style={{
+            borderColor: `rgba(${accent.rgb},0.45)`,
+            background: `rgba(${accent.rgb},0.12)`,
+            boxShadow: effLevel >= 3 ? `0 0 25px rgba(${accent.rgb},0.28)` : undefined,
+          }}
         >
-          <span className="text-lg">{themeEmoji}</span>
-          <span className="text-xs md:text-sm font-black uppercase tracking-[0.28em]" style={{ color: accent.color }}>
+          <span className="relative inline-flex items-center justify-center text-xl">
+            {effLevel >= 3 && (
+              <motion.span
+                className="absolute -inset-2 rounded-full border pointer-events-none"
+                style={{ borderColor: accent.color }}
+                animate={{ scale: [1, 1.25, 1], opacity: [0.7, 0.15, 0.7] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+              />
+            )}
+            {themeEmoji}
+          </span>
+          <span className="text-xs md:text-base font-black uppercase tracking-[0.28em]" style={{ color: accent.color }}>
             {laneTag} · СВОБОДНА
           </span>
         </div>
         <div
-          className="font-mono text-[clamp(64px,min(16vw,24vh),210px)] font-black leading-none tracking-tight"
+          className="font-mono text-[clamp(68px,min(17vw,25vh),220px)] font-black leading-none tracking-tight"
           style={{ color: accent.color }}
         >
           <Clock date={now} accent={accent} />
         </div>
-        <div className="mt-4 text-xl md:text-3xl font-black uppercase tracking-wider">{clubName || "БОУЛИНГ"}</div>
-        <div className="mt-2 text-xs md:text-sm uppercase tracking-[0.25em] text-white/55">
+        <h2 className={`text-3xl md:text-5xl font-black uppercase tracking-tight mt-5 bg-gradient-to-r ${accent.gradient} text-transparent bg-clip-text`}>
+          {clubName || "БОУЛИНГ"}
+        </h2>
+        <div className="mt-6">
+          <PinRack accent={accent} level={Math.min(2, effLevel)} />
+        </div>
+        <div className="mt-3 text-xs md:text-sm uppercase tracking-[0.25em] text-white/55">
           {conf.phase2 || "💤 ЭКО-РЕЖИМ ОЖИДАНИЯ · ОБРАТИТЕСЬ К АДМИНИСТРАТОРУ"}
         </div>
       </motion.div>

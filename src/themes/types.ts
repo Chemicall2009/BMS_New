@@ -40,6 +40,11 @@ export interface ThemeAudioConfig {
   reverbMix: number;
   rhythmStyle: "arcade"|"disco"|"synth"|"action"|"oriental"|"royal"|"playful"|"warm"|"folk"|"racing"|(string & {});
   scale: number[];
+    strikeJingle?: { notes: number[]; durs?: number[]; wave?: OscillatorType; subWave?: OscillatorType; slide?: number };
+    welcomeJingle?: { notes: number[]; durs?: number[]; wave?: OscillatorType };
+    missJingle?: { notes: number[]; durs?: number[]; wave?: OscillatorType };
+    bgLoop?: { notes: number[]; bass: number[]; stepMs: number; wave?: OscillatorType };
+    sfx?: { strike?: string; spare?: string; miss?: string; foul?: string };
   tempoBpm?: number;
   melodyNotes?: number[];
 }

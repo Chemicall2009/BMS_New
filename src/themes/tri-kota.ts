@@ -406,6 +406,8 @@ const tri_kota_theme: ThemePlugin = {
       shape: "rounded-full",
       aimCls: "bg-[#facc15] border-[#431407] text-[#431407] shadow-[0_0_15px_rgba(250,204,21,0.85)]",
       aimIcon: "🐱",
+      ball1Icon: "🐱",
+      ball2Icon: "🧶",
       closedCls: "bg-[#f43f5e] border-white text-white",
       closedIcon: "🎀",
       missCls: "bg-[#0284c7] border-sky-200 text-white",
@@ -438,6 +440,35 @@ const tri_kota_theme: ThemePlugin = {
     rhythmStyle: "playful",
     tempoBpm: 128,
     scale: Array.of(261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25),
+    strikeJingle: {
+      notes: [523.25, 659.25, 783.99, 659.25, 523.25, 783.99, 1046.5],
+      durs: [0.11, 0.11, 0.15, 0.11, 0.11, 0.14, 0.26],
+      wave: "triangle",
+      subWave: "sine",
+      slide: 1.03,
+    },
+    welcomeJingle: {
+      notes: [523.25, 659.25, 783.99, 1046.5],
+      durs: [0.12, 0.12, 0.12, 0.24],
+      wave: "triangle",
+    },
+    missJingle: {
+      notes: [523.25, 493.88, 440.0, 392.0],
+      durs: [0.11, 0.11, 0.12, 0.22],
+      wave: "sine",
+    },
+    bgLoop: {
+      notes: [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 392.0],
+      bass: [261.63, 261.63, 329.63, 329.63, 293.66, 293.66, 261.63, 196.0],
+      stepMs: 230,
+      wave: "triangle",
+    },
+    sfx: {
+      strike: "miu_bells",
+      spare: "yarn_bounce",
+      miss: "soft_meow",
+      foul: "whisker_boing",
+    },
   },
 };
 

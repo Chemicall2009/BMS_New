@@ -111,7 +111,7 @@ const paper_theme: ThemePlugin = {
     { emoji: "🕯️", anim: "pulse", quotes: ["Спокойствие и выдержка ведут к победе, {NAME}!"] },
   ],
   ballIndicator: {
-    style: "royal-crest",
+    style: "paper-seals",
     custom: {
       frameBg: "bg-[#fffbf5]/95",
       frameBorder: "border-[#b45309]",

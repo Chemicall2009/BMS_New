@@ -167,7 +167,7 @@ const cartoon_modern_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "kids-stars",
+    style: "comic-boom",
     custom: {
       frameBg: "bg-white/95",
       frameBorder: "border-[#FF3D7F]",

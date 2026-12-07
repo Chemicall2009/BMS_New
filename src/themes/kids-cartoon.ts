@@ -152,7 +152,7 @@ const kids_cartoon_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "kids-stars",
+    style: "teddy-ears",
     custom: {
       frameBg: "bg-white/95",
       frameBorder: "border-[#F59E0B]",

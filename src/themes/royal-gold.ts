@@ -152,7 +152,7 @@ const royal_gold_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "royal-crest",
+    style: "royal-crowns",
     custom: {
       frameBg: "bg-[#1a1206]/95",
       frameBorder: "border-[#fbbf24]",

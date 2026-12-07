@@ -167,7 +167,7 @@ const leather_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "royal-crest",
+    style: "leather-whiskey",
     custom: {
       frameBg: "bg-[#291c12]/95",
       frameBorder: "border-[#c8944a]",

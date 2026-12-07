@@ -705,6 +705,91 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
     });
   }
 
+  // 27f. МУЛЬТ-АРТ — Зубчатое комикс-облачко «БАБАХ!»
+  if (style === "comic-boom") {
+    return renderWrapper("rounded-2xl bg-white/95 border-2 border-[#FF3D7F]", "🎨 ART", "text-[#FF3D7F]", "text-[#2A1B3D]", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const fill = m ? "#e2e8f0" : c ? "#FF3D7F" : a ? "#facc15" : "#fff1f2";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-hop" : c ? "tv-bi-closed-glow" : "opacity-70"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <polygon points="22,2 27,10 37,7 34,17 42,22 34,27 37,37 27,34 22,42 17,34 7,37 10,27 2,22 10,17 7,7 17,10" fill={fill} stroke="#2A1B3D" strokeWidth="1.8" />
+            <text x="22" y="25.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={c ? "#fff" : "#2A1B3D"}>{c && t.symbol === "X" ? "💥" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27g. МУЛЬТИКИ — Плюшевый мишка с круглыми ушками
+  if (style === "teddy-ears") {
+    return renderWrapper("rounded-full bg-white/95 border-2 border-[#F59E0B]", "🐻 МУЛЬТ", "text-[#EA580C]", "text-[#451A03]", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const fill = m ? "#e5e7eb" : c ? "#F59E0B" : a ? "#7DD3FC" : "#FEF3C7";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-hop" : c ? "tv-bi-closed-glow" : "opacity-70"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <circle cx="11" cy="12" r="5.5" fill={fill} stroke="#78350F" strokeWidth="1.8" />
+            <circle cx="33" cy="12" r="5.5" fill={fill} stroke="#78350F" strokeWidth="1.8" />
+            <circle cx="22" cy="24" r="14" fill={fill} stroke="#78350F" strokeWidth="2" />
+            <text x="22" y="28" textAnchor="middle" fontSize="10" fontWeight="900" fill="#451A03">{c && t.symbol === "X" ? "🐻" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27h. КОЖА VIP — Гранёный стакан рокс с янтарным виски и льдом
+  if (style === "leather-whiskey") {
+    return renderWrapper("rounded-xl bg-[#291c12]/95 border-2 border-[#c8944a]", "🥃 КЛУБ", "text-[#e6c27a]", "text-[#f5e6cf]", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-10 h-11 flex items-center justify-center ${a ? "tv-bi-aim-sway" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 40 44" className="w-full h-full">
+            <polygon points="7,8 33,8 30,38 10,38" fill="rgba(255,255,255,0.06)" stroke="#e6c27a" strokeWidth="2" />
+            <polygon points="9,18 31,18 29,36 11,36" fill={m ? "#292524" : c ? "#d97706" : a ? "#b45309" : "#451a03"} />
+            <rect x="13" y="20" width="7" height="7" rx="1.5" fill="rgba(255,255,255,0.35)" transform="rotate(-12 16 23)" />
+            <text x="20" y="31" textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff">{c && t.symbol === "X" ? "🥃" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27i. ПЕРГАМЕНТ — Сургучная печать на свитке
+  if (style === "paper-seals") {
+    return renderWrapper("rounded-xl bg-[#fffbf5]/95 border-2 border-[#b45309]", "📜 АРХИВ", "text-[#991b1b]", "text-[#1c1917]", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const wax = m ? "#78716c" : c ? "#991b1b" : a ? "#d97706" : "#d6d3d1";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-pulse" : c ? "tv-bi-closed-glow" : "opacity-70"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <circle cx="22" cy="22" r="16.5" fill={wax} stroke="#fde68a" strokeWidth="2.5" strokeDasharray="4 2" />
+            <circle cx="22" cy="22" r="12" fill="none" stroke="#fef3c7" strokeWidth="1.4" />
+            <text x="22" y="25.5" textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff">{c && t.symbol === "X" ? "🏅" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27j. ЗОЛОТО VIP — Королевская корона с самоцветами
+  if (style === "royal-crowns") {
+    return renderWrapper("rounded-full bg-[#1a1206]/95 border-2 border-[#fbbf24]", "👑 VIP", "text-[#fde047]", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const gold = m ? "#44403c" : c ? "#fbbf24" : a ? "#f59e0b" : "#451a03";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-10 flex items-center justify-center ${a ? "tv-bi-aim-hop" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 44 40" className="w-full h-full">
+            <polygon points="5,33 5,13 14,22 22,8 30,22 39,13 39,33" fill={gold} stroke="#fef3c7" strokeWidth="1.8" strokeLinejoin="round" />
+            <circle cx="22" cy="6" r="2.2" fill="#ef4444" />
+            <text x="22" y="29" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={c ? "#1c1206" : "#fff"}>{c && t.symbol === "X" ? "👑" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
   // 28. ОСТАЛЬНЫЕ СТИЛИ (Россия, Кубань, Зохан, Единороги, Мульт-арт, Мультики, Пивной Паб, Про-лига)
   const themedStyles: Record<string, {
     frameBg: string; frameBorder: string; closedCls: string; missCls: string; aimCls: string; readyCls: string;

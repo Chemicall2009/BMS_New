@@ -1740,6 +1740,9 @@ def create_app(
 
     
 
+            if cmd == "launch_kiosk": return await android_tv_mgr.launch_kiosk(ip)
+            if cmd == "setup_autostart": return await android_tv_mgr.setup_autostart(ip)
+            if cmd == "optimize_box": return await android_tv_mgr.optimize_box(ip)
             if cmd == "stop_kiosk": return await android_tv_mgr.stop_kiosk(ip)
             if cmd == "home":       return await android_tv_mgr.keyevent(ip, "HOME")
             if cmd == "dpad_up":    return await android_tv_mgr.keyevent(ip, "DPAD_UP")

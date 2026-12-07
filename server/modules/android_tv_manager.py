@@ -242,6 +242,56 @@ class AndroidTVManager:
         await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
         return {"ok": True, "msg": "BoWSys Kiosk установлен, права автостарта выданы и запущен", "out": out}
 
+    async def setup_autostart(self, ip: str) -> Dict[str, Any]:
+        """Полная настройка автозапуска BoWSys Kiosk (права, белый список сна, Home Launcher, старт)."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        cmds = [
+            ("appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow"),
+            ("appops", "set", pkg, "RUN_IN_BACKGROUND", "allow"),
+            ("appops", "set", pkg, "RUN_ANY_IN_BACKGROUND", "allow"),
+            ("dumpsys", "deviceidle", "whitelist", f"+{pkg}"),
+            ("am", "set-inactive", pkg, "false"),
+            ("pm", "enable", f"{pkg}/.BootReceiver"),
+            ("cmd", "package", "set-home-activity", f"{pkg}/com.example.MainActivity"),
+            ("pm", "set-home-activity", f"{pkg}/com.example.MainActivity"),
+            ("monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"),
+        ]
+        results = []
+        for args in cmds:
+            out = await self.adb_shell(ip, *args, timeout=8)
+            results.append(f"{args[0]}: {out or 'ok'}")
+        return {"ok": True, "msg": "Автозапуск и Home-режим киоска настроены", "details": results}
+
+    async def optimize_box(self, ip: str) -> Dict[str, Any]:
+        """Оптимизация Android TV бокса для плавной работы табло 24/7 (отключение анимаций, запрет сна, очистка кэша)."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        cmds = [
+            # 1. Отключаем системные анимации для мгновенного отклика WebView
+            ("settings", "put", "global", "window_animation_scale", "0"),
+            ("settings", "put", "global", "transition_animation_scale", "0"),
+            ("settings", "put", "global", "animator_duration_scale", "0"),
+            # 2. Запрет сна экрана, HDMI-заставки и отключения Wi-Fi
+            ("settings", "put", "global", "stay_on_while_plugged_in", "7"),
+            ("settings", "put", "system", "screen_off_timeout", "2147483647"),
+            ("settings", "put", "secure", "screensaver_enabled", "0"),
+            ("settings", "put", "global", "wifi_sleep_policy", "2"),
+            # 3. Очистка системных кэшей и выгрузка фоновых процессов
+            ("pm", "trim-caches", "512M"),
+            ("am", "kill-all"),
+            # 4. Приоритет и выход из режима энергосбережения для киоска
+            ("dumpsys", "deviceidle", "whitelist", f"+{pkg}"),
+            ("am", "set-standby-bucket", pkg, "active"),
+        ]
+        for args in cmds:
+            await self.adb_shell(ip, *args, timeout=8)
+        return {"ok": True, "msg": "Приставка оптимизирована (анимации 0x, сон отключён, кэш очищен)"}
+
     async def launch_kiosk(self, ip: str) -> Dict[str, Any]:
         c = await self.adb_connect(ip)
         if not c.get("ok"):

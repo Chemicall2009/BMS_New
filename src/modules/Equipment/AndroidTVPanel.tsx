@@ -380,6 +380,10 @@ export function AndroidTVPanel() {
             className="px-2.5 py-1 rounded bg-amber-600 text-white text-[10px] font-bold disabled:opacity-40">💡 Wake all</button>
           <button onClick={() => groupCmd("sleep")} disabled={busy || onlineCount === 0}
             className="px-2.5 py-1 rounded bg-slate-500 text-white text-[10px] font-bold disabled:opacity-40">🌙 Sleep all</button>
+          <button onClick={() => groupCmd("optimize_box")} disabled={busy || tvs.length === 0}
+            className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold disabled:opacity-40">⚡ Оптимизировать все</button>
+          <button onClick={() => groupCmd("setup_autostart")} disabled={busy || tvs.length === 0}
+            className="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold disabled:opacity-40">🔒 Автозапуск всем</button>
           <button onClick={() => groupCmd("reboot")} disabled={busy || onlineCount === 0}
             className="px-2.5 py-1 rounded bg-rose-600 text-white text-[10px] font-bold disabled:opacity-40">🔄 Reboot all</button>
         </div>
@@ -476,6 +480,21 @@ export function AndroidTVPanel() {
                   disabled={!tv.ip}
                   className="py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1">
                   {tv.bench_report ? `📄 GPU ${tv.bench_report.recommended_quality}` : "📄 Отчёт"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 mb-1.5">
+                <button type="button" onClick={() => cmd(tv, "optimize_box")}
+                  disabled={busy || !tv.ip}
+                  className="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-40 text-emerald-800 text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
+                  title="Отключить системные анимации, запретить сон экрана/Wi-Fi и очистить кэш">
+                  ⚡ Оптимизация ТВ
+                </button>
+                <button type="button" onClick={() => cmd(tv, "setup_autostart")}
+                  disabled={busy || !tv.ip}
+                  className="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 disabled:opacity-40 text-sky-800 text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
+                  title="Добавить BoWSys Kiosk в автозапуск, отключить энергосбережение и назначить Home-экраном">
+                  🔒 Автозапуск
                 </button>
               </div>
 
@@ -634,6 +653,8 @@ export function AndroidTVPanel() {
             <div className="space-y-1.5">
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Киоск и питание</p>
               <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => cmd(remoteFor, "optimize_box")} className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">⚡ Оптимизировать ТВ</button>
+                <button onClick={() => cmd(remoteFor, "setup_autostart")} className="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black">🔒 Автозапуск Киоска</button>
                 <button onClick={() => cmd(remoteFor, "launch_kiosk")} className="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black">🚀 Запустить Киоск</button>
                 <button onClick={() => cmd(remoteFor, "stop_kiosk")} className="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black">⏹ Остановить Киоск</button>
                 <button onClick={() => cmd(remoteFor, "wake")} className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">💡 Разбудить ТВ</button>

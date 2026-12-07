@@ -1635,10 +1635,48 @@ const CORNER_MEMES: Record<string, Record<string, { text: string; emoji: string 
     MISS:    [{ text: "ПОЧТИ!", emoji: "🤏" }]
   },
   adult: {
-    STRIKE:  [{ text: "ХУЯК!", emoji: "💀" }, { text: "ЕБАТЬ!", emoji: "🗿" }, { text: "ВОТ ЭТО ПУШКА!", emoji: "💥" }, { text: "ЕБАШЬ!", emoji: "🔥" }],
-    TURKEY:  [{ text: "ОХУЕТЬ!", emoji: "👽" }, { text: "ТЫ МОНСТР!", emoji: "🧟‍♂️" }, { text: "СУКА, КРАСАВА!", emoji: "🥂" }],
-    PERFECT: [{ text: "БОГ БОУЛИНГА!", emoji: "⚡" }, { text: "ПИЗДЕЦ КАКОЙ КРУТОЙ!", emoji: "🏆" }],
-    SPARE:   [{ text: "ВЫТАЩИЛ!", emoji: "😮‍💨" }, { text: "ЕЛЕ-ЕЛЕ, БЛЯДЬ!", emoji: "😅" }],
+    STRIKE:  [
+      { text: "ХУЯК!", emoji: "💀" },
+      { text: "ЕБАТЬ!", emoji: "🗿" },
+      { text: "ВОТ ЭТО ПУШКА!", emoji: "💥" },
+      { text: "ЕБАШЬ!", emoji: "🔥" },
+      { text: "В ДРЕБЕЗГИ!", emoji: "💣" },
+      { text: "ЧИСТЫЙ РАЗЪЁБ!", emoji: "⚡" },
+      { text: "КРАСАВА, БЛЯДЬ!", emoji: "🥂" },
+    ],
+    TURKEY:  [
+      { text: "ОХУЕТЬ!", emoji: "👽" },
+      { text: "ТЫ МОНСТР!", emoji: "🧟‍♂️" },
+      { text: "СУКА, КРАСАВА!", emoji: "🥂" },
+      { text: "ТРЁШКА В ХЛАМ!", emoji: "🔥" },
+      { text: "ОСТАНОВИТЕ ПСИХА!", emoji: "🚨" },
+    ],
+    PERFECT: [
+      { text: "БОГ БОУЛИНГА!", emoji: "⚡" },
+      { text: "ПИЗДЕЦ КАКОЙ КРУТОЙ!", emoji: "🏆" },
+      { text: "АБСОЛЮТНЫЙ БАТЯ!", emoji: "👑" },
+    ],
+    SPARE:   [
+      { text: "ВЫТАЩИЛ!", emoji: "😮‍💨" },
+      { text: "ЕЛЕ-ЕЛЕ, БЛЯДЬ!", emoji: "😅" },
+      { text: "ДОЖАЛ К ХУЯМ!", emoji: "🎯" },
+      { text: "НЕ ОБОСРАЛСЯ!", emoji: "💪" },
+    ],
+    GUTTER:  [
+      { text: "В КАНАВУ, ЕБЛАН!", emoji: "🚽" },
+      { text: "РУКИ ИЗ ЖОПЫ!", emoji: "🤡" },
+      { text: "ОБОСРАЛСЯ!", emoji: "💩" },
+      { text: "СЛИВ ЗАСЧИТАН!", emoji: "📉" },
+    ],
+    MISS:    [
+      { text: "МИМО КАССЫ!", emoji: "🙈" },
+      { text: "КРИВОРУКИЙ!", emoji: "🪓" },
+      { text: "ПОЗОР ДНЯ!", emoji: "🤦‍♂️" },
+    ],
+    FOUL:    [
+      { text: "ЗАСТУП, ЕБЛАН!", emoji: "🚨" },
+      { text: "НОГИ ИЗ ЖОПЫ!", emoji: "🦶" },
+    ],
     FOUL:    [{ text: "РУКИ ИЗ ЖОПЫ", emoji: "🤡" }, { text: "ДОЛБОЁБ", emoji: "🐸" }, { text: "FATALITY", emoji: "🩸" }],
     GUTTER:  [{ text: "ИДИ ДОМОЙ", emoji: "🚪" }, { text: "ТЫ ЧЁ, СЛЕПОЙ?", emoji: "🦯" }],
     MISS:    [{ text: "ХУЙНЯ", emoji: "🗑️" }, { text: "МИМО, ЕБЛАН", emoji: "🐒" }]

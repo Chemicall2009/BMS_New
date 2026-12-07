@@ -2990,7 +2990,8 @@ React.useEffect(() => {
   const kidsBossWonOrderRef = React.useRef<string>("");
 
   const kidsCoopState = React.useMemo(() => {
-    if (!String((lane as any)?.tone || "") === "kids" || !Array.isArray(players) || players.length === 0) return null;
+    const _plList = Array.isArray((lane as any)?.players) ? (lane as any).players : [];
+    if (String((lane as any)?.tone || "") !== "kids" || _plList.length === 0) return null;
     const BOSS_MAP: Record<string, { emoji: string; name: string; action: string; winTitle: string; winSub: string }> = {
       kolobok: { emoji: "🦊", name: "Хитрая Лиса", action: "Перехитрим Лису", winTitle: "ХИТРАЯ ЛИСА ПЕРЕХИТРЕНА!", winSub: "Колобок и команда победили сказочное испытание!" },
       fixies: { emoji: "🤖", name: "Мега-Робот", action: "Зарядим батарейку", winTitle: "МЕГА-РОБОТ ЗАРЯЖЕН НА 100%!", winSub: "Тыдыщ! Вся команда сработала как настоящие Фиксики!" },

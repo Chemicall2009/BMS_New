@@ -1,17 +1,26 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Новый год» (Зимняя Сказка ULTRA+) ═══
+ * Все 11 компонентов самодостаточны внутри этого файла.
+ */
 import type { ThemePlugin } from "./types";
 
 const new_year_theme: ThemePlugin = {
-  id: "new-year", name: "Новый год", category: "classic",
-  genre: "Праздник / Зима", styleLabel: "ULTRA+",
+  id: "new-year",
+  name: "Новый год",
+  category: "classic",
+  genre: "Праздник / Зима",
+  styleLabel: "ULTRA+",
   emoji: "🎄",
   previewBg: "linear-gradient(135deg,#060b19 0%,#0d1f3d 50%,#fbbf24 100%)",
+
   board: {
     bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]",
     headerBg: "bg-[#09152b]/95 text-[#f8fafc] border-b-2 border-[#fbbf24]/60",
     accent: "bg-gradient-to-r from-[#38bdf8] to-[#fbbf24]",
     accentText: "text-[#fbbf24]",
-    cardBg: "bg-[#0f2142]/85",
-    cardBorder: "border-[#7dd3fc]/40 border-2",
+    accentGlow: "shadow-none",
+    cardBg: "bg-[#0f2142]/90",
+    cardBorder: "border-[#7dd3fc]/45 border-2",
     textPrimary: "text-[#f8fafc]",
     textSecondary: "text-[#bae6fd]",
     tableHeaderBg: "bg-[#38bdf8]/20",
@@ -23,39 +32,125 @@ const new_year_theme: ThemePlugin = {
     tickerBg: "bg-[#09152b]",
     tickerText: "text-[#fde047]",
     glowColor: "rgba(56,189,248,0.24)",
-    fontFamily: "font-serif",
-    accentGlow: "shadow-none",
+    fontFamily: "font-serif font-bold",
     fxClass: "tv-theme-fx--new-year",
-    customCss: `.tv-theme-new-year{background:#0284c7}
-.tv-theme-fx--new-year{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
-[data-quality="1"] .tv-theme-fx--new-year{display:none!important}
-[data-quality="2"] .tv-theme-fx--new-year{border:3px solid #0284c78c}
-[data-quality="3"] .tv-theme-fx--new-year{border:3px solid #fbbf24a6;background-image:radial-gradient(2.5px 2.5px at 16% 24%,#fff 70%,transparent 80%),radial-gradient(3px 3px at 52% 66%,#bae6fd 70%,transparent 80%),radial-gradient(2px 2px at 84% 32%,#fde047 70%,transparent 80%),radial-gradient(4px 4px at 34% 88%,#fbbf24 60%,transparent 76%);background-size:256px 256px;opacity:.45}
-[data-quality="4"] .tv-theme-fx--new-year,[data-quality="5"] .tv-theme-fx--new-year,[data-quality="6"] .tv-theme-fx--new-year{border:3px solid #fbbf24d9;background-image:radial-gradient(3px 3px at 14% 20%,#fff 66%,transparent 78%),radial-gradient(3.5px 3.5px at 46% 66%,#e0f2fe 66%,transparent 78%),radial-gradient(2.5px 2.5px at 78% 28%,#fff 66%,transparent 78%),radial-gradient(3px 3px at 88% 78%,#bae6fd 66%,transparent 78%),radial-gradient(5px 5px at 30% 90%,#fde047 56%,transparent 76%);background-size:256px 256px;opacity:.5}
-[data-quality="4"] .tv-theme-fx--new-year::before,[data-quality="5"] .tv-theme-fx--new-year::before,[data-quality="6"] .tv-theme-fx--new-year::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 3px at 10% 18%,#fff 62%,transparent 78%),radial-gradient(4px 4px at 28% 58%,#e0f2fe 62%,transparent 78%),radial-gradient(2.5px 2.5px at 46% 28%,#fff 62%,transparent 78%),radial-gradient(3.5px 3.5px at 64% 74%,#bae6fd 62%,transparent 78%),radial-gradient(3px 3px at 80% 22%,#fff 62%,transparent 78%),radial-gradient(2px 2px at 92% 62%,#e0f2fe 62%,transparent 78%);background-size:256px 256px;opacity:.62;animation:nyA 4.4s linear infinite}
-[data-quality="5"] .tv-theme-fx--new-year,[data-quality="6"] .tv-theme-fx--new-year{border:4px solid #fbbf24}
-[data-quality="5"] .tv-theme-fx--new-year::after,[data-quality="6"] .tv-theme-fx--new-year::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(6px 6px at 16% 26%,#fef08a 34%,rgba(251,191,36,.30) 66%,transparent 76%),radial-gradient(6px 6px at 34% 68%,#fecdd3 34%,rgba(220,38,38,.28) 66%,transparent 76%),radial-gradient(6px 6px at 52% 20%,#cffafe 34%,rgba(56,189,248,.30) 66%,transparent 76%),radial-gradient(6px 6px at 70% 62%,#bbf7d0 34%,rgba(22,163,74,.28) 66%,transparent 76%),radial-gradient(6px 6px at 86% 32%,#fef08a 34%,rgba(251,191,36,.30) 66%,transparent 76%),radial-gradient(5px 5px at 94% 78%,#e9d5ff 34%,rgba(168,85,247,.28) 66%,transparent 76%);background-size:256px 256px;opacity:.52;animation:nyB 6.2s linear infinite}
-[data-quality="4"].tv-theme-new-year::after,[data-quality="5"].tv-theme-new-year::after,[data-quality="6"].tv-theme-new-year::after{content:"🎄 С НОВЫМ ГОДОМ! ПОДАРОК-СТРАЙК! 🎅";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#09152b,#0284c7,#b45309);border:2px solid #fde047;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:nyBanner 18s ease-in-out infinite}
-@keyframes nyA{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes nyB{0%{transform:translate3d(-32px,-12px,0)}100%{transform:translate3d(32px,12px,0)}}
-@keyframes nyBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
+    customCss: `.tv-theme-new-year{background:#060b19}\n.tv-theme-new-year td[data-active-frame="true"]{background:rgba(56,189,248,.16);box-shadow:inset 0 0 0 1.5px #fbbf24}\n.tv-theme-new-year [data-pin-state="fallen"]{animation:nyPinSnow .48s ease-out 1}\n.tv-theme-fx--new-year{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}\n[data-quality="1"] .tv-theme-fx--new-year{display:none!important}\n[data-quality="2"] .tv-theme-fx--new-year{border:3px solid #0284c78c}\n[data-quality="3"] .tv-theme-fx--new-year{border:3px solid #fbbf24a6;background-image:radial-gradient(2.5px 2.5px at 16% 24%,#fff 70%,transparent 80%),radial-gradient(3px 3px at 52% 66%,#bae6fd 70%,transparent 80%),radial-gradient(2px 2px at 84% 32%,#fde047 70%,transparent 80%),radial-gradient(4px 4px at 34% 88%,#fbbf24 60%,transparent 76%);background-size:256px 256px;opacity:.45}\n[data-quality="4"] .tv-theme-fx--new-year,[data-quality="5"] .tv-theme-fx--new-year,[data-quality="6"] .tv-theme-fx--new-year{border:3px solid #fbbf24d9;background-image:radial-gradient(3px 3px at 14% 20%,#fff 66%,transparent 78%),radial-gradient(3.5px 3.5px at 46% 66%,#e0f2fe 66%,transparent 78%),radial-gradient(2.5px 2.5px at 78% 28%,#fff 66%,transparent 78%),radial-gradient(3px 3px at 88% 78%,#bae6fd 66%,transparent 78%),radial-gradient(5px 5px at 30% 90%,#fde047 56%,transparent 76%);background-size:256px 256px;opacity:.5}\n[data-quality="4"] .tv-theme-fx--new-year::before,[data-quality="5"] .tv-theme-fx--new-year::before,[data-quality="6"] .tv-theme-fx--new-year::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 3px at 10% 18%,#fff 62%,transparent 78%),radial-gradient(4px 4px at 28% 58%,#e0f2fe 62%,transparent 78%),radial-gradient(2.5px 2.5px at 46% 28%,#fff 62%,transparent 78%),radial-gradient(3.5px 3.5px at 64% 74%,#bae6fd 62%,transparent 78%),radial-gradient(3px 3px at 80% 22%,#fff 62%,transparent 78%),radial-gradient(2px 2px at 92% 62%,#e0f2fe 62%,transparent 78%);background-size:256px 256px;opacity:.62;animation:nyA 4.4s linear infinite}\n[data-quality="5"] .tv-theme-fx--new-year,[data-quality="6"] .tv-theme-fx--new-year{border:4px solid #fbbf24}\n[data-quality="5"] .tv-theme-fx--new-year::after,[data-quality="6"] .tv-theme-fx--new-year::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(6px 6px at 16% 26%,#fef08a 34%,rgba(251,191,36,.30) 66%,transparent 76%),radial-gradient(6px 6px at 34% 68%,#fecdd3 34%,rgba(220,38,38,.28) 66%,transparent 76%),radial-gradient(6px 6px at 52% 20%,#cffafe 34%,rgba(56,189,248,.30) 66%,transparent 76%),radial-gradient(6px 6px at 70% 62%,#bbf7d0 34%,rgba(22,163,74,.28) 66%,transparent 76%),radial-gradient(6px 6px at 86% 32%,#fef08a 34%,rgba(251,191,36,.30) 66%,transparent 76%),radial-gradient(5px 5px at 94% 78%,#e9d5ff 34%,rgba(168,85,247,.28) 66%,transparent 76%);background-size:256px 256px;opacity:.52;animation:nyB 6.2s linear infinite}\n[data-quality="4"].tv-theme-new-year::after,[data-quality="5"].tv-theme-new-year::after,[data-quality="6"].tv-theme-new-year::after{content:"🎄 С НОВЫМ ГОДОМ! ПОДАРОК-СТРАЙК! 🎅";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#09152b,#0284c7,#b45309);border:2px solid #fde047;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:nyBanner 18s ease-in-out infinite}\n@keyframes nyA{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}\n@keyframes nyB{0%{transform:translate3d(-32px,-12px,0)}100%{transform:translate3d(32px,12px,0)}}\n@keyframes nyBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}\n@keyframes nyPinSnow{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(-5px,-5px,0) rotate(-14deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(-10deg) scale(.75);opacity:.4}}`,
   },
+
   idle: {
-    bgClass: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]", textClass: "text-[#fbbf24]",
+    bgClass: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]",
+    textClass: "text-[#fbbf24]",
     ballClass: "bg-white/15 border-2 border-current",
-    emoji: "🎄", phase2: "ЁЛКА ЗАЖГЛАСЬ — ДОРОЖКА ЖДЁТ!", cta: "Загадай страйк под бой курантов!",
+    emoji: "🎄",
+    phase2: "ЁЛКА ЗАЖГЛАСЬ — ДОРОЖКА ЖДЁТ!",
+    cta: "Загадай страйк под бой курантов!",
   },
-  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#fbbf24", gradient: "from-sky-300 via-blue-400 to-amber-300" },
-  postGame: { bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]", trophy: "🎄", title: "С НОВЫМ ГОДОМ И ПОБЕДОЙ!", subtitle: "ДЕД МОРОЗ ВРУЧАЕТ КУБОК!", winnerBadge: "🎅 ЧЕМПИОН ЗИМЫ", titleClass: "text-[#fde047]" },
+
+  standby: {
+    color: "#38bdf8",
+    rgb: "56,189,248",
+    second: "#fbbf24",
+    gradient: "from-sky-300 via-blue-400 to-amber-300",
+  },
+
+  welcome: {
+    title: "С НОВЫМ ГОДОМ · ПРАЗДНИЧНЫЙ СТАРТ!",
+    subtitle: "Огни на ёлке зажглись · Загадай страйк под звон бубенцов!",
+    badge: "🎄 НОВЫЙ ГОД · ЗИМА",
+    borderColor: "#fbbf24",
+    glowColor: "rgba(56,189,248,0.75)",
+    emojis: ["🎄", "🎅", "❄️", "🎁"],
+  },
+
+  postGame: {
+    bg: "bg-gradient-to-br from-[#060b19] via-[#0d1f3d] to-[#081226]",
+    trophy: "🎄",
+    title: "С НОВЫМ ГОДОМ И ПОБЕДОЙ!",
+    subtitle: "ДЕД МОРОЗ ВРУЧАЕТ КУБОК!",
+    winnerBadge: "🎅 ЧЕМПИОН ЗИМЫ",
+    titleClass: "text-[#fde047]",
+  },
+
   banners: {
-    border: "#fbbf24", glow: "rgba(56,189,248,0.75)", badge: "🎄 Новый год", anim: "spark",
-    emojis: { STRIKE: ["🎅","🎄","❄️","✨"], SPARE: ["⛄","🎁","✨"], TURKEY: ["👑","🎄","❄️","🏆"], PERFECT: ["👑","💎","🎄","🌟"], FOUL: ["⚠️","🚫"], _any: ["🎄","❄️"] },
-    phrases: { good: ["НОВОГОДНЕЕ ЧУДО ОТ {NAME}!","ПОДАРОК ПОД ЁЛОЧКУ — СТРАЙК {NAME}!","СНЕЖНАЯ ТОЧНОСТЬ, {NAME}!"], bad: ["ДЕД МОРОЗ ДЕРЖИТ КУЛАЧКИ ЗА {NAME}!","ЗАГАДАЙ ЖЕЛАНИЕ И ПОВТОРИ, {NAME}!"] },
+    border: "#fbbf24",
+    glow: "rgba(56,189,248,0.75)",
+    badge: "🎄 Новый год ULTRA+",
+    anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#09152b] via-[#0284c7] to-[#b45309]",
+      border: "border-[#fde047]",
+      text: "text-white",
+      font: "font-serif font-black tracking-wide",
+    },
+    emojis: {
+      STRIKE: ["🎅", "🎄", "❄️", "✨", "🎁"],
+      DOUBLE: ["🎄", "❄️", "✨"],
+      TRIPLE: ["🎅", "🎄", "🎁", "🔥"],
+      TURKEY: ["👑", "🎄", "❄️", "🏆", "🎅"],
+      QUAD: ["🎁", "👑", "🎄", "❄️"],
+      FIVE_PLUS: ["🌟", "👑", "🎄", "🎅"],
+      PERFECT: ["👑", "💎", "🎄", "🌟", "🎅"],
+      SPARE: ["⛄", "🎁", "✨", "❄️"],
+      SPLIT: ["❄️", "🎁", "🎄"],
+      FOUL: ["⚠️", "🚫", "⛄"],
+      GUTTER: ["❄️", "💨", "⛄"],
+      MISS: ["⛄", "💨", "❄️"],
+      PLAYER_JOINED: ["🎅", "🎄", "🎁", "✨"],
+      PLAYER_LEFT: ["👋", "🎄", "❄️"],
+      PLAYER_ELIMINATED: ["⛄", "❄️", "🎄"],
+      PLAYER_LIFE_LOST: ["💔", "❄️", "⚠️"],
+      _any: ["🎄", "❄️", "🎁"],
+    },
+    phrases: {
+      good: [
+        "НОВОГОДНЕЕ ЧУДО ОТ {NAME}!",
+        "ПОДАРОК ПОД ЁЛОЧКУ — СТРАЙК {NAME}!",
+        "СНЕЖНАЯ ТОЧНОСТЬ, {NAME}!",
+      ],
+      bad: [
+        "ДЕД МОРОЗ ДЕРЖИТ КУЛАЧКИ ЗА {NAME}!",
+        "ЗАГАДАЙ ЖЕЛАНИЕ И ПОВТОРИ, {NAME}!",
+      ],
+      welcome: [
+        "ХО-ХО-ХО! К ПРАЗДНИКУ ПРИСОЕДИНЯЕТСЯ {NAME}!",
+        "ПОДАРОК НА ДОРОЖКЕ — ВСТРЕЧАЕМ {NAME}!",
+      ],
+      farewell: [
+        "С НАСТУПАЮЩИМ, {NAME} · ДО НОВЫХ ВСТРЕЧ!",
+        "ПРАЗДНИЧНАЯ ПАРТИЯ ДЛЯ {NAME} ЗАВЕРШЕНА!",
+      ],
+      eliminated: [
+        "ЗИМНЯЯ СКАЗКА ДЛЯ {NAME} ЗАВЕРШЕНА — СПАСИБО ЗА ИГРУ!",
+        "{NAME} ПОКИДАЕТ НОВОГОДНИЙ ТУРНИР!",
+      ],
+    },
   },
+
   mascots: [
-    { emoji: "🎅", anim: "pulse", quotes: ["ХО-ХО-ХО! СТРАЙК ОТ {NAME}!","ПОДАРОК ДЛЯ {NAME}!"] },
-    { emoji: "❄️", anim: "float", quotes: ["СНЕЖИНКИ АПЛОДИРУЮТ {NAME}!"] },
+    {
+      emoji: "🎅",
+      anim: "patrol",
+      quotes: [
+        "Хо-хо-хо! Страйк ждёт тебя, {NAME}!",
+        "Подарок под ёлочку готов для {NAME}!",
+      ],
+    },
+    {
+      emoji: "❄️",
+      anim: "float",
+      quotes: [
+        "Снежинки аплодируют точному броску {NAME}!",
+      ],
+    },
+    {
+      emoji: "🎄",
+      anim: "pulse",
+      quotes: [
+        "Загадай желание на страйк, {NAME}!",
+      ],
+    },
   ],
+
   ballIndicator: {
     style: "newyear-ornaments",
     custom: {
@@ -64,17 +159,41 @@ const new_year_theme: ThemePlugin = {
       closedCls: "bg-gradient-to-br from-[#fbbf24] to-[#dc2626] border-[#f8fafc] text-white scale-105",
       missCls: "bg-[#060b19] border-[#0284c7] text-[#bae6fd]",
       aimCls: "bg-[#0284c7] border-[#fde047] text-white animate-pulse",
-      readyCls: "bg-[#040814] border-[#7dd3fc]/35 text-[#bae6fd]/45",
+      readyCls: "bg-[#040814] border-[#7dd3fc]/35 text-[#bae6fd]/55",
+      bonusCls: "bg-gradient-to-br from-[#fde047] via-[#38bdf8] to-[#dc2626] border-white text-white scale-105",
       closedIcon: "🎄",
       missIcon: "⛄",
       aimIcon: "❄️",
+      bonusIcon: "🎁",
       label: "🎅 НГ",
       labelColor: "text-[#fde047]",
       shape: "rounded-full",
     },
   },
+
+  pinDeck: {
+    standFill: "#f8fafc",
+    standStroke: "#38bdf8",
+    stripeColor: "#dc2626",
+    numberColor: "#09152b",
+    fallenFill: "#0f2142",
+    fallenStroke: "#fbbf24",
+    fallenNumberColor: "#fde047",
+    deckBorder: "rgba(251,191,36,0.65)",
+    deckGlow: "linear-gradient(to bottom, rgba(56,189,248,0.28), rgba(251,191,36,0.38))",
+    strikeText: "🎄 ПОДАРОК-СТРАЙК!",
+    fallEffect: "sparks",
+  },
+
   audio: {
-    leadWave: "sine", subWave: "triangle", fx: "sleigh_bell", reverbMix: 0.2, rhythmStyle: "royal", tempoBpm: 108, scale: Array.of(392.0,440.0,493.88,523.25,587.33,659.25,783.99,987.77),
+    leadWave: "sine",
+    subWave: "triangle",
+    fx: "sleigh_bell",
+    reverbMix: 0.2,
+    rhythmStyle: "royal",
+    tempoBpm: 112,
+    scale: Array.of(392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 783.99, 987.77),
   },
 };
+
 export default new_year_theme;

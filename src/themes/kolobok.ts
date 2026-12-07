@@ -1,15 +1,24 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Колобок» (Русская Сказка ULTRA+) ═══
+ * Все 11 компонентов самодостаточны внутри этого файла.
+ */
 import type { ThemePlugin } from "./types";
 
 const kolobok_theme: ThemePlugin = {
-  id: "kolobok", name: "Колобок", category: "kids",
-  genre: "Русская сказка", styleLabel: "ULTRA+",
+  id: "kolobok",
+  name: "Колобок",
+  category: "kids",
+  genre: "Русская сказка",
+  styleLabel: "ULTRA+",
   emoji: "🥯",
   previewBg: "linear-gradient(135deg,#fef9c3 0%,#f59e0b 50%,#15803d 100%)",
+
   board: {
     bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
     headerBg: "bg-[#b45309]/95 text-[#fef3c7] border-b-4 border-[#15803d]",
     accent: "bg-gradient-to-r from-[#d97706] to-[#fde047]",
     accentText: "text-[#92400e]",
+    accentGlow: "shadow-none",
     cardBg: "bg-[#fffbeb]/95",
     cardBorder: "border-[#f59e0b] border-2",
     textPrimary: "text-[#451a03]",
@@ -24,9 +33,10 @@ const kolobok_theme: ThemePlugin = {
     tickerText: "text-[#fef3c7]",
     glowColor: "rgba(217,119,6,0.22)",
     fontFamily: "font-serif font-bold",
-    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--kolobok",
     customCss: `.tv-theme-kolobok{background:#d97706}
+.tv-theme-kolobok td[data-active-frame="true"]{background:rgba(21,128,61,.16);box-shadow:inset 0 0 0 1.5px #15803d}
+.tv-theme-kolobok [data-pin-state="fallen"]{animation:kbPinRoll .48s ease-out 1}
 .tv-theme-fx--kolobok{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--kolobok{display:none!important}
 [data-quality="2"] .tv-theme-fx--kolobok{border:3px solid #d977068c}
@@ -38,24 +48,124 @@ const kolobok_theme: ThemePlugin = {
 [data-quality="4"].tv-theme-kolobok::after,[data-quality="5"].tv-theme-kolobok::after,[data-quality="6"].tv-theme-kolobok::after{content:"🥯 КОЛОБОК КАТИТСЯ К ПОБЕДЕ! 🌾";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#78350f,#d97706,#15803d);border:2px solid #fef08a;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:kbBanner 18s ease-in-out infinite}
 @keyframes kbA{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes kbB{0%{transform:translate3d(0,-40px,0)}100%{transform:translate3d(0,24px,0)}}
-@keyframes kbBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
+@keyframes kbBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes kbPinRoll{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(5px,-5px,0) rotate(18deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(12deg) scale(.75);opacity:.4}}`,
   },
+
   idle: {
-    bgClass: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", textClass: "text-[#92400e]",
-    ballClass: "bg-white/15 border-2 border-current",
-    emoji: "🥯", phase2: "КОЛОБОК КАТИТСЯ ПО ДОРОЖКЕ!", cta: "Сказочный бросок — и от лисы уйдёшь!",
+    bgClass: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
+    textClass: "text-[#92400e]",
+    ballClass: "bg-white/40 border-2 border-[#b45309]",
+    emoji: "🥯",
+    phase2: "КОЛОБОК КАТИТСЯ ПО ДОРОЖКЕ!",
+    cta: "Сказочный бросок — и от лисы уйдёшь!",
   },
-  standby: { color: "#d97706", rgb: "217,119,6", second: "#15803d", gradient: "from-yellow-200 via-amber-400 to-green-600" },
-  postGame: { bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]", trophy: "🥯", title: "ВОТ И СКАЗОЧКЕ КОНЕЦ!", subtitle: "КТО ВЫБИЛ БОЛЬШЕ — ТОТ МОЛОДЕЦ!", winnerBadge: "🥯 ГЕРОЙ СКАЗКИ", titleClass: "text-[#92400e]" },
+
+  standby: {
+    color: "#d97706",
+    rgb: "217,119,6",
+    second: "#15803d",
+    gradient: "from-yellow-200 via-amber-400 to-green-600",
+  },
+
+  welcome: {
+    title: "СКАЗКА НАЧИНАЕТСЯ · КАТИСЬ, КОЛОБОК!",
+    subtitle: "По лесной дорожке прямо к страйку · От лисы уйдёшь!",
+    badge: "🥯 РУССКАЯ СКАЗКА",
+    borderColor: "#15803d",
+    glowColor: "rgba(217,119,6,0.75)",
+    emojis: ["🥯", "🦊", "🐻", "🌾"],
+  },
+
+  postGame: {
+    bg: "bg-gradient-to-br from-[#fef9c3] via-[#fde047] to-[#f59e0b]",
+    trophy: "🥯",
+    title: "ВОТ И СКАЗОЧКЕ КОНЕЦ!",
+    subtitle: "КТО ВЫБИЛ БОЛЬШЕ — ТОТ МОЛОДЕЦ!",
+    winnerBadge: "🥯 ГЕРОЙ СКАЗКИ",
+    titleClass: "text-[#92400e]",
+  },
+
   banners: {
-    border: "#d97706", glow: "rgba(217,119,6,0.75)", badge: "🥯 Колобок", anim: "spark",
-    emojis: { STRIKE: ["🥯","🦊","🐻","🌟"], SPARE: ["🌾","🥯","✨"], TURKEY: ["👑","🥯","🌟","🏆"], PERFECT: ["👑","💎","🥯","🌟"], FOUL: ["⚠️","🚫"], _any: ["🥯","🌾"] },
-    phrases: { good: ["И ОТ БАБУШКИ УШЁЛ, И СТРАЙК ВЫБИЛ {NAME}!","СКАЗОЧНЫЙ БРОСОК, {NAME}!","КОЛОБОК КАТИТСЯ К ПОБЕДЕ, {NAME}!"], bad: ["НЕ ПОПАДИСЬ ЛИСЕ, {NAME}!","КАТИСЬ ПО ДОРОЖКЕ, {NAME}!"] },
+    border: "#d97706",
+    glow: "rgba(217,119,6,0.75)",
+    badge: "🥯 Колобок ULTRA+",
+    anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#78350f] via-[#b45309] to-[#15803d]",
+      border: "border-[#fef08a]",
+      text: "text-[#fffbeb]",
+      font: "font-serif font-black tracking-wide",
+    },
+    emojis: {
+      STRIKE: ["🥯", "🦊", "🐻", "🌟", "✨"],
+      DOUBLE: ["🥯", "🥯", "🌟"],
+      TRIPLE: ["🐻", "🥯", "🌟", "🔥"],
+      TURKEY: ["👑", "🥯", "🌟", "🏆", "🐻"],
+      QUAD: ["🌟", "👑", "🥯", "🦊"],
+      FIVE_PLUS: ["✨", "👑", "🥯", "🏆"],
+      PERFECT: ["👑", "💎", "🥯", "🌟", "🏆"],
+      SPARE: ["🌾", "🥯", "✨", "🐰"],
+      SPLIT: ["🌲", "🥯", "🦊"],
+      FOUL: ["🦊", "⚠️", "🚫"],
+      GUTTER: ["🌲", "💨", "🥯"],
+      MISS: ["🦊", "💨", "🥯"],
+      PLAYER_JOINED: ["🥯", "🐰", "🌟", "✨"],
+      PLAYER_LEFT: ["👋", "🥯", "🌾"],
+      PLAYER_ELIMINATED: ["🦊", "🌲", "🥯"],
+      PLAYER_LIFE_LOST: ["💔", "🦊", "⚠️"],
+      _any: ["🥯", "🌾", "🌟"],
+    },
+    phrases: {
+      good: [
+        "И ОТ БАБУШКИ УШЁЛ, И СТРАЙК ВЫБИЛ {NAME}!",
+        "СКАЗОЧНЫЙ БРОСОК, {NAME}!",
+        "КОЛОБОК КАТИТСЯ К ПОБЕДЕ, {NAME}!",
+      ],
+      bad: [
+        "НЕ ПОПАДИСЬ ЛИСЕ, {NAME}!",
+        "КАТИСЬ ПО ДОРОЖКЕ, {NAME}!",
+      ],
+      welcome: [
+        "НОВЫЙ ГЕРОЙ В СКАЗКЕ — ПРИВЕТСТВУЕМ {NAME}!",
+        "ДОБРО ПОЖАЛОВАТЬ НА ЛЕСНУЮ ДОРОЖКУ, {NAME}!",
+      ],
+      farewell: [
+        "СПАСИБО ЗА СКАЗОЧНУЮ ИГРУ, {NAME}!",
+        "ДО НОВОЙ СКАЗКИ, {NAME}!",
+      ],
+      eliminated: [
+        "ЛИСА ПЕРЕХИТРИЛА {NAME} — СПАСИБО ЗА ИГРУ!",
+        "СКАЗКА ДЛЯ {NAME} НА СЕГОДНЯ ОКОНЧЕНА!",
+      ],
+    },
   },
+
   mascots: [
-    { emoji: "🥯", anim: "roll", quotes: ["Я ОТ БАБУШКИ УШЁЛ, {NAME}!","КАЧУСЬ К СТРАЙКУ, {NAME}!"] },
-    { emoji: "🦊", anim: "patrol", quotes: ["ЛИСА НЕ ДОГОНИТ {NAME}!"] },
+    {
+      emoji: "🥯",
+      anim: "float",
+      quotes: [
+        "Я от бабушки ушёл и к страйку качусь, {NAME}!",
+        "Качусь прямо в центр пирамиды, {NAME}!",
+      ],
+    },
+    {
+      emoji: "🦊",
+      anim: "patrol",
+      quotes: [
+        "Лиса не догонит твой шар, {NAME}!",
+      ],
+    },
+    {
+      emoji: "🐻",
+      anim: "pulse",
+      quotes: [
+        "Богатырский бросок ждёт тебя, {NAME}!",
+      ],
+    },
   ],
+
   ballIndicator: {
     style: "kolobok-buns",
     custom: {
@@ -64,17 +174,41 @@ const kolobok_theme: ThemePlugin = {
       closedCls: "bg-gradient-to-br from-[#fde047] to-[#d97706] border-[#fffbeb] text-[#451a03] scale-105",
       missCls: "bg-[#451a03] border-[#92400e] text-[#fde68a]",
       aimCls: "bg-[#15803d] border-[#fef08a] text-white animate-pulse",
-      readyCls: "bg-[#2d1206] border-[#f59e0b]/35 text-[#fde68a]/45",
+      readyCls: "bg-[#2d1206] border-[#f59e0b]/35 text-[#fde68a]/55",
+      bonusCls: "bg-gradient-to-br from-[#fde047] via-[#16a34a] to-[#d97706] border-white text-white scale-105",
       closedIcon: "🥯",
       missIcon: "🦊",
       aimIcon: "🌾",
+      bonusIcon: "👑",
       label: "🥯 СКАЗКА",
       labelColor: "text-[#fde047]",
       shape: "rounded-full",
     },
   },
+
+  pinDeck: {
+    standFill: "#fffbeb",
+    standStroke: "#b45309",
+    stripeColor: "#15803d",
+    numberColor: "#451a03",
+    fallenFill: "#fef3c7",
+    fallenStroke: "#d97706",
+    fallenNumberColor: "#92400e",
+    deckBorder: "rgba(21,128,61,0.65)",
+    deckGlow: "linear-gradient(to bottom, rgba(253,224,71,0.35), rgba(21,128,61,0.35))",
+    strikeText: "🥯 И ОТ ЛИСЫ УШЁЛ!",
+    fallEffect: "sparks",
+  },
+
   audio: {
-    leadWave: "triangle", subWave: "sine", fx: "wood_knock", reverbMix: 0.14, rhythmStyle: "folk", tempoBpm: 104, scale: Array.of(392.0,440.0,493.88,523.25,587.33,659.25,783.99,880.0),
+    leadWave: "triangle",
+    subWave: "sine",
+    fx: "wood_knock",
+    reverbMix: 0.14,
+    rhythmStyle: "folk",
+    tempoBpm: 108,
+    scale: Array.of(392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 783.99, 880.0),
   },
 };
+
 export default kolobok_theme;

@@ -335,6 +335,11 @@ export function StandbyShow({
       return base;
     }
     // Полная автоматическая смена контента (взрослые шоу, детские с маскотами, продажи, реванш, рекорды, тарифы, правила)
+    if (tone === "kids") {
+      const kidsScenes = [0, 2, 8, 10, 5, 13, 14];
+      if (clubRecords.length > 0) kidsScenes.splice(4, 0, 11);
+      return kidsScenes;
+    }
     const all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14];
     if (clubRecords.length > 0) all.splice(5, 0, 11);
     return all;

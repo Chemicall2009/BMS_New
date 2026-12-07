@@ -3502,6 +3502,12 @@ React.useEffect(() => {
         )}
 
         <div className="flex items-center gap-4">
+          {(activeLane as any)?.tone === "kids" && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase tracking-wider shadow-md border-2 border-white">
+              <span>🎈</span>
+              <span>ДЕТСКИЙ РЕЖИМ</span>
+            </div>
+          )}
           {(activeLane as any)?.tone === "adult" && (
             <div className="tv-adult-badge" title="Взрослый режим: нецензурная лексика">
               <span className="tv-adult-18">18+</span>
@@ -3577,6 +3583,7 @@ React.useEffect(() => {
         <NewGameWelcomeOverlay
           data={welcomeData}
           themeId={activeThemeId}
+          tone={(activeLane as any)?.tone || "standard"}
           durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
           onClose={() => setWelcomeData(null)}
         />

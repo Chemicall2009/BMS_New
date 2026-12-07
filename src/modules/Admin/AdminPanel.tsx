@@ -2113,25 +2113,6 @@ export const AdminPanel = ({
                               >
                                 <MaterialIcon name="sports_baseball" className="text-sm" /> Симуляция
                               </button>
-                              <button
-                                onClick={async () => {
-                                  try {
-                                    const r = await fetch(`/api/lanes/${lane.id}/sync_2nd`, { method: "POST" });
-                                    const j = await r.json();
-                                    const ok = j.in_sync !== false;
-                                    window.dispatchEvent(new CustomEvent("bowsys:toast", {
-                                      detail: { text: ok ? "2ND синхронизирован" : `Sync: ${j.action}`, kind: ok ? "success" : "error" }
-                                    }));
-                                  } catch {
-                                    window.dispatchEvent(new CustomEvent("bowsys:toast", {
-                                      detail: { text: "Не удалось синхронизировать 2ND", kind: "error" }
-                                    }));
-                                  }
-                                }}
-                                className="py-2 px-2.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl font-bold uppercase tracking-wider text-[10px] transition-all flex items-center justify-center gap-1 border border-amber-200 whitespace-nowrap"
-                              >
-                                <MaterialIcon name="sync" className="text-sm" /> Сверка 2ND
-                              </button>
                             </div>
                           )}
                         </>

@@ -21,7 +21,8 @@ export interface ThemePostGameConfig {
 export interface ThemeBannerConfig {
   border?: string; glow?: string;
   anim?: "spark" | "float" | "shake" | "pulse" | "disco";
-  badge?: string; accentColor?: string; accentSecondary?: string;
+  badge?: string;
+  bannerStyle?: { bg?: string; border?: string; text?: string; font?: string }; accentColor?: string; accentSecondary?: string;
   emojis?: Partial<Record<"STRIKE"|"SPARE"|"TURKEY"|"PERFECT"|"FOUL"|"PLAYER_JOINED"|"PLAYER_LEFT"|"_any", string[]>>;
   phrases?: { good?: string[]; bad?: string[] };
 }
@@ -59,6 +60,18 @@ export interface ThemeBallIndicatorConfig {
   };
 }
 
+export interface ThemeWelcomeConfig {
+  title?: string; subtitle?: string; badge?: string;
+  borderColor?: string; glowColor?: string; emojis?: string[];
+}
+
+export interface ThemePinDeckConfig {
+  standFill?: string; standStroke?: string; stripeColor?: string; numberColor?: string;
+  fallenFill?: string; fallenStroke?: string; fallenNumberColor?: string;
+  deckBorder?: string; deckGlow?: string; strikeText?: string;
+  fallEffect?: "glitch" | "sparks" | "shatter" | "fade";
+}
+
 export interface ThemePlugin {
   id: string; name: string;
   category?: "classic"|"kids"|"games"|"movies"|"sport"|"custom";
@@ -66,6 +79,8 @@ export interface ThemePlugin {
   board: ThemeBoardConfig;
   idle?: ThemeIdleConfig;
   standby?: ThemeStandbyAccent;
+  welcome?: ThemeWelcomeConfig;
+  pinDeck?: ThemePinDeckConfig;
   postGame?: ThemePostGameConfig;
   banners?: ThemeBannerConfig;
   mascots?: ThemeMascotItem[];

@@ -127,3 +127,18 @@
 • tempoBpm: темп фонового грува в ударах в минуту (95–140).
 • scale: массив из 8 частот звукоряда в герцах, записанный через Array.of(...) для безопасной вставки через терминал.
 Хотите, чтобы я сохранил эту полную документацию в файл src/themes/README.md в репозитории, или сразу сгенерировать следующую новую тему по этому стандарту?
+
+
+## Золотой референс: src/themes/cyberpunk-neon.ts (11 компонентов)
+
+1. Разметка/типографика — `board.fontFamily`, `cardBorder`, `tableRowActive`
+2. Палитра — `board` + `previewBg`
+3. GPU-эффекты — `board.customCss`, `z-index: 1`, `data-quality="1..6"`
+4. Частицы — `::before`/`::after`, POT 256×256, уникальная геометрия
+5. Анимации — `@keyframes` с префиксом темы, только `translate3d` + `opacity`
+6. Индикатор бросков — `ballIndicator.custom`
+7. Приветствие новой игры — `welcome: { title, subtitle, badge, borderColor, glowColor, emojis }`
+8. Итоги/награждение — `postGame`
+9. Баннеры событий — `banners` + `bannerStyle`, включая `PLAYER_JOINED`/`PLAYER_LEFT`/`PLAYER_ELIMINATED`/`PLAYER_LIFE_LOST`
+10. Маскоты — `mascots`
+11. Треугольник кеглей в футере — `pinDeck: { standFill, standStroke, stripeColor, numberColor, fallenFill, fallenStroke, fallenNumberColor, deckBorder, deckGlow, strikeText, fallEffect: "glitch"|"sparks"|"shatter"|"fade" }`

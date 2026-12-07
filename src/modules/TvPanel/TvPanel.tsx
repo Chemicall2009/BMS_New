@@ -1418,6 +1418,7 @@ function NewGameWelcomeOverlay({
   const bannerStyle = THEME_BANNER_STYLE[themeId] || {};
   const emojiPool: string[] =
     (safeTone === "kids" && KIDS_THEME_MASCOTS[themeId]) ||
+    (Array.isArray(plWelcome?.emojis) && plWelcome.emojis.length ? plWelcome.emojis : null) ||
     THEME_EMOJI[themeId]?.STRIKE ||
     THEME_EMOJI[themeId]?._any ||
     ["🎳", "✨", "🔥", "🏆"];
@@ -1427,19 +1428,21 @@ function NewGameWelcomeOverlay({
   const emTop1 = emojiPool.at(2) || emLeft;
   const emTop2 = emojiPool.at(3) || emRight;
 
+  const plWelcome = (PLUGIN_THEMES[themeId] as any)?.welcome;
+
   const welcomeTitle =
     safeTone === "kids"
       ? "УРА! НАЧИНАЕМ СУПЕР-ИГРУ!"
       : safeTone === "adult"
         ? "ПОГНАЛИ ЕБАШИТЬ КЕГЛИ!"
-        : "ДОБРО ПОЖАЛОВАТЬ В ИГРУ!";
+        : (plWelcome?.title || "ДОБРО ПОЖАЛОВАТЬ В ИГРУ!");
 
   const subHint =
     safeTone === "kids"
       ? "Кати шар и сбивай все кегли · Удачи!"
       : safeTone === "adult"
         ? "🔞 Режим 18+ активирован · Покажи кто тут батя!"
-        : "Удачной игры · Экран закроется автоматически";
+        : (plWelcome?.subtitle || "Удачной игры · Экран закроется автоматически");
 
   const costStr = tariffPrice > 0
     ? `${totalCost.toLocaleString("ru-RU")} ₽`
@@ -3737,6 +3740,12 @@ React.useEffect(() => {
               const standing = Array.isArray(activeLane.standingPins)
                 ? activeLane.standingPins
                 : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+              const plPinDeck = (PLUGIN_THEMES[activeThemeId] as any)?.pinDeck || {};
+              const _fx = plPinDeck.fallEffect || "fade";
+              const fallenClass = _fx === "glitch" ? "tv-pin-fall-anim opacity-40 scale-75 -skew-x-12 brightness-125"
+                : _fx === "sparks" ? "tv-pin-fall-anim opacity-35 scale-75 rotate-12"
+                : _fx === "shatter" ? "tv-pin-fall-anim opacity-25 scale-50 -rotate-12"
+                : "tv-pin-fall-anim opacity-30 scale-75";
               const isStanding = (p: number) => standing.includes(p);
               const remainingCount = (standing || []).length;
               return (
@@ -3744,8 +3753,8 @@ React.useEffect(() => {
                   <div className="relative w-32 h-24 flex flex-col items-center justify-center py-1 select-none shrink-0">
                     {/* Более низкий фронтально-перспективный ракурс пиндека */}
                     <div
-                      className="absolute inset-x-0.5 bottom-1 h-12 rounded-xl border border-white/15 bg-gradient-to-b from-white/[0.03] to-white/[0.14] pointer-events-none"
-                      style={{ transform: "perspective(180px) rotateX(28deg)", transformOrigin: "bottom center" }}
+                      className="absolute inset-x-0.5 bottom-1 h-12 rounded-xl border pointer-events-none transition-all duration-300"
+                      style={{ transform: "perspective(180px) rotateX(28deg)", transformOrigin: "bottom center", borderColor: plPinDeck.deckBorder || "rgba(255,255,255,0.15)", background: (remainingCount === 0 && plPinDeck.deckGlow) ? plPinDeck.deckGlow : "linear-gradient(to bottom, rgba(255,255,255,0.03), rgba(255,255,255,0.14))" }}
                     />
                     {/* 4 плотных ряда от дальнего (7-10) к переднему (1) — без обрезки сверху и снизу */}
                     {[
@@ -3767,7 +3776,7 @@ React.useEffect(() => {
                               title={`Кегля ${p}: ${up ? "стоит" : "сбита"}`}
                               className={cn(
                                 "relative flex flex-col items-center transition-all duration-300",
-                                up ? "tv-pin-stand-anim opacity-100" : "tv-pin-fall-anim opacity-30 scale-75"
+                                up ? "tv-pin-stand-anim opacity-100" : fallenClass
                               )}
                             >
                               {/* Крупный силуэт кегли с низким углом обзора */}
@@ -3775,13 +3784,13 @@ React.useEffect(() => {
                                 <ellipse cx="12" cy="35" rx="7" ry="2.3" fill="rgba(0,0,0,0.45)" />
                                 <path
                                   d="M12 2 C9.2 2 8.2 5 8.5 8.5 C8.8 11 9.5 13 9.2 15.5 C8.6 19 6.2 23 6.2 28.5 C6.2 32.5 8.5 34.5 12 34.5 C15.5 34.5 17.8 32.5 17.8 28.5 C17.8 23 15.4 19 14.8 15.5 C14.5 13 15.2 11 15.5 8.5 C15.8 5 14.8 2 12 2 Z"
-                                  fill={up ? "#f8fafc" : "#64748b"}
-                                  stroke={up ? "#cbd5e1" : "#475569"}
+                                  fill={up ? (plPinDeck.standFill || "#f8fafc") : (plPinDeck.fallenFill || "#64748b")}
+                                  stroke={up ? (plPinDeck.standStroke || "#cbd5e1") : (plPinDeck.fallenStroke || "#475569")}
                                   strokeWidth="1.2"
                                 />
                                 {/* Красные полоски на горлышке */}
-                                <rect x="9.1" y="11.2" width="5.8" height="1.3" rx="0.6" fill={up ? "#ef4444" : "#94a3b8"} />
-                                <rect x="9.0" y="13.4" width="6.0" height="1.3" rx="0.6" fill={up ? "#ef4444" : "#94a3b8"} />
+                                <rect x="9.1" y="11.2" width="5.8" height="1.3" rx="0.6" fill={up ? (plPinDeck.stripeColor || "#ef4444") : (plPinDeck.fallenStroke || "#94a3b8")} />
+                                <rect x="9.0" y="13.4" width="6.0" height="1.3" rx="0.6" fill={up ? (plPinDeck.stripeColor || "#ef4444") : (plPinDeck.fallenStroke || "#94a3b8")} />
                                 {/* Номер кегли */}
                                 <text
                                   x="12"
@@ -3789,7 +3798,7 @@ React.useEffect(() => {
                                   textAnchor="middle"
                                   fontSize="7.5"
                                   fontWeight="900"
-                                  fill={up ? "#0f172a" : "#e2e8f0"}
+                                  fill={up ? (plPinDeck.numberColor || "#0f172a") : (plPinDeck.fallenNumberColor || "#e2e8f0")}
                                 >
                                   {p}
                                 </text>
@@ -3804,7 +3813,7 @@ React.useEffect(() => {
                     <div key={remainingCount} className="animate-[tvPinPop_0.3s_ease-out] space-y-0.5">
                       <p className="text-xl xl:text-2xl font-black leading-tight whitespace-nowrap">{remainingCount} СТОИТ</p>
                       <p className={cn("text-xs font-bold uppercase tracking-wider leading-tight whitespace-nowrap", theme.accentText)}>
-                        {remainingCount === 0 ? "Страйк / Спэр!" : `Сбито: ${10 - remainingCount}`}
+                        {remainingCount === 0 ? (plPinDeck.strikeText || "Страйк / Спэр!") : `Сбито: ${10 - remainingCount}`}
                       </p>
                     </div>
                   </div>

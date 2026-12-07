@@ -88,6 +88,91 @@ function LaneToneSelector({ laneId, currentTone }: {
     </div>
   );
 }
+function LaneSpecialModeSelector({ lane, allLanes }: { lane: any; allLanes: any }) {
+  const mode = String(lane?.mode || "time");
+  const curVal = mode === "lane_vs_lane" ? "lane_vs_lane" : mode === "elimination" ? "elimination" : "normal";
+  const vsLanes: number[] = Array.isArray(lane?.vsLanes) ? lane.vsLanes : [];
+  const oppDefault = vsLanes.find((x) => Number(x) !== Number(lane?.id));
+  const [targetLane, setTargetLane] = React.useState<string>(oppDefault ? String(oppDefault) : "");
+  const [vsScoring, setVsScoring] = React.useState<string>(lane?.vsScoring === "avg" ? "avg" : "sum");
+  const [elimRule, setElimRule] = React.useState<string>(lane?.eliminationRule === "lives" ? "lives" : "knockout");
+  const [busy, setBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    const opp = (Array.isArray(lane?.vsLanes) ? lane.vsLanes : []).find((x: any) => Number(x) !== Number(lane?.id));
+    if (opp) setTargetLane(String(opp));
+    if (lane?.vsScoring) setVsScoring(lane.vsScoring === "avg" ? "avg" : "sum");
+    if (lane?.eliminationRule) setElimRule(lane.eliminationRule === "lives" ? "lives" : "knockout");
+  }, [lane?.mode, lane?.vsLanes, lane?.vsScoring, lane?.eliminationRule, lane?.id]);
+
+  const otherLanes = React.useMemo(() => {
+    const arr = Array.isArray(allLanes) ? allLanes : Object.values(allLanes || {});
+    return arr.filter((l: any) => l && Number(l.id) !== Number(lane?.id));
+  }, [allLanes, lane?.id]);
+
+  const apply = async (nm: string, tgt?: string, sc?: string, rl?: string) => {
+    setBusy(true);
+    try {
+      const tId = Number(tgt ?? targetLane);
+      if (nm === "lane_vs_lane" && !tId) { alert("Выберите дорожку-соперника!"); return; }
+      const r = await fetch(`/api/lanes/${lane.id}/special-mode`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: nm === "normal" ? "time" : nm, target_lane_id: tId || undefined,
+          vs_scoring: sc ?? vsScoring, elimination_rule: rl ?? elimRule }),
+      });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j?.detail || `Ошибка (${r.status})`); }
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="space-y-1.5 pt-1 border-t border-slate-100">
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">Формат</span>
+        <select value={curVal} disabled={busy}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === "lane_vs_lane") {
+              const auto = targetLane || (otherLanes[0]?.id ? String(otherLanes[0].id) : "");
+              if (auto) { setTargetLane(auto); apply("lane_vs_lane", auto, vsScoring, elimRule); }
+              else alert("Нет других дорожек для дуэли");
+            } else apply(v, targetLane, vsScoring, elimRule);
+          }}
+          className="flex-1 min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold outline-none focus:border-blue-500 cursor-pointer disabled:opacity-50">
+          <option value="normal">🎳 Обычный</option>
+          <option value="lane_vs_lane">⚔️ Дорожка на дорожку</option>
+          <option value="elimination">💀 Игра на вылет</option>
+        </select>
+      </div>
+      {curVal === "lane_vs_lane" && (
+        <div className="grid grid-cols-2 gap-1.5 bg-indigo-50/80 p-1.5 rounded-lg border border-indigo-200">
+          <select value={targetLane} disabled={busy}
+            onChange={(e) => { setTargetLane(e.target.value); apply("lane_vs_lane", e.target.value, vsScoring, elimRule); }}
+            className="px-1.5 py-1 bg-white border border-indigo-200 rounded text-[10px] font-black text-indigo-900 outline-none">
+            <option value="">Соперник...</option>
+            {otherLanes.map((ol: any) => (<option key={ol.id} value={ol.id}>vs Дор. {ol.id}</option>))}
+          </select>
+          <select value={vsScoring} disabled={busy}
+            onChange={(e) => { setVsScoring(e.target.value); apply("lane_vs_lane", targetLane, e.target.value, elimRule); }}
+            className="px-1.5 py-1 bg-white border border-indigo-200 rounded text-[10px] font-black text-indigo-900 outline-none">
+            <option value="sum">Сумма очков</option>
+            <option value="avg">Средний балл</option>
+          </select>
+        </div>
+      )}
+      {curVal === "elimination" && (
+        <div className="bg-rose-50/80 p-1.5 rounded-lg border border-rose-200">
+          <select value={elimRule} disabled={busy}
+            onChange={(e) => { setElimRule(e.target.value); apply("elimination", targetLane, vsScoring, e.target.value); }}
+            className="w-full px-2 py-1 bg-white border border-rose-200 rounded text-[10px] font-black text-rose-900 outline-none">
+            <option value="knockout">💀 Вылет после каждого фрейма</option>
+            <option value="lives">❤️ Режим 3 жизни (вылет при 0)</option>
+          </select>
+        </div>
+      )}
+    </div>
+  );
+}
+
 async function setLaneTone(laneId: number, tone: string) {
   try {
     await fetch(`/api/lanes/${laneId}/tone`, {
@@ -1924,6 +2009,7 @@ export const AdminPanel = ({
                     <div className="space-y-2">
                       <LaneThemeSelector laneId={lane.id} currentTheme={(lane as any).theme} onChange={async (t: string) => { await setLaneTheme(lane.id, t); }} />
                       <LaneToneSelector laneId={lane.id} currentTone={(lane as any).tone} />
+                      <LaneSpecialModeSelector lane={lane} allLanes={lanes} />
                     </div>
 
                     {/* 4. КНОПКИ УПРАВЛЕНИЯ */}

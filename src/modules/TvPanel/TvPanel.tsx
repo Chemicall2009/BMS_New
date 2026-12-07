@@ -3078,7 +3078,54 @@ React.useEffect(() => {
     ? `${hh.toString().padStart(2, '0')}:${mm.toString().padStart(2, '0')}:00`
     : `${mm.toString().padStart(2, '0')}:00`;
 
-  const totalTeamScore = players.reduce((sum, p) => sum + calcPlayerScore(p), 0);
+  const isLaneVsLane = Boolean(
+    (activeLane as any)?.battleId || (activeLane as any)?.battle_id ||
+    (activeLane as any)?.vsLane || (activeLane as any)?.vs_lane ||
+    ["vs","battle","lane_vs_lane"].includes(String((activeLane as any)?.mode || ""))
+  );
+  const isEliminationMode = String((activeLane as any)?.mode || "") === "elimination";
+  const eliminationRule = String((activeLane as any)?.eliminationRule || (activeLane as any)?.elimination_rule || "knockout");
+  const rawTeamSum = players.reduce((sum, p) => sum + calcPlayerScore(p), 0);
+  const totalTeamScore = (isLaneVsLane && (activeLane as any)?.vsScoring === "avg" && players.length > 0)
+    ? Math.round(rawTeamSum / players.length) : rawTeamSum;
+  const [vsOpponentInfo, setVsOpponentInfo] = React.useState<{ id: number; name: string; score: number } | null>(null);
+  React.useEffect(() => {
+    if (!isLaneVsLane) { setVsOpponentInfo(null); return; }
+    const vsList: number[] = Array.isArray((activeLane as any)?.vsLanes) ? (activeLane as any).vsLanes : [];
+    const oppId = vsList.find((x) => Number(x) !== Number(activeLane?.id));
+    if (!oppId) return;
+    let cancelled = false;
+    const pollOpp = async () => {
+      try {
+        const r = await fetch(`/api/lanes/${oppId}?_t=${Date.now()}`, { cache: "no-store" });
+        if (!r.ok) return;
+        const j = await r.json();
+        const ol = j?.lane || j;
+        if (!ol || cancelled) return;
+        const oP = Array.isArray(ol.players) ? ol.players : [];
+        const oSum = oP.reduce((s: number, pl: any) => s + calcPlayerScore(pl), 0);
+        const oSc = (ol.vsScoring === "avg" && oP.length > 0) ? Math.round(oSum / oP.length) : oSum;
+        setVsOpponentInfo({ id: Number(oppId), name: String(ol.teamName || `Дор. ${oppId}`), score: oSc });
+      } catch {}
+    };
+    pollOpp();
+    const iv = setInterval(pollOpp, 2500);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [isLaneVsLane, activeLane?.id, (activeLane as any)?.vsLanes]);
+  const dangerPlayerName = React.useMemo(() => {
+    if (!isEliminationMode) return "";
+    const alive = players.filter((pl: any) => !pl?.eliminated);
+    if (alive.length <= 1) return "";
+    const curF = Math.max(1, Number((activeLane as any)?.currentFrame ?? 1));
+    const sc = alive.map((pl: any) => {
+      const fo = (pl.frames || [])[curF - 1];
+      const fp = fo ? (typeof fo.frame_score === "number" ? fo.frame_score : (fo.rolls || []).reduce((a: number, b: number) => a + b, 0)) : 999;
+      return { name: pl.name, fp, tot: calcPlayerScore(pl) };
+    });
+    if (!sc.some((x) => x.fp < 999)) return "";
+    sc.sort((a, b) => (a.fp - b.fp) || (a.tot - b.tot));
+    return sc[0]?.name || "";
+  }, [isEliminationMode, players, (activeLane as any)?.currentFrame]);
 
   const rawSpdCms = typeof activeLane.spd_cms === 'number' && !isNaN(activeLane.spd_cms) ? activeLane.spd_cms : 700;
   const speedScale = Number((settings as any)?.gameSettings?.ballSpeedScale ?? 1) || 1;
@@ -3420,14 +3467,18 @@ React.useEffect(() => {
           >
             {audioBlocked ? "🔇 Включить звук" : (tvSounds.isEnabled ? "🔊" : "🔇")}
           </button>
-          {Boolean(
-            (activeLane as any)?.vsLane || (activeLane as any)?.vs_lane ||
-            (activeLane as any)?.battleId || (activeLane as any)?.battle_id ||
-            (activeLane as any)?.matchId || (activeLane as any)?.match_id ||
-            (activeLane as any)?.laneBattle ||
-            ["vs","battle","lane_vs_lane"].includes(String((activeLane as any)?.mode || ""))
-          ) && (
+          {isLaneVsLane && (
             <>
+            {vsOpponentInfo && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/45 border border-white/20">
+                <span className="text-[11px] font-black text-white tabular-nums">⚔️ {String((activeLane as any)?.teamName || `Дор. ${activeLane?.id}`)}: {totalTeamScore}</span>
+                <span className="text-[9px] font-black text-white/50">VS</span>
+                <span className="text-[11px] font-black text-white/85 tabular-nums">{vsOpponentInfo.name}: {vsOpponentInfo.score}</span>
+                <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-black tabular-nums", totalTeamScore >= vsOpponentInfo.score ? "bg-emerald-500/25 text-emerald-300" : "bg-rose-500/25 text-rose-300")}>
+                  {totalTeamScore >= vsOpponentInfo.score ? `+${totalTeamScore - vsOpponentInfo.score}` : `${totalTeamScore - vsOpponentInfo.score}`}
+                </span>
+              </div>
+            )}
               <div className="text-right">
               <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Текущий счет</p>
               <p className={cn("text-3xl font-black tabular-nums", theme.accentText, scoreBump && "tv-score-bump")}>
@@ -3502,7 +3553,7 @@ React.useEffect(() => {
                       className={cn(
                         "border-b border-white/5 transition-colors group",
                         players.length <= 2 && "h-28 xl:h-32",
-                        isCurrent ? cn(theme.tableRowActive, "tv-row-current") : theme.tableRowHover
+                        (player as any)?.eliminated ? "opacity-45 grayscale bg-black/25" : (isCurrent ? cn(theme.tableRowActive, "tv-row-current") : theme.tableRowHover)
                       )}
                     >
                       <td className="py-4 px-6 tv-player-cell">
@@ -3524,6 +3575,21 @@ React.useEffect(() => {
                             {isLeader && (
                               <span className="text-[9px] text-yellow-500 font-black uppercase tracking-widest flex items-center gap-1">
                                 <IconTrophy className="inline-block w-3 h-3 -mt-0.5" /> Лидер
+                              </span>
+                            )}
+                            {isEliminationMode && eliminationRule === "lives" && !(player as any)?.eliminated && (
+                              <span className="text-[11px] leading-none shrink-0">
+                                {"❤️".repeat(Math.max(0, Math.min(3, Number((player as any)?.lives ?? 3))))}{"🖤".repeat(Math.max(0, 3 - Math.min(3, Number((player as any)?.lives ?? 3))))}
+                              </span>
+                            )}
+                            {(player as any)?.eliminated && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-600/85 text-white text-[9px] font-black uppercase shrink-0">
+                                💀 Выбыл{(player as any)?.place ? ` · #${(player as any).place}` : ""}
+                              </span>
+                            )}
+                            {isEliminationMode && !(player as any)?.eliminated && dangerPlayerName === player.name && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/85 text-slate-950 text-[9px] font-black uppercase shrink-0 animate-pulse">
+                                ⚠️ Зона вылета
                               </span>
                             )}
                           </div>

@@ -388,6 +388,35 @@ const jdm_theme: ThemePlugin = {
     rhythmStyle: "racing",
     tempoBpm: 140,
     scale: Array.of(246.94, 293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 739.99),
+    strikeJingle: {
+      notes: [220.0, 246.94, 293.66, 329.63, 440.0, 493.88, 659.25],
+      durs: [0.09, 0.09, 0.09, 0.1, 0.1, 0.12, 0.25],
+      wave: "sawtooth",
+      subWave: "square",
+      slide: 1.08,
+    },
+    welcomeJingle: {
+      notes: [220.0, 329.63, 440.0, 659.25],
+      durs: [0.1, 0.1, 0.12, 0.22],
+      wave: "sawtooth",
+    },
+    missJingle: {
+      notes: [329.63, 246.94, 164.81, 110.0],
+      durs: [0.11, 0.11, 0.13, 0.24],
+      wave: "sawtooth",
+    },
+    bgLoop: {
+      notes: [246.94, 369.99, 493.88, 369.99, 329.63, 440.0, 587.33, 493.88],
+      bass: [123.47, 123.47, 185.0, 185.0, 164.81, 164.81, 123.47, 123.47],
+      stepMs: 205,
+      wave: "sawtooth",
+    },
+    sfx: {
+      strike: "turbo_blowoff",
+      spare: "tire_screech",
+      miss: "engine_stall",
+      foul: "redline_limiter",
+    },
   },
 };
 

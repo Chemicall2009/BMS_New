@@ -94,11 +94,11 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
 
             const isClosed = t.status === "closed", isMiss = t.status === "miss", isAim = t.status === "aim";
 
-            const slotCls = isClosed ? (c.closedCls || "bg-cyan-500 border-white text-white scale-105")
+            const slotCls = isClosed ? (isBonus && c.bonusCls ? c.bonusCls : (c.closedCls || "bg-cyan-500 border-white text-white scale-105"))
 
               : isMiss ? (c.missCls || "bg-slate-900 border-slate-700 text-slate-400")
 
-              : isAim ? (c.aimCls || "bg-fuchsia-900/90 border-cyan-300 text-cyan-200 animate-pulse")
+              : isAim ? (isBonus && c.bonusCls ? `${c.bonusCls} animate-pulse` : (c.aimCls || "bg-fuchsia-900/90 border-cyan-300 text-cyan-200 animate-pulse"))
 
               : (c.readyCls || "bg-slate-950 border-fuchsia-500/45 text-fuchsia-200/55");
 
@@ -106,7 +106,7 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
 
               <div key={t.idx} className={`relative w-10 h-10 ${shape} flex items-center justify-center border-2 font-black transition-all duration-300 ${slotCls}`}>
 
-                <span className="text-sm leading-none">{isClosed ? (t.symbol === "X" ? (c.closedIcon || "⚡") : t.symbol) : isMiss ? (c.missIcon || "💨") : isAim ? (c.aimIcon || "🎯") : t.symbol}</span>
+                <span className="text-sm leading-none">{isClosed ? (t.symbol === "X" ? (isBonus && c.bonusIcon ? c.bonusIcon : (c.closedIcon || "⚡")) : t.symbol) : isMiss ? (c.missIcon || "💨") : isAim ? (isBonus && c.bonusIcon ? c.bonusIcon : (c.aimIcon || "🎯")) : t.symbol}</span>
 
               </div>
 
@@ -140,6 +140,7 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
             const isClosed = t.status === "closed";
             const isMiss = t.status === "miss";
             const isAim = t.status === "aim";
+          const isBonus = t.idx === 2;
             return (
               <div key={t.idx} className={["relative w-10 h-11 flex items-center justify-center transition-all duration-300",
                 isAim ? "scale-110 animate-pulse" : isClosed ? "scale-105" : "opacity-65"].join(" ")}>
@@ -186,6 +187,7 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
             const isClosed = t.status === "closed";
             const isMiss = t.status === "miss";
             const isAim = t.status === "aim";
+          const isBonus = t.idx === 2;
             const displaySymbol = (isAim || t.status === "ready") ? (kanjiMap[t.symbol] || t.symbol) : t.symbol;
             return (
               <div key={t.idx} className={[
@@ -610,6 +612,7 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
           const isClosed = t.status === "closed";
           const isMiss = t.status === "miss";
           const isAim = t.status === "aim";
+          const isBonus = t.idx === 2;
           return (
             <div key={t.idx} className={[
               "relative size-9 rounded-full flex items-center justify-center transition-all duration-300 border-2",

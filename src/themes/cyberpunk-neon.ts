@@ -1,17 +1,16 @@
 /**
  * ═══ ЗОЛОТОЙ РЕФЕРЕНС BoWSys v5.33+ · «Киберпанк Неон» ═══
- * ВСЕ 11 компонентов самодостаточны внутри этого файла:
- *  1. Разметка/типографика  2. Палитра  3. GPU-эффекты q=1..6
- *  4. Частицы (кольца/дождь/росчерки, POT 256×256)  5. Анимации cpn*
- *  6. ballIndicator.custom  7. welcome  8. postGame
- *  9. banners + bannerStyle  10. mascots  11. pinDeck
+ * ВСЕ 11 компонентов самодостаточны внутри файла:
+ *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
+ *  4. Частицы (кольца/дождь/росчерки POT 256×256)  5. Анимации cpn*
+ *  6. ballIndicator.custom (+bonusCls/bonusIcon)  7. welcome  8. postGame
+ *  9. banners + bannerStyle (все события)  10. mascots ×3  11. pinDeck
  */
 import type { ThemePlugin } from "./types";
 
 const cyberpunk_neon_theme: ThemePlugin = {
   id: "cyberpunk-neon", name: "Киберпанк Неон", category: "games",
-  genre: "Киберпанк", styleLabel: "ULTRA+",
-  emoji: "🌃",
+  genre: "Киберпанк", styleLabel: "ULTRA+", emoji: "🌃",
   previewBg: "linear-gradient(135deg,#0f0518 0%,#d946ef 52%,#22d3ee 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]",
@@ -35,6 +34,7 @@ const cyberpunk_neon_theme: ThemePlugin = {
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--cyberpunk-neon",
     customCss: `.tv-theme-cyberpunk-neon{background:#0f0518}
+.tv-theme-cyberpunk-neon [data-pin-state="fallen"]{animation:cpnPinGlitch .45s steps(2,end) 1}
 .tv-theme-fx--cyberpunk-neon{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--cyberpunk-neon{display:none!important}
 [data-quality="2"] .tv-theme-fx--cyberpunk-neon{border:3px solid rgba(217,70,239,.55)}
@@ -46,25 +46,21 @@ const cyberpunk_neon_theme: ThemePlugin = {
 [data-quality="5"].tv-theme-cyberpunk-neon::after,[data-quality="6"].tv-theme-cyberpunk-neon::after{content:"🌃 НЕОНОВЫЙ ГОРОД · СИСТЕМА ВЗЛОМАНА! ⚡";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#701a75,#d946ef,#155e75);border:2px solid #67e8f9;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:cpnBanner 18s ease-in-out infinite}
 @keyframes cpnRain{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes cpnGlitch{0%{transform:translate3d(-32px,-16px,0)}100%{transform:translate3d(32px,16px,0)}}
-@keyframes cpnBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
+@keyframes cpnBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes cpnPinGlitch{0%{transform:translate3d(0,0,0) scale(1);opacity:1}35%{transform:translate3d(-5px,2px,0) skewX(-18deg) scale(.9);opacity:.85}70%{transform:translate3d(4px,-2px,0) skewX(14deg) scale(.8);opacity:.55}100%{transform:translate3d(0,0,0) skewX(-12deg) scale(.75);opacity:.4}}`,
   },
-  idle: {
-    bgClass: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]", textClass: "text-cyan-300",
-    ballClass: "bg-fuchsia-500/20 border-2 border-cyan-400/60",
-    emoji: "🌃", phase2: "НЕОНОВЫЙ ГОРОД ПРОСНУЛСЯ!", cta: "Взломай систему и собери все кегли!",
-  },
+  idle: { bgClass: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]", textClass: "text-cyan-300", ballClass: "bg-fuchsia-500/20 border-2 border-cyan-400/60", emoji: "🌃", phase2: "НЕОНОВЫЙ ГОРОД ПРОСНУЛСЯ!", cta: "Взломай систему и собери все кегли!" },
   standby: { color: "#22d3ee", rgb: "34,211,238", second: "#d946ef", gradient: "from-fuchsia-500 via-purple-500 to-cyan-400" },
   welcome: {
     title: "ДОБРО ПОЖАЛОВАТЬ В НЕОН-АРЕНУ!",
     subtitle: "Канал синхронизирован · Удачного взлома кеглей!",
-    badge: "🌃 КИБЕРПАНК 2088",
-    borderColor: "#22d3ee", glowColor: "rgba(217,70,239,0.75)",
+    badge: "🌃 КИБЕРПАНК 2088", borderColor: "#22d3ee", glowColor: "rgba(217,70,239,0.75)",
     emojis: ["🌃","⚡","🤖","💎"],
   },
   postGame: {
-    bg: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]", trophy: "🏆",
-    title: "ЛЕГЕНДА НЕОНА!", subtitle: "СИСТЕМА ВЗЛОМАНА, РЕКОРД УСТАНОВЛЕН!",
-    winnerBadge: "🌃 NEON LEGEND", titleClass: "text-cyan-300",
+    bg: "bg-gradient-to-br from-[#0f0518] via-[#1a0b2e] to-[#051824]", trophy: "🏆", title: "ЛЕГЕНДА НЕОНА!",
+    subtitle: "СИСТЕМА ВЗЛОМАНА · РЕКОРД ЗАФИКСИРОВАН!",
+    winnerBadge: "🌃 NEON LEGEND · 2088", titleClass: "text-cyan-300",
   },
   banners: {
     border: "#22d3ee", glow: "rgba(217,70,239,0.75)", anim: "spark", badge: "🌃 Киберпанк Неон",
@@ -73,11 +69,23 @@ const cyberpunk_neon_theme: ThemePlugin = {
       border: "border-cyan-300", text: "text-cyan-100", font: "font-sans font-black tracking-wider",
     },
     emojis: {
-      STRIKE: ["⚡","🌃","💜","🔥","💥"], SPARE: ["🎯","⚡","✨","💜"],
-      TURKEY: ["👑","⚡","🌃","🏆","💥"], PERFECT: ["💎","⚡","🏆","🌟","👑"],
-      FOUL: ["⚠️","🚫","🔻"], PLAYER_JOINED: ["🤖","⚡","🌃","✨"],
-      PLAYER_LEFT: ["👋","🌃","💫"], PLAYER_ELIMINATED: ["💀","⚡","🌃"],
-      PLAYER_LIFE_LOST: ["💔","⚠️","⚡"], _any: ["🌃","⚡","✨"],
+      STRIKE: ["⚡","🌃","💜","🔥","💥"],
+      DOUBLE: ["⚡","⚡","🌃","💥"],
+      TRIPLE: ["🔥","⚡","🌃","👑"],
+      TURKEY: ["👑","⚡","🌃","🏆","💥"],
+      QUAD: ["💎","⚡","👑","🔥"],
+      FIVE_PLUS: ["🚀","💎","⚡","👑"],
+      PERFECT: ["💎","⚡","🏆","🌟","👑"],
+      SPARE: ["🎯","⚡","✨","💜"],
+      SPLIT: ["🔀","⚡","🎯"],
+      FOUL: ["⚠️","🚫","🔻"],
+      GUTTER: ["🔌","💨","⚡"],
+      MISS: ["📡","💨","⚡"],
+      PLAYER_JOINED: ["🤖","⚡","🌃","✨"],
+      PLAYER_LEFT: ["👋","🌃","💫"],
+      PLAYER_ELIMINATED: ["💀","⚡","🌃"],
+      PLAYER_LIFE_LOST: ["💔","⚠️","⚡"],
+      _any: ["🌃","⚡","✨"],
     },
     phrases: {
       good: ["ВЗЛОМ СИСТЕМЫ ОТ {NAME}!","НЕОНОВЫЙ УДАР, {NAME}!","ЦИФРОВОЙ ПЕРЕВОРОТ, {NAME}!","{NAME} ПРОШЁЛ ФАЕРВОЛ!","ПЕРЕГРУЗКА КЕГЛЕЙ: {NAME}!"],
@@ -88,18 +96,20 @@ const cyberpunk_neon_theme: ThemePlugin = {
     },
   },
   mascots: [
-    { emoji: "🌃", anim: "pulse", quotes: ["ВЗЛОМ СИСТЕМЫ, {NAME}!","ГОРОД ВИДИТ ТВОЙ СТИЛЬ, {NAME}!"] },
-    { emoji: "🤖", anim: "pulse", quotes: ["КЕГЛИ ОБНАРУЖЕНЫ. УНИЧТОЖИТЬ, {NAME}!","РЕЖИМ БОЙЦА АКТИВИРОВАН, {NAME}!"] },
+    { emoji: "🌃", anim: "float", quotes: ["ВЗЛОМ СИСТЕМЫ, {NAME}!","ГОРОД ВИДИТ ТВОЙ СТИЛЬ, {NAME}!"] },
+    { emoji: "🤖", anim: "patrol", quotes: ["КЕГЛИ ОБНАРУЖЕНЫ. УНИЧТОЖИТЬ, {NAME}!","РЕЖИМ БОЙЦА АКТИВИРОВАН, {NAME}!"] },
+    { emoji: "🦾", anim: "pulse", quotes: ["КИБЕР-ПРИЦЕЛ НАВЕДЁН, {NAME}!","ЗАРЯЖАЙ НЕОНОВЫЙ ШАР, {NAME}!"] },
   ],
   ballIndicator: {
-    style: "proleague-broadcast",
+    style: "cyber-hud",
     custom: {
       frameBg: "bg-[#150a24]/95", frameBorder: "border-cyan-400",
       closedCls: "bg-gradient-to-br from-fuchsia-600 to-cyan-400 border-cyan-300 text-white scale-105",
       missCls: "bg-slate-900 border-slate-700 text-slate-400",
       aimCls: "bg-fuchsia-900/90 border-cyan-300 text-cyan-200 animate-pulse",
       readyCls: "bg-slate-950 border-fuchsia-500/45 text-fuchsia-200/55",
-      closedIcon: "⚡", missIcon: "💨", aimIcon: "🎯",
+      bonusCls: "bg-gradient-to-br from-amber-400 via-fuchsia-500 to-cyan-400 border-white text-slate-950 scale-105",
+      closedIcon: "⚡", missIcon: "💨", aimIcon: "🎯", bonusIcon: "💎",
       label: "🌃 NEON", labelColor: "text-cyan-300", shape: "rounded-xl",
     },
   },

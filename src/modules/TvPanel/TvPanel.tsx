@@ -3772,6 +3772,7 @@ React.useEffect(() => {
                           return (
                             <div
                               key={p}
+                              data-pin-state={up ? "stand" : "fallen"}
                               title={`Кегля ${p}: ${up ? "стоит" : "сбита"}`}
                               className={cn(
                                 "relative flex flex-col items-center transition-all duration-300",

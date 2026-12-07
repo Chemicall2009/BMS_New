@@ -436,7 +436,7 @@ export function StandbyShow({
             )}
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden md:inline text-[10px] font-black uppercase tracking-[0.25em] text-white/50">FX · Q{effLevel}</span>
+            <span className="hidden md:inline text-[10px] font-black uppercase tracking-[0.25em] text-white/50">ГРАФИКА · УР. {effLevel}</span>
             <div className="text-[clamp(14px,1.8vw,24px)]">
               <Clock date={now} accent={accent} />
             </div>
@@ -632,9 +632,9 @@ export function StandbyShow({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
                   {[
                     { badge: "10 ФРЕЙМОВ", icon: "📋", title: "Структура партии", desc: "В каждом из 10 фреймов у игрока 2 броска. В 10-м фрейме при страйке или спэре даётся бонусный 3-й бросок." },
-                    { badge: "X · СТРАЙК", icon: "⚡", title: "Все 10 кегль первым шаром", desc: "10 очков плюс бонус за два следующих броска. Серия из 12 страйков даёт максимум — 300 очков!" },
+                    { badge: "Х · СТРАЙК", icon: "⚡", title: "Все 10 кегль первым шаром", desc: "10 очков плюс бонус за два следующих броска. Серия из 12 страйков даёт максимум — 300 очков!" },
                     { badge: "/ · СПЭР", icon: "🎯", title: "Все 10 кегль за два броска", desc: "10 очков плюс очки за следующий первый бросок в новом фрейме." },
-                    { badge: "F · ЗАСТУП", icon: "🚫", title: "Пересечение линии фола", desc: "Бросок засчитывается как 0 сбитых кегль. При заступе на первом броске кегли выставляются заново." },
+                    { badge: "ЗАСТУП (ФОЛ)", icon: "🚫", title: "Пересечение линии фола", desc: "Бросок засчитывается как 0 сбитых кегль. При заступе на первом броске кегли выставляются заново." },
                   ].map((rule) => (
                     <div
                       key={rule.badge}

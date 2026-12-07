@@ -200,7 +200,7 @@ export function PromoShowStage({
           <motion.span animate={anim ? { scale: [1, 1.25, 1] } : undefined} transition={{ duration: 1.2, repeat: Infinity, delay: 0.4 }}>🔥</motion.span>
         </div>
         <h2 className="text-[clamp(34px,min(7vw,9.5vh),104px)] font-black uppercase italic leading-none bg-gradient-to-r from-yellow-200 via-orange-400 to-rose-500 text-transparent bg-clip-text">
-          ПОЙМАЙ СВОЙ STRIKE!
+          ВЫБЕЙ СВОЙ СТРАЙК!
         </h2>
         <div className="flex items-center justify-center gap-4 my-4 text-3xl md:text-5xl">
           {["💥", "🔥", "⚡", "🏆"].map((ic, i) => (
@@ -294,7 +294,7 @@ export function PromoShowStage({
           ⚡ ВЫСОКОЕ НАПРЯЖЕНИЕ НА ДОРОЖКЕ
         </span>
         <h2 className="text-[clamp(34px,min(7vw,9.5vh),104px)] font-black uppercase italic leading-none bg-gradient-to-r from-cyan-200 via-sky-400 to-fuchsia-400 text-transparent bg-clip-text">
-          ELECTRIC STORM
+          ЭЛЕКТРИЧЕСКИЙ ШТОРМ
         </h2>
         <div className="flex items-center justify-center gap-5 my-4">
           <motion.span animate={anim ? { opacity: [0.4, 1, 0.3, 1] } : undefined} transition={{ duration: 0.9, repeat: Infinity }} className="text-4xl md:text-6xl">⚡</motion.span>
@@ -315,7 +315,7 @@ export function PromoShowStage({
           🪩 ТАНЦПОЛ НА КЕГЕЛЬНОЙ ПЛОЩАДКЕ
         </span>
         <h2 className="text-[clamp(34px,min(7vw,9.5vh),104px)] font-black uppercase leading-none bg-gradient-to-r from-fuchsia-300 via-amber-300 to-cyan-300 text-transparent bg-clip-text">
-          PIN PARTY
+          ВЕЧЕРИНКА КЕГЛЕЙ
         </h2>
         <div className="flex items-center justify-center gap-6 my-3">
           <MascotPinKeglyash dancing={anim} size={82} />
@@ -342,7 +342,7 @@ export function PromoShowStage({
           👑 ВЫЗОВ ЧЕМПИОНОВ
         </span>
         <h2 className="text-[clamp(32px,min(6.5vw,9vh),96px)] font-black uppercase leading-none bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-500 text-transparent bg-clip-text">
-          GOLDEN CHALLENGE
+          ЗОЛОТОЙ ВЫЗОВ
         </h2>
         <div className="flex items-center justify-center gap-4 my-4 text-3xl md:text-5xl">
           {["🪙", "🏆", "👑", "🪙"].map((ic, i) => (
@@ -362,14 +362,14 @@ export function PromoShowStage({
     );
   }
 
-  // 10. RAINBOW RACE
+  // 10. РАДУЖНАЯ ГОНКА
   return (
     <div className="w-full max-w-6xl mx-auto text-center flex flex-col items-center justify-center px-4">
       <span className="px-5 py-1.5 rounded-full border border-white/25 bg-white/10 text-white text-xs md:text-base font-black uppercase tracking-[0.3em] mb-3">
         🌈 ВЕСЁЛАЯ ГОНКА ЗА ОЧКАМИ
       </span>
       <h2 className="text-[clamp(32px,min(6.5vw,9vh),96px)] font-black uppercase leading-none bg-gradient-to-r from-rose-400 via-amber-300 to-cyan-400 text-transparent bg-clip-text">
-        RAINBOW RACE
+        РАДУЖНАЯ ГОНКА
       </h2>
       <div className="relative w-full max-w-3xl h-[clamp(80px,12vh,112px)] my-4 flex items-center justify-end px-8 rounded-3xl border border-white/15 bg-slate-900/75 overflow-hidden">
         <div className="absolute inset-x-0 bottom-0 h-2 bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 opacity-70" />

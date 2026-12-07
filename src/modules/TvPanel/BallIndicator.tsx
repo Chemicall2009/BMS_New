@@ -94,6 +94,7 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
 
             const isClosed = t.status === "closed", isMiss = t.status === "miss", isAim = t.status === "aim";
 
+            const isBonus = t.idx === 2;
             const slotCls = isClosed ? (isBonus && c.bonusCls ? c.bonusCls : (c.closedCls || "bg-cyan-500 border-white text-white scale-105"))
 
               : isMiss ? (c.missCls || "bg-slate-900 border-slate-700 text-slate-400")

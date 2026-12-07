@@ -3015,6 +3015,63 @@ React.useEffect(() => {
     return () => clearTimeout(t);
   }, [tvMode]);
 
+  // Хуки дуэли «Дорожка на дорожку» и «Зоны вылета» (строго ДО раннего return заставки)
+  const _laneModeTop = String((lane as any)?.mode || "");
+  const _isVsTop = Boolean(
+    (lane as any)?.vsLane ||
+    (lane as any)?.vs_lane ||
+    (lane as any)?.battleId ||
+    (lane as any)?.battle_id ||
+    (lane as any)?.matchId ||
+    (lane as any)?.match_id ||
+    (lane as any)?.laneBattle ||
+    ["vs", "battle", "lane_vs_lane"].includes(_laneModeTop)
+  );
+  const [vsOpponentInfo, setVsOpponentInfo] = React.useState<{ id: number; name: string; score: number } | null>(null);
+  React.useEffect(() => {
+    if (!_isVsTop) { setVsOpponentInfo(null); return; }
+    const vsList: number[] = Array.isArray((lane as any)?.vsLanes) ? (lane as any).vsLanes : [];
+    const oppId = vsList.find((x) => Number(x) !== Number(lane?.id));
+    if (!oppId) return;
+    let cancelled = false;
+    const pollOpp = async () => {
+      try {
+        const r = await fetch(`/api/lanes/${oppId}?_t=${Date.now()}`, { cache: "no-store" });
+        if (!r.ok) return;
+        const j = await r.json();
+        const ol = j?.lane;
+        if (!ol || cancelled) return;
+        const oPlayers = Array.isArray(ol.players) ? ol.players : [];
+        const oSum = oPlayers.reduce((s: number, pl: any) => s + calcPlayerScore(pl), 0);
+        const oScore = (ol.vsScoring === "avg" && oPlayers.length > 0) ? Math.round(oSum / oPlayers.length) : oSum;
+        setVsOpponentInfo({
+          id: Number(oppId),
+          name: String(ol.teamName || `Дор. ${oppId}`),
+          score: oScore,
+        });
+      } catch {}
+    };
+    pollOpp();
+    const iv = setInterval(pollOpp, 2500);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [_isVsTop, lane?.id, (lane as any)?.vsLanes]);
+
+  const dangerPlayerName = React.useMemo(() => {
+    if (_laneModeTop !== "elimination") return "";
+    const pList = Array.isArray(lane?.players) ? lane.players : [];
+    const alive = pList.filter((pl: any) => !pl?.eliminated);
+    if (alive.length <= 1) return "";
+    const curF = Math.max(1, Number((lane as any)?.currentFrame ?? 1));
+    const sc = alive.map((pl: any) => {
+      const fObj = (pl.frames || [])[curF - 1];
+      const fPts = fObj ? (typeof fObj.frame_score === "number" ? fObj.frame_score : (fObj.rolls || []).reduce((a: number, b: number) => a + b, 0)) : 999;
+      return { name: pl.name, fPts, tot: calcPlayerScore(pl) };
+    });
+    if (!sc.some((s) => s.fPts < 999)) return "";
+    sc.sort((a, b) => (a.fPts - b.fPts) || (a.tot - b.tot));
+    return sc[0]?.name || "";
+  }, [_laneModeTop, lane?.players, (lane as any)?.currentFrame]);
+
   const isDemoBoard = Boolean(urlParams && urlParams.get("demo") === "1");
   if ((!lane || lane.status === "free") && !isDemoBoard) {
     return (
@@ -3088,44 +3145,6 @@ React.useEffect(() => {
   const rawTeamSum = players.reduce((sum, p) => sum + calcPlayerScore(p), 0);
   const totalTeamScore = (isLaneVsLane && (activeLane as any)?.vsScoring === "avg" && players.length > 0)
     ? Math.round(rawTeamSum / players.length) : rawTeamSum;
-  const [vsOpponentInfo, setVsOpponentInfo] = React.useState<{ id: number; name: string; score: number } | null>(null);
-  React.useEffect(() => {
-    if (!isLaneVsLane) { setVsOpponentInfo(null); return; }
-    const vsList: number[] = Array.isArray((activeLane as any)?.vsLanes) ? (activeLane as any).vsLanes : [];
-    const oppId = vsList.find((x) => Number(x) !== Number(activeLane?.id));
-    if (!oppId) return;
-    let cancelled = false;
-    const pollOpp = async () => {
-      try {
-        const r = await fetch(`/api/lanes/${oppId}?_t=${Date.now()}`, { cache: "no-store" });
-        if (!r.ok) return;
-        const j = await r.json();
-        const ol = j?.lane || j;
-        if (!ol || cancelled) return;
-        const oP = Array.isArray(ol.players) ? ol.players : [];
-        const oSum = oP.reduce((s: number, pl: any) => s + calcPlayerScore(pl), 0);
-        const oSc = (ol.vsScoring === "avg" && oP.length > 0) ? Math.round(oSum / oP.length) : oSum;
-        setVsOpponentInfo({ id: Number(oppId), name: String(ol.teamName || `Дор. ${oppId}`), score: oSc });
-      } catch {}
-    };
-    pollOpp();
-    const iv = setInterval(pollOpp, 2500);
-    return () => { cancelled = true; clearInterval(iv); };
-  }, [isLaneVsLane, activeLane?.id, (activeLane as any)?.vsLanes]);
-  const dangerPlayerName = React.useMemo(() => {
-    if (!isEliminationMode) return "";
-    const alive = players.filter((pl: any) => !pl?.eliminated);
-    if (alive.length <= 1) return "";
-    const curF = Math.max(1, Number((activeLane as any)?.currentFrame ?? 1));
-    const sc = alive.map((pl: any) => {
-      const fo = (pl.frames || [])[curF - 1];
-      const fp = fo ? (typeof fo.frame_score === "number" ? fo.frame_score : (fo.rolls || []).reduce((a: number, b: number) => a + b, 0)) : 999;
-      return { name: pl.name, fp, tot: calcPlayerScore(pl) };
-    });
-    if (!sc.some((x) => x.fp < 999)) return "";
-    sc.sort((a, b) => (a.fp - b.fp) || (a.tot - b.tot));
-    return sc[0]?.name || "";
-  }, [isEliminationMode, players, (activeLane as any)?.currentFrame]);
 
   const rawSpdCms = typeof activeLane.spd_cms === 'number' && !isNaN(activeLane.spd_cms) ? activeLane.spd_cms : 700;
   const speedScale = Number((settings as any)?.gameSettings?.ballSpeedScale ?? 1) || 1;

@@ -56,7 +56,7 @@ const pro_league_theme: ThemePlugin = {
     { emoji: "🎯", anim: "salute", quotes: ["ТОЧНОСТЬ РЕШАЕТ, {NAME}!"] },
   ],
   ballIndicator: {
-    style: "proleague-broadcast",
+    style: "proleague-trophy",
     custom: {
       frameBg: "bg-[#0f172a]/95",
       frameBorder: "border-[#e11d48]",

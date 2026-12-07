@@ -169,7 +169,7 @@ const circuit_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "cyber-hud",
+    style: "circuit-chips",
     custom: {
       frameBg: "bg-[#0a1230]/95",
       frameBorder: "border-cyan-400",

@@ -156,7 +156,7 @@ const it_office_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "cyber-hud",
+    style: "it-commits",
     custom: {
       frameBg: "bg-[#04120b]/95",
       frameBorder: "border-emerald-400",

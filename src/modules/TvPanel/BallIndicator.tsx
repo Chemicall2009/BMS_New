@@ -875,6 +875,95 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
     });
   }
 
+  // 27k. ПРО-ЛИГА — Чемпионский Кубок с ручками и постаментом
+  if (style === "proleague-trophy") {
+    return renderWrapper("rounded-xl bg-[#0f172a]/95 border-2 border-[#e11d48]", "🏆 PRO", "text-[#fb7185]", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const cup = m ? "#334155" : c ? "#fbbf24" : a ? "#e11d48" : "#1e293b";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-pulse" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <path d="M12 10 H6 V16 A6 6 0 0 0 12 22 M32 10 H38 V16 A6 6 0 0 1 32 22" fill="none" stroke="#fde047" strokeWidth="2" />
+            <path d="M12 7 H32 V17 A10 10 0 0 1 12 17 Z" fill={cup} stroke="#fff" strokeWidth="1.8" />
+            <rect x="19" y="27" width="6" height="6" fill="#fde047" />
+            <rect x="13" y="33" width="18" height="4.5" rx="1.5" fill="#e11d48" stroke="#fff" strokeWidth="1.2" />
+            <text x="22" y="20" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={c ? "#0f172a" : "#fff"}>{t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27l. НИТРО ГОНЩИК — Баллон закиси азота N2O с вентилем
+  if (style === "nitro-bottles") {
+    return renderWrapper("rounded-xl bg-[#120808]/95 border-2 border-orange-500 font-mono", "🏎️ NITRO", "text-orange-400", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const tank = m ? "#27272a" : c ? "#ea580c" : a ? "#dc2626" : "#1c1917";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-9 h-11 flex items-center justify-center ${a ? "tv-bi-aim-hop" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 36 44" className="w-full h-full">
+            <rect x="15" y="2" width="6" height="4" rx="1" fill="#fde047" />
+            <rect x="12" y="6" width="12" height="3" rx="1" fill="#94a3b8" />
+            <rect x="9" y="9" width="18" height="31" rx="7" fill={tank} stroke="#fdba74" strokeWidth="1.8" />
+            <text x="18" y="28" textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff">{c && t.symbol === "X" ? "🔥" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27m. АЙТИ ОФИС — Ветка Git-коммитов с узлами CI/CD
+  if (style === "it-commits") {
+    return renderWrapper("rounded-xl bg-[#04120b]/95 border-2 border-emerald-400 font-mono", "💻 GIT", "text-emerald-300", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const fill = m ? "#450a0a" : c ? "#10b981" : a ? "#f59e0b" : "#064e3b";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-10 flex items-center justify-center ${a ? "tv-bi-aim-pulse" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 44 40" className="w-full h-full">
+            <line x1="2" y1="20" x2="42" y2="20" stroke="#34d399" strokeWidth="2.5" />
+            <circle cx="22" cy="20" r="13" fill={fill} stroke="#fde047" strokeWidth="2" />
+            <text x="22" y="24" textAnchor="middle" fontSize="10" fontWeight="900" fill={c || a ? "#04120b" : "#fff"}>{c && t.symbol === "X" ? "✓" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27n. МИКРОСХЕМА — Микрочип SMD с контактными ножками
+  if (style === "circuit-chips") {
+    return renderWrapper("rounded-lg bg-[#0a1230]/95 border-2 border-cyan-400 font-mono", "🔌 PCB", "text-cyan-300", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const chip = m ? "#1e1b4b" : c ? "#06b6d4" : a ? "#d946ef" : "#0f172a";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-pulse" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <path d="M14 3 V8 M22 3 V8 M30 3 V8 M14 36 V41 M22 36 V41 M30 36 V41 M3 14 H8 M3 22 H8 M3 30 H8 M36 14 H41 M36 22 H41 M36 30 H41" stroke="#fde047" strokeWidth="2" />
+            <rect x="8" y="8" width="28" height="28" rx="4" fill={chip} stroke="#67e8f9" strokeWidth="2" />
+            <text x="22" y="26" textAnchor="middle" fontSize="10.5" fontWeight="900" fill={c ? "#04120b" : "#fff"}>{c && t.symbol === "X" ? "⚡" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27o. ТОКИО 2088 — Киберпанк-визор со скобками и неоновым ядром
+  if (style === "tokyo-visor") {
+    return renderWrapper("rounded-none bg-[#0d061c]/95 border-2 border-fuchsia-500 font-mono", "🌆 2088", "text-cyan-300", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-10 h-10 flex items-center justify-center border-2 font-black ${
+          c ? "bg-gradient-to-br from-fuchsia-500 to-cyan-400 border-white text-slate-950 tv-bi-closed-glow"
+          : m ? "bg-slate-950 border-fuchsia-950 text-fuchsia-400"
+          : a ? "bg-[#2e1065] border-cyan-300 text-cyan-200 tv-bi-aim-pulse"
+          : "bg-[#070410] border-cyan-500/40 text-cyan-200/55"}`}>
+          <span className="absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t-2 border-l-2 border-amber-300" />
+          <span className="absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b-2 border-r-2 border-amber-300" />
+          <span className="text-sm leading-none">{c ? (t.symbol === "X" ? "⚡" : t.symbol) : m ? "💨" : a ? "🎯" : t.symbol}</span>
+        </div>
+      );
+    });
+  }
+
   // 28. ОСТАЛЬНЫЕ СТИЛИ (Россия, Кубань, Зохан, Единороги, Мульт-арт, Мультики, Пивной Паб, Про-лига)
   const themedStyles: Record<string, {
     frameBg: string; frameBorder: string; closedCls: string; missCls: string; aimCls: string; readyCls: string;

@@ -111,7 +111,7 @@ const tokyo_drift_2088_theme: ThemePlugin = {
     { emoji: "⚡", anim: "pulse", quotes: ["Нитро-ускорение заряжено для {NAME}!"] },
   ],
   ballIndicator: {
-    style: "cyber-hud",
+    style: "tokyo-visor",
     custom: {
       frameBg: "bg-[#0d061c]/95",
       frameBorder: "border-fuchsia-500",

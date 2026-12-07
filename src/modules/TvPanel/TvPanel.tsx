@@ -3976,49 +3976,50 @@ React.useEffect(() => {
         </div>
       )}
 
-      {/* expired: время истекло (крупный читаемый текст + автоскрытие через 45 сек) */}
+      {/* expired: время истекло (крупная таблица итогов + автоскрытие через 45 сек) */}
       {tvMode === "expired" && !postGameVisible && !expiredDismissed && (
         <div
-          className="tv-expired-overlay fixed inset-0 z-[110] flex flex-col items-center justify-center px-6 py-8 bg-slate-950/90 backdrop-blur-md text-white select-none cursor-pointer"
+          className="tv-expired-overlay fixed inset-0 z-[110] flex flex-col items-center justify-center px-4 py-4 md:px-8 md:py-6 bg-slate-950/94 backdrop-blur-md text-white select-none cursor-pointer"
           onClick={() => setExpiredDismissed(true)}
         >
           <div
-            className="w-full max-w-5xl rounded-[2rem] bg-slate-900/95 border-2 border-amber-400/75 shadow-[0_24px_80px_rgba(0,0,0,0.92)] px-8 py-7 md:px-12 md:py-9 flex flex-col items-center text-center cursor-default"
+            className="w-full max-w-[94vw] xl:max-w-7xl rounded-[2rem] bg-slate-900 border-2 border-amber-400/80 shadow-[0_24px_80px_rgba(0,0,0,0.95)] px-6 py-5 md:px-10 md:py-7 flex flex-col items-center text-center cursor-default"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="inline-flex items-center gap-3 px-5 py-1.5 rounded-full bg-rose-600/25 border border-rose-400/60 text-rose-200 font-black uppercase tracking-[0.2em] mb-3"
-                 style={{ fontSize: "clamp(14px, 1.35vw, 22px)" }}>
-              <span>⏳ 00:00</span>
-              <span>•</span>
-              <span>ДОРОЖКА {activeLane?.id}</span>
+            <div className="flex flex-wrap items-center justify-center gap-4 mb-2">
+              <span
+                className="inline-flex items-center gap-2.5 px-4 py-1 rounded-full bg-rose-600/30 border border-rose-400/70 text-rose-100 font-black uppercase tracking-[0.18em]"
+                style={{ fontSize: "clamp(15px, 1.35vw, 22px)" }}
+              >
+                ⏳ 00:00 • ДОРОЖКА {activeLane?.id}
+              </span>
+              <span
+                className="font-bold text-slate-200 tracking-wide"
+                style={{ fontSize: "clamp(16px, 1.5vw, 24px)" }}
+              >
+                Игра приостановлена, счёт сохранён
+              </span>
             </div>
 
             <h2
               className="tv-expired-title font-black uppercase italic tracking-tight text-amber-300 leading-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
-              style={{ fontSize: "clamp(38px, 5.4vw, 84px)" }}
+              style={{ fontSize: "clamp(34px, 4.4vw, 68px)" }}
             >
               ВРЕМЯ ИСТЕКЛО
             </h2>
 
-            <p
-              className="tv-expired-sub mt-2 font-bold text-slate-100 tracking-wide"
-              style={{ fontSize: "clamp(20px, 2.3vw, 36px)" }}
-            >
-              Игра приостановлена, счёт сохранён
-            </p>
-
-            <div className="tv-expired-card w-full mt-6 rounded-2xl bg-slate-950/90 border border-white/15 p-5 md:p-6">
+            <div className="tv-expired-card w-full mt-4 rounded-2xl bg-slate-950 border-2 border-white/15 p-4 md:p-6 shadow-inner">
               <h3
-                className="font-black uppercase tracking-[0.22em] text-cyan-300 mb-4"
-                style={{ fontSize: "clamp(16px, 1.6vw, 26px)" }}
+                className="font-black uppercase tracking-[0.2em] text-cyan-300 mb-3"
+                style={{ fontSize: "clamp(20px, 2vw, 32px)" }}
               >
                 🏆 ИТОГИ ИГРЫ
               </h3>
 
               {expiredRows.length === 0 ? (
                 <p
-                  className="tv-expired-empty py-6 font-bold text-slate-300"
-                  style={{ fontSize: "clamp(20px, 2.1vw, 32px)" }}
+                  className="tv-expired-empty py-8 font-black text-slate-200"
+                  style={{ fontSize: "clamp(24px, 2.6vw, 40px)" }}
                 >
                   Игра не была начата
                 </p>
@@ -4026,31 +4027,58 @@ React.useEffect(() => {
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr
-                      className="border-b-2 border-white/15 text-slate-300 uppercase font-black tracking-wider"
-                      style={{ fontSize: "clamp(14px, 1.35vw, 22px)" }}
+                      className="bg-white/10 border-b-2 border-amber-400/40 text-amber-200 uppercase font-black tracking-wider"
+                      style={{ fontSize: "clamp(17px, 1.65vw, 26px)" }}
                     >
-                      <th className="py-2.5 px-3 w-[10%] text-center">#</th>
-                      <th className="py-2.5 px-3">Игрок</th>
-                      <th className="py-2.5 px-3 text-right">Счёт</th>
-                      <th className="py-2.5 px-3 text-center">Страйки</th>
-                      <th className="py-2.5 px-3 text-center">Спэры</th>
+                      <th className="py-3.5 px-4 w-[10%] text-center">#</th>
+                      <th className="py-3.5 px-4 w-[42%]">Игрок</th>
+                      <th className="py-3.5 px-5 w-[18%] text-right">Счёт</th>
+                      <th className="py-3.5 px-4 w-[15%] text-center">Страйки</th>
+                      <th className="py-3.5 px-4 w-[15%] text-center">Спэры</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {expiredRows.slice(0, 8).map((r: any) => (
+                    {expiredRows.slice(0, 8).map((r: any, idx: number) => (
                       <tr
                         key={r.name + r.place}
                         className={cn(
-                          "border-b border-white/10 font-black",
-                          r.place === 1 ? "is-first bg-amber-400/15 text-amber-200" : "text-white"
+                          "border-b border-white/12 font-black transition-colors",
+                          r.place === 1
+                            ? "is-first bg-amber-400/20 text-white"
+                            : idx % 2 === 1
+                              ? "bg-white/[0.04] text-slate-100"
+                              : "text-white"
                         )}
-                        style={{ fontSize: "clamp(20px, 2.2vw, 34px)" }}
+                        style={{
+                          fontSize:
+                            expiredRows.length > 5
+                              ? "clamp(22px, 2.3vw, 36px)"
+                              : "clamp(26px, 2.8vw, 44px)",
+                        }}
                       >
-                        <td className="py-2.5 px-3 text-center">{r.place === 1 ? "🥇" : r.place}</td>
-                        <td className="py-2.5 px-3 uppercase italic truncate max-w-[280px]">{r.name}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-amber-300">{r.score}</td>
-                        <td className="py-2.5 px-3 text-center tabular-nums text-emerald-300">{r.strikes}</td>
-                        <td className="py-2.5 px-3 text-center tabular-nums text-cyan-300">{r.spares}</td>
+                        <td className="py-3.5 px-4 text-center leading-tight">
+                          {r.place === 1 ? "🥇" : r.place === 2 ? "🥈" : r.place === 3 ? "🥉" : r.place}
+                        </td>
+                        <td className="py-3.5 px-4 uppercase italic tracking-tight truncate max-w-[38vw] leading-tight">
+                          {r.name}
+                        </td>
+                        <td
+                          className="py-3.5 px-5 text-right tabular-nums font-black text-amber-300 leading-tight"
+                          style={{
+                            fontSize:
+                              expiredRows.length > 5
+                                ? "clamp(26px, 2.7vw, 42px)"
+                                : "clamp(30px, 3.3vw, 52px)",
+                          }}
+                        >
+                          {r.score}
+                        </td>
+                        <td className="py-3.5 px-4 text-center tabular-nums text-emerald-300 leading-tight">
+                          {r.strikes}
+                        </td>
+                        <td className="py-3.5 px-4 text-center tabular-nums text-cyan-300 leading-tight">
+                          {r.spares}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -4059,20 +4087,22 @@ React.useEffect(() => {
             </div>
 
             <p
-              className="tv-expired-hint mt-6 font-extrabold text-amber-200 leading-snug"
-              style={{ fontSize: "clamp(18px, 2vw, 32px)" }}
+              className="tv-expired-hint mt-4 font-extrabold text-amber-200 leading-snug"
+              style={{ fontSize: "clamp(18px, 1.9vw, 30px)" }}
             >
               💳 Для продолжения обратитесь к администратору · продление от 15 минут
             </p>
 
-            <div className="mt-4 flex items-center justify-center gap-4 text-slate-300 font-bold uppercase tracking-widest"
-                 style={{ fontSize: "clamp(13px, 1.15vw, 18px)" }}>
+            <div
+              className="mt-3 flex items-center justify-center gap-4 text-slate-300 font-bold uppercase tracking-widest"
+              style={{ fontSize: "clamp(13px, 1.15vw, 18px)" }}
+            >
               <span>Окно закроется через {expiredSecondsLeft} сек</span>
               <span>•</span>
               <button
                 type="button"
                 onClick={() => setExpiredDismissed(true)}
-                className="px-4 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+                className="px-4 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/25 transition-colors"
               >
                 Скрыть сейчас
               </button>

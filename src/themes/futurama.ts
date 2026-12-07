@@ -468,14 +468,14 @@ const futurama_theme: ThemePlugin = {
 
   pinDeck: {
     standFill: "#e0f2fe",
-    standStroke: "#22d3ee",
+    standStroke: "#00f0ff",
     stripeColor: "#ef4444",
     numberColor: "#040d1a",
     fallenFill: "#081829",
     fallenStroke: "#0e7490",
     fallenNumberColor: "#22d3ee",
-    deckBorder: "border-[#22d3ee]/60",
-    deckGlow: "rgba(34,211,238,0.45)",
+    deckBorder: "border-[#00f0ff]/75",
+    deckGlow: "rgba(0,240,255,0.5)",
     strikeText: "🚀 ДОСТАВКА СТРАЙКА ВЫПОЛНЕНА!",
     fallEffect: "sparks",
   },

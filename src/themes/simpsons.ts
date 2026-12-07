@@ -308,7 +308,7 @@ const simpsons_theme: ThemePlugin = {
       ],
       bad: [
         "НЕЛЬСОН: ХА-ХА! {NAME} ЗАПУСТИЛ ШАР ПРЯМО В ЖЁЛОБ!",
-        "ГОМЕР: Д'ОУ! ПОХОЖЕ, {NAME} ДУМАЛ О РОЗОВЫХ ПОНЧИКАХ!",
+        "ГОМЕР: Д’ОУ! ПОХОЖЕ, {NAME} ДУМАЛ О РОЗОВЫХ ПОНЧИКАХ!",
         "ФЛАНДЕРС: НИЧЕГО СТРАШНОГО, СОСЕДУШКА {NAME}, В СЛЕДУЮЩИЙ РАЗ ПОЛУЧИТСЯ!",
         "БАРНИ: ЭЙ, {NAME}, ПРОСТО ПРЕДСТАВЬ, ЧТО КЕГЛИ — ЭТО КЕГЛИ!",
       ],
@@ -467,14 +467,14 @@ const simpsons_theme: ThemePlugin = {
 
   pinDeck: {
     standFill: "#fef9c3",
-    standStroke: "#facc15",
-    stripeColor: "#f472b6",
+    standStroke: "#ffd90f",
+    stripeColor: "#ff5ca8",
     numberColor: "#040d1a",
     fallenFill: "#082040",
     fallenStroke: "#0284c7",
     fallenNumberColor: "#facc15",
-    deckBorder: "border-[#facc15]/70",
-    deckGlow: "rgba(250,204,21,0.45)",
+    deckBorder: "border-[#ffd90f]/80",
+    deckGlow: "rgba(255,217,15,0.5)",
     strikeText: "🍩 ВУ-ХУ! ПОНЧИК-СТРАЙК!",
     fallEffect: "sparks",
   },

@@ -111,7 +111,7 @@ class StateManager:
                 "payment_type", "is_paid", "game_over", "game_results", "tournament_ranking",
                 "club_records", "intermission_started_at", "last_shot", "sensor_fault",
                 "pinsetter_2nd_at", "last_game", "game_completed_at", "started_at", "ended_at", "order_id",
-                "order_history"
+                "order_history", "battle_id", "vs_lanes", "vs_scoring", "team_name", "elimination_rule"
             )
             restored = 0
             for key, saved in data["lanes"].items():
@@ -176,7 +176,10 @@ class StateManager:
 
     def start_game(self, lane_id: int, player_names: List[str], duration_min: int = 60,
                    tariff: Optional[Dict[str, Any]] = None, payment_type: str = "prepaid",
-                   mode: str = "time", games: int = 0, tone: str = "standard"):
+                   mode: str = "time", games: int = 0, tone: str = "standard",
+                   battle_id: Optional[str] = None, vs_lanes: Optional[List[int]] = None,
+                   vs_scoring: str = "sum", team_name: Optional[str] = None,
+                   elimination_rule: str = "knockout"):
         if lane_id not in self.lanes:
             self.init_lane(lane_id)
         lane = self.lanes[lane_id]
@@ -224,13 +227,23 @@ class StateManager:
         lane["club_records"] = None
         lane["intermission_started_at"] = None
         lane.pop("game_completed_results", None)
+        lane["battle_id"] = str(battle_id) if battle_id else None
+        lane["vs_lanes"] = [int(x) for x in vs_lanes] if isinstance(vs_lanes, list) else []
+        lane["vs_scoring"] = "avg" if str(vs_scoring) == "avg" else "sum"
+        lane["team_name"] = str(team_name).strip() if team_name else f"Дорожка {lane_id}"
+        lane["elimination_rule"] = "lives" if str(elimination_rule) == "lives" else "knockout"
+
         players_list = []
         for name in (player_names or ["Игрок 1"]):
             players_list.append({
                 "name": str(name) if name is not None else "Игрок",
                 "rolls": [],
                 "frames": [],
-                "total_score": 0
+                "total_score": 0,
+                "eliminated": False,
+                "eliminated_frame": None,
+                "place": None,
+                "lives": 3 if lane.get("mode") == "elimination" else None
             })
         lane["players"] = players_list
         logger.info("Started game on lane %d with %d players", lane_id, len(players_list))
@@ -249,6 +262,73 @@ class StateManager:
             lane["shot_state"] = ShotStatus.IDLE
             logger.info("Stopped game on lane %d", lane_id)
             self._persist()
+
+    def _next_active_player_idx(self, players: List[Dict[str, Any]], cur_idx: int) -> tuple:
+        n = len(players)
+        if n <= 0: return 0, False
+        for step in range(1, n + 1):
+            cand = (cur_idx + step) % n
+            wrapped = (cur_idx + step) >= n
+            if not players[cand].get("eliminated"): return cand, wrapped
+        return 0, True
+
+    def _process_elimination_round(self, lane: Dict[str, Any], finished_frame: int) -> bool:
+        if lane.get("mode") != "elimination": return False
+        players = lane.get("players") or []
+        active = [(i, p) for i, p in enumerate(players) if not p.get("eliminated")]
+        if len(active) <= 1:
+            if len(active) == 1: active[0][1]["place"] = 1
+            return True
+        rule = lane.get("elimination_rule", "knockout")
+
+        def _key(item):
+            idx, pl = item
+            fr = pl.get("frames") or []
+            fo = fr[finished_frame - 1] if len(fr) >= finished_frame else (fr[-1] if fr else {})
+            rl = fo.get("rolls") or []
+            return (int(fo.get("frame_score") or sum(rl)), int(pl.get("total_score") or 0),
+                    sum(1 for f in fr if f.get("is_strike")), -idx)
+
+        _, loser = sorted(active, key=_key)[0]
+        out = False
+        if rule == "lives":
+            lv = int(loser.get("lives") if loser.get("lives") is not None else 3) - 1
+            loser["lives"] = max(0, lv)
+            if loser["lives"] <= 0: out = True
+        else:
+            out = True
+
+        if out:
+            loser["eliminated"] = True
+            loser["eliminated_frame"] = finished_frame
+            loser["place"] = len(active)
+            lane["event_banner"] = {"type": "PLAYER_ELIMINATED", "triggered_at": time.time(),
+                "payload": {"player_name": loser.get("name", "Игрок"), "place": loser["place"],
+                            "frame": finished_frame, "tone": lane.get("tone", "standard")}}
+            logger.info("[ELIM] %s out frame %d place #%d", loser.get("name"), finished_frame, loser["place"])
+        else:
+            lane["event_banner"] = {"type": "PLAYER_LIFE_LOST", "triggered_at": time.time(),
+                "payload": {"player_name": loser.get("name", "Игрок"), "lives_left": loser["lives"],
+                            "frame": finished_frame, "tone": lane.get("tone", "standard")}}
+            logger.info("[ELIM] %s life lost frame %d (%d left)", loser.get("name"), finished_frame, loser["lives"])
+
+        rem = [p for p in players if not p.get("eliminated")]
+        if len(rem) <= 1:
+            if len(rem) == 1: rem[0]["place"] = 1
+            return True
+        return False
+
+    def _build_elimination_results(self, players: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        res = []
+        for idx, pl in enumerate(players):
+            plc = pl.get("place")
+            if plc is None: plc = 1 if not pl.get("eliminated") else len(players)
+            res.append({"slot": idx, "name": pl.get("name", f"Игрок {idx+1}"),
+                        "score": int(pl.get("total_score") or 0), "place": int(plc),
+                        "eliminated": bool(pl.get("eliminated")),
+                        "eliminated_frame": pl.get("eliminated_frame"), "lives": pl.get("lives")})
+        res.sort(key=lambda r: (r["place"], -r["score"]))
+        return res
 
     def record_roll(self, lane_id: int, pins_knocked: int, is_foul: bool = False):
         """Record roll for current player, advance ball/frame, calculate scores."""
@@ -289,9 +369,18 @@ class StateManager:
                 # Next player's turn
                 lane["ball_in_frame"] = 1
                 lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-                next_p = (lane["current_player_idx"] + 1) % len(lane["players"])
+                next_p, wrapped = self._next_active_player_idx(lane["players"], lane["current_player_idx"])
+                if wrapped and lane.get("mode") == "elimination":
+                    if self._process_elimination_round(lane, lane["current_frame"]):
+                        lane["game_completed_at"] = time.time()
+                        lane["game_completed_results"] = self._build_elimination_results(lane["players"])
+                        lane["game_count_played"] = lane.get("game_count_played", 0) + 1
+                        lane["status"] = "finished"
+                        self._persist()
+                        return
+                    next_p, _ = self._next_active_player_idx(lane["players"], -1)
                 lane["current_player_idx"] = next_p
-                if next_p == 0:
+                if wrapped:
                     lane["current_frame"] += 1
             else:
                 lane["ball_in_frame"] = 2
@@ -299,18 +388,23 @@ class StateManager:
             # Last frame logic
             frames = player["frames"]
             if frames and len(frames) >= max_frames and frames[-1]["completed"]:
-                next_p = (lane["current_player_idx"] + 1) % len(lane["players"])
+                next_p, _wr = self._next_active_player_idx(lane["players"], lane["current_player_idx"])
                 lane["current_player_idx"] = next_p
                 lane["ball_in_frame"] = 1
                 lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
                 # If all players finished last frame, game is complete
-                all_done = all(len(p["frames"]) >= max_frames and p["frames"][-1]["completed"] for p in lane["players"])
+                _act = [p for p in lane["players"] if not p.get("eliminated")]
+                all_done = all(len(p["frames"]) >= max_frames and p["frames"][-1]["completed"] for p in _act)
                 if all_done:
                     # v13: capture final results BEFORE rolls are reset
                     lane["game_completed_at"] = time.time()
                     try:
-                        lane["game_completed_results"] = BowlingScorer.get_game_results(
-                            lane["players"], max_frames=max_frames)
+                        if lane.get("mode") == "elimination":
+                            self._process_elimination_round(lane, max_frames)
+                            lane["game_completed_results"] = self._build_elimination_results(lane["players"])
+                        else:
+                            lane["game_completed_results"] = BowlingScorer.get_game_results(
+                                lane["players"], max_frames=max_frames)
                     except Exception as _e:
                         lane["game_completed_results"] = []
                         logger.error("game results calc failed: %s", _e)

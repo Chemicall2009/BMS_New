@@ -2534,6 +2534,62 @@ def create_app(
         logger.info("[SOUND] TEST_SOUND sent to TV lane %d (theme=%s vol=%d q=%d)", lane_id, theme, volume, quality)
         return {"ok": True, "lane_id": lane_id, "theme": theme}
 
+    @app.post("/api/lanes/{lane_id}/special-mode")
+    async def set_lane_special_mode(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Режимы lane_vs_lane и elimination на лету."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane: raise HTTPException(404, "Lane not found")
+        nm = str(payload.get("mode") or "time").strip()
+
+        if nm == "lane_vs_lane":
+            tid = int(payload.get("target_lane_id") or payload.get("targetLaneId") or 0)
+            if not tid or tid == lane_id or tid not in state_mgr.lanes:
+                raise HTTPException(400, "Укажите корректную дорожку-соперника")
+            vsc = "avg" if str(payload.get("vs_scoring") or payload.get("vsScoring") or "sum") == "avg" else "sum"
+            bid = f"battle-{min(lane_id,tid)}-{max(lane_id,tid)}-{int(time.time())}"
+            pair = [lane_id, tid]
+            for lid in pair:
+                ln = state_mgr.lanes[lid]
+                ln["mode"] = "lane_vs_lane"; ln["battle_id"] = bid
+                ln["vs_lanes"] = pair; ln["vs_scoring"] = vsc
+                ln["team_name"] = str(payload.get(f"team_{lid}") or f"Дорожка {lid}")
+                await ws_hub.broadcast("STATUS", {"lane_id": lid, "lane": lane_to_camel(ln)})
+            try: state_mgr._persist()
+            except Exception: pass
+            return {"ok": True, "mode": "lane_vs_lane", "battleId": bid, "vsLanes": pair, "vsScoring": vsc}
+
+        if nm == "elimination":
+            rule = "lives" if str(payload.get("elimination_rule") or payload.get("eliminationRule") or "knockout") == "lives" else "knockout"
+            lane["mode"] = "elimination"; lane["elimination_rule"] = rule
+            lane.pop("battle_id", None); lane.pop("vs_lanes", None)
+            for pl in (lane.get("players") or []):
+                if isinstance(pl, dict):
+                    pl["eliminated"] = False; pl["eliminated_frame"] = None
+                    pl["place"] = None; pl["lives"] = 3 if rule == "lives" else None
+            try: state_mgr._persist()
+            except Exception: pass
+            await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+            return {"ok": True, "mode": "elimination", "eliminationRule": rule}
+
+        old_vs = lane.get("vs_lanes") or []
+        lane["mode"] = "time"
+        lane.pop("battle_id", None); lane.pop("vs_lanes", None)
+        for pl in (lane.get("players") or []):
+            if isinstance(pl, dict):
+                pl["eliminated"] = False; pl["eliminated_frame"] = None
+                pl["place"] = None; pl["lives"] = None
+        for oid in old_vs:
+            if oid != lane_id and oid in state_mgr.lanes:
+                oln = state_mgr.lanes[oid]
+                if oln.get("mode") == "lane_vs_lane":
+                    oln["mode"] = "time"; oln.pop("battle_id", None); oln.pop("vs_lanes", None)
+                    await ws_hub.broadcast("STATUS", {"lane_id": oid, "lane": lane_to_camel(oln)})
+        try: state_mgr._persist()
+        except Exception: pass
+        await ws_hub.broadcast("STATUS", {"lane_id": lane_id, "lane": lane_to_camel(lane)})
+        return {"ok": True, "mode": "time"}
+
+
     @app.post("/api/lanes/{lane_id}/tone")
     async def set_lane_tone(lane_id: int, payload: Dict[str, Any] = Body(default={})):
         """BoWSys: сменить tone (standard/kids/adult) на лету."""
@@ -2599,7 +2655,19 @@ def create_app(
                 raise HTTPException(403, "Режим 18+ требует пароль")
             state_mgr.lanes.setdefault(lane_id, {})["adult_unlocked_at"] = time.time()
 
-        state_mgr.start_game(lane_id, players, duration, tariff, payment_type, mode=mode, games=games, tone=tone)
+        battle_id = payload.get("battle_id") or payload.get("battleId")
+        vs_lanes = payload.get("vs_lanes") or payload.get("vsLanes") or []
+        vs_scoring = str(payload.get("vs_scoring") or payload.get("vsScoring") or "sum")
+        team_name = payload.get("team_name") or payload.get("teamName")
+        elimination_rule = str(payload.get("elimination_rule") or payload.get("eliminationRule") or "knockout")
+        if mode == "lane_vs_lane" and isinstance(vs_lanes, list) and len(vs_lanes) >= 2 and not battle_id:
+            battle_id = f"battle-{'-'.join(str(x) for x in sorted(set(int(y) for y in vs_lanes)))}-{int(time.time())}"
+        state_mgr.start_game(
+            lane_id, players, duration, tariff, payment_type,
+            mode=mode, games=games, tone=tone,
+            battle_id=battle_id, vs_lanes=vs_lanes, vs_scoring=vs_scoring,
+            team_name=team_name, elimination_rule=elimination_rule,
+        )
         try:
             price = float((tariff or {}).get("price", 0)) * int(duration) / 60.0
             if price > 0:

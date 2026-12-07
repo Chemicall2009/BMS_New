@@ -1,68 +1,134 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Космос» (Галактика ULTRA+) ═══
+ * Все 11 компонентов самодостаточны внутри файла:
+ *  1. Разметка/типографика  2. Палитра глубокого космоса  3. GPU q=1..6 (z-index:1)
+ *  4. Звёзды + метеоры + кольца Сатурна (POT 256×256)  5. Анимации cos*
+ *  6. ballIndicator.custom (+bonus 👑)  7. welcome  8. postGame
+ *  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ */
 import type { ThemePlugin } from "./types";
 
 const cosmic_theme: ThemePlugin = {
-  id: "cosmic", name: "Космос", category: "custom", emoji: "🚀",
+  id: "cosmic", name: "Космос", category: "movies",
+  genre: "Космос", styleLabel: "ULTRA+", emoji: "🚀",
   previewBg: "linear-gradient(135deg,#020617 0%,#312e81 55%,#7c3aed 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]",
-    headerBg: "bg-[#1e1b4b]/85 backdrop-blur-xl text-white border-b border-indigo-400/35",
+    headerBg: "bg-[#0c0e2b]/95 text-white border-b-2 border-indigo-400/50",
     accent: "bg-gradient-to-r from-[#6366f1] to-[#a855f7]",
     accentText: "text-[#a5b4fc]",
-    accentGlow: "shadow-[0_0_42px_rgba(99,102,241,0.55)]",
-    cardBg: "bg-[#1e1b4b]/55",
-    cardBorder: "border-indigo-400/30 border-2",
+    accentGlow: "shadow-none",
+    cardBg: "bg-[#13153a]/90",
+    cardBorder: "border-indigo-400/45 border-2",
     textPrimary: "text-white",
-    textSecondary: "text-[#a5b4fc]/85",
+    textSecondary: "text-[#c7d2fe]",
     tableHeaderBg: "bg-[#312e81]/55",
-    tableRowHover: "hover:bg-white/10",
-    tableRowActive: "tv-cos-active-row bg-[#6366f1]/25",
+    tableRowHover: "hover:bg-indigo-400/15",
+    tableRowActive: "bg-gradient-to-r from-[#6366f1]/30 to-[#a855f7]/20 border-l-4 border-[#a5b4fc]",
     timerBg: "bg-[#6366f1]",
     timerBorder: "border-[#a5b4fc]",
     timerText: "text-white",
     tickerBg: "bg-[#1e1b4b]",
     tickerText: "text-[#e0e7ff]",
     glowColor: "rgba(99,102,241,0.28)",
-    fontFamily: "font-sans",
+    fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--cosmic",
-    customCss: `@keyframes cosTwinkle{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes cosComets{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes cosRow{0%,100%{}50%{}}
-.tv-theme-fx--cosmic{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+    customCss: `.tv-theme-cosmic{background:#020617}
+.tv-theme-cosmic td[data-active-frame="true"]{background:rgba(129,140,248,.16);box-shadow:inset 0 0 0 1.5px rgba(165,180,252,.65)}
+.tv-theme-cosmic [data-pin-state="fallen"]{animation:cosPinOrbit .48s ease-out 1}
+.tv-theme-fx--cosmic{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--cosmic{display:none!important}
-[data-quality="2"] .tv-theme-fx--cosmic{background-image:radial-gradient(ellipse at 78% 24%,rgba(168,85,247,.22) 0%,transparent 48%),radial-gradient(ellipse at 22% 78%,rgba(56,189,248,.18) 0%,transparent 45%)}
-[data-quality="3"] .tv-theme-fx--cosmic,[data-quality="4"] .tv-theme-fx--cosmic,[data-quality="5"] .tv-theme-fx--cosmic, [data-quality="6"] .tv-theme-fx--cosmic {background-image:radial-gradient(1.5px 1.5px at 14% 22%,#fff 80%,transparent),radial-gradient(2px 2px at 42% 64%,#c7d2fe 80%,transparent),radial-gradient(1.5px 1.5px at 74% 31%,#f5d0fe 80%,transparent),radial-gradient(2px 2px at 88% 79%,#bae6fd 80%,transparent),radial-gradient(ellipse at 78% 24%,rgba(168,85,247,.18) 0%,transparent 48%);background-size:256px 256px;animation:cosTwinkle 4.5s ease-in-out infinite}
-[data-quality="3"] .tv-cos-active-row,[data-quality="4"] .tv-cos-active-row,[data-quality="5"] .tv-cos-active-row, [data-quality="6"] .tv-cos-active-row {animation:cosRow 3s ease-in-out infinite}
-[data-quality="4"] .tv-theme-fx--cosmic::before,[data-quality="5"] .tv-theme-fx--cosmic::before, [data-quality="6"] .tv-theme-fx--cosmic::before {content:"";position:absolute;inset:0;background-image:linear-gradient(102deg,transparent 0%,rgba(129,140,248,.8) 70%,#fff 100%),linear-gradient(258deg,transparent 0%,rgba(217,70,239,.8) 70%,#fff 100%);background-size:256px 256px;background-repeat:no-repeat;animation:cosComets 5.5s linear infinite}
-[data-quality="5"] .tv-theme-fx--cosmic::after, [data-quality="6"] .tv-theme-fx--cosmic::after {content:"";position:absolute;inset:0;background-image:radial-gradient(11px 11px at 20% 34%,#fff 25%,rgba(129,140,248,.45) 60%,transparent),radial-gradient(12px 12px at 80% 68%,#fae8ff 25%,rgba(192,132,252,.45) 60%,transparent);animation:cosTwinkle 3.2s ease-in-out infinite}`,
+[data-quality="2"] .tv-theme-fx--cosmic{border:3px solid rgba(129,140,248,.55)}
+[data-quality="3"] .tv-theme-fx--cosmic{border:3px solid rgba(165,180,252,.65);background-image:radial-gradient(circle 2.5px at 14% 22%,#fff 70%,transparent),radial-gradient(circle 12px at 46% 64%,transparent 54%,#818cf8 58%,#818cf8 64%,transparent 68%),radial-gradient(circle 2.5px at 74% 31%,#f5d0fe 70%,transparent),radial-gradient(circle 3px at 88% 79%,#bae6fd 70%,transparent);background-size:256px 256px;opacity:.48}
+[data-quality="4"] .tv-theme-fx--cosmic,[data-quality="5"] .tv-theme-fx--cosmic,[data-quality="6"] .tv-theme-fx--cosmic{border:3px solid rgba(165,180,252,.82);background-image:radial-gradient(circle 2.5px at 14% 22%,#fff 70%,transparent),radial-gradient(circle 14px at 46% 64%,transparent 54%,#818cf8 58%,#818cf8 64%,transparent 68%),radial-gradient(circle 2.5px at 74% 31%,#f5d0fe 70%,transparent),radial-gradient(circle 3px at 88% 79%,#bae6fd 70%,transparent);background-size:256px 256px;opacity:.52}
+[data-quality="4"] .tv-theme-fx--cosmic::before,[data-quality="5"] .tv-theme-fx--cosmic::before,[data-quality="6"] .tv-theme-fx--cosmic::before{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(24px 2.5px at 18% 24%,#fff 25%,#a5b4fc 62%,transparent 75%),radial-gradient(circle 14px at 42% 68%,transparent 54%,#c084fc 58%,#7c3aed 66%,transparent 70%),radial-gradient(22px 2px at 68% 32%,#fff 25%,#38bdf8 62%,transparent 75%),radial-gradient(circle 3.5px at 86% 76%,#fde047 60%,transparent 78%);background-size:256px 256px;opacity:.68;animation:cosMeteors 4.2s linear infinite}
+[data-quality="5"] .tv-theme-fx--cosmic,[data-quality="6"] .tv-theme-fx--cosmic{border:4px solid #a5b4fc}
+[data-quality="5"] .tv-theme-fx--cosmic::after,[data-quality="6"] .tv-theme-fx--cosmic::after{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 16px at 24% 38%,transparent 52%,#38bdf8 56%,#0284c7 64%,transparent 68%),radial-gradient(circle 3px at 56% 22%,#fff 65%,transparent 80%),radial-gradient(circle 14px at 78% 72%,transparent 52%,#e879f9 56%,#9333ea 64%,transparent 68%);background-size:256px 256px;opacity:.55;animation:cosDrift 6.5s ease-in-out infinite alternate}
+[data-quality="5"].tv-theme-cosmic::after,[data-quality="6"].tv-theme-cosmic::after{content:"🚀 ГАЛАКТИЧЕСКИЙ РЕЙС · ОРБИТА СТРАЙКОВ! 🪐";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#312e81,#7c3aed,#0369a1);border:2px solid #a5b4fc;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:cosBanner 18s ease-in-out infinite}
+@keyframes cosMeteors{0%{transform:translate3d(-32px,-32px,0)}100%{transform:translate3d(32px,32px,0)}}
+@keyframes cosDrift{0%{transform:translate3d(0,32px,0)}100%{transform:translate3d(0,-32px,0)}}
+@keyframes cosBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes cosPinOrbit{0%{transform:translate3d(0,0,0) scale(1);opacity:1}50%{transform:translate3d(4px,-5px,0) rotate(18deg) scale(.84);opacity:.7}100%{transform:translate3d(0,0,0) rotate(14deg) scale(.75);opacity:.38}}`,
   },
-  idle: { bgClass: "bg-[#020617]",
-    textClass: "text-indigo-300",
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]", textClass: "text-indigo-300",
     ballClass: "bg-indigo-600/30 border-2 border-indigo-400",
-    phase2: "ЗАПУСК ШАРА НА ОРБИТУ!",
-    cta: "Покори галактику страйков!",
-    emoji: "🚀" },
+    emoji: "🚀", phase2: "ЗАПУСК ШАРА НА ОРБИТУ!", cta: "Покори галактику страйков!",
+  },
   standby: { color: "#818cf8", rgb: "129,140,248", second: "#c084fc", gradient: "from-indigo-300 via-purple-400 to-cyan-400" },
+  welcome: {
+    title: "ДОБРО ПОЖАЛОВАТЬ НА ОРБИТУ!",
+    subtitle: "Обратный отсчёт завершён · Удачного космического полёта!",
+    badge: "🚀 ГАЛАКТИКА · ОРБИТА", borderColor: "#818cf8", glowColor: "rgba(99,102,241,0.75)",
+    emojis: ["🚀","🪐","👽","🌟"],
+  },
   postGame: {
-    bg: "bg-[#020617]",
-    trophy: "🚀",
-    title: "МИССИЯ ВЫПОЛНЕНА!",
-    subtitle: "ЭКИПАЖ ПОКОРИЛ ГАЛАКТИКУ!",
-    winnerBadge: "🌟 КОМАНДОР ГАЛАКТИКИ",
-    titleClass: "text-indigo-200",
+    bg: "bg-gradient-to-br from-[#020617] via-[#0f1035] to-[#1e1b4b]", trophy: "🚀", title: "МИССИЯ ВЫПОЛНЕНА!",
+    subtitle: "ЭКИПАЖ ПОКОРИЛ ГАЛАКТИКУ СТРАЙКОВ!",
+    winnerBadge: "🌟 КОМАНДОР ГАЛАКТИКИ", titleClass: "text-indigo-200",
   },
   banners: {
-    border: "#818cf8", glow: "rgba(99,102,241,0.85)", badge: "🚀 GALAXY STRIKE", anim: "spark",
-    emojis: { STRIKE: ["🚀","🌟","🪐","👽"], _any: ["🚀","🌟"] },
-    phrases: { good: ["ПЕРВАЯ КОСМИЧЕСКАЯ У {NAME}!","ВЗРЫВ СВЕРХНОВОЙ! {NAME} ВЫБИЛ ВСЕ 10!"], bad: ["КОРРЕКЦИЯ ОРБИТЫ, {NAME}!"] },
+    border: "#818cf8", glow: "rgba(99,102,241,0.85)", anim: "spark", badge: "🚀 Космос ULTRA+",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#0f1035] via-[#312e81] to-[#1e1b4b]",
+      border: "border-[#a5b4fc]", text: "text-white", font: "font-sans font-black tracking-wider",
+    },
+    emojis: {
+      STRIKE: ["🚀","🌟","🪐","👽","💥"],
+      DOUBLE: ["🚀","🌟","✨"],
+      TRIPLE: ["🪐","🚀","🔥","🌟"],
+      TURKEY: ["👑","🚀","🪐","🔥","🌟"],
+      QUAD: ["🌟","👑","🚀","💎"],
+      FIVE_PLUS: ["🌌","👑","🚀","💎"],
+      PERFECT: ["👑","🌌","🚀","🏆","💎"],
+      SPARE: ["🪐","✨","🌟","🛸"],
+      SPLIT: ["☄️","🚀","✨"],
+      FOUL: ["⚠️","🚫","🛸"],
+      GUTTER: ["🌑","💨","🚀"],
+      MISS: ["☄️","💨","🪐"],
+      PLAYER_JOINED: ["👽","🚀","🌟","✨"],
+      PLAYER_LEFT: ["🛸","🌟","💫"],
+      PLAYER_ELIMINATED: ["🌑","☄️","🚀"],
+      PLAYER_LIFE_LOST: ["💔","☄️","⚠️"],
+      _any: ["🚀","🌟","🪐"],
+    },
+    phrases: {
+      good: ["ПЕРВАЯ КОСМИЧЕСКАЯ У {NAME}!","ВЗРЫВ СВЕРХНОВОЙ! {NAME} ВЫБИЛ ВСЕ 10!","ПОЛЁТ НОРМАЛЬНЫЙ — ОТЛИЧНЫЙ УДАР, {NAME}!","{NAME} ВЫХОДИТ НА ОРБИТУ ЧЕМПИОНОВ!"],
+      bad: ["КОРРЕКЦИЯ ОРБИТЫ, {NAME}!","ГРАВИТАЦИЯ УВЕЛА ШАР {NAME} — ПОВТОРИТЬ МАНЁВР!","МЕТЕОРИТНЫЙ ПОТОК ПОМЕШАЛ {NAME}!"],
+      welcome: ["НОВЫЙ АСТРОНАВТ НА БОРТУ — ПРИВЕТСТВУЕМ {NAME}!","{NAME} ПРИСОЕДИНИЛСЯ К КОСМИЧЕСКОМУ ЭКИПАЖУ!"],
+      farewell: ["СПАСИБО ЗА ПОЛЁТ, КОМАНДОР {NAME}!","{NAME} ВЕРНУЛСЯ НА ОРБИТАЛЬНУЮ СТАНЦИЮ!"],
+      eliminated: ["КОРАБЛЬ {NAME} СОШЁЛ С ОРБИТЫ ТУРНИРА!","МИССИЯ ДЛЯ {NAME} ЗАВЕРШЕНА — ОТЛИЧНЫЙ ПОЛЁТ!"],
+    },
   },
   mascots: [
-    { emoji: "🚀", anim: "float", quotes: ["Поехали! Обратный отсчёт…"] },
-    { emoji: "👽", anim: "dance", quotes: ["Мы прилетели посмотреть на страйк!"] },
+    { emoji: "🚀", anim: "float", quotes: ["Поехали, {NAME}! Обратный отсчёт…","Запуск шара на орбиту, {NAME}!"] },
+    { emoji: "👽", anim: "patrol", quotes: ["Мы прилетели посмотреть на страйк {NAME}!","Землянин {NAME}, твой ход!"] },
+    { emoji: "🪐", anim: "pulse", quotes: ["Кольца Сатурна благословляют бросок {NAME}!"] },
   ],
-  ballIndicator: { style: "cosmic-orbits" },
+  ballIndicator: {
+    style: "cosmic-orbits",
+    custom: {
+      frameBg: "bg-[#0c0e2b]/95", frameBorder: "border-indigo-400",
+      closedCls: "bg-gradient-to-br from-[#6366f1] to-[#c084fc] border-[#e0e7ff] text-white scale-105",
+      missCls: "bg-slate-950 border-slate-700 text-slate-400",
+      aimCls: "bg-[#312e81] border-[#a5b4fc] text-[#e0e7ff] animate-pulse",
+      readyCls: "bg-[#090d24] border-indigo-500/45 text-indigo-200/55",
+      bonusCls: "bg-gradient-to-br from-[#fde047] via-[#818cf8] to-[#c084fc] border-white text-slate-950 scale-105",
+      closedIcon: "🌟", missIcon: "☄️", aimIcon: "🪐", bonusIcon: "👑",
+      label: "🚀 ОРБИТА", labelColor: "text-[#a5b4fc]", shape: "rounded-full",
+    },
+  },
+  pinDeck: {
+    standFill: "#eef2ff", standStroke: "#818cf8", stripeColor: "#a855f7", numberColor: "#1e1b4b",
+    fallenFill: "#1e1b4b", fallenStroke: "#6366f1", fallenNumberColor: "#c7d2fe",
+    deckBorder: "rgba(165,180,252,0.55)",
+    deckGlow: "linear-gradient(to bottom, rgba(99,102,241,0.28), rgba(168,85,247,0.38))",
+    strikeText: "🚀 ГАЛАКТИЧЕСКИЙ СТРАЙК!", fallEffect: "sparks",
+  },
   audio: {
     leadWave: "sine", subWave: "triangle", fx: "cosmic_pad",
-    reverbMix: 0.28, rhythmStyle: "warm", scale: [261,330,440,523,659,784,988,1318],
+    reverbMix: 0.28, rhythmStyle: "warm", tempoBpm: 112,
+    scale: Array.of(261,330,440,523,659,784,988,1318),
   },
 };
 export default cosmic_theme;

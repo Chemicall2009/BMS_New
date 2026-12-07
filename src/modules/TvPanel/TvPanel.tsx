@@ -1667,19 +1667,23 @@ const CORNER_MEMES: Record<string, Record<string, { text: string; emoji: string 
       { text: "РУКИ ИЗ ЖОПЫ!", emoji: "🤡" },
       { text: "ОБОСРАЛСЯ!", emoji: "💩" },
       { text: "СЛИВ ЗАСЧИТАН!", emoji: "📉" },
+      { text: "ИДИ ДОМОЙ", emoji: "🚪" },
+      { text: "ТЫ ЧЁ, СЛЕПОЙ?", emoji: "🦯" },
     ],
     MISS:    [
       { text: "МИМО КАССЫ!", emoji: "🙈" },
       { text: "КРИВОРУКИЙ!", emoji: "🪓" },
       { text: "ПОЗОР ДНЯ!", emoji: "🤦‍♂️" },
+      { text: "ХУЙНЯ", emoji: "🗑️" },
+      { text: "МИМО, ЕБЛАН", emoji: "🐒" },
     ],
     FOUL:    [
       { text: "ЗАСТУП, ЕБЛАН!", emoji: "🚨" },
       { text: "НОГИ ИЗ ЖОПЫ!", emoji: "🦶" },
-    ],
-    FOUL:    [{ text: "РУКИ ИЗ ЖОПЫ", emoji: "🤡" }, { text: "ДОЛБОЁБ", emoji: "🐸" }, { text: "FATALITY", emoji: "🩸" }],
-    GUTTER:  [{ text: "ИДИ ДОМОЙ", emoji: "🚪" }, { text: "ТЫ ЧЁ, СЛЕПОЙ?", emoji: "🦯" }],
-    MISS:    [{ text: "ХУЙНЯ", emoji: "🗑️" }, { text: "МИМО, ЕБЛАН", emoji: "🐒" }]
+      { text: "РУКИ ИЗ ЖОПЫ", emoji: "🤡" },
+      { text: "ДОЛБОЁБ", emoji: "🐸" },
+      { text: "FATALITY", emoji: "🩸" },
+    ]
   }
 };
 

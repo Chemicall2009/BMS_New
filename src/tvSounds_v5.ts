@@ -1,3 +1,4 @@
+import { PLUGIN_THEMES } from "./themes";
 /**
  * TV SOUND ENGINE V5 — Bowling Lane Sound System
  * Modular synthesized sound engine for TV/scoreboard interfaces.
@@ -386,7 +387,16 @@ const THEME_SIGNATURE_MOTIFS: Record<string, {
 
 function playThemeSignatureJingle(ctx: AudioContext | null, themeId: string | undefined, kind: "strike" | "welcome" | "miss") {
   if (!ctx || !themeId) return;
-  const sig = THEME_SIGNATURE_MOTIFS[themeId];
+  const pluginAudio = (PLUGIN_THEMES as any)?.[themeId]?.audio;
+  const sig = THEME_SIGNATURE_MOTIFS[themeId] || (pluginAudio && Array.isArray(pluginAudio.scale) && pluginAudio.scale.length >= 4 ? {
+    wave: (pluginAudio.leadWave || "triangle") as OscillatorType,
+    subWave: (pluginAudio.subWave || "sine") as OscillatorType,
+    strikeNotes: [...pluginAudio.scale.slice(0, 6), pluginAudio.scale[pluginAudio.scale.length - 1]],
+    strikeDurs: [0.11, 0.11, 0.11, 0.12, 0.12, 0.14, 0.26],
+    welcomeNotes: [pluginAudio.scale[0], pluginAudio.scale[2], pluginAudio.scale[4], pluginAudio.scale[pluginAudio.scale.length - 1]],
+    missNotes: [pluginAudio.scale[3], pluginAudio.scale[2], pluginAudio.scale[1], pluginAudio.scale[0]],
+    fxType: "default" as const,
+  } : undefined);
   if (!sig) return;
   try {
     const now = ctx.currentTime + 0.02;

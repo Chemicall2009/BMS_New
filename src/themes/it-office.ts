@@ -54,7 +54,7 @@ const it_office_theme: ThemePlugin = {
   },
 
   welcome: {
-    title: "СБОРКА ЗАВЕРШЕНА · ДЕПЛОЙ В ПРОД!",
+    title: "СБОРКА ЗАВЕРШЕНА · ЗАПУСК В ПРОД!",
     subtitle: "Все тесты зелёные · Закрой все 10 тасков одним релизом!",
     badge: "💻 IT-ОФИС · DEPLOY",
     borderColor: "#34d399",
@@ -103,11 +103,11 @@ const it_office_theme: ThemePlugin = {
     },
     phrases: {
       good: [
-        "ДЕПЛОЙ В ПРОД ОТ {NAME}!",
+        "ЗАПУСК В ПРОД ОТ {NAME}!",
         "СТРАЙК БЕЗ БАГОВ ОТ {NAME}!",
         "{NAME} ЗАКОММИТИЛ ШЕДЕВР!",
-        "КОД {NAME} ПРОШЁЛ КОД-РЕВЬЮ!",
-        "ХОТФИКС ОТ {NAME} ПРОШЁЛ!",
+        "КОД {NAME} ПРОШЁЛ ПРОВЕРКУ!",
+        "СУПЕР-УДАР ОТ {NAME} ПРОШЁЛ!",
       ],
       bad: [
         "{NAME} ПОЙМАЛ БАГ НА ПРОДЕ!",
@@ -185,7 +185,7 @@ const it_office_theme: ThemePlugin = {
     fallenNumberColor: "#6ee7b7",
     deckBorder: "rgba(52,211,153,0.65)",
     deckGlow: "linear-gradient(to bottom, rgba(16,185,129,0.3), rgba(245,158,11,0.35))",
-    strikeText: "💻 ДЕПЛОЙ БЕЗ БАГОВ!",
+    strikeText: "💻 ЗАПУСК БЕЗ БАГОВ!",
     fallEffect: "glitch",
   },
 

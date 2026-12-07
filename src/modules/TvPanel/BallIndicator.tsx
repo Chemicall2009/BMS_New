@@ -50,7 +50,7 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
 
   const resolvedThemeId = themeId || (lane as any)?.theme || "modern-dark";
   const themeCfg = PLUGIN_THEMES[resolvedThemeId]?.ballIndicator || {};
-  const style = themeCfg.style || "biathlon";
+  const style = themeCfg.style || ((themeCfg as any).custom ? "custom" : "biathlon");
 
   const frame = Number(lane.currentFrame ?? lane.current_frame ?? 1);
   const ball = Number(lane.ballInFrame ?? lane.ball_in_frame ?? 1);
@@ -1081,6 +1081,54 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
         </div>
       );
     });
+  }
+
+  // CUSTOM: универсальный обработчик настроек ballIndicator.custom прямо из файла темы
+  if (style === "custom" && (themeCfg as any).custom) {
+    const cCfg = (themeCfg as any).custom;
+    return renderWrapper(
+      `${cCfg.shape || "rounded-2xl"} ${cCfg.frameBg || "bg-slate-950/90"} ${cCfg.frameBorder || "border-white/20"}`,
+      cCfg.label || "🎯 ФРЕЙМ",
+      cCfg.labelColor || "text-slate-300",
+      state === "BONUS" ? "text-amber-300" : state === "SECOND" ? "text-cyan-300" : "text-white",
+      (t) => {
+        const isClosed = t.status === "closed";
+        const isMiss = t.status === "miss";
+        const isAim = t.status === "aim";
+        const slotCls = isClosed
+          ? (cCfg.closedCls || "bg-emerald-400 border-white text-slate-950 tv-bi-closed-glow")
+          : isMiss
+          ? (cCfg.missCls || "bg-rose-950 border-rose-500 text-rose-300")
+          : isAim
+          ? (cCfg.aimCls || "bg-amber-400 border-white text-slate-950 tv-bi-aim-pulse")
+          : t.isBonus
+          ? (cCfg.bonusCls || cCfg.readyCls || "bg-purple-950/70 border-purple-400/50 text-purple-200")
+          : (cCfg.readyCls || "bg-slate-900 border-slate-700 text-slate-400 opacity-75");
+
+        const perBallIcon = t.isBonus
+          ? (cCfg.bonusIcon || "★")
+          : t.idx === 0
+          ? (cCfg.ball1Icon || cCfg.aimIcon)
+          : (cCfg.ball2Icon || cCfg.aimIcon);
+
+        const displaySym = isClosed
+          ? (t.symbol === "X" ? (t.isBonus ? (cCfg.bonusIcon || cCfg.closedIcon || "X") : (cCfg.closedIcon || "X")) : t.symbol)
+          : isMiss
+          ? (cCfg.missIcon || t.symbol)
+          : (perBallIcon || t.symbol);
+
+        return (
+          <div
+            key={t.idx}
+            className={`tv-bi-slot relative w-10 h-10 ${cCfg.shape || "rounded-xl"} flex items-center justify-center border-2 font-black ${
+              isAim && !String(cCfg.aimCls || "").includes("animate-") ? "tv-bi-aim-pulse" : ""
+            } ${isClosed && !String(cCfg.closedCls || "").includes("tv-bi-") ? "tv-bi-closed-glow" : ""} ${slotCls}`}
+          >
+            <span className="relative z-10 text-sm leading-none">{displaySym}</span>
+          </div>
+        );
+      }
+    );
   }
 
   // BIATHLON: классическая мишенная установка (по умолчанию)

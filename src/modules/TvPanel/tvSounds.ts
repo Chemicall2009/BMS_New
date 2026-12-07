@@ -337,14 +337,11 @@ class TVSoundEngine {
     this.setTheme(this._theme);
   }
 
-  // ─── ensure: возвращает ctx ТОЛЬКО если running, иначе null ───
+  // ─── ensure: возвращает ctx ТОЛЬКО если running, иначе null (без спама AudioContext до жеста) ───
   private ensure(): AudioContext | null {
     if (!this.enabled) return null;
-    const ctx = this.init(); if (!ctx) return null;
-    if (ctx.state === "suspended") {
-      try { ctx.resume().catch(() => {}); } catch {}
-    }
-    return ctx;
+    if (!this.ctx || this.ctx.state !== "running") return null;
+    return this.ctx;
   }
 
   // ─── dest: ВСЕГДА через category bus, никогда напрямую на ctx.destination ───

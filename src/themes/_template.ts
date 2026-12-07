@@ -66,7 +66,9 @@ const my_theme: ThemePlugin = {
   postGame: { bg: "bg-gradient-to-br from-[#070b14] via-[#101c36] to-[#09111e]", trophy: "🏆", title: "ЧЕМПИОН АРЕНЫ!", subtitle: "БЛЕСТЯЩАЯ ПОБЕДА!", winnerBadge: "👑 ПОБЕДИТЕЛЬ", titleClass: "text-amber-300" },
   banners: {
     border: "#fbbf24", glow: "rgba(251,191,36,0.75)", anim: "spark", badge: "🏆 Моя Тема",
-    emojis: { STRIKE: ["🏆","🔥","⚡","👑"], SPARE: ["✨","🎯","🏆"], TURKEY: ["👑","🔥","🏆","💎"], PERFECT: ["👑","💎","🏆","🌟"], FOUL: ["⚠️","🚫"], _any: ["🏆","✨"] },
+    emojis: { STRIKE: ["🏆","🔥","⚡","👑"], SPARE: ["✨","🎯","🏆"], TURKEY: ["👑","🔥","🏆","💎"], PERFECT: ["👑","💎","🏆","🌟"], FOUL: ["⚠️","🚫"],
+      PLAYER_JOINED: ["🎉","👋","🏆","✨"],
+      PLAYER_LEFT: ["👋","🤝","✨"], _any: ["🏆","✨"] },
     phrases: { good: ["ЧЕМПИОНСКИЙ СТРАЙК ОТ {{NAME}}!","НЕОТРАЗИМЫЙ УДАР, {{NAME}}!"], bad: ["СОБЕРИСЬ, ЧЕМПИОН {{NAME}}!","СЛЕДУЮЩИЙ БРОСОК ПОБЕДНЫЙ, {{NAME}}!"] },
   },
   mascots: [{ emoji: "🏆", anim: "pulse", quotes: ["ЧЕМПИОНСКИЙ СТРАЙК, {{NAME}}!","ВОТ ЭТО ТЕХНИКА, {{NAME}}!"] }],

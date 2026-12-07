@@ -23,8 +23,22 @@ export const BANNER_CONFIG: Record<string, { text: string; color: string; glow: 
   PERFECT:   { text: "ИДЕАЛЬНАЯ ИГРА!",   color: "text-yellow-200",  glow: "drop-shadow-[0_0_80px_rgba(254,240,138,1)]" },
   FOUL:      { text: "ЗАСТУП!",           color: "text-rose-400",    glow: "drop-shadow-[0_0_40px_rgba(244,63,94,0.9)]" },
   GUTTER:    { text: "МИМО!",             color: "text-slate-300",   glow: "drop-shadow-[0_0_30px_rgba(148,163,184,0.7)]" },
+  PLAYER_JOINED: {
+    icons: ["🎉","🦄","🚀","🎈","🌟","🤖","🦁","🎊"],
+    satellites: ["✨","⭐","🎈","🌟","💫","🎉","🌈","🍀"],
+    color: "#34d399", ring: "rgba(52,211,153,0.72)",
+    labels: ["ПРИВЕТ В ИГРЕ!","УРА, НОВЫЙ ИГРОК!","ДОБРО ПОЖАЛОВАТЬ!","ПОГНАЛИ ВМЕСТЕ!"],
+  },
+  PLAYER_LEFT: {
+    icons: ["👋","🐼","🦊","🐧","🌟","🎈","✨","🌈"],
+    satellites: ["✨","💫","🌟","🎈","🍀","⭐","🌸","🎵"],
+    color: "#38bdf8", ring: "rgba(56,189,248,0.68)",
+    labels: ["ДО НОВЫХ ВСТРЕЧ!","СПАСИБО ЗА ИГРУ!","ПРИХОДИ ЕЩЁ!","ПОКА-ПОКА!"],
+  },
   SPLIT:     { text: "СПЛИТ!",            color: "text-purple-300",  glow: "drop-shadow-[0_0_40px_rgba(168,85,247,0.8)]" },
   MISS:      { text: "ПРОМАХ!",           color: "text-slate-400",   glow: "drop-shadow-[0_0_20px_rgba(100,116,139,0.5)]" },
+  PLAYER_JOINED: { text: "ДОБРО ПОЖАЛОВАТЬ!", color: "text-emerald-300", glow: "drop-shadow-[0_0_40px_rgba(52,211,153,0.9)]" },
+  PLAYER_LEFT:   { text: "ДО НОВЫХ ВСТРЕЧ!",  color: "text-sky-300",     glow: "drop-shadow-[0_0_40px_rgba(56,189,248,0.85)]" },
 };
 
 export const CONFETTI_TYPES = new Set(["TURKEY", "QUAD", "FIVE_PLUS", "TRIPLE", "PERFECT", "STRIKE"]);
@@ -333,6 +347,18 @@ export const TONE_BANNER: Record<string, Record<string, string[]>> = {
       "ОСТАЛИСЬ СТОЯТЬ!",
       "ПРИЦЕЛЬСЯ ТОЧНЕЕ, {NAME}!",
     ],
+    PLAYER_JOINED: [
+      "ДОБРО ПОЖАЛОВАТЬ В ИГРУ, {NAME}!",
+      "В КОМАНДЕ ПОПОЛНЕНИЕ — ВСТРЕЧАЕМ {NAME}!",
+      "{NAME} ПРИСОЕДИНЯЕТСЯ К ПАРТИИ!",
+      "УДАЧНЫХ БРОСКОВ, {NAME}!",
+    ],
+    PLAYER_LEFT: [
+      "ДО НОВЫХ ВСТРЕЧ НА ДОРОЖКЕ, {NAME}!",
+      "СПАСИБО ЗА ОТЛИЧНУЮ ИГРУ, {NAME}!",
+      "{NAME} ЗАВЕРШАЕТ СВОЮ СЕРИЮ — БРАВО!",
+      "ЖДЁМ СНОВА В КЛУБЕ, {NAME}!",
+    ],
     SPLIT: [
       "СПЛИТ! СЛОЖНАЯ ПОЗИЦИЯ!",
       "{NAME}, ВЫПАЛ СПЛИТ!",
@@ -432,6 +458,16 @@ export const TONE_BANNER: Record<string, Record<string, string[]>> = {
       "{NAME}, РУКИ ИЗ АНУСА ДОСТАНЬ, МУДОЗВОН!",
       "{NAME} ВОЗДУХ СНЁС, А КЕГЛИ РЖУТ, ПИЗДЮК!",
       "{NAME} ПРОЕБАЛ ВСЁ, ЧТО МОГ!",
+    ],
+    PLAYER_JOINED: [
+      "ОПА-НА, {NAME} ВОРВАЛСЯ НА ДОРОЖКУ!",
+      "ВСТРЕЧАЙТЕ НОВОГО БОЙЦА — {NAME}!",
+      "{NAME} В ДЕЛЕ — СЕЙЧАС ПОЛЕТЯТ ЩЕПКИ!",
+    ],
+    PLAYER_LEFT: [
+      "{NAME} СЛИЛСЯ С ДИСТАНЦИИ — ПОКА, БРОДЯГА!",
+      "СЧАСТЛИВОГО ПУТИ, {NAME}, ЗАХОДИ ЕЩЁ!",
+      "{NAME} СДАЛ ПОСТ — ИГРАЕМ ДАЛЬШЕ!",
     ],
     SPLIT: [
       "СПЛИТ У {NAME}, СУКА! ТЕПЕРЬ ПОПРОБУЙ СОБРАТЬ!",
@@ -876,9 +912,19 @@ export function EventBanner({
   const safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard";
   const tonePool = TONE_BANNER[safeTone]?.[type];
 
+  const pluginCustomPool = React.useMemo(() => {
+    const plB = themeId ? PLUGIN_THEMES[themeId]?.banners : undefined;
+    if (!plB?.phrases) return undefined;
+    if (type === "PLAYER_JOINED" && (plB.phrases as any).welcome?.length) return (plB.phrases as any).welcome;
+    if (type === "PLAYER_LEFT" && (plB.phrases as any).farewell?.length) return (plB.phrases as any).farewell;
+    return undefined;
+  }, [themeId, type]);
+
+  const effectivePool = (safeTone !== "adult" && pluginCustomPool?.length) ? pluginCustomPool : tonePool;
+
   const toneText = React.useMemo(
-    () => (tonePool && tonePool.length ? formatPlayerInsult(pickRandomLocal(tonePool), playerName) : ""),
-    [laneKey, type, safeTone, playerName]
+    () => (effectivePool && effectivePool.length ? formatPlayerInsult(pickRandomLocal(effectivePool), playerName) : ""),
+    [laneKey, type, safeTone, playerName, effectivePool]
   );
 
   const title = (safeTone === "adult" || safeTone === "standard") ? (toneText || cfg.text) : cfg.text;

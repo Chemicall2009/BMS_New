@@ -22,7 +22,7 @@ export interface ThemeBannerConfig {
   border?: string; glow?: string;
   anim?: "spark" | "float" | "shake" | "pulse" | "disco";
   badge?: string; accentColor?: string; accentSecondary?: string;
-  emojis?: Partial<Record<"STRIKE"|"SPARE"|"TURKEY"|"PERFECT"|"FOUL"|"_any", string[]>>;
+  emojis?: Partial<Record<"STRIKE"|"SPARE"|"TURKEY"|"PERFECT"|"FOUL"|"PLAYER_JOINED"|"PLAYER_LEFT"|"_any", string[]>>;
   phrases?: { good?: string[]; bad?: string[] };
 }
 export interface ThemeMascotItem {

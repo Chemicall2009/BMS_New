@@ -2944,6 +2944,40 @@ React.useEffect(() => {
       }
     }
   }, [bannerKey]);
+  // Приветствие/прощание при изменении состава игроков на активной дорожке
+  const prevRosterRef = React.useRef<{ laneId: any; orderId: string; names: string[] }>({ laneId: null, orderId: "", names: [] });
+  React.useEffect(() => {
+    const lid = (lane as any)?.id ?? null;
+    const oid = String((lane as any)?.order_id || (lane as any)?.orderId || "");
+    const status = String((lane as any)?.status || "");
+    const curNames = Array.isArray((lane as any)?.players)
+      ? (lane as any).players.map((pl: any) => String(pl?.name || "").trim()).filter(Boolean)
+      : [];
+    if (status !== "busy") { prevRosterRef.current = { laneId: lid, orderId: oid, names: curNames }; return; }
+    const prev = prevRosterRef.current;
+    if (prev.laneId !== lid || prev.orderId !== oid || prev.names.length === 0) {
+      prevRosterRef.current = { laneId: lid, orderId: oid, names: curNames }; return;
+    }
+    const added = curNames.filter((n: string) => !prev.names.includes(n));
+    const removed = prev.names.filter((n: string) => !curNames.includes(n));
+    prevRosterRef.current = { laneId: lid, orderId: oid, names: curNames };
+    if (added.length === 0 && removed.length === 0) return;
+    const resolvedTone = (lane as any)?.tone || "standard";
+    const durationMs = resolvedTone === "adult" ? 5000 : 3600;
+    if (added.length > 0) {
+      const nm = added[added.length - 1];
+      setActiveBanner({ type: "PLAYER_JOINED", key: `join-${nm}-${Date.now()}`, tone: resolvedTone, playerName: nm } as any);
+      try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setActiveBanner(null), durationMs);
+    } else if (removed.length > 0 && curNames.length > 0) {
+      const nm = removed[removed.length - 1];
+      setActiveBanner({ type: "PLAYER_LEFT", key: `leave-${nm}-${Date.now()}`, tone: resolvedTone, playerName: nm } as any);
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setActiveBanner(null), durationMs);
+    }
+  }, [(lane as any)?.id, (lane as any)?.status, (lane as any)?.players, (lane as any)?.order_id, (lane as any)?.orderId, activeThemeId]);
+
 
   // Score bump animation
   useEffect(() => {
@@ -3386,13 +3420,23 @@ React.useEffect(() => {
           >
             {audioBlocked ? "🔇 Включить звук" : (tvSounds.isEnabled ? "🔊" : "🔇")}
           </button>
-          <div className="text-right">
-            <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Текущий счет</p>
-            <p className={cn("text-3xl font-black tabular-nums", theme.accentText, scoreBump && "tv-score-bump")}>
-              {totalTeamScore}
-            </p>
-          </div>
-          <div className="w-px h-8 bg-white/10" />
+          {Boolean(
+            (activeLane as any)?.vsLane || (activeLane as any)?.vs_lane ||
+            (activeLane as any)?.battleId || (activeLane as any)?.battle_id ||
+            (activeLane as any)?.matchId || (activeLane as any)?.match_id ||
+            (activeLane as any)?.laneBattle ||
+            ["vs","battle","lane_vs_lane"].includes(String((activeLane as any)?.mode || ""))
+          ) && (
+            <>
+              <div className="text-right">
+              <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Текущий счет</p>
+              <p className={cn("text-3xl font-black tabular-nums", theme.accentText, scoreBump && "tv-score-bump")}>
+                {totalTeamScore}
+              </p>
+            </div>
+            <div className="w-px h-8 bg-white/10" />
+            </>
+          )}
           <div className="text-right">
             <BallIndicator lane={activeLane} themeId={activeThemeId} />
           </div>

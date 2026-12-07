@@ -3031,7 +3031,7 @@ React.useEffect(() => {
     const curF = Math.max(1, Math.min(10, Number((lane as any)?.currentFrame ?? (lane as any)?.current_frame ?? 1)));
     const mascots = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁", "⭐", "🎉"];
     return { boss, totalKnockedPins, goalPins, pct, won, curF, mascots };
-  }, [String((lane as any)?.tone || "") === "kids", players, activeThemeId, (lane as any)?.currentFrame, (lane as any)?.current_frame]);
+  }, [(lane as any)?.tone, (lane as any)?.players, activeThemeId, (lane as any)?.currentFrame, (lane as any)?.current_frame]);
 
   React.useEffect(() => {
     if (!kidsCoopState?.won) return;

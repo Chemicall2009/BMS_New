@@ -4136,8 +4136,94 @@ React.useEffect(() => {
                 </p>
               </div>
             </div>
+            {/* Индикатор 1-го, 2-го (и 3-го бонусного) шара активного игрока */}
+            {(() => {
+              const biCfg = (PLUGIN_THEMES[activeThemeId] as any)?.ballIndicator?.custom || {};
+              const pFrames = Array.isArray(currentPlayer?.frames) ? currentPlayer.frames : [];
+              const rawFrameNum = Number((activeLane as any)?.currentFrame ?? (activeLane as any)?.current_frame ?? 1);
+              let fIdx = Math.max(0, Math.min(9, rawFrameNum - 1));
+              // Если на указанном фрейме у текущего игрока уже завершён ход, ищем первый незавершённый
+              const firstIncomplete = pFrames.findIndex((fr: any) => fr && typeof fr === "object" && !fr.completed);
+              if (firstIncomplete >= 0) fIdx = firstIncomplete;
+
+              const activeFr: any = pFrames[fIdx];
+              const curRolls: number[] = Array.isArray(activeFr)
+                ? activeFr.filter((v: any) => typeof v === "number")
+                : (activeFr && Array.isArray(activeFr.rolls) ? activeFr.rolls.filter((v: any) => typeof v === "number") : []);
+
+              const isTenth = fIdx === 9;
+              const isStrikeFirst = !isTenth && curRolls[0] === 10;
+              const hasTenthBonus = isTenth && curRolls.length >= 2 && (curRolls[0] === 10 || curRolls[0] + curRolls[1] >= 10);
+              const ballCount = isTenth ? (hasTenthBonus ? 3 : 2) : 2;
+              const shapeCls = biCfg.shape || "rounded-xl";
+
+              return (
+                <div className={cn("hidden md:flex flex-col items-center justify-center px-3 py-1.5 rounded-2xl border shrink-0", biCfg.frameBg || "bg-black/35", biCfg.frameBorder || "border-white/15")}>
+                  <span className={cn("text-[9px] font-black uppercase tracking-[0.18em] mb-1 leading-none", biCfg.labelColor || theme.textSecondary)}>
+                    {biCfg.label || `ФРЕЙМ ${fIdx + 1} · БРОСКИ`}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {Array.from({ length: ballCount }).map((_, bIdx) => {
+                      const isDone = bIdx < curRolls.length;
+                      const isAim = !isDone && !isStrikeFirst && bIdx === curRolls.length;
+                      const isBonus = bIdx === 2;
+                      const rollVal = isDone ? curRolls[bIdx] : null;
+                      const isClosed = isDone && (
+                        rollVal === 10 ||
+                        (bIdx === 1 && curRolls[0] !== 10 && (curRolls[0] + (rollVal || 0) === 10)) ||
+                        (bIdx === 2 && curRolls[1] !== 10 && ((curRolls[1] || 0) + (rollVal || 0) === 10))
+                      );
+                      const isMiss = isDone && rollVal === 0;
+
+                      const ballTag = isBonus
+                        ? "БОНУС"
+                        : bIdx === 0
+                        ? (biCfg.ball1Label || "ШАР 1")
+                        : (biCfg.ball2Label || "ШАР 2");
+
+                      const slotCls = isDone
+                        ? (isClosed
+                            ? (biCfg.closedCls || "bg-emerald-400 text-slate-950 border-2 border-white")
+                            : isMiss
+                            ? (biCfg.missCls || "bg-rose-500/85 text-white border-2 border-rose-200")
+                            : (biCfg.closedCls || "bg-sky-400 text-slate-950 border-2 border-white"))
+                        : isAim
+                        ? (isBonus
+                            ? (biCfg.bonusCls || biCfg.aimCls || "bg-amber-400 text-slate-950 border-2 border-white animate-pulse")
+                            : (biCfg.aimCls || "bg-amber-400 text-slate-950 border-2 border-white animate-pulse"))
+                        : (isBonus
+                            ? (biCfg.bonusCls || "bg-purple-500/30 text-purple-200 border border-purple-300/40 opacity-75")
+                            : (biCfg.readyCls || "bg-white/10 text-white/50 border border-white/15"));
+
+                      const icon = isDone
+                        ? (isClosed ? (biCfg.closedIcon || "💥") : isMiss ? (biCfg.missIcon || "💨") : String(rollVal))
+                        : isBonus
+                        ? (biCfg.bonusIcon || "★")
+                        : bIdx === 0
+                        ? (biCfg.ball1Icon || biCfg.aimIcon || "🎳")
+                        : (biCfg.ball2Icon || biCfg.aimIcon || "🎯");
+
+                      return (
+                        <div
+                          key={bIdx}
+                          className={cn(
+                            "px-2.5 py-1 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider transition-all",
+                            shapeCls,
+                            slotCls
+                          )}
+                        >
+                          <span className="text-sm leading-none">{icon}</span>
+                          <span className="leading-none">{ballTag}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="w-px h-12 shrink-0 bg-white/10" />
-            <div className="text-right min-w-0 max-w-[38%]">
+            <div className="text-right min-w-0 max-w-[28%]">
               <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Следующий</p>
               <p className={cn("text-lg xl:text-xl font-bold truncate", theme.textSecondary)} title={nextPlayer?.name || ""}>
                 {nextPlayer?.name || "—"}

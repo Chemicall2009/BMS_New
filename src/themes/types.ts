@@ -57,8 +57,10 @@ export interface ThemeBallIndicatorConfig {
   bonusText?: string;
   custom?: {
     frameBg?: string; frameBorder?: string;
-    closedCls?: string; missCls?: string; aimCls?: string; readyCls?: string;
-    closedIcon?: string; missIcon?: string; aimIcon?: string;
+    closedCls?: string; missCls?: string; aimCls?: string; readyCls?: string; bonusCls?: string;
+    closedIcon?: string; missIcon?: string; aimIcon?: string; bonusIcon?: string;
+    ball1Icon?: string; ball2Icon?: string;
+    ball1Label?: string; ball2Label?: string;
     label?: string; labelColor?: string; shape?: string;
   };
 }

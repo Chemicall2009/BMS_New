@@ -111,7 +111,7 @@ const kids_pop_theme: ThemePlugin = {
     { emoji: "⭐", anim: "pulse", quotes: ["Звёздочки болеют за тебя, {NAME}!"] },
   ],
   ballIndicator: {
-    style: "kids-stars",
+    style: "unicorn-stars",
     custom: {
       frameBg: "bg-white/95",
       frameBorder: "border-fuchsia-500",

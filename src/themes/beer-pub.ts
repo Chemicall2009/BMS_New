@@ -152,7 +152,7 @@ const beer_pub_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
-    style: "proleague-broadcast",
+    style: "beer-mug",
     custom: {
       frameBg: "bg-[#241305]/95",
       frameBorder: "border-amber-500",

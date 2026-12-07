@@ -619,6 +619,92 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
     });
   }
 
+  // 27a. ПИВНОЙ ПАБ — Стеклянная пивная кружка с пенной шапкой
+  if (style === "beer-mug") {
+    return renderWrapper("rounded-xl bg-[#241305]/95 border-2 border-amber-500", "🍺 PUB", "text-amber-300", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const beerFill = m ? "#292524" : c ? "#f59e0b" : a ? "#d97706" : "#451a03";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-sway" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <path d="M29 14 H35 A4 4 0 0 1 39 18 V28 A4 4 0 0 1 35 32 H29" fill="none" stroke="#fde047" strokeWidth="2.4" />
+            <rect x="8" y="11" width="21" height="27" rx="3" fill={beerFill} stroke="#fde047" strokeWidth="1.8" />
+            <path d="M7 11 C7 7, 13 6, 15 9 C17 6, 22 6, 24 9 C26 6, 30 7, 30 11 Z" fill={m ? "#78716c" : "#fffbeb"} />
+            <text x="18.5" y="29" textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff">{c && t.symbol === "X" ? "🍺" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27b. КУБАНЬ — Золотой подсолнух с лепестками и семечками
+  if (style === "kuban-sunflowers") {
+    return renderWrapper("rounded-full bg-[#0c4a6e]/95 border-2 border-[#fbbf24]", "🌻 КУБАНЬ", "text-[#fde047]", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const petal = m ? "#57534e" : c ? "#fde047" : a ? "#f59e0b" : "#92400e";
+      return (
+        <div key={t.idx} className="tv-bi-slot relative w-11 h-11 flex items-center justify-center">
+          <svg viewBox="0 0 44 44" className={`w-full h-full ${a ? "tv-bi-aim-spin" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+            <circle cx="22" cy="22" r="16" fill="none" stroke={petal} strokeWidth="6" strokeDasharray="4.5 3.8" />
+            <circle cx="22" cy="22" r="11.5" fill={m ? "#1c1917" : "#451a03"} stroke="#fbbf24" strokeWidth="1.8" />
+          </svg>
+          <span className="absolute text-xs font-black text-[#fde047] leading-none">{c && t.symbol === "X" ? "🌻" : t.symbol}</span>
+        </div>
+      );
+    });
+  }
+
+  // 27c. РОССИЯ — 5-конечная звезда в цветах триколора
+  if (style === "russia-stars") {
+    return renderWrapper("rounded-full bg-[#0039A6]/95 border-2 border-white", "🇷🇺 РУСЬ", "text-white", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const fill = m ? "#1e293b" : c ? "#D52B1E" : a ? "#ffffff" : "#002766";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-pulse" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <polygon points="22,3 27.5,15 41,16.5 31,25.5 33.8,39 22,32.2 10.2,39 13,25.5 3,16.5 16.5,15" fill={fill} stroke={a ? "#D52B1E" : "#ffffff"} strokeWidth="2" />
+            <text x="22" y="25.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={a ? "#0039A6" : "#fff"}>{t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27d. ЗОХАН — Зеркальный диско-шар с сеткой бликов
+  if (style === "zohan-disco") {
+    return renderWrapper("rounded-full bg-gradient-to-r from-[#0284c7]/95 to-[#831843]/95 border-2 border-[#fde047]", "🪩 DISCO", "text-[#fde047]", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      return (
+        <div key={t.idx} className="tv-bi-slot relative w-11 h-11 flex items-center justify-center">
+          <svg viewBox="0 0 44 44" className={`w-full h-full ${a ? "tv-bi-aim-spin" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+            <line x1="22" y1="1" x2="22" y2="7" stroke="#fde047" strokeWidth="2" />
+            <circle cx="22" cy="23" r="15.5" fill={m ? "#1e1b4b" : c ? "#ec4899" : a ? "#06b6d4" : "#0c4a6e"} stroke="#fde047" strokeWidth="2" />
+            <ellipse cx="22" cy="23" rx="8" ry="15.5" fill="none" stroke="#fff" strokeWidth="1" opacity="0.45" />
+            <line x1="6.5" y1="23" x2="37.5" y2="23" stroke="#fff" strokeWidth="1" opacity="0.45" />
+          </svg>
+          <span className="absolute mt-1 text-xs font-black text-white leading-none">{c && t.symbol === "X" ? "🪩" : t.symbol}</span>
+        </div>
+      );
+    });
+  }
+
+  // 27e. ЕДИНОРОГИ — Золотой рог единорога со звёздным сиянием
+  if (style === "unicorn-stars") {
+    return renderWrapper("rounded-full bg-white/95 border-2 border-fuchsia-500", "🦄 РАДУГА", "text-fuchsia-600", "text-slate-900", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-10 h-11 flex items-center justify-center ${a ? "tv-bi-aim-hop" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 40 44" className="w-full h-full">
+            <polygon points="20,3 31,37 9,37" fill={m ? "#cbd5e1" : c ? "#ec4899" : a ? "#facc15" : "#f9a8d4"} stroke="#9333ea" strokeWidth="1.8" />
+            <line x1="15" y1="18" x2="27" y2="22" stroke="#fff" strokeWidth="1.6" />
+            <line x1="12" y1="28" x2="29" y2="32" stroke="#fff" strokeWidth="1.6" />
+            <text x="20" y="34" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={a ? "#1e1b4b" : "#fff"}>{c && t.symbol === "X" ? "🦄" : t.symbol}</text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
   // 28. ОСТАЛЬНЫЕ СТИЛИ (Россия, Кубань, Зохан, Единороги, Мульт-арт, Мультики, Пивной Паб, Про-лига)
   const themedStyles: Record<string, {
     frameBg: string; frameBorder: string; closedCls: string; missCls: string; aimCls: string; readyCls: string;

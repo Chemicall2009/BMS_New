@@ -47,10 +47,6 @@ export const BANNER_CONFIG: Record<string, { text: string; color: string; glow: 
   },
   SPLIT:     { text: "СПЛИТ!",            color: "text-purple-300",  glow: "drop-shadow-[0_0_40px_rgba(168,85,247,0.8)]" },
   MISS:      { text: "ПРОМАХ!",           color: "text-slate-400",   glow: "drop-shadow-[0_0_20px_rgba(100,116,139,0.5)]" },
-  PLAYER_JOINED: { text: "ДОБРО ПОЖАЛОВАТЬ!", color: "text-emerald-300", glow: "drop-shadow-[0_0_40px_rgba(52,211,153,0.9)]" },
-  PLAYER_LEFT:   { text: "ДО НОВЫХ ВСТРЕЧ!",  color: "text-sky-300",     glow: "drop-shadow-[0_0_40px_rgba(56,189,248,0.85)]" },
-  PLAYER_ELIMINATED: { text: "ИГРОК ВЫБЫВАЕТ!", color: "text-rose-400", glow: "drop-shadow-[0_0_45px_rgba(244,63,94,0.95)]" },
-  PLAYER_LIFE_LOST:  { text: "ПОТЕРЯНА ЖИЗНЬ!", color: "text-amber-400", glow: "drop-shadow-[0_0_40px_rgba(251,191,36,0.9)]" },
 };
 
 export const CONFETTI_TYPES = new Set(["TURKEY", "QUAD", "FIVE_PLUS", "TRIPLE", "PERFECT", "STRIKE"]);

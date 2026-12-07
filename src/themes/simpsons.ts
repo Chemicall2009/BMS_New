@@ -1,0 +1,493 @@
+/**
+ * Тема: Симпсоны (simpsons) — SPRINGFIELD BOWLING
+ * Все 10 персонажей Спрингфилда с узнаваемыми векторными портретами,
+ * облака заставки, падающие пончики и индивидуальные реакции на броски.
+ */
+import type { ThemePlugin } from "./types";
+
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+export const SIMPSONS_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  homer: {
+    name: "Гомер",
+    role: "Фанат пончиков",
+    emoji: "🍩",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#0369a1" stroke="#facc15" stroke-width="4"/>
+      <path d="M26 112 C30 86 44 82 60 82 C76 82 90 86 94 112 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M44 82 L44 36 C44 18 76 18 76 36 L76 82 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M52 21 Q60 11 66 21" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M56 20 Q64 11 70 21" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="52" cy="48" r="7.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="48" r="7.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="48" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="48" r="2" fill="#0f172a"/>
+      <ellipse cx="60" cy="67" rx="14" ry="11" fill="#d97706" stroke="#0f172a" stroke-width="2.2"/>
+      <path d="M50 67 Q60 73 70 67" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="24" cy="76" r="13" fill="#f472b6" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="24" cy="76" r="4" fill="#0369a1" stroke="#0f172a" stroke-width="1.5"/>
+    </svg>`),
+  },
+  marge: {
+    name: "Мардж",
+    role: "Душа команды",
+    emoji: "💙",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1e3a8a" stroke="#60a5fa" stroke-width="4"/>
+      <rect x="44" y="10" width="32" height="44" rx="16" fill="#2563eb" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M30 112 C34 88 44 84 60 84 C76 84 86 88 90 112 Z" fill="#84cc16" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="46" y="46" width="28" height="38" rx="13" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="53" cy="56" r="6.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="67" cy="56" r="6.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="54" cy="56" r="2" fill="#0f172a"/>
+      <circle cx="68" cy="56" r="2" fill="#0f172a"/>
+      <path d="M51 72 Q60 76 69 72" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="48" cy="84" r="3.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+      <circle cx="56" cy="86" r="3.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+      <circle cx="64" cy="86" r="3.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+      <circle cx="72" cy="84" r="3.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+    </svg>`),
+  },
+  bart: {
+    name: "Барт",
+    role: "Мастер трюков",
+    emoji: "🛹",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#7c2d12" stroke="#fb923c" stroke-width="4"/>
+      <path d="M30 112 C34 86 44 82 60 82 C76 82 86 86 90 112 Z" fill="#f97316" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M44 82 L44 34 L48 22 L53 32 L58 20 L63 32 L68 20 L73 32 L76 24 L76 82 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="52" cy="50" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="50" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="50" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="50" r="2" fill="#0f172a"/>
+      <path d="M49 67 Q60 75 71 66" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  lisa: {
+    name: "Лиза",
+    role: "Стратег и джаз",
+    emoji: "🎷",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#831843" stroke="#f472b6" stroke-width="4"/>
+      <path d="M32 112 C36 86 46 82 60 82 C74 82 84 86 88 112 Z" fill="#ef4444" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M36 48 L34 32 L46 34 L50 18 L60 30 L70 18 L74 34 L86 32 L84 48 L76 80 L44 80 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="52" cy="52" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="52" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="52" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="52" r="2" fill="#0f172a"/>
+      <path d="M51 68 Q60 74 69 68" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="50" cy="82" r="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+      <circle cx="60" cy="84" r="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+      <circle cx="70" cy="82" r="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    </svg>`),
+  },
+  maggie: {
+    name: "Мэгги",
+    role: "Талисман удачи",
+    emoji: "👶",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#0c4a6e" stroke="#38bdf8" stroke-width="4"/>
+      <path d="M34 112 C38 88 46 84 60 84 C74 84 82 88 86 112 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M38 52 L36 36 L48 38 L52 24 L60 34 L68 24 L72 38 L84 36 L82 52 L74 82 L46 82 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+      <polygon points="50,24 60,30 50,35" fill="#38bdf8" stroke="#0f172a" stroke-width="1.8"/>
+      <polygon points="70,24 60,30 70,35" fill="#38bdf8" stroke="#0f172a" stroke-width="1.8"/>
+      <circle cx="52" cy="54" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="54" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="52" cy="54" r="2" fill="#0f172a"/>
+      <circle cx="68" cy="54" r="2" fill="#0f172a"/>
+      <circle cx="60" cy="70" r="6" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
+    </svg>`),
+  },
+  barney: {
+    name: "Барни",
+    role: "Легенда клуба",
+    emoji: "🍺",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#3b0764" stroke="#c084fc" stroke-width="4"/>
+      <path d="M24 112 C28 84 42 80 60 80 C78 80 92 84 96 112 Z" fill="#9333ea" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="44" y="38" width="32" height="42" rx="14" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M40 42 C42 22 78 22 80 42 L74 34 L46 34 Z" fill="#78350f" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="52" cy="50" r="6.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="50" r="6.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="52" cy="50" r="2" fill="#0f172a"/>
+      <circle cx="68" cy="50" r="2" fill="#0f172a"/>
+      <ellipse cx="60" cy="67" rx="13" ry="9" fill="#d97706" stroke="#0f172a" stroke-width="2"/>
+    </svg>`),
+  },
+  flanders: {
+    name: "Фландерс",
+    role: "Добрый соседушка",
+    emoji: "🤓",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#064e3b" stroke="#34d399" stroke-width="4"/>
+      <path d="M28 112 C32 86 44 82 60 82 C76 82 88 86 92 112 Z" fill="#16a34a" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M52 82 L60 94 L68 82 Z" fill="#f472b6"/>
+      <rect x="45" y="36" width="30" height="44" rx="14" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M44 40 C46 24 74 24 76 40 Z" fill="#78350f" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="52" cy="49" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="68" cy="49" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="52" cy="49" r="2" fill="#0f172a"/>
+      <circle cx="68" cy="49" r="2" fill="#0f172a"/>
+      <path d="M47 66 C52 60 68 60 73 66 C68 70 52 70 47 66 Z" fill="#78350f" stroke="#0f172a" stroke-width="2"/>
+    </svg>`),
+  },
+  krusty: {
+    name: "Клоун Красти",
+    role: "Шоумен Спрингфилда",
+    emoji: "🤡",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#4c0519" stroke="#f43f5e" stroke-width="4"/>
+      <circle cx="34" cy="42" r="14" fill="#14b8a6" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="86" cy="42" r="14" fill="#14b8a6" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M28 112 C32 86 44 82 60 82 C76 82 88 86 92 112 Z" fill="#9333ea" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="44" y="36" width="32" height="44" rx="15" fill="#fef9c3" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="52" cy="48" r="6.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="48" r="6.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="60" cy="57" r="5.5" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
+      <path d="M48 68 Q60 76 72 68" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+    </svg>`),
+  },
+  nelson: {
+    name: "Нельсон",
+    role: "Критик промахов",
+    emoji: "👉",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#7c2d12" stroke="#fb923c" stroke-width="4"/>
+      <path d="M30 112 C34 88 44 84 60 84 C76 84 86 88 90 112 Z" fill="#ec4899" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M44 84 L44 38 C44 22 76 22 76 38 L76 84 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M40 38 L48 20 L56 34 L64 18 L72 34 L80 22 L84 38" fill="none" stroke="#78350f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="52" cy="52" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="52" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="52" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="52" r="2" fill="#0f172a"/>
+      <path d="M48 70 Q60 78 72 70" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  burns: {
+    name: "Мистер Бёрнс",
+    role: "Босс АЭС",
+    emoji: "⚛️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#052e16" stroke="#a3e635" stroke-width="4"/>
+      <path d="M28 112 C32 86 44 82 60 82 C76 82 88 86 92 112 Z" fill="#166534" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M44 82 L44 34 C44 18 76 18 76 34 L76 82 Z" fill="#fde68a" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M48 34 Q60 28 72 34" fill="none" stroke="#d1d5db" stroke-width="2"/>
+      <circle cx="52" cy="50" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="50" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="50" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="50" r="2" fill="#0f172a"/>
+      <path d="M50 68 Q60 62 70 68" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M56 44 L52 40 M64 44 L68 40" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+};
+
+const simpsons_theme: ThemePlugin = {
+  id: "simpsons",
+  name: "Симпсоны",
+  category: "movies",
+  genre: "Мультсериал",
+  styleLabel: "ULTRA+",
+  emoji: "🍩",
+  previewBg: "linear-gradient(135deg, #0284c7 0%, #facc15 55%, #f472b6 100%)",
+
+  board: {
+    bg: "bg-gradient-to-br from-[#071e3d] via-[#0c356a] to-[#0a2647]",
+    headerBg: "bg-[#061830]/95 border-b-2 border-[#facc15]/60",
+    accent: "bg-gradient-to-r from-[#facc15] via-[#fbbf24] to-[#f472b6]",
+    accentText: "text-[#facc15]",
+    accentGlow: "shadow-none",
+    cardBg: "bg-[#082040]/90",
+    cardBorder: "border-2 border-[#facc15]/45",
+    textPrimary: "text-white",
+    textSecondary: "text-[#fde047]",
+    tableHeaderBg: "bg-[#041226]/95",
+    tableRowHover: "hover:bg-[#facc15]/10",
+    tableRowActive: "bg-gradient-to-r from-[#facc15]/25 via-[#f472b6]/15 to-[#38bdf8]/20",
+    timerBg: "bg-[#041226]/95",
+    timerBorder: "border-2 border-[#f472b6]/70",
+    timerText: "text-[#facc15]",
+    tickerBg: "bg-[#041226]",
+    tickerText: "text-[#facc15]",
+    glowColor: "rgba(250,204,21,0.32)",
+    fontFamily: "font-sans font-black",
+    fxClass: "tv-theme-fx--simpsons",
+    customCss: [
+      ".tv-theme-simpsons{background:radial-gradient(circle at 82% 16%,rgba(250,204,21,.18),transparent 46%),radial-gradient(circle at 14% 84%,rgba(244,114,182,.16),transparent 46%),repeating-linear-gradient(90deg,transparent 0px,transparent 68px,rgba(250,204,21,.04) 68px,rgba(250,204,21,.04) 98px),#071e3d}",
+      ".tv-theme-simpsons td[data-active-frame=\"true\"]{background:rgba(250,204,21,.24);box-shadow:inset 0 0 0 2px #f472b6}",
+      ".tv-theme-simpsons [data-pin-state=\"fallen\"]{animation:simpPinDoh .44s ease-out 1}",
+      ".tv-theme-fx--simpsons{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
+      "[data-quality=\"1\"] .tv-theme-fx--simpsons{display:none!important}",
+      "[data-quality=\"2\"] .tv-theme-fx--simpsons{border:3px solid rgba(250,204,21,.6)}",
+      "[data-quality=\"3\"] .tv-theme-fx--simpsons{border:3px solid rgba(250,204,21,.75);background-image:radial-gradient(circle 7px at 18% 24%,transparent 42%,#f472b6 54%,transparent 70%),radial-gradient(circle 6px at 54% 66%,transparent 42%,#facc15 54%,transparent 70%),radial-gradient(circle 7px at 84% 30%,transparent 42%,#38bdf8 54%,transparent 70%),radial-gradient(circle 4px at 36% 78%,#ffffff 55%,transparent 72%);background-size:256px 256px;opacity:.48}",
+      "[data-quality=\"4\"] .tv-theme-fx--simpsons,[data-quality=\"5\"] .tv-theme-fx--simpsons,[data-quality=\"6\"] .tv-theme-fx--simpsons{border:3px solid rgba(250,204,21,.85);background-image:radial-gradient(circle 7px at 18% 24%,transparent 42%,#f472b6 54%,transparent 70%),radial-gradient(circle 6px at 54% 66%,transparent 42%,#facc15 54%,transparent 70%),radial-gradient(circle 7px at 84% 30%,transparent 42%,#38bdf8 54%,transparent 70%),radial-gradient(circle 4px at 36% 78%,#e0f2fe 55%,transparent 72%);background-size:256px 256px;opacity:.52}",
+      "[data-quality=\"4\"] .tv-theme-fx--simpsons::before,[data-quality=\"5\"] .tv-theme-fx--simpsons::before,[data-quality=\"6\"] .tv-theme-fx--simpsons::before{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 9px at 16% 22%,transparent 44%,#f472b6 56%,#facc15 66%,transparent 78%),radial-gradient(circle 8px at 52% 62%,transparent 44%,#f472b6 56%,#38bdf8 66%,transparent 78%),radial-gradient(circle 9px at 82% 34%,transparent 44%,#facc15 56%,#f472b6 66%,transparent 78%);background-size:256px 256px;opacity:.58;animation:simpDonutFall 5.4s linear infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--simpsons,[data-quality=\"6\"] .tv-theme-fx--simpsons{border:4px solid #facc15}",
+      "[data-quality=\"5\"] .tv-theme-fx--simpsons::after,[data-quality=\"6\"] .tv-theme-fx--simpsons::after{content:\"\";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(24px 9px at 20% 20%,rgba(255,255,255,.35) 75%,transparent),radial-gradient(28px 10px at 68% 72%,rgba(255,255,255,.30) 75%,transparent),radial-gradient(20px 8px at 86% 28%,rgba(250,204,21,.45) 75%,transparent);background-size:256px 256px;opacity:.55;animation:simpCloudDrift 7.5s linear infinite}",
+      "[data-quality=\"4\"].tv-theme-simpsons::after,[data-quality=\"5\"].tv-theme-simpsons::after,[data-quality=\"6\"].tv-theme-simpsons::after{content:\"🍩 SPRINGFIELD BOWLING · УУУУ, ПОНЧИКИ!\";position:absolute;top:68px;right:22px;z-index:45;pointer-events:none;padding:6px 18px;border-radius:999px;background:linear-gradient(90deg,#facc15,#f472b6);border:2px solid #041226;color:#041226;font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 24px rgba(250,204,21,.65);transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:simpBanner 16s ease-in-out infinite}",
+      "@keyframes simpDonutFall{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes simpCloudDrift{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes simpBanner{0%,62%{transform:translate3d(135%,0,0);opacity:0}68%,88%{transform:translate3d(0,0,0);opacity:1}94%,100%{transform:translate3d(-140%,0,0);opacity:0}}",
+      "@keyframes simpPinDoh{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(-6px,-8px,0) rotate(-16deg) scale(.85);opacity:.8}100%{transform:translate3d(0,0,0) rotate(-12deg) scale(.75);opacity:.38}}",
+    ].join("\n"),
+  },
+
+  idle: {
+    bgClass: "bg-[#071e3d]",
+    textClass: "text-[#facc15] font-sans font-black tracking-wide",
+    ballClass: "bg-[#f472b6]/30 border-2 border-[#facc15]",
+    emoji: "🍩",
+    phase2: "УУУУ, ПОНЧИКИ И СТРАЙКИ!",
+    cta: "БОРД СПРИНГФИЛДА ЖДЁТ — БРОСАЙ!",
+  },
+
+  standby: {
+    color: "#facc15",
+    rgb: "250,204,21",
+    second: "#f472b6",
+    gradient: "from-[#facc15] via-[#fbbf24] to-[#f472b6]",
+  },
+
+  welcome: {
+    title: "ДОБРО ПОЖАЛОВАТЬ В БОУЛИНГ-КЛУБ БАРНИ!",
+    subtitle: "Гомер, Мардж, Барт и Лиза уже заказали коробку розовых пончиков за страйки!",
+    badge: "🍩 SPRINGFIELD · 742 EVERGREEN TERRACE",
+    borderColor: "#facc15",
+    glowColor: "rgba(250,204,21,0.78)",
+    emojis: ["🍩", "🍺", "🛹", "🎷"],
+  },
+
+  postGame: {
+    bg: "bg-gradient-to-br from-[#071e3d] via-[#0c356a] to-[#0a2647]",
+    trophy: "🏆",
+    title: "ВУ-ХУ! СЛАДКАЯ ПОБЕДА В СПРИНГФИЛДЕ!",
+    subtitle: "Команда «Приятели по боулингу» гордится этим счётом!",
+    winnerBadge: "🍩 ЧЕМПИОН СПРИНГФИЛДА",
+    titleClass: "text-[#facc15] font-black uppercase tracking-wide",
+  },
+
+  banners: {
+    border: "#facc15",
+    glow: "rgba(250,204,21,0.78)",
+    anim: "pulse",
+    badge: "🍩 SPRINGFIELD",
+    bannerStyle: {
+      bg: "rgba(6, 24, 48, 0.94)",
+      border: "#facc15",
+      text: "#fde047",
+      font: "font-sans font-black",
+    },
+    emojis: {
+      STRIKE: ["🍩", "💥", "🏆", "⭐"],
+      DOUBLE: ["🍩", "🍩", "✨", "🎉"],
+      TRIPLE: ["🔥", "🍩", "🍺", "🏆"],
+      TURKEY: ["🦃", "🍩", "🔥", "💥"],
+      QUAD: ["💥", "🍩", "🛹", "🏆"],
+      FIVE_PLUS: ["👑", "🍩", "⚡", "🎉"],
+      PERFECT: ["🏆", "🍩", "👑", "✨"],
+      SPARE: ["🍩", "👏", "✨"],
+      SPLIT: ["🔀", "🍩", "😮"],
+      FOUL: ["🚨", "🍩", "⚠️"],
+      GUTTER: ["🕳️", "💨", "🍩"],
+      MISS: ["😬", "💨", "🍩"],
+      PLAYER_JOINED: ["🍩", "🛹", "🎷", "✨"],
+      PLAYER_LEFT: ["👋", "🍩", "☁️"],
+      PLAYER_ELIMINATED: ["🕳️", "🍩", "💨"],
+      PLAYER_LIFE_LOST: ["💔", "🍩", "⚠️"],
+      _any: ["🍩", "⭐", "✨"],
+    },
+    phrases: {
+      good: [
+        "ГОМЕР: УУУУ, ПОНЧИК-СТРАЙК ОТ {NAME}! ВУ-ХУ!",
+        "БАРТ: АЙ КАРАМБА! {NAME} СНЁС ВСЕ КЕГЛИ НА СКЕЙТЕ!",
+        "ЛИЗА: ИДЕАЛЬНАЯ ГЕОМЕТРИЯ БРОСКА, {NAME}!",
+        "МАРДЖ: ХМММ… ВОТ ЭТО ЧЕМПИОНСКИЙ УДАР, {NAME}!",
+        "КЛОУН КРАСТИ: ХЕЙ-ХЕЙ! НАСТОЯЩЕЕ ШОУ ОТ {NAME}!",
+        "МИСТЕР БЁРНС: ПРЕВОСХОДНО, {NAME}… ПРОСТО ПРЕВОСХОДНО!",
+      ],
+      bad: [
+        "НЕЛЬСОН: ХА-ХА! {NAME} ЗАПУСТИЛ ШАР ПРЯМО В ЖЁЛОБ!",
+        "ГОМЕР: Д'ОУ! ПОХОЖЕ, {NAME} ДУМАЛ О РОЗОВЫХ ПОНЧИКАХ!",
+        "ФЛАНДЕРС: НИЧЕГО СТРАШНОГО, СОСЕДУШКА {NAME}, В СЛЕДУЮЩИЙ РАЗ ПОЛУЧИТСЯ!",
+        "БАРНИ: ЭЙ, {NAME}, ПРОСТО ПРЕДСТАВЬ, ЧТО КЕГЛИ — ЭТО КЕГЛИ!",
+      ],
+      welcome: [
+        "ФЛАНДЕРС: ПРИВЕТ-ПРИВЕТИК, СОСЕДУШКА {NAME}! ДОБРО ПОЖАЛОВАТЬ В СПРИНГФИЛД!",
+        "ГОМЕР: ВУ-ХУ! {NAME} ПРИСОЕДИНЯЕТСЯ К «ПРИЯТЕЛЯМ ПО БОУЛИНГУ»!",
+        "БАРТ: АЙ КАРАМБА, {NAME} В ДЕЛЕ! ПОГНАЛИ КАТАТЬ!",
+      ],
+      farewell: [
+        "МАРДЖ: ДО ВСТРЕЧИ В СПРИНГФИЛДЕ, {NAME}! ЗАХОДИ НА ПОНЧИКИ!",
+        "ФЛАНДЕРС: ПОКА-ПОКА, СОСЕДУШКА {NAME}! УДАЧИ!",
+        "ГОМЕР: ПОКА, {NAME}! Я ДОЕМ ТВОЙ ПОНЧИК!",
+      ],
+      eliminated: [
+        "НЕЛЬСОН: ХА-ХА! {NAME} ВЫБЫВАЕТ ИЗ ТУРНИРА СПРИНГФИЛДА!",
+        "МИСТЕР БЁРНС: ВЫПУСТИТЬ ГОНЧИХ! {NAME} ЗАВЕРШАЕТ ИГРУ!",
+      ],
+    },
+  },
+
+  mascots: [
+    {
+      name: SIMPSONS_CAST.homer.name,
+      role: SIMPSONS_CAST.homer.role,
+      avatar: SIMPSONS_CAST.homer.avatar,
+      emoji: "🍩",
+      anim: "bounce",
+      quotes: [
+        "Уууу, розовый пончик с посыпкой за страйк!",
+        "Ву-ху! Выбей все 10 кеглей!",
+        "Ммм… свежий страйк на дорожке!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.marge.name,
+      role: SIMPSONS_CAST.marge.role,
+      avatar: SIMPSONS_CAST.marge.avatar,
+      emoji: "💙",
+      anim: "sway",
+      quotes: [
+        "Хммм… я верю в твой страйк!",
+        "Главное — получать удовольствие от игры!",
+        "Отличная подача, так держать!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.bart.name,
+      role: SIMPSONS_CAST.bart.role,
+      avatar: SIMPSONS_CAST.bart.avatar,
+      emoji: "🛹",
+      anim: "patrol",
+      quotes: [
+        "Ай карамба! Круче этого броска только мой скейт!",
+        "Не парься, просто запускай шар прямо в центр!",
+        "Сделай их всех на этой дорожке!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.lisa.name,
+      role: SIMPSONS_CAST.lisa.role,
+      avatar: SIMPSONS_CAST.lisa.avatar,
+      emoji: "🎷",
+      anim: "dance",
+      quotes: [
+        "Сыграем победный джаз после твоего страйка!",
+        "Точный угол атаки — залог успеха!",
+        "Ты играешь как настоящий виртуоз!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.maggie.name,
+      role: SIMPSONS_CAST.maggie.role,
+      avatar: SIMPSONS_CAST.maggie.avatar,
+      emoji: "👶",
+      anim: "bounce",
+      quotes: [
+        "Чмок-чмок! Приношу удачу на страйк!",
+        "Самый милый болельщик на дорожке!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.barney.name,
+      role: SIMPSONS_CAST.barney.role,
+      avatar: SIMPSONS_CAST.barney.avatar,
+      emoji: "🍺",
+      anim: "wobble",
+      quotes: [
+        "Добро пожаловать в Боулинг-клуб Барни!",
+        "Ещё один страйк в копилку легенд!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.flanders.name,
+      role: SIMPSONS_CAST.flanders.role,
+      avatar: SIMPSONS_CAST.flanders.avatar,
+      emoji: "🤓",
+      anim: "salute",
+      quotes: [
+        "Привет-приветик, соседушка! Отличный бросок!",
+        "Славный-преславный страйк на подходе!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.krusty.name,
+      role: SIMPSONS_CAST.krusty.role,
+      avatar: SIMPSONS_CAST.krusty.avatar,
+      emoji: "🤡",
+      anim: "jump-spin",
+      quotes: [
+        "Хей-хей! Это шоу Красти на дорожке!",
+        "Больше страйков, больше веселья!",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.nelson.name,
+      role: SIMPSONS_CAST.nelson.role,
+      avatar: SIMPSONS_CAST.nelson.avatar,
+      emoji: "👉",
+      anim: "patrol",
+      quotes: [
+        "Ха-ха! Попробуй сбить их все!",
+        "Неплохо, но сможешь ли повторить?",
+      ],
+    },
+    {
+      name: SIMPSONS_CAST.burns.name,
+      role: SIMPSONS_CAST.burns.role,
+      avatar: SIMPSONS_CAST.burns.avatar,
+      emoji: "⚛️",
+      anim: "pulse",
+      quotes: [
+        "Превосходно… Смиттерс, запиши этот страйк!",
+        "Энергия Спрингфилдской АЭС на твоей стороне!",
+      ],
+    },
+  ],
+
+  ballIndicator: {
+    custom: {
+      frameBg: "bg-[#041226]/95",
+      frameBorder: "border-2 border-[#facc15]/70",
+      label: "ПОНЧИКИ ГОМЕРА",
+      labelColor: "text-[#facc15]",
+      shape: "rounded-full",
+      aimCls: "bg-[#facc15] text-slate-950 border-2 border-white animate-pulse",
+      aimIcon: "🍩",
+      closedCls: "bg-[#f472b6] text-white border-2 border-white",
+      closedIcon: "💥",
+      missCls: "bg-sky-700/85 text-white border-2 border-sky-200",
+      missIcon: "☁️",
+      readyCls: "bg-[#082040] text-[#fde047]/60 border border-[#facc15]/30",
+      bonusCls: "bg-gradient-to-r from-[#facc15] to-[#f472b6] text-slate-950 border-2 border-white",
+      bonusIcon: "★",
+    },
+  },
+
+  pinDeck: {
+    standFill: "#fef9c3",
+    standStroke: "#facc15",
+    stripeColor: "#f472b6",
+    numberColor: "#040d1a",
+    fallenFill: "#082040",
+    fallenStroke: "#0284c7",
+    fallenNumberColor: "#facc15",
+    deckBorder: "border-[#facc15]/70",
+    deckGlow: "rgba(250,204,21,0.45)",
+    strikeText: "🍩 ВУ-ХУ! ПОНЧИК-СТРАЙК!",
+    fallEffect: "sparks",
+  },
+
+  audio: {
+    leadWave: "triangle",
+    subWave: "sine",
+    fx: "cartoon_boing",
+    reverbMix: 0.16,
+    rhythmStyle: "playful",
+    tempoBpm: 126,
+    scale: Array.of(261.63, 329.63, 369.99, 392.0, 440.0, 523.25, 587.33, 659.25),
+  },
+};
+
+export default simpsons_theme;

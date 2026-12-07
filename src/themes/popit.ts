@@ -1,17 +1,22 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Поп-Ит» ULTRA+ ═══
+ * Все 11 компонентов самодостаточны внутри файла:
+ *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
+ *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
+ *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ */
 import type { ThemePlugin } from "./types";
 
 const popit_theme: ThemePlugin = {
-  id: "popit",
-  name: "Поп-Ит",
-  category: "kids",
-  emoji: "🫧",
-  previewBg: "linear-gradient(135deg, #1e1b4b 0%, #ec4899 52%, #facc15 100%)",
+  id: "popit", name: "Поп-Ит", category: "kids",
+  genre: "Антистресс", styleLabel: "ULTRA+", emoji: "🫧",
+  previewBg: "linear-gradient(135deg,#1e1b4b 0%,#ec4899 52%,#facc15 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]",
     headerBg: "bg-[#17143b]/95 text-white border-b-2 border-[#facc15]",
     accent: "bg-gradient-to-r from-[#f43f5e] to-[#facc15]",
     accentText: "text-[#facc15]",
-    cardBg: "bg-[#252159]/85",
+    cardBg: "bg-[#252159]/90",
     cardBorder: "border-[#38bdf8]/50 border-2",
     textPrimary: "text-white",
     textSecondary: "text-[#7dd3fc]",
@@ -25,156 +30,37 @@ const popit_theme: ThemePlugin = {
     tickerText: "text-[#facc15]",
     glowColor: "rgba(244,63,94,0.28)",
     fontFamily: "font-sans font-black",
-    fxClass: "tv-theme-fx--popit",
     accentGlow: "shadow-none",
-    customCss: `
-      .tv-theme-popit { background: #1e1b4b; }
-      .tv-theme-fx--popit {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        overflow: hidden;
-        z-index: 35;
-        transform: translateZ(0);
-        backface-visibility: hidden;
-        will-change: opacity, transform;
-      }
-
-      /* Уровень 1 (Эконом): отключение всех эффектов */
-      [data-quality="1"] .tv-theme-fx--popit { display: none !important; }
-
-      /* Уровень 2 (Базовый): статичный радужный контур */
-      [data-quality="2"] .tv-theme-fx--popit {
-        border: 3px solid rgba(56, 189, 248, 0.55);
-      }
-
-      /* Уровень 3 (Стандарт): мягкое мерцание радужных пупырок (POT-тайл 256x256) */
-      [data-quality="3"] .tv-theme-fx--popit {
-        border: 3px solid rgba(244, 114, 182, 0.7);
-        background-image:
-          radial-gradient(4px 4px at 14% 25%, #38bdf8 75%, transparent),
-          radial-gradient(4px 4px at 48% 64%, #f472b6 75%, transparent),
-          radial-gradient(4px 4px at 82% 38%, #fde047 75%, transparent);
-        background-size: 256px 256px;
-        animation: popitPulseGlow 2.4s ease-in-out infinite;
-      }
-
-      /* Уровень 4 (Высокий): восходящий поток радужных пузырьков Поп-Ит (::before, GPU translate3d) */
-      [data-quality="4"] .tv-theme-fx--popit,
-      [data-quality="5"] .tv-theme-fx--popit,
-      [data-quality="6"] .tv-theme-fx--popit {
-        border: 3px solid rgba(250, 204, 21, 0.85);
-        background-image:
-          radial-gradient(5px 5px at 12% 20%, #ffffff 30%, #38bdf8 75%, transparent),
-          radial-gradient(5px 5px at 44% 68%, #ffffff 30%, #ec4899 75%, transparent),
-          radial-gradient(5px 5px at 78% 28%, #ffffff 30%, #facc15 75%, transparent),
-          radial-gradient(4.5px 4.5px at 90% 78%, #ffffff 35%, #4ade80 78%, transparent);
-        background-size: 256px 256px;
-        animation: popitPulseGlow 1.9s ease-in-out infinite;
-      }
-      [data-quality="4"] .tv-theme-fx--popit::before,
-      [data-quality="5"] .tv-theme-fx--popit::before,
-      [data-quality="6"] .tv-theme-fx--popit::before {
-        content: "";
-        position: absolute;
-        inset: -64px 0;
-        transform: translate3d(0, 0, 0);
-        backface-visibility: hidden;
-        will-change: transform, opacity;
-        background-image:
-          radial-gradient(6px 6px at 10% 18%, #ffffff 28%, #f43f5e 74%, transparent),
-          radial-gradient(5.5px 5.5px at 26% 58%, #ffffff 28%, #38bdf8 74%, transparent),
-          radial-gradient(6.5px 6.5px at 42% 30%, #ffffff 28%, #facc15 74%, transparent),
-          radial-gradient(5.5px 5.5px at 58% 76%, #ffffff 28%, #a855f7 74%, transparent),
-          radial-gradient(6px 6px at 74% 22%, #ffffff 28%, #4ade80 74%, transparent),
-          radial-gradient(5.5px 5.5px at 88% 64%, #ffffff 28%, #ec4899 74%, transparent);
-        background-size: 256px 256px;
-        animation: popitBubblesUp 3.1s linear infinite;
-      }
-
-      /* Уровень 5 и 6 (ULTRA+): встречный рой радужных пузырей (::after) + периодический баннер "ЧПОК-ЧПОК!" */
-      [data-quality="5"] .tv-theme-fx--popit,
-      [data-quality="6"] .tv-theme-fx--popit {
-        border: 4px solid #facc15;
-      }
-      [data-quality="5"] .tv-theme-fx--popit::after,
-      [data-quality="6"] .tv-theme-fx--popit::after {
-        content: "";
-        position: absolute;
-        inset: -48px;
-        transform: translate3d(0, 0, 0);
-        backface-visibility: hidden;
-        will-change: transform, opacity;
-        background-image:
-          radial-gradient(5.5px 5.5px at 14% 28%, #ffffff 30%, #22d3ee 72%, transparent),
-          radial-gradient(5px 5px at 32% 70%, #ffffff 30%, #facc15 72%, transparent),
-          radial-gradient(6px 6px at 50% 18%, #ffffff 30%, #ec4899 72%, transparent),
-          radial-gradient(5px 5px at 68% 64%, #ffffff 30%, #4ade80 72%, transparent),
-          radial-gradient(5.5px 5.5px at 84% 34%, #ffffff 30%, #f43f5e 72%, transparent),
-          radial-gradient(5px 5px at 94% 80%, #ffffff 30%, #38bdf8 72%, transparent);
-        background-size: 256px 256px;
-        animation: popitSwarmBounce 2.5s ease-in-out infinite alternate;
-      }
-
-      [data-quality="4"].tv-theme-popit::after,
-      [data-quality="5"].tv-theme-popit::after,
-      [data-quality="6"].tv-theme-popit::after {
-        content: "🫧 ЧПОК-ЧПОК! ПОП-ИТ ДРАЙВ! 🌈";
-        position: absolute;
-        top: 66px;
-        right: 22px;
-        z-index: 45;
-        pointer-events: none;
-        padding: 6px 16px;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #f43f5e 0%, #facc15 50%, #38bdf8 100%);
-        border: 2px solid #ffffff;
-        color: #1e1b4b;
-        font-size: 13px;
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        transform: translate3d(130%, 0, 0);
-        backface-visibility: hidden;
-        will-change: transform, opacity;
-        animation: popitBannerPop 16s ease-in-out infinite;
-      }
-
-      @keyframes popitPulseGlow {
-        0%, 100% { opacity: 0.55; }
-        50%      { opacity: 1; }
-      }
-      @keyframes popitBubblesUp {
-        0%   { transform: translate3d(0, 64px, 0); opacity: 0.72; }
-        50%  { opacity: 1; }
-        100% { transform: translate3d(0, 0, 0); opacity: 0.72; }
-      }
-      @keyframes popitSwarmBounce {
-        0%   { transform: translate3d(-24px, -18px, 0); opacity: 0.55; }
-        50%  { opacity: 1; }
-        100% { transform: translate3d(24px, 18px, 0); opacity: 0.75; }
-      }
-      @keyframes popitBannerPop {
-        0%, 68%   { transform: translate3d(130%, 0, 0); opacity: 0; }
-        73%       { transform: translate3d(0, 0, 0); opacity: 1; }
-        91%       { transform: translate3d(0, 0, 0); opacity: 1; }
-        96%, 100% { transform: translate3d(130%, 0, 0); opacity: 0; }
-      }
-    `,
+    fxClass: "tv-theme-fx--popit",
+    customCss: `.tv-theme-popit{background:#1e1b4b}
+.tv-theme-popit td[data-active-frame="true"]{background:rgba(244,63,94,.18);box-shadow:inset 0 0 0 1.5px #facc15}
+.tv-theme-popit [data-pin-state="fallen"]{animation:popitPinPop .42s steps(2,end) 1}
+.tv-theme-fx--popit{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
+[data-quality="1"] .tv-theme-fx--popit{display:none!important}
+[data-quality="2"] .tv-theme-fx--popit{border:3px solid rgba(56,189,248,.55)}
+[data-quality="3"] .tv-theme-fx--popit{border:3px solid rgba(244,114,182,.7);background-image:radial-gradient(circle 6px at 14% 25%,transparent 46%,#38bdf8 56%,transparent 70%),radial-gradient(circle 6px at 48% 64%,transparent 46%,#f472b6 56%,transparent 70%),radial-gradient(circle 6px at 82% 38%,transparent 46%,#fde047 56%,transparent 70%);background-size:256px 256px;opacity:.48}
+[data-quality="4"] .tv-theme-fx--popit,[data-quality="5"] .tv-theme-fx--popit,[data-quality="6"] .tv-theme-fx--popit{border:3px solid rgba(250,204,21,.85);background-image:radial-gradient(circle 7px at 12% 20%,transparent 44%,#fff 52%,#38bdf8 64%,transparent 76%),radial-gradient(circle 7px at 44% 68%,transparent 44%,#fff 52%,#ec4899 64%,transparent 76%),radial-gradient(circle 7px at 78% 28%,transparent 44%,#fff 52%,#facc15 64%,transparent 76%),radial-gradient(circle 6px at 90% 78%,transparent 44%,#fff 52%,#4ade80 64%,transparent 76%);background-size:256px 256px;opacity:.5}
+[data-quality="4"] .tv-theme-fx--popit::before,[data-quality="5"] .tv-theme-fx--popit::before,[data-quality="6"] .tv-theme-fx--popit::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 8px at 10% 18%,transparent 42%,#fff 50%,#f43f5e 64%,transparent 76%),radial-gradient(circle 7px at 26% 58%,transparent 42%,#fff 50%,#38bdf8 64%,transparent 76%),radial-gradient(circle 9px at 42% 30%,transparent 42%,#fff 50%,#facc15 64%,transparent 76%),radial-gradient(circle 7px at 58% 76%,transparent 42%,#fff 50%,#a855f7 64%,transparent 76%),radial-gradient(circle 8px at 74% 22%,transparent 42%,#fff 50%,#4ade80 64%,transparent 76%),radial-gradient(circle 7px at 88% 64%,transparent 42%,#fff 50%,#ec4899 64%,transparent 76%);background-size:256px 256px;opacity:.68;animation:popitBubblesUp 3.6s linear infinite}
+[data-quality="5"] .tv-theme-fx--popit,[data-quality="6"] .tv-theme-fx--popit{border:4px solid #facc15}
+[data-quality="5"] .tv-theme-fx--popit::after,[data-quality="6"] .tv-theme-fx--popit::after{content:"";position:absolute;inset:-48px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 7px at 14% 28%,transparent 42%,#fff 50%,#22d3ee 64%,transparent 76%),radial-gradient(circle 6px at 32% 70%,transparent 42%,#fff 50%,#facc15 64%,transparent 76%),radial-gradient(circle 8px at 50% 18%,transparent 42%,#fff 50%,#ec4899 64%,transparent 76%),radial-gradient(circle 6px at 68% 64%,transparent 42%,#fff 50%,#4ade80 64%,transparent 76%),radial-gradient(circle 7px at 84% 34%,transparent 42%,#fff 50%,#f43f5e 64%,transparent 76%),radial-gradient(circle 6px at 94% 80%,transparent 42%,#fff 50%,#38bdf8 64%,transparent 76%);background-size:256px 256px;opacity:.55;animation:popitSwarm 5s ease-in-out infinite alternate}
+[data-quality="4"].tv-theme-popit::after,[data-quality="5"].tv-theme-popit::after,[data-quality="6"].tv-theme-popit::after{content:"🫧 ЧПОК-ЧПОК! ПОП-ИТ ДРАЙВ! 🌈";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#f43f5e,#facc15,#38bdf8);border:2px solid #fff;color:#1e1b4b;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:popitBanner 18s ease-in-out infinite}
+@keyframes popitBubblesUp{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes popitSwarm{0%{transform:translate3d(-24px,-18px,0)}100%{transform:translate3d(24px,18px,0)}}
+@keyframes popitBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes popitPinPop{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(0,-5px,0) scale(1.12);opacity:.85}100%{transform:translate3d(0,0,0) scale(.62);opacity:.38}}`,
   },
   idle: {
-    bgClass: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]",
-    textClass: "text-[#facc15]",
-    ballClass: "bg-white/20 border-2 border-white/50",
-    emoji: "🫧",
-    phase2: "ЧПОК-ЧПОК! ВРЕМЯ ПОБЕЖДАТЬ!",
-    cta: "Лопни все 10 кегль одним броском!",
+    bgClass: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]", textClass: "text-[#facc15]", ballClass: "bg-[#f43f5e]/25 border-2 border-[#38bdf8]/60",
+    emoji: "🫧", phase2: "ЧПОК-ЧПОК! ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Лопни все 10 кегль одним броском!",
   },
-  standby: {
-    color: "#38bdf8",
-    rgb: "56,189,248",
-    second: "#f472b6",
-    gradient: "from-cyan-300 via-pink-400 to-yellow-300",
+  standby: { color: "#38bdf8", rgb: "56,189,248", second: "#f472b6", gradient: "from-cyan-300 via-pink-400 to-yellow-300" },
+  welcome: {
+    title: "ЧПОК-ЧПОК! НАЧИНАЕМ ИГРУ!",
+    subtitle: "Радужный антистресс включён · Лопни все 10 кеглей!",
+    badge: "🫧 ПОП-ИТ · POP-IT",
+    borderColor: "#facc15",
+    glowColor: "rgba(244,63,94,0.75)",
+    emojis: ["🫧","🌈","🎈","⭐"],
   },
   postGame: {
     bg: "bg-gradient-to-br from-[#1e1b4b] via-[#311042] to-[#0f172a]",
@@ -185,43 +71,79 @@ const popit_theme: ThemePlugin = {
     titleClass: "text-[#facc15]",
   },
   banners: {
-    border: "#facc15",
-    glow: "rgba(244,63,94,0.75)",
-    anim: "spark",
-    badge: "🫧 Поп-Ит · Антистресс ULTRA+",
+    border: "#facc15", glow: "rgba(244,63,94,0.75)", badge: "🫧 Поп-Ит ULTRA+", anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#1e1b4b] via-[#be185d] to-[#0369a1]",
+      border: "border-[#facc15]",
+      text: "text-white",
+      font: "font-sans font-black tracking-wider",
+    },
     emojis: {
-      STRIKE: ["🫧", "🎈", "🌈", "⭐"],
-      SPARE: ["🫧", "✨", "🎈"],
-      TURKEY: ["🫧", "👑", "🌈", "🔥"],
-      _any: ["🫧", "🎈"],
+      STRIKE: ["🫧","🎈","🌈","⭐","💥"],
+      DOUBLE: ["🫧","🫧","🌈"],
+      TRIPLE: ["🌈","🫧","🎈","⭐"],
+      TURKEY: ["👑","🫧","🌈","🎈","🔥"],
+      QUAD: ["⭐","👑","🫧","🌈"],
+      FIVE_PLUS: ["🌟","👑","🫧","🎈"],
+      PERFECT: ["👑","🫧","🌈","🏆","⭐"],
+      SPARE: ["🎈","🫧","✨","🌈"],
+      SPLIT: ["🔀","🫧","🎈"],
+      FOUL: ["🙈","🫧","⚠️"],
+      GUTTER: ["💨","🫧","🎈"],
+      MISS: ["🎈","💨","🫧"],
+      PLAYER_JOINED: ["🫧","🌈","🎈","✨"],
+      PLAYER_LEFT: ["👋","🫧","🌈"],
+      PLAYER_ELIMINATED: ["💥","🫧","🎈"],
+      PLAYER_LIFE_LOST: ["💔","🫧","⚠️"],
+      _any: ["🫧","🎈","🌈"],
     },
     phrases: {
-      good: [
-        "ЧПОК! {NAME} ЛОПНУЛ ВСЕ 10!",
-        "РАДУЖНЫЙ СТРАЙК ОТ {NAME}!",
-        "СУПЕР-АНТИСТРЕСС, {NAME}!",
-      ],
-      bad: [
-        "ЛОПНИ ЕЩЁ ОДНУ, {NAME}!",
-        "СЛЕДУЮЩИЙ БРОСОК — ТОЧНО ЧПОК, {NAME}!",
-      ],
+      good: ["ЧПОК! {NAME} ЛОПНУЛ ВСЕ 10!","РАДУЖНЫЙ СТРАЙК ОТ {NAME}!","СУПЕР-АНТИСТРЕСС, {NAME}!"],
+      bad: ["ЛОПНИ ЕЩЁ ОДНУ, {NAME}!","СЛЕДУЮЩИЙ БРОСОК — ТОЧНО ЧПОК, {NAME}!"],
+      welcome: ["ЧПОК! К НАМ ПРИСОЕДИНЯЕТСЯ {NAME}!","НОВЫЙ ИГРОК В РАДУЖНОЙ КОМАНДЕ — {NAME}!"],
+      farewell: ["СПАСИБО ЗА ИГРУ, {NAME} · ДО НОВОГО ЧПОКА!","{NAME} ЗАВЕРШАЕТ РАДУЖНЫЙ ЗАБЕГ!"],
+      eliminated: ["ЧПОК! {NAME} ЗАВЕРШАЕТ УЧАСТИЕ В ТУРНИРЕ!","СПАСИБО ЗА ЯРКУЮ ИГРУ, {NAME}!"],
     },
   },
   mascots: [
-    {
-      emoji: "🫧",
-      anim: "pulse",
-      quotes: ["ЧПОК! {NAME} ЛОПНУЛ ВСЕ 10!", "РАДУЖНЫЙ СТРАЙК, {NAME}!"],
-    },
+    { emoji: "🫧", anim: "float", quotes: ["Чпок-чпок, {NAME}! Лопни все 10 кеглей!","Радужный страйк ждёт тебя, {NAME}!"] },
+    { emoji: "🌈", anim: "patrol", quotes: ["Кто сегодня чемпион антистресса, {NAME}?"] },
+    { emoji: "🎈", anim: "pulse", quotes: ["Лети прямо в страйк, {NAME}!"] },
   ],
-  ballIndicator: { style: "popit-bubbles" },
+  ballIndicator: {
+    style: "popit-bubbles",
+    custom: {
+      frameBg: "bg-[#17143b]/95",
+      frameBorder: "border-[#facc15]",
+      closedCls: "bg-gradient-to-br from-[#f43f5e] to-[#facc15] border-white text-slate-950 scale-105",
+      missCls: "bg-slate-900 border-slate-700 text-slate-400",
+      aimCls: "bg-[#311042] border-[#38bdf8] text-[#7dd3fc] animate-pulse",
+      readyCls: "bg-[#1e1b4b] border-[#38bdf8]/45 text-[#7dd3fc]/60",
+      bonusCls: "bg-gradient-to-br from-[#38bdf8] via-[#ec4899] to-[#facc15] border-white text-white scale-105",
+      closedIcon: "🫧",
+      missIcon: "💨",
+      aimIcon: "🎈",
+      bonusIcon: "👑",
+      label: "🫧 POP-IT",
+      labelColor: "text-[#facc15]",
+      shape: "rounded-full",
+    },
+  },
+  pinDeck: {
+    standFill: "#ffffff",
+    standStroke: "#ec4899",
+    stripeColor: "#38bdf8",
+    numberColor: "#1e1b4b",
+    fallenFill: "#311042",
+    fallenStroke: "#facc15",
+    fallenNumberColor: "#fde047",
+    deckBorder: "rgba(250,204,21,0.65)",
+    deckGlow: "linear-gradient(to bottom, rgba(244,63,94,0.3), rgba(56,189,248,0.35))",
+    strikeText: "🫧 ЧПОК! ВСЕ 10!",
+    fallEffect: "shatter",
+  },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "bubble_pop",
-    reverbMix: 0.12,
-    rhythmStyle: "playful",
-    scale: Array.of(523, 587, 659, 784, 880, 1047, 1175, 1319),
+    leadWave: "triangle", subWave: "sine", fx: "bubble_pop", reverbMix: 0.14, rhythmStyle: "playful", tempoBpm: 124, scale: Array.of(523,587,659,784,880,1047,1175,1319),
   },
 };
 export default popit_theme;

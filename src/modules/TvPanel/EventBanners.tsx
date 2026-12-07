@@ -1126,6 +1126,7 @@ export function EventBanner({
       labubu: ["Друг Лабубу 🧸", "Плюшевый чемпион 💖", "Звёздный малыш 🌸"],
       futurama: ["Капитан Экспресса 🚀", "Друг Бендера 🤖", "Герой 3000 года 🛸"],
       simpsons: ["Король пончиков 🍩", "Звезда Спрингфилда ⭐", "Супер-скейтер 🛹"],
+      marvel: ["Герой Мстителей 🛡️", "Мастер Реактора 🦾", "Повелитель Грома ⚡"],
     };
     const defaultTitles = [
       "Повелитель кеглей 👑",
@@ -1245,8 +1246,8 @@ export function EventBanner({
           const avatarMascots = plMascots.filter((m: any) => m && m.avatar);
           if (avatarMascots.length === 0) return null;
           const isBadShot = ["FOUL", "GUTTER", "MISS", "SPLIT"].includes(type);
-          const goodNames = ["Фрай", "Лила", "Бендер", "Профессор", "Эми", "Нибблер", "Гомер", "Мардж", "Барт", "Лиза", "Мэгги", "Барни", "Клоун Красти"];
-          const badNames = ["Зойдберг", "Киф", "Гермес", "Запп Бранниган", "Нельсон", "Фландерс", "Мистер Бёрнс"];
+          const goodNames = ["Фрай", "Лила", "Бендер", "Профессор", "Эми", "Нибблер", "Гомер", "Мардж", "Барт", "Лиза", "Мэгги", "Барни", "Клоун Красти", "Железный человек", "Капитан Америка", "Тор", "Халк", "Человек-паук", "Чёрная Пантера"];
+          const badNames = ["Зойдберг", "Киф", "Гермес", "Запп Бранниган", "Нельсон", "Фландерс", "Мистер Бёрнс", "Дэдпул", "Доктор Стрэндж", "Чёрная Вдова", "Грут"];
           const filtered = avatarMascots.filter((m: any) => (isBadShot ? badNames : goodNames).includes(m.name));
           const pool = filtered.length > 0 ? filtered : avatarMascots;
           const actor = pool[Math.floor(Math.random() * pool.length)];

@@ -160,7 +160,7 @@ export function PromoShowStage({
           <StandingPinsTarget accent={accent} />
         </div>
         <p className="text-sm md:text-2xl font-bold opacity-85">
-          Возьми шар, выбери линию и сделай первый бросок в <span style={{ color: accent.color }}>{clubName}</span>!
+          Возьми шар, выбери дорожку и сделай первый бросок в <span style={{ color: accent.color }}>{clubName}</span>!
         </p>
       </div>
     );
@@ -253,7 +253,7 @@ export function PromoShowStage({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full mt-4">
           {[
             { icon: "🍕", title: "Горячая пицца", desc: "Прямо из печи к вашему столику" },
-            { icon: "🍔", title: "Сочные бургеры", desc: "И хрустящие закуски для компании" },
+            { icon: "🍟", title: "Картошка фри", desc: "И сочные наггетсы для всей компании" },
             { icon: "🥤", title: "Освежающие напитки", desc: "Лимонады, коктейли и холодное пенное" },
           ].map((item) => (
             <div key={item.title} className="rounded-2xl border border-white/15 bg-slate-900/75 p-4 text-center">

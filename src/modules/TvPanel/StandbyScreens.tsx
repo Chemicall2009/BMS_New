@@ -331,13 +331,11 @@ export function StandbyShow({
     if (standbyMode === "rules") return [13];
     if (standbyMode === "promo") {
       const base = [0, 1, 5, 6];
-      if (tariffs.length > 0) base.splice(2, 0, 12);
       if (clubRecords.length > 0) base.splice(4, 0, 11);
       return base;
     }
     // Полная автоматическая смена контента (взрослые шоу, детские с маскотами, продажи, реванш, рекорды, тарифы, правила)
     const all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14];
-    if (tariffs.length > 0) all.splice(2, 0, 12);
     if (clubRecords.length > 0) all.splice(5, 0, 11);
     return all;
   }, [standbyMode, clubRecords.length, tariffs.length]);
@@ -568,54 +566,7 @@ export function StandbyShow({
               </motion.section>
             )}
 
-            {/* СЦЕНА 12: ПРОДАЮЩАЯ ВИТРИНА ТАРИФОВ */}
-            {scene === 12 && (
-              <motion.section
-                key="tariffs"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                className="w-[95%] max-w-5xl text-center"
-              >
-                <div className="text-xs md:text-sm font-bold uppercase tracking-[0.3em] text-white/60 mb-1">ДОРОЖКА ОТКРЫТА ДЛЯ БРОНИРОВАНИЯ</div>
-                <h2 className="text-[clamp(26px,4.5vw,56px)] font-black uppercase mb-5">
-                  🎟️ ТАРИФЫ <span style={{ color: accent.color }}>НА ИГРУ</span>
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {tariffs.map((t, idx) => (
-                    <div
-                      key={t.id}
-                      className="relative rounded-3xl bg-slate-900/85 border-2 p-6 flex items-center justify-between gap-4 shadow-2xl overflow-hidden"
-                      style={{
-                        borderColor: idx === 0 ? accent.color : `rgba(${accent.rgb},0.35)`,
-                      }}
-                    >
-                      {idx === 0 && (
-                        <span
-                          className="absolute top-0 right-0 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest rounded-bl-xl text-slate-950"
-                          style={{ backgroundColor: accent.color }}
-                        >
-                          🔥 ПОПУЛЯРНЫЙ
-                        </span>
-                      )}
-                      <div className="text-left min-w-0">
-                        <div className="text-[10px] uppercase tracking-widest text-white/50">Тариф дорожки</div>
-                        <div className="text-lg md:text-2xl font-black uppercase truncate">{t.name}</div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-2xl md:text-4xl font-mono font-black tabular-nums" style={{ color: accent.color }}>
-                          {Math.round(Number(t.price) || 0).toLocaleString("ru-RU")} {currency}
-                        </div>
-                        <div className="text-[10px] uppercase tracking-widest text-white/50">за 1 час</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 text-xs md:text-sm font-bold uppercase tracking-[0.25em] text-white/60">
-                  ✨ ДЛЯ ЗАПУСКА ДОРОЖКИ ОБРАТИТЕСЬ К АДМИНИСТРАТОРУ
-                </div>
-              </motion.section>
-            )}
+
 
             {/* СЦЕНА 13: ПРАВИЛА ПОДСЧЁТА ОЧКОВ */}
             {scene === 13 && (

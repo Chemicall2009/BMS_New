@@ -3620,7 +3620,7 @@ React.useEffect(() => {
             </div>
           )}
           {(activeLane as any)?.tone === "adult" && (
-            <div className="tv-adult-badge" title="Взрослый режим: нецензурная лексика">
+            <div className="tv-adult-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-950/95 text-rose-100 border-2 border-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.65)]" title="Взрослый режим: нецензурная лексика">
               <span className="tv-adult-18">18+</span>
               <span className="tv-adult-text">НЕЦЕНЗУРНАЯ ЛЕКСИКА</span>
             </div>

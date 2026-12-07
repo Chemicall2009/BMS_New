@@ -15,15 +15,18 @@ export const WATERMELON_CAST: Record<string, { name: string; role: string; emoji
     role: "Король свежести",
     emoji: "🍉",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#052e16" stroke="#fb7185" stroke-width="4"/>
+      <circle cx="60" cy="60" r="56" fill="#052e16" stroke="#facc15" stroke-width="4"/>
       <circle cx="60" cy="62" r="38" fill="#16a34a" stroke="#052e16" stroke-width="3"/>
-      <path d="M46 26 Q38 62 46 98" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round"/>
-      <path d="M60 24 V100" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round"/>
-      <path d="M74 26 Q82 62 74 98" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round"/>
-      <rect x="38" y="48" width="19" height="11" rx="3" fill="#09090b" stroke="#ffffff" stroke-width="1.5"/>
-      <rect x="63" y="48" width="19" height="11" rx="3" fill="#09090b" stroke="#ffffff" stroke-width="1.5"/>
-      <line x1="57" y1="52" x2="63" y2="52" stroke="#ffffff" stroke-width="2"/>
-      <path d="M48 72 Q60 82 72 72" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M46 26 Q60 16 74 26" fill="none" stroke="#052e16" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M56 25 Q64 16 70 25" fill="none" stroke="#052e16" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="52" cy="48" r="7.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="48" r="7.5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="48" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="48" r="2" fill="#0f172a"/>
+      <ellipse cx="60" cy="67" rx="14" ry="11" fill="#d97706" stroke="#0f172a" stroke-width="2.2"/>
+      <path d="M50 67 Q60 73 70 67" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="24" cy="76" r="13" fill="#f472b6" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="24" cy="76" r="4" fill="#0369a1" stroke="#0f172a" stroke-width="1.5"/>
     </svg>`),
   },
   slice: {
@@ -63,14 +66,14 @@ export const WATERMELON_CAST: Record<string, { name: string; role: string; emoji
     role: "Сладкий бонус",
     emoji: "🍓",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#881337" stroke="#fda4af" stroke-width="4"/>
+      <circle cx="60" cy="60" r="56" fill="#500724" stroke="#f472b6" stroke-width="4"/>
       <path d="M34 46 C34 30 86 30 86 46 C86 72 68 96 60 98 C52 96 34 72 34 46 Z" fill="#e11d48" stroke="#ffffff" stroke-width="2"/>
       <polygon points="40,34 60,42 80,34 70,24 60,30 50,24" fill="#22c55e"/>
-      <circle cx="51" cy="54" r="5" fill="#ffffff"/>
-      <circle cx="69" cy="54" r="5" fill="#ffffff"/>
+      <circle cx="51" cy="54" r="4" fill="#ffffff"/>
+      <circle cx="69" cy="54" r="4" fill="#ffffff"/>
       <circle cx="52" cy="54" r="2" fill="#09090b"/>
       <circle cx="68" cy="54" r="2" fill="#09090b"/>
-      <path d="M51 68 Q60 75 69 68" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M51 68 Q60 74 69 68 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
     </svg>`),
   },
   pineapple: {
@@ -147,35 +150,35 @@ const watermelon_theme: ThemePlugin = {
     accentText: "text-[#fda4af]",
     accentGlow: "shadow-none",
     cardBg: "bg-[#063722]/92",
-    cardBorder: "border-2 border-[#a3e635]/70",
+    cardBorder: "border-[3px] border-[#a3e635]/70",
     textPrimary: "text-white",
     textSecondary: "text-[#dcfce7]",
     tableHeaderBg: "bg-[#042416]/95",
     tableRowHover: "hover:bg-[#f43f5e]/15",
-    tableRowActive: "bg-gradient-to-r from-[#f43f5e]/30 via-[#fb7185]/22 to-[#a3e635]/20",
+    tableRowActive: "bg-gradient-to-r from-[#f43f5e]/30 via-[#fb7185]/25 to-[#a3e635]/20",
     timerBg: "bg-[#16a34a]",
-    timerBorder: "border-2 border-[#ecfccb]",
+    timerBorder: "border-[3px] border-[#ecfccb]",
     timerText: "text-white",
-    tickerBg: "bg-[#042416]",
+    tickerBg: "bg-[#052e16]",
     tickerText: "text-[#fda4af]",
     glowColor: "rgba(244,63,94,0.34)",
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--watermelon",
     customCss: [
-      ".tv-theme-watermelon{background:radial-gradient(circle at 82% 18%,rgba(244,63,94,.28),transparent 46%),radial-gradient(circle at 16% 84%,rgba(163,230,53,.20),transparent 46%),repeating-linear-gradient(115deg,rgba(22,163,74,.14) 0px,rgba(22,163,74,.14) 24px,transparent 24px,transparent 56px),#052e16}",
-      ".tv-theme-watermelon td[data-active-frame=\"true\"]{background:rgba(244,63,94,.26);box-shadow:inset 0 0 0 2px #a3e635}",
-      ".tv-theme-watermelon [data-pin-state=\"fallen\"]{animation:wmPinSplash .45s cubic-bezier(.34,1.56,.64,1) 1}",
+      ".tv-theme-watermelon{background:radial-gradient(circle at 82% 18%,rgba(244,63,94,.22),transparent 45%),radial-gradient(circle at 16% 84%,rgba(163,230,53,.18),transparent 45%),repeating-linear-gradient(115deg,rgba(22,163,74,.14) 0px,rgba(22,163,74,.14) 24px,transparent 24px,transparent 56px),#052e16}",
+      ".tv-theme-watermelon td[data-active-frame=\"true\"]{background:rgba(244,63,94,.25);box-shadow:inset 0 0 0 3px #a3e635}",
+      ".tv-theme-watermelon [data-pin-state=\"fallen\"]{animation:wmPinSplash .46s cubic-bezier(.34,1.56,.64,1) 1}",
       ".tv-theme-fx--watermelon{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
       "[data-quality=\"1\"] .tv-theme-fx--watermelon{display:none!important}",
       "[data-quality=\"2\"] .tv-theme-fx--watermelon{border:4px solid #a3e635}",
-      "[data-quality=\"3\"] .tv-theme-fx--watermelon,[data-quality=\"4\"] .tv-theme-fx--watermelon,[data-quality=\"5\"] .tv-theme-fx--watermelon,[data-quality=\"6\"] .tv-theme-fx--watermelon{border:4px solid #fb7185;background-image:radial-gradient(4px 7px at 18% 24%,#09090b 65%,transparent 78%),radial-gradient(4px 7px at 54% 66%,#09090b 65%,transparent 78%),radial-gradient(4px 7px at 84% 30%,#09090b 65%,transparent 78%),radial-gradient(circle 6px at 36% 78%,#fb7185 55%,transparent 74%);background-size:256px 256px;opacity:.55}",
-      "[data-quality=\"4\"] .tv-theme-fx--watermelon::before,[data-quality=\"5\"] .tv-theme-fx--watermelon::before,[data-quality=\"6\"] .tv-theme-fx--watermelon::before{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(5px 9px at 16% 22%,#18181b 60%,#ecfccb 72%,transparent 82%),radial-gradient(5px 9px at 56% 62%,#18181b 60%,#ecfccb 72%,transparent 82%),radial-gradient(5px 9px at 84% 34%,#18181b 60%,#ecfccb 72%,transparent 82%);background-size:256px 256px;opacity:.68;animation:wmSeedsDrop 5.4s linear infinite}",
-      "[data-quality=\"5\"] .tv-theme-fx--watermelon::after,[data-quality=\"6\"] .tv-theme-fx--watermelon::after{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 8px at 26% 78%,#f43f5e 55%,transparent 75%),radial-gradient(circle 7px at 72% 72%,#fda4af 55%,transparent 75%),radial-gradient(circle 6px at 46% 32%,#a3e635 55%,transparent 75%);background-size:256px 256px;opacity:.62;animation:wmJuiceRise 4.8s linear infinite}",
-      "[data-quality=\"4\"].tv-theme-watermelon::after,[data-quality=\"5\"].tv-theme-watermelon::after,[data-quality=\"6\"].tv-theme-watermelon::after{content:\"🍉 JUICY SUMMER · СОЧНЫЙ АРБУЗ БОУЛИНГ!\";position:absolute;top:70px;right:22px;z-index:45;pointer-events:none;padding:6px 18px;border-radius:999px;background:linear-gradient(90deg,#f43f5e,#fb7185);border:3px solid #ecfccb;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 6px 18px rgba(244,63,94,.5);transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;animation:wmSignBob 6.4s ease-in-out infinite}",
+      "[data-quality=\"3\"] .tv-theme-fx--watermelon,[data-quality=\"4\"] .tv-theme-fx--watermelon,[data-quality=\"5\"] .tv-theme-fx--watermelon,[data-quality=\"6\"] .tv-theme-fx--watermelon{border:4px solid #f43f5e;background-image:radial-gradient(circle 9px at 18% 24%,#f43f5e 52%,transparent 68%),radial-gradient(circle 8px at 54% 66%,#a3e635 52%,transparent 68%),radial-gradient(circle 9px at 84% 30%,#fb7185 52%,transparent 68%),radial-gradient(circle 7px at 36% 78%,#facc15 52%,transparent 68%);background-size:256px 256px;opacity:.52}",
+      "[data-quality=\"4\"] .tv-theme-fx--watermelon::before,[data-quality=\"5\"] .tv-theme-fx--watermelon::before,[data-quality=\"6\"] .tv-theme-fx--watermelon::before{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 11px at 20% 25%,transparent 35%,#f43f5e 48%,#fda4af 62%,transparent 74%),radial-gradient(circle 10px at 64% 62%,transparent 35%,#a3e635 48%,#bef264 62%,transparent 74%),radial-gradient(circle 11px at 82% 35%,transparent 35%,#fb7185 48%,#fda4af 62%,transparent 74%);background-size:256px 256px;opacity:.62;animation:wmSeedsDrop 5.8s linear infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--watermelon::after,[data-quality=\"6\"] .tv-theme-fx--watermelon::after{content:\"\";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 6px at 25% 32%,#facc15 60%,transparent 76%),radial-gradient(circle 7px at 72% 70%,#ec4899 60%,transparent 76%);background-size:256px 256px;opacity:.55;animation:wmJuiceRise 6.4s linear infinite}",
+      "[data-quality=\"4\"].tv-theme-watermelon::after,[data-quality=\"5\"].tv-theme-watermelon::after,[data-quality=\"6\"].tv-theme-watermelon::after{content:\"🍉 JUICY SUMMER · СОЧНЫЙ АРБУЗ БОУЛИНГ!\";position:absolute;top:70px;right:22px;z-index:45;pointer-events:none;padding:6px 18px;border-radius:999px;background:linear-gradient(90deg,#f43f5e,#fb7185);border:3px solid #ecfccb;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 6px 18px rgba(244,63,94,.5);transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;animation:wmSignBob 6.5s ease-in-out infinite}",
       "@keyframes wmSeedsDrop{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}",
       "@keyframes wmJuiceRise{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-64px,0)}}",
-      "@keyframes wmSignBob{0%,100%{transform:translate3d(0,0,0) rotate(-1.5deg)}50%{transform:translate3d(0,-4px,0) rotate(1.5deg)}}",
-      "@keyframes wmPinSplash{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(0,-12px,0) rotate(-18deg) scale(.9);opacity:.85}100%{transform:translate3d(0,0,0) rotate(-12deg) scale(.75);opacity:.38}}",
+      "@keyframes wmSignBob{0%,100%{transform:translate3d(0,0,0) rotate(-1.5deg)}50%{transform:translate3d(0,-5px,0) rotate(1.5deg)}}",
+      "@keyframes wmPinSplash{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(0,-12px,0) rotate(-20deg) scale(.9);opacity:.85}100%{transform:translate3d(0,0,0) rotate(-14deg) scale(.75);opacity:.38}}",
     ].join("\n"),
   },
 
@@ -226,7 +229,7 @@ const watermelon_theme: ThemePlugin = {
     },
     emojis: {
       STRIKE: ["🍉", "💥", "🍹", "✨"],
-      DOUBLE: ["🍉", "🍉", "🍓", "✨"],
+      DOUBLE: ["🍉", "🍉", "🍓", "🎉"],
       TRIPLE: ["🔥", "🍉", "🍍", "🏆"],
       TURKEY: ["🍉", "🍹", "🍓", "👑"],
       QUAD: ["💥", "🍉", "🍧", "👑"],
@@ -278,8 +281,9 @@ const watermelon_theme: ThemePlugin = {
       emoji: "🍉",
       anim: "bounce",
       quotes: [
-        "Бей прямо в сочную серединку пирамиды!",
-        "Свежий арбуз-шар готов к супер-страйку!",
+        "Уууу, розовый пончик с посыпкой за страйк!",
+        "Ву-ху! Выбей все 10 кеглей!",
+        "Ммм… свежий страйк на дорожке!",
       ],
     },
     {
@@ -364,12 +368,12 @@ const watermelon_theme: ThemePlugin = {
   ballIndicator: {
     style: "custom",
     custom: {
-      frameBg: "bg-[#042416]/95 shadow-[0_0_20px_rgba(244,63,94,0.32)]",
+      frameBg: "bg-[#042416]/95 shadow-[0_0_20px_rgba(244,63,94,0.3)]",
       frameBorder: "border-[3px] border-[#a3e635]",
       label: "🍉 ДОЛЬКИ",
       labelColor: "text-[#fda4af]",
       shape: "rounded-full",
-      aimCls: "bg-[#f43f5e] border-[#ecfccb] text-white shadow-[0_0_16px_rgba(244,63,94,0.9)]",
+      aimCls: "bg-[#f43f5e] border-[#ecfccb] text-white shadow-[0_0_16px_rgba(244,63,94,0.9)] animate-pulse",
       aimIcon: "🍉",
       closedCls: "bg-[#a3e635] border-white text-[#052e16]",
       closedIcon: "💥",
@@ -396,36 +400,13 @@ const watermelon_theme: ThemePlugin = {
   },
 
   audio: {
-    leadWave: "sine",
-    subWave: "triangle",
+    leadWave: "triangle",
+    subWave: "sine",
     fx: "cartoon_boing",
     reverbMix: 0.16,
     rhythmStyle: "playful",
     tempoBpm: 126,
-    scale: Array.of(261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25),
-    strikeJingle: {
-      notes: [349.23, 440.0, 523.25, 659.25, 698.46, 880.0],
-      durs: [0.11, 0.11, 0.11, 0.13, 0.13, 0.26],
-      wave: "sine",
-      subWave: "triangle",
-    },
-    welcomeJingle: {
-      notes: [349.23, 440.0, 523.25, 698.46],
-      durs: [0.12, 0.12, 0.13, 0.24],
-      wave: "sine",
-    },
-    missJingle: {
-      notes: [440.0, 392.0, 349.23, 261.63],
-      durs: [0.11, 0.11, 0.12, 0.22],
-      wave: "triangle",
-    },
-    bgLoop: {
-      notes: [349.23, 440.0, 523.25, 440.0, 392.0, 493.88, 523.25, 349.23],
-      bass: [174.61, 174.61, 220.0, 220.0, 196.0, 196.0, 174.61, 174.61],
-      stepMs: 235,
-      wave: "sine",
-    },
-    sfx: { strike: "juicy_splash", spare: "marimba_ping", miss: "seed_flick", foul: "summer_whistle" },
+    scale: Array.of(261.63, 329.63, 369.99, 392.0, 440.0, 523.25, 587.33, 659.25),
   },
 };
 

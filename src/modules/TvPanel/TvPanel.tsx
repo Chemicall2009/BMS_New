@@ -3081,7 +3081,7 @@ React.useEffect(() => {
         <div className="flex-1 w-full h-full min-h-0 overflow-hidden relative">
           {tvMode === "sleep"
             ? <SleepShow clubName={settings.clubName} laneId={lane?.id} clubLogo={settings.clubLogo} activeThemeId={activeThemeId} />
-            : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} clubLogo={settings.clubLogo} quality={tvQuality} standbyMode={(settings.tvSettings as any)?.standbyMode || "all"} slideSec={Number((settings.tvSettings as any)?.standbySlideSec ?? 9)} burnInProtection={(settings.tvSettings as any)?.oledBurnInProtection !== false} />}
+            : <StandbyShow laneId={lane?.id} clubName={settings.clubName} tone={(lane as any)?.tone || "standard"} activeThemeId={activeThemeId} clubLogo={settings.clubLogo} quality={tvQuality} standbyMode={(settings.tvSettings as any)?.standbyMode || "all"} slideSec={Number((settings.tvSettings as any)?.standbySlideSec ?? 9)} burnInProtection={(settings.tvSettings as any)?.oledBurnInProtection !== false} currency={settings.currency === "USD" ? "$" : settings.currency === "EUR" ? "€" : "₽"} />}
         </div>
         <AdPlayer lane={lane} settings={settings} activeThemeId={activeThemeId} tvMode={tvMode} />
         {orderRating && (

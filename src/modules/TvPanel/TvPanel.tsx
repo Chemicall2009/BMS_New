@@ -2584,7 +2584,7 @@ React.useEffect(() => {
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [tvQuality]);
+  }, [tvQuality, activeThemeId]);
   const tvResolution = String((tvSettings as any)?.resolution || "1920x1080");
   const foulPending = (lane as any)?.foulPending as { deadline?: number; windowSec?: number; token?: string } | undefined;
   const [foulLeft, setFoulLeft] = React.useState(0);

@@ -1,15 +1,125 @@
 /**
  * ═══ ТЕМА BoWSys v5.33+ · «Кибер-неон» ULTRA+ ═══
  * Все 11 компонентов самодостаточны внутри файла:
- *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
- *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
- *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ * 8 персонажей кибер-арены с векторными портретами, синтвейв-джинглы и лазерные SFX
+ * прямо в блоке audio, HUD-индикатор шаров с иконками 1-го и 2-го броска и глитч-пиндек.
  */
 import type { ThemePlugin } from "./types";
 
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  samurai: {
+    name: "Кибер-Самурай",
+    role: "Мастер клинка",
+    emoji: "⚔️",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#050818" stroke="#22d3ee" stroke-width="4"/>
+      <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+      <path d="M32 50 L60 20 L88 50 Z" fill="#0891b2" stroke="#cffafe" stroke-width="2"/>
+      <rect x="44" y="46" width="32" height="30" rx="10" fill="#1e293b" stroke="#d946ef" stroke-width="2"/>
+      <line x1="48" y1="58" x2="72" y2="58" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+    </svg>`),
+  },
+  nova: {
+    name: "Нетраннер Нова",
+    role: "Взломщица траекторий",
+    emoji: "👩‍💻",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#140724" stroke="#d946ef" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#a21caf" stroke="#f0abfc" stroke-width="2"/>
+      <path d="M36 68 C36 26 84 26 84 68 Z" fill="#22d3ee"/>
+      <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
+      <rect x="46" y="46" width="28" height="8" rx="3" fill="#050818" stroke="#22d3ee" stroke-width="1.5"/>
+      <path d="M52 67 Q60 73 68 67" fill="none" stroke="#d946ef" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  droid: {
+    name: "Дроид Арес-9",
+    role: "Тактический ИИ",
+    emoji: "🤖",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#081230" stroke="#38bdf8" stroke-width="4"/>
+      <rect x="38" y="32" width="44" height="46" rx="12" fill="#334155" stroke="#22d3ee" stroke-width="3"/>
+      <rect x="44" y="46" width="32" height="12" rx="4" fill="#050818"/>
+      <circle cx="52" cy="52" r="4" fill="#22d3ee"/>
+      <circle cx="68" cy="52" r="4" fill="#d946ef"/>
+      <line x1="60" y1="18" x2="60" y2="32" stroke="#22d3ee" stroke-width="3"/>
+      <circle cx="60" cy="16" r="4" fill="#facc15"/>
+    </svg>`),
+  },
+  diva: {
+    name: "Голо-Дива",
+    role: "Голос кибер-арены",
+    emoji: "🎤",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#2e1065" stroke="#e879f9" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#0891b2" stroke="#cffafe" stroke-width="2"/>
+      <path d="M36 68 C36 26 84 26 84 68 Z" fill="#e879f9"/>
+      <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="50" r="3.5" fill="#0891b2"/>
+      <circle cx="67" cy="50" r="3.5" fill="#0891b2"/>
+      <path d="M52 67 Q60 73 68 67" fill="none" stroke="#a21caf" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  engineer: {
+    name: "Кибер-Инженер",
+    role: "Калибровка прицела",
+    emoji: "🔧",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#0f172a" stroke="#22d3ee" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#1e293b" stroke="#22d3ee" stroke-width="2"/>
+      <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
+      <rect x="44" y="44" width="14" height="9" rx="2" fill="#22d3ee"/>
+      <circle cx="67" cy="49" r="3" fill="#0f172a"/>
+      <path d="M52 67 Q60 72 68 67" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+    </svg>`),
+  },
+  sniper: {
+    name: "Неон-Снайпер",
+    role: "Точность 100%",
+    emoji: "🎯",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#050818" stroke="#facc15" stroke-width="4"/>
+      <circle cx="60" cy="60" r="32" fill="none" stroke="#22d3ee" stroke-width="3"/>
+      <circle cx="60" cy="60" r="16" fill="none" stroke="#d946ef" stroke-width="3"/>
+      <circle cx="60" cy="60" r="5" fill="#facc15"/>
+      <line x1="20" y1="60" x2="100" y2="60" stroke="#22d3ee" stroke-width="2"/>
+      <line x1="60" y1="20" x2="60" y2="100" stroke="#22d3ee" stroke-width="2"/>
+    </svg>`),
+  },
+  glitch: {
+    name: "Хакер Глитч",
+    role: "Вирус сбоев",
+    emoji: "👾",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#d946ef" stroke-width="4"/>
+      <rect x="34" y="38" width="52" height="36" rx="8" fill="#d946ef" stroke="#cffafe" stroke-width="2.5"/>
+      <rect x="44" y="48" width="10" height="10" fill="#050818"/>
+      <rect x="66" y="48" width="10" height="10" fill="#050818"/>
+      <rect x="46" y="64" width="28" height="4" fill="#22d3ee"/>
+    </svg>`),
+  },
+  core: {
+    name: "Ядро Реактора",
+    role: "Энергия форсажа",
+    emoji: "💠",
+    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#081230" stroke="#22d3ee" stroke-width="4"/>
+      <polygon points="60,20 94,60 60,100 26,60" fill="#06b6d4" stroke="#ffffff" stroke-width="3"/>
+      <polygon points="60,36 78,60 60,84 42,60" fill="#e879f9"/>
+    </svg>`),
+  },
+};
+
 const cyber_neon_theme: ThemePlugin = {
-  id: "cyber-neon", name: "Кибер-неон", category: "games",
-  genre: "Хай-тек", styleLabel: "ULTRA+", emoji: "⚡",
+  id: "cyber-neon",
+  name: "Кибер-неон",
+  category: "games",
+  genre: "Хай-тек",
+  styleLabel: "ULTRA+",
+  emoji: "⚡",
   previewBg: "linear-gradient(135deg,#050818 0%,#0891b2 55%,#d946ef 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#050818] via-[#081230] to-[#140724]",
@@ -32,26 +142,32 @@ const cyber_neon_theme: ThemePlugin = {
     fontFamily: "font-mono font-bold",
     accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--cyber-neon",
-    customCss: `.tv-theme-cyber-neon{background:#050818}
-.tv-theme-cyber-neon td[data-active-frame="true"]{background:rgba(34,211,238,.16);box-shadow:inset 0 0 0 1.5px rgba(34,211,238,.7)}
-.tv-theme-cyber-neon [data-pin-state="fallen"]{animation:cnPinZap .42s steps(2,end) 1}
-.tv-theme-fx--cyber-neon{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
-[data-quality="1"] .tv-theme-fx--cyber-neon{display:none!important}
-[data-quality="2"] .tv-theme-fx--cyber-neon{border:3px solid rgba(34,211,238,.55)}
-[data-quality="3"] .tv-theme-fx--cyber-neon{border:3px solid rgba(34,211,238,.7);background-image:linear-gradient(90deg,rgba(34,211,238,.12) 1px,transparent 1px),linear-gradient(rgba(217,70,239,.1) 1px,transparent 1px);background-size:256px 256px;opacity:.5}
-[data-quality="4"] .tv-theme-fx--cyber-neon,[data-quality="5"] .tv-theme-fx--cyber-neon,[data-quality="6"] .tv-theme-fx--cyber-neon{border:3px solid rgba(34,211,238,.85);background-image:linear-gradient(90deg,rgba(34,211,238,.12) 1px,transparent 1px),linear-gradient(rgba(217,70,239,.1) 1px,transparent 1px);background-size:256px 256px;opacity:.52}
-[data-quality="4"] .tv-theme-fx--cyber-neon::before,[data-quality="5"] .tv-theme-fx--cyber-neon::before,[data-quality="6"] .tv-theme-fx--cyber-neon::before{content:"";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(28px 3px at 18% 24%,#cffafe 30%,#22d3ee 65%,transparent 78%),radial-gradient(24px 3px at 54% 64%,#fae8ff 30%,#e879f9 65%,transparent 78%),radial-gradient(30px 3px at 84% 38%,#bae6fd 30%,#38bdf8 65%,transparent 78%);background-size:256px 256px;opacity:.7;animation:cnDataStream 2.8s linear infinite}
-[data-quality="5"] .tv-theme-fx--cyber-neon,[data-quality="6"] .tv-theme-fx--cyber-neon{border:4px solid #22d3ee}
-[data-quality="5"] .tv-theme-fx--cyber-neon::after,[data-quality="6"] .tv-theme-fx--cyber-neon::after{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 12px at 22% 30%,transparent 52%,#22d3ee 56%,#0891b2 64%,transparent 68%),radial-gradient(circle 12px at 78% 70%,transparent 52%,#e879f9 56%,#a21caf 64%,transparent 68%);background-size:256px 256px;opacity:.55;animation:cnNodes 5.5s ease-in-out infinite alternate}
-[data-quality="5"].tv-theme-cyber-neon::after,[data-quality="6"].tv-theme-cyber-neon::after{content:"⚡ CYBER OVERDRIVE · ТРАЕКТОРИЯ 100%! 🤖";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#0891b2,#6d28d9,#a21caf);border:2px solid #67e8f9;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:cnBanner 18s ease-in-out infinite}
-@keyframes cnDataStream{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes cnNodes{0%{transform:translate3d(0,-28px,0)}100%{transform:translate3d(0,28px,0)}}
-@keyframes cnBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
-@keyframes cnPinZap{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(5px,0,0) skewX(18deg) scale(.88);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-12deg) scale(.75);opacity:.38}}`,
+    customCss: [
+      ".tv-theme-cyber-neon{background:#050818}",
+      ".tv-theme-cyber-neon td[data-active-frame=\"true\"]{background:rgba(34,211,238,.16);box-shadow:inset 0 0 0 1.5px rgba(34,211,238,.7)}",
+      ".tv-theme-cyber-neon [data-pin-state=\"fallen\"]{animation:cnPinZap .42s steps(2,end) 1}",
+      ".tv-theme-fx--cyber-neon{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
+      "[data-quality=\"1\"] .tv-theme-fx--cyber-neon{display:none!important}",
+      "[data-quality=\"2\"] .tv-theme-fx--cyber-neon{border:3px solid rgba(34,211,238,.55)}",
+      "[data-quality=\"3\"] .tv-theme-fx--cyber-neon{border:3px solid rgba(34,211,238,.7);background-image:linear-gradient(90deg,rgba(34,211,238,.12) 1px,transparent 1px),linear-gradient(rgba(217,70,239,.1) 1px,transparent 1px);background-size:256px 256px;opacity:.5}",
+      "[data-quality=\"4\"] .tv-theme-fx--cyber-neon,[data-quality=\"5\"] .tv-theme-fx--cyber-neon,[data-quality=\"6\"] .tv-theme-fx--cyber-neon{border:3px solid rgba(34,211,238,.85);background-image:linear-gradient(90deg,rgba(34,211,238,.12) 1px,transparent 1px),linear-gradient(rgba(217,70,239,.1) 1px,transparent 1px);background-size:256px 256px;opacity:.52}",
+      "[data-quality=\"4\"] .tv-theme-fx--cyber-neon::before,[data-quality=\"5\"] .tv-theme-fx--cyber-neon::before,[data-quality=\"6\"] .tv-theme-fx--cyber-neon::before{content:\"\";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(28px 3px at 18% 24%,#cffafe 30%,#22d3ee 65%,transparent 78%),radial-gradient(24px 3px at 54% 64%,#fae8ff 30%,#e879f9 65%,transparent 78%),radial-gradient(30px 3px at 84% 38%,#bae6fd 30%,#38bdf8 65%,transparent 78%);background-size:256px 256px;opacity:.7;animation:cnDataStream 2.8s linear infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--cyber-neon,[data-quality=\"6\"] .tv-theme-fx--cyber-neon{border:4px solid #22d3ee}",
+      "[data-quality=\"5\"] .tv-theme-fx--cyber-neon::after,[data-quality=\"6\"] .tv-theme-fx--cyber-neon::after{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 12px at 22% 30%,transparent 52%,#22d3ee 56%,#0891b2 64%,transparent 68%),radial-gradient(circle 12px at 78% 70%,transparent 52%,#e879f9 56%,#a21caf 64%,transparent 68%);background-size:256px 256px;opacity:.55;animation:cnNodes 5.5s ease-in-out infinite alternate}",
+      "[data-quality=\"5\"].tv-theme-cyber-neon::after,[data-quality=\"6\"].tv-theme-cyber-neon::after{content:\"⚡ CYBER OVERDRIVE · ТРАЕКТОРИЯ 100%! 🤖\";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#0891b2,#6d28d9,#a21caf);border:2px solid #67e8f9;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:cnBanner 18s ease-in-out infinite}",
+      "@keyframes cnDataStream{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes cnNodes{0%{transform:translate3d(0,-28px,0)}100%{transform:translate3d(0,28px,0)}}",
+      "@keyframes cnBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}",
+      "@keyframes cnPinZap{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(5px,0,0) skewX(18deg) scale(.88);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-12deg) scale(.75);opacity:.38}}",
+    ].join("\n"),
   },
   idle: {
-    bgClass: "bg-gradient-to-br from-[#050818] via-[#081230] to-[#140724]", textClass: "text-cyan-300 font-mono", ballClass: "bg-cyan-600/30 border-2 border-cyan-400",
-    emoji: "⚡", phase2: "ТРАЕКТОРИЯ: 100% СТРАЙК!", cta: "Активируй кибер-бросок!",
+    bgClass: "bg-gradient-to-br from-[#050818] via-[#081230] to-[#140724]",
+    textClass: "text-cyan-300 font-mono",
+    ballClass: "bg-cyan-600/30 border-2 border-cyan-400",
+    emoji: "⚡",
+    phase2: "ТРАЕКТОРИЯ: 100% СТРАЙК!",
+    cta: "Активируй кибер-бросок!",
   },
   standby: { color: "#22d3ee", rgb: "34,211,238", second: "#d946ef", gradient: "from-cyan-300 via-blue-500 to-fuchsia-500" },
   welcome: {
@@ -60,7 +176,7 @@ const cyber_neon_theme: ThemePlugin = {
     badge: "⚡ CYBER GRID · v2.8",
     borderColor: "#22d3ee",
     glowColor: "rgba(34,211,238,0.75)",
-    emojis: ["⚡","🤖","💠","🎯"],
+    emojis: ["⚡", "🤖", "💠", "🎯"],
   },
   postGame: {
     bg: "bg-gradient-to-br from-[#050818] via-[#081230] to-[#140724]",
@@ -71,7 +187,10 @@ const cyber_neon_theme: ThemePlugin = {
     titleClass: "text-cyan-300",
   },
   banners: {
-    border: "#22d3ee", glow: "rgba(34,211,238,0.85)", badge: "⚡ Кибер-неон ULTRA+", anim: "spark",
+    border: "#22d3ee",
+    glow: "rgba(34,211,238,0.85)",
+    badge: "⚡ Кибер-неон ULTRA+",
+    anim: "spark",
     bannerStyle: {
       bg: "bg-gradient-to-r from-[#050818] via-[#0c1e4a] to-[#2e1065]",
       border: "border-cyan-300",
@@ -79,36 +198,115 @@ const cyber_neon_theme: ThemePlugin = {
       font: "font-mono font-black tracking-wider",
     },
     emojis: {
-      STRIKE: ["⚡","🤖","💠","🔥","💥"],
-      DOUBLE: ["⚡","⚡","💠"],
-      TRIPLE: ["🔥","⚡","🤖","💠"],
-      TURKEY: ["👑","⚡","🤖","🔥","💠"],
-      QUAD: ["💠","👑","⚡","🔥"],
-      FIVE_PLUS: ["🚀","💠","⚡","👑"],
-      PERFECT: ["👑","💠","⚡","🏆","🤖"],
-      SPARE: ["🎯","⚡","💠","✨"],
-      SPLIT: ["🔀","⚡","🎯"],
-      FOUL: ["⚠️","🚫","🔻"],
-      GUTTER: ["🔌","💨","⚡"],
-      MISS: ["📡","💨","⚡"],
-      PLAYER_JOINED: ["🤖","⚡","💠","✨"],
-      PLAYER_LEFT: ["👋","⚡","💫"],
-      PLAYER_ELIMINATED: ["💀","⚡","🤖"],
-      PLAYER_LIFE_LOST: ["💔","⚠️","⚡"],
-      _any: ["⚡","💠","🤖"],
+      STRIKE: ["⚡", "🤖", "💠", "🔥", "💥"],
+      DOUBLE: ["⚡", "⚡", "💠"],
+      TRIPLE: ["🔥", "⚡", "🤖", "💠"],
+      TURKEY: ["👑", "⚡", "🤖", "🔥", "💠"],
+      QUAD: ["💠", "👑", "⚡", "🔥"],
+      FIVE_PLUS: ["🚀", "💠", "⚡", "👑"],
+      PERFECT: ["👑", "💠", "⚡", "🏆", "🤖"],
+      SPARE: ["🎯", "⚡", "💠", "✨"],
+      SPLIT: ["🔀", "⚡", "🎯"],
+      FOUL: ["⚠️", "🚫", "🔻"],
+      GUTTER: ["🔌", "💨", "⚡"],
+      MISS: ["📡", "💨", "⚡"],
+      PLAYER_JOINED: ["🤖", "⚡", "💠", "✨"],
+      PLAYER_LEFT: ["👋", "⚡", "💫"],
+      PLAYER_ELIMINATED: ["💀", "⚡", "🤖"],
+      PLAYER_LIFE_LOST: ["💔", "⚠️", "⚡"],
+      _any: ["⚡", "💠", "🤖"],
     },
     phrases: {
-      good: ["ФОРСАЖ! {NAME} ПРОБИЛ КИБЕР-ЗАЩИТУ!","100% ТОЧНОСТЬ У {NAME}!","ЛАЗЕРНЫЙ ИМПУЛЬС ОТ {NAME}!","{NAME} ВЫБИЛ ВСЕ КЕГЛИ В РЕЖИМЕ ТУРБО!"],
-      bad: ["КАЛИБРОВКА ПРИЦЕЛА, {NAME}!","ПОМЕХИ В КАНАЛЕ СВЯЗИ, {NAME}!","ПЕРЕЗАПУСК ТРАЕКТОРИИ ДЛЯ {NAME}!"],
-      welcome: ["НОВЫЙ ИГРОК АВТОРИЗОВАН — {NAME}!","ПОДКЛЮЧЕНИЕ КИБЕР-АТЛЕТА {NAME} ВЫПОЛНЕНО!"],
-      farewell: ["СЕССИЯ {NAME} ЗАВЕРШЕНА · ДО НОВЫХ РЕКОРДОВ!","{NAME} ВЫШЕЛ ИЗ КИБЕР-АРЕНЫ!"],
-      eliminated: ["АККАУНТ {NAME} ОТКЛЮЧЁН ОТ ТУРНИРА!","{NAME} ВЫБЫЛ ИЗ КИБЕР-ГОНКИ!"],
+      good: [
+        "НЕТРАННЕР НОВА: ФОРСАЖ! {NAME} ПРОБИЛ КИБЕР-ЗАЩИТУ НА 100%!",
+        "ДРОИД АРЕС-9: ТОЧНОСТЬ 100% У {NAME} — ВСЕ ЦЕЛИ УНИЧТОЖЕНЫ!",
+        "КИБЕР-САМУРАЙ: ЛАЗЕРНЫЙ ИМПУЛЬС ОТ {NAME}!",
+        "ЯДРО РЕАКТОРА: {NAME} ВЫБИЛ ВСЕ КЕГЛИ В РЕЖИМЕ OVERDRIVE!",
+      ],
+      bad: [
+        "КИБЕР-ИНЖЕНЕР: КАЛИБРОВКА ПРИЦЕЛА ДЛЯ {NAME}!",
+        "ХАКЕР ГЛИТЧ: ПОМЕХИ В КАНАЛЕ СВЯЗИ, {NAME}!",
+        "НЕОН-СНАЙПЕР: ПЕРЕЗАПУСК ТРАЕКТОРИИ ДЛЯ {NAME}!",
+      ],
+      welcome: [
+        "ДРОИД АРЕС-9: НОВЫЙ ИГРОК АВТОРИЗОВАН — {NAME}!",
+        "ГОЛО-ДИВА: ПОДКЛЮЧЕНИЕ КИБЕР-АТЛЕТА {NAME} ВЫПОЛНЕНО!",
+      ],
+      farewell: [
+        "ДРОИД АРЕС-9: СЕССИЯ {NAME} ЗАВЕРШЕНА · ДО НОВЫХ РЕКОРДОВ!",
+        "ГОЛО-ДИВА: {NAME} ВЫШЕЛ ИЗ КИБЕР-АРЕНЫ!",
+      ],
+      eliminated: [
+        "ХАКЕР ГЛИТЧ: АККАУНТ {NAME} ОТКЛЮЧЁН ОТ ТУРНИРА!",
+        "КИБЕР-САМУРАЙ: {NAME} ВЫБЫЛ ИЗ КИБЕР-ГОНКИ!",
+      ],
     },
   },
   mascots: [
-    { emoji: "🤖", anim: "patrol", quotes: ["СИСТЕМА: ОЖИДАНИЕ БРОСКА, {NAME}…","ТРАЕКТОРИЯ РАССЧИТАНА НА 100%, {NAME}!"] },
-    { emoji: "⚡", anim: "pulse", quotes: ["Протокол победы загружен, {NAME}!","Заряд на максимуме — бросай, {NAME}!"] },
-    { emoji: "💠", anim: "float", quotes: ["Кристальная точность ждёт тебя, {NAME}!"] },
+    {
+      name: CYBER_NEON_CAST.droid.name,
+      role: CYBER_NEON_CAST.droid.role,
+      avatar: CYBER_NEON_CAST.droid.avatar,
+      emoji: "🤖",
+      anim: "patrol",
+      quotes: ["СИСТЕМА: ОЖИДАНИЕ БРОСКА, {NAME}…", "ТРАЕКТОРИЯ РАССЧИТАНА НА 100%, {NAME}!"],
+    },
+    {
+      name: CYBER_NEON_CAST.nova.name,
+      role: CYBER_NEON_CAST.nova.role,
+      avatar: CYBER_NEON_CAST.nova.avatar,
+      emoji: "👩‍💻",
+      anim: "pulse",
+      quotes: ["Протокол победы загружен, {NAME}!", "Взламываем защиту кеглей на полной мощности!"],
+    },
+    {
+      name: CYBER_NEON_CAST.samurai.name,
+      role: CYBER_NEON_CAST.samurai.role,
+      avatar: CYBER_NEON_CAST.samurai.avatar,
+      emoji: "⚔️",
+      anim: "salute",
+      quotes: ["Один лазерный удар — и пирамида повержена!"],
+    },
+    {
+      name: CYBER_NEON_CAST.diva.name,
+      role: CYBER_NEON_CAST.diva.role,
+      avatar: CYBER_NEON_CAST.diva.avatar,
+      emoji: "🎤",
+      anim: "sway",
+      quotes: ["Неоновая арена ждёт твоего рекорда, {NAME}!"],
+    },
+    {
+      name: CYBER_NEON_CAST.engineer.name,
+      role: CYBER_NEON_CAST.engineer.role,
+      avatar: CYBER_NEON_CAST.engineer.avatar,
+      emoji: "🔧",
+      anim: "wobble",
+      quotes: ["Сенсоры откалиброваны на идеальный вход в карман!"],
+    },
+    {
+      name: CYBER_NEON_CAST.sniper.name,
+      role: CYBER_NEON_CAST.sniper.role,
+      avatar: CYBER_NEON_CAST.sniper.avatar,
+      emoji: "🎯",
+      anim: "pulse",
+      quotes: ["Цель захвачена — огонь по 1-й кегле!"],
+    },
+    {
+      name: CYBER_NEON_CAST.glitch.name,
+      role: CYBER_NEON_CAST.glitch.role,
+      avatar: CYBER_NEON_CAST.glitch.avatar,
+      emoji: "👾",
+      anim: "bounce",
+      quotes: ["Не дай вирусу утащить твой шар в жёлоб!"],
+    },
+    {
+      name: CYBER_NEON_CAST.core.name,
+      role: CYBER_NEON_CAST.core.role,
+      avatar: CYBER_NEON_CAST.core.avatar,
+      emoji: "💠",
+      anim: "float",
+      quotes: ["Кристальная точность ждёт тебя, {NAME}!"],
+    },
   ],
   ballIndicator: {
     style: "cyber-hud",
@@ -123,6 +321,8 @@ const cyber_neon_theme: ThemePlugin = {
       closedIcon: "⚡",
       missIcon: "💨",
       aimIcon: "🎯",
+      ball1Icon: "⚡",
+      ball2Icon: "💠",
       bonusIcon: "💠",
       label: "⚡ HUD",
       labelColor: "text-cyan-300",
@@ -143,7 +343,42 @@ const cyber_neon_theme: ThemePlugin = {
     fallEffect: "glitch",
   },
   audio: {
-    leadWave: "sawtooth", subWave: "sine", fx: "laser_zap", reverbMix: 0.28, rhythmStyle: "synth", tempoBpm: 126, scale: Array.of(294,349,440,523,587,698,880,1047),
+    leadWave: "sawtooth",
+    subWave: "sine",
+    fx: "laser_zap",
+    reverbMix: 0.28,
+    rhythmStyle: "synth",
+    tempoBpm: 126,
+    scale: Array.of(294, 349, 440, 523, 587, 698, 880, 1047),
+    strikeJingle: {
+      notes: [293.66, 349.23, 440.0, 523.25, 587.33, 698.46, 880.0],
+      durs: [0.09, 0.09, 0.09, 0.1, 0.1, 0.12, 0.26],
+      wave: "sawtooth",
+      subWave: "sine",
+      slide: 1.05,
+    },
+    welcomeJingle: {
+      notes: [293.66, 440.0, 587.33, 880.0],
+      durs: [0.1, 0.1, 0.12, 0.24],
+      wave: "sawtooth",
+    },
+    missJingle: {
+      notes: [440.0, 392.0, 349.23, 293.66, 220.0],
+      durs: [0.1, 0.1, 0.11, 0.12, 0.24],
+      wave: "sawtooth",
+    },
+    bgLoop: {
+      notes: [293.66, 440.0, 523.25, 440.0, 349.23, 523.25, 587.33, 440.0],
+      bass: [146.83, 146.83, 220.0, 220.0, 174.61, 174.61, 146.83, 146.83],
+      stepMs: 225,
+      wave: "sawtooth",
+    },
+    sfx: {
+      strike: "laser_overdrive",
+      spare: "plasma_lock",
+      miss: "signal_glitch",
+      foul: "firewall_breach",
+    },
   },
 };
 export default cyber_neon_theme;

@@ -965,8 +965,16 @@ export function EventBanner({
 
   const adultFlavor = React.useMemo(() => {
     if (safeTone !== "adult" || !themeId) return "";
-    const fl = ADULT_THEME_FLAVOR[themeId];
-    if (!fl) return "";
+    const fl = ADULT_THEME_FLAVOR[themeId] || {
+      good: [
+        "ЧИСТЫЙ РАЗЪЁБ ОТ {NAME}, БЛЯДЬ! ВСЕ КЕГЛИ В ХЛАМ!",
+        "ОХУЕННЫЙ УДАР ОТ {NAME} — ВОТ КАК НАДО ЕБАШИТЬ!",
+      ],
+      bad: [
+        "{NAME} ОБОСРАЛСЯ ПО ПОЛНОЙ — РУКИ РАСТУТ ИЗ ЖОПЫ!",
+        "ПОЗОРНЫЙ СЛИВ ОТ {NAME}, ЕБЛАН — ДАЖЕ СЛЕПОЙ ПОПАЛ БЫ!",
+      ],
+    };
     const isBad = ["FOUL", "GUTTER", "MISS", "SPLIT"].includes(type);
     const pool = isBad ? fl.bad : fl.good;
     return pool && pool.length ? formatPlayerInsult(pickRandomLocal(pool), playerName) : "";

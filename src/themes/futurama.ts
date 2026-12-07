@@ -448,6 +448,7 @@ const futurama_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
+    style: "futurama-tubes",
     custom: {
       frameBg: "bg-[#030b17]/95 shadow-[inset_0_0_18px_rgba(0,240,255,0.18)]",
       frameBorder: "border-2 border-[#00f0ff]/75",

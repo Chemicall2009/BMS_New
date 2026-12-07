@@ -964,6 +964,52 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
     });
   }
 
+  // 27p. ФУТУРАМА 3000 — Капсулы пневмопочты Межпланетного экспресса
+  if (style === "futurama-tubes") {
+    return renderWrapper("rounded-2xl bg-[#030b17]/95 border-2 border-[#00f0ff] shadow-[0_0_20px_rgba(0,240,255,0.28)] font-mono", "🚀 EXPRESS", "text-[#00f0ff]", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const core = m ? "#4c0519" : c ? "#a3e635" : a ? "#00f0ff" : "#082f49";
+      const cap = m ? "#fb7185" : c ? "#ffffff" : a ? "#ef4444" : "#0e7490";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-float" : c ? "tv-bi-closed-glow" : "opacity-65"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <rect x="11" y="4" width="22" height="36" rx="11" fill={core} stroke="#67e8f9" strokeWidth="2" />
+            <path d="M11 11 H33 V8 A6 6 0 0 0 27 4 H17 A6 6 0 0 0 11 8 Z" fill={cap} />
+            <path d="M11 33 H33 V36 A6 6 0 0 1 27 40 H17 A6 6 0 0 1 11 36 Z" fill={cap} />
+            <line x1="15" y1="13" x2="15" y2="31" stroke="#fff" strokeWidth="1.5" opacity="0.55" strokeLinecap="round" />
+            <text x="22" y="25.5" textAnchor="middle" fontSize="10" fontWeight="900" fill={c || a ? "#030b17" : "#e0f2fe"}>
+              {c ? (t.symbol === "X" ? "💥" : t.symbol) : m ? "🛸" : t.isBonus ? "⚡" : t.idx === 0 ? "🚀" : "🧪"}
+            </text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
+  // 27q. СИМПСОНЫ — Фирменные пончики Гомера с розовой глазурью и посыпкой
+  if (style === "simpsons-donuts") {
+    return renderWrapper("rounded-full bg-[#051630]/95 border-[3px] border-[#ffd90f] shadow-[0_0_20px_rgba(255,217,15,0.32)]", "🍩 DONUTS", "text-[#ffd90f]", "text-white", (t) => {
+      const c = t.status === "closed", m = t.status === "miss", a = t.status === "aim";
+      const icing = m ? "#0284c7" : c ? "#ff5ca8" : a ? "#ffd90f" : "#1e3a8a";
+      return (
+        <div key={t.idx} className={`tv-bi-slot relative w-11 h-11 flex items-center justify-center ${a ? "tv-bi-aim-hop" : c ? "tv-bi-closed-glow" : "opacity-70"}`}>
+          <svg viewBox="0 0 44 44" className="w-full h-full">
+            <circle cx="22" cy="22" r="18" fill="#d97706" stroke="#0f172a" strokeWidth="2.2" />
+            <path d="M6 21 C6 11, 38 11, 38 21 C38 25, 34 24, 31 26 C28 28, 25 25, 22 27 C19 29, 16 25, 13 27 C10 28, 6 25, 6 21 Z" fill={icing} />
+            <circle cx="22" cy="22" r="5.5" fill="#051630" stroke="#0f172a" strokeWidth="2" />
+            <rect x="13" y="13" width="3.2" height="1.5" rx="0.7" fill="#38bdf8" transform="rotate(-25 14 13)" />
+            <rect x="27" y="12" width="3.2" height="1.5" rx="0.7" fill="#ffffff" transform="rotate(20 28 12)" />
+            <rect x="29" y="19" width="3.2" height="1.5" rx="0.7" fill="#a3e635" transform="rotate(-35 30 19)" />
+            <rect x="11" y="19" width="3.2" height="1.5" rx="0.7" fill="#fde047" transform="rotate(30 12 19)" />
+            <text x="22" y="36.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#fff" stroke="#0f172a" strokeWidth="0.6">
+              {c ? (t.symbol === "X" ? "✨" : t.symbol) : m ? "☁️" : t.isBonus ? "☢️" : t.idx === 0 ? "1" : "2"}
+            </text>
+          </svg>
+        </div>
+      );
+    });
+  }
+
   // 28. ОСТАЛЬНЫЕ СТИЛИ (Россия, Кубань, Зохан, Единороги, Мульт-арт, Мультики, Пивной Паб, Про-лига)
   const themedStyles: Record<string, {
     frameBg: string; frameBorder: string; closedCls: string; missCls: string; aimCls: string; readyCls: string;

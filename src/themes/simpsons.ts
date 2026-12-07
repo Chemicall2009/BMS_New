@@ -447,6 +447,7 @@ const simpsons_theme: ThemePlugin = {
   ],
 
   ballIndicator: {
+    style: "simpsons-donuts",
     custom: {
       frameBg: "bg-[#051630]/95 shadow-[inset_0_0_18px_rgba(255,217,15,0.2)]",
       frameBorder: "border-[3px] border-[#ffd90f]",

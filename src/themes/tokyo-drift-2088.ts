@@ -1,155 +1,66 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Токио 2088» ULTRA+ ═══
+ * Все 11 компонентов самодостаточны внутри файла:
+ *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
+ *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
+ *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ */
 import type { ThemePlugin } from "./types";
 
 const tokyo_drift_2088_theme: ThemePlugin = {
-  id: "tokyo-drift-2088",
-  name: "Токио 2088",
-  category: "cyber",
-  emoji: "🌆",
-  previewBg: "linear-gradient(135deg, #090514 0%, #3b0764 48%, #06b6d4 100%)",
+  id: "tokyo-drift-2088", name: "Токио 2088", category: "games",
+  genre: "Кибер-дрифт", styleLabel: "ULTRA+", emoji: "🌆",
+  previewBg: "linear-gradient(135deg,#090514 0%,#3b0764 48%,#06b6d4 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#070410] via-[#16082c] to-[#05131d]",
     headerBg: "bg-[#0d061c] text-cyan-50 border-b-2 border-fuchsia-500/60",
     accent: "bg-gradient-to-r from-fuchsia-500 via-purple-500 to-cyan-400",
     accentText: "text-cyan-300",
-    cardBg: "bg-[#100822]",
+    cardBg: "bg-[#100822]/90",
     cardBorder: "border-cyan-400/45 border-2",
     textPrimary: "text-cyan-50",
-    textSecondary: "text-fuchsia-300/80",
-    tableHeaderBg: "bg-fuchsia-500/15",
-    tableRowHover: "hover:bg-cyan-400/10",
-    tableRowActive: "bg-fuchsia-500/20 border-l-4 border-cyan-400",
+    textSecondary: "text-fuchsia-300/85",
+    tableHeaderBg: "bg-fuchsia-500/18",
+    tableRowHover: "hover:bg-cyan-400/12",
+    tableRowActive: "bg-fuchsia-500/25 border-l-4 border-cyan-400",
     timerBg: "bg-gradient-to-r from-fuchsia-500 to-cyan-400",
     timerBorder: "border-cyan-200",
     timerText: "text-[#070410]",
     tickerBg: "bg-[#1a0b36]",
     tickerText: "text-cyan-200",
-    glowColor: "rgba(6, 182, 212, 0.28)",
-    fontFamily: "font-sans",
-    fxClass: "tv-theme-fx--tokyo-drift-2088",
+    glowColor: "rgba(6,182,212,0.28)",
+    fontFamily: "font-sans font-black",
     accentGlow: "shadow-none",
-    customCss: `
-      .tv-theme-tokyo-drift-2088 { background: #070410; }
-      .tv-theme-fx--tokyo-drift-2088 {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        overflow: hidden;
-        z-index: 1;
-        transform: translateZ(0);
-        backface-visibility: hidden;
-        will-change: opacity, transform;
-      }
-
-      /* Уровень 1 (Эконом): отключение всех эффектов */
-      [data-quality="1"] .tv-theme-fx--tokyo-drift-2088 { display: none !important; }
-
-      /* Уровень 2 (Базовый): статичный неоновый контур */
-      [data-quality="2"] .tv-theme-fx--tokyo-drift-2088 {
-        border: 2px solid rgba(34, 211, 238, 0.45);
-      }
-
-      /* Уровень 3 (Стандарт): базовое мерцание световых узлов (POT-тайл 256x256) */
-      [data-quality="3"] .tv-theme-fx--tokyo-drift-2088 {
-        border: 2px solid rgba(217, 70, 239, 0.55);
-        background-image:
-          radial-gradient(2.5px 2.5px at 16% 22%, #22d3ee 75%, transparent),
-          radial-gradient(2.5px 2.5px at 52% 66%, #e879f9 75%, transparent),
-          radial-gradient(2px 2px at 84% 34%, #38bdf8 75%, transparent);
-        background-size: 256px 256px;
-        animation: tkGlowPulse 3.0s ease-in-out infinite;
-      }
-
-      /* Уровень 4 (Высокий): вертикальный дрейф лазерных штрихов (::before, 10 частиц в 256KB VRAM) */
-      [data-quality="4"] .tv-theme-fx--tokyo-drift-2088,
-      [data-quality="5"] .tv-theme-fx--tokyo-drift-2088,
-      [data-quality="6"] .tv-theme-fx--tokyo-drift-2088 {
-        border: 3px solid rgba(34, 211, 238, 0.78);
-        background-image:
-          radial-gradient(2.5px 2.5px at 12% 18%, #67e8f9 75%, transparent),
-          radial-gradient(2.5px 2.5px at 44% 72%, #f0abfc 75%, transparent),
-          radial-gradient(2.5px 2.5px at 78% 28%, #7dd3fc 75%, transparent),
-          radial-gradient(2px 2px at 92% 82%, #e879f9 75%, transparent);
-        background-size: 256px 256px;
-        animation: tkGlowPulse 2.4s ease-in-out infinite;
-      }
-      [data-quality="4"] .tv-theme-fx--tokyo-drift-2088::before,
-      [data-quality="5"] .tv-theme-fx--tokyo-drift-2088::before,
-      [data-quality="6"] .tv-theme-fx--tokyo-drift-2088::before {
-        content: "";
-        position: absolute;
-        inset: -64px 0;
-        transform: translate3d(0, 0, 0);
-        backface-visibility: hidden;
-        will-change: transform, opacity;
-        background-image:
-          radial-gradient(2px 14px at 8% 15%, #ffffff 35%, #22d3ee 75%, transparent),
-          radial-gradient(2.5px 18px at 22% 58%, #fae8ff 35%, #d946ef 75%, transparent),
-          radial-gradient(2px 12px at 36% 32%, #cffafe 40%, #06b6d4 78%, transparent),
-          radial-gradient(2.5px 16px at 50% 80%, #ffffff 35%, #e879f9 75%, transparent),
-          radial-gradient(2px 14px at 64% 22%, #e0f2fe 40%, #38bdf8 78%, transparent),
-          radial-gradient(2.5px 18px at 78% 64%, #fae8ff 35%, #c026d3 75%, transparent),
-          radial-gradient(2px 13px at 91% 40%, #ffffff 35%, #22d3ee 75%, transparent);
-        background-size: 256px 256px;
-        animation: tkRainDrift 3.6s linear infinite;
-      }
-
-      /* Уровень 5 и 6 (ULTRA+): плотный рой из 12 диагональных искр и боке-частиц (::after, pure GPU translate3d) */
-      [data-quality="5"] .tv-theme-fx--tokyo-drift-2088,
-      [data-quality="6"] .tv-theme-fx--tokyo-drift-2088 {
-        border: 3px solid #22d3ee;
-      }
-      [data-quality="5"] .tv-theme-fx--tokyo-drift-2088::after,
-      [data-quality="6"] .tv-theme-fx--tokyo-drift-2088::after {
-        content: "";
-        position: absolute;
-        inset: -48px;
-        transform: translate3d(0, 0, 0);
-        backface-visibility: hidden;
-        will-change: transform, opacity;
-        background-image:
-          radial-gradient(4px 4px at 10% 24%, #ffffff 35%, #22d3ee 70%, transparent),
-          radial-gradient(3px 3px at 19% 68%, #fde047 45%, #f59e0b 80%, transparent),
-          radial-gradient(4.5px 4.5px at 29% 40%, #ffffff 30%, #e879f9 72%, transparent),
-          radial-gradient(2.5px 2.5px at 38% 84%, #67e8f9 65%, transparent),
-          radial-gradient(4px 4px at 47% 16%, #ffffff 35%, #d946ef 70%, transparent),
-          radial-gradient(3.5px 3.5px at 56% 54%, #a5f3fc 45%, #06b6d4 78%, transparent),
-          radial-gradient(3px 3px at 66% 78%, #fef08a 45%, #eab308 80%, transparent),
-          radial-gradient(4.5px 4.5px at 74% 30%, #ffffff 30%, #38bdf8 72%, transparent),
-          radial-gradient(3px 3px at 83% 62%, #f5d0fe 50%, #c026d3 80%, transparent),
-          radial-gradient(4px 4px at 93% 14%, #ffffff 35%, #22d3ee 70%, transparent);
-        background-size: 256px 256px;
-        animation: tkSparkSwarm 3.2s ease-in-out infinite alternate;
-      }
-
-      @keyframes tkGlowPulse {
-        0%, 100% { opacity: 0.55; }
-        50%      { opacity: 1; }
-      }
-      @keyframes tkRainDrift {
-        0%   { transform: translate3d(0, -64px, 0); opacity: 0.72; }
-        50%  { opacity: 1; }
-        100% { transform: translate3d(0, 0, 0); opacity: 0.72; }
-      }
-      @keyframes tkSparkSwarm {
-        0%   { transform: translate3d(-24px, 24px, 0); opacity: 0.52; }
-        50%  { opacity: 1; }
-        100% { transform: translate3d(24px, -24px, 0); opacity: 0.68; }
-      }
-    `,
+    fxClass: "tv-theme-fx--tokyo-drift-2088",
+    customCss: `.tv-theme-tokyo-drift-2088{background:#070410}
+.tv-theme-tokyo-drift-2088 td[data-active-frame="true"]{background:rgba(34,211,238,.16);box-shadow:inset 0 0 0 1.5px rgba(232,121,249,.7)}
+.tv-theme-tokyo-drift-2088 [data-pin-state="fallen"]{animation:tkPinDrift .44s steps(2,end) 1}
+.tv-theme-fx--tokyo-drift-2088{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
+[data-quality="1"] .tv-theme-fx--tokyo-drift-2088{display:none!important}
+[data-quality="2"] .tv-theme-fx--tokyo-drift-2088{border:3px solid rgba(34,211,238,.45)}
+[data-quality="3"] .tv-theme-fx--tokyo-drift-2088{border:3px solid rgba(217,70,239,.55);background-image:radial-gradient(2.5px 2.5px at 16% 22%,#22d3ee 75%,transparent),radial-gradient(2.5px 2.5px at 52% 66%,#e879f9 75%,transparent),radial-gradient(2px 2px at 84% 34%,#38bdf8 75%,transparent);background-size:256px 256px;opacity:.48}
+[data-quality="4"] .tv-theme-fx--tokyo-drift-2088,[data-quality="5"] .tv-theme-fx--tokyo-drift-2088,[data-quality="6"] .tv-theme-fx--tokyo-drift-2088{border:3px solid rgba(34,211,238,.78);background-image:radial-gradient(2.5px 2.5px at 12% 18%,#67e8f9 75%,transparent),radial-gradient(2.5px 2.5px at 44% 72%,#f0abfc 75%,transparent),radial-gradient(2.5px 2.5px at 78% 28%,#7dd3fc 75%,transparent),radial-gradient(2px 2px at 92% 82%,#e879f9 75%,transparent);background-size:256px 256px;opacity:.5}
+[data-quality="4"] .tv-theme-fx--tokyo-drift-2088::before,[data-quality="5"] .tv-theme-fx--tokyo-drift-2088::before,[data-quality="6"] .tv-theme-fx--tokyo-drift-2088::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(2px 14px at 8% 15%,#fff 35%,#22d3ee 75%,transparent),radial-gradient(2.5px 18px at 22% 58%,#fae8ff 35%,#d946ef 75%,transparent),radial-gradient(2px 12px at 36% 32%,#cffafe 40%,#06b6d4 78%,transparent),radial-gradient(2.5px 16px at 50% 80%,#fff 35%,#e879f9 75%,transparent),radial-gradient(2px 14px at 64% 22%,#e0f2fe 40%,#38bdf8 78%,transparent),radial-gradient(2.5px 18px at 78% 64%,#fae8ff 35%,#c026d3 75%,transparent),radial-gradient(2px 13px at 91% 40%,#fff 35%,#22d3ee 75%,transparent);background-size:256px 256px;opacity:.68;animation:tkRainDrift 3.6s linear infinite}
+[data-quality="5"] .tv-theme-fx--tokyo-drift-2088,[data-quality="6"] .tv-theme-fx--tokyo-drift-2088{border:4px solid #22d3ee}
+[data-quality="5"] .tv-theme-fx--tokyo-drift-2088::after,[data-quality="6"] .tv-theme-fx--tokyo-drift-2088::after{content:"";position:absolute;inset:-48px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(4px 4px at 10% 24%,#fff 35%,#22d3ee 70%,transparent),radial-gradient(3px 3px at 19% 68%,#fde047 45%,#f59e0b 80%,transparent),radial-gradient(4.5px 4.5px at 29% 40%,#fff 30%,#e879f9 72%,transparent),radial-gradient(4px 4px at 47% 16%,#fff 35%,#d946ef 70%,transparent),radial-gradient(3.5px 3.5px at 56% 54%,#a5f3fc 45%,#06b6d4 78%,transparent),radial-gradient(4.5px 4.5px at 74% 30%,#fff 30%,#38bdf8 72%,transparent),radial-gradient(4px 4px at 93% 14%,#fff 35%,#22d3ee 70%,transparent);background-size:256px 256px;opacity:.55;animation:tkSparkSwarm 4.8s ease-in-out infinite alternate}
+[data-quality="5"].tv-theme-tokyo-drift-2088::after,[data-quality="6"].tv-theme-tokyo-drift-2088::after{content:"🌆 ТОКИО 2088 · СКОРОСТЬ СВЕТА! ⚡";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#581c87,#d946ef,#0891b2);border:2px solid #67e8f9;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:tkBanner 18s ease-in-out infinite}
+@keyframes tkRainDrift{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes tkSparkSwarm{0%{transform:translate3d(-24px,24px,0)}100%{transform:translate3d(24px,-24px,0)}}
+@keyframes tkBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes tkPinDrift{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(5px,2px,0) skewX(16deg) scale(.86);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-10deg) scale(.75);opacity:.38}}`,
   },
   idle: {
-    bgClass: "bg-gradient-to-br from-[#070410] via-[#16082c] to-[#05131d]",
-    textClass: "text-cyan-300",
-    ballClass: "bg-cyan-400/20 border-2 border-fuchsia-400/60",
-    emoji: "🌆",
-    phase2: "ТОКИО 2088 · КИБЕР-АРЕНА!",
-    cta: "Запусти шар в неоновый поток!",
+    bgClass: "bg-gradient-to-br from-[#070410] via-[#16082c] to-[#05131d]", textClass: "text-cyan-300", ballClass: "bg-cyan-400/20 border-2 border-fuchsia-400/60",
+    emoji: "🌆", phase2: "ТОКИО 2088 · КИБЕР-АРЕНА!", cta: "Запусти шар в неоновый поток!",
   },
-  standby: {
-    color: "#22d3ee",
-    rgb: "34,211,238",
-    second: "#e879f9",
-    gradient: "from-fuchsia-400 via-purple-400 to-cyan-300",
+  standby: { color: "#22d3ee", rgb: "34,211,238", second: "#e879f9", gradient: "from-fuchsia-400 via-purple-400 to-cyan-300" },
+  welcome: {
+    title: "ТОКИО 2088 · НОЧНОЙ СТАРТ!",
+    subtitle: "Неоновые магистрали открыты · Входи в поворот на максимальной скорости!",
+    badge: "🌆 TOKYO DRIFT · 2088",
+    borderColor: "#22d3ee",
+    glowColor: "rgba(232,121,249,0.75)",
+    emojis: ["🌆","🏎️","⚡","💠"],
   },
   postGame: {
     bg: "bg-gradient-to-br from-[#070410] via-[#16082c] to-[#05131d]",
@@ -160,44 +71,79 @@ const tokyo_drift_2088_theme: ThemePlugin = {
     titleClass: "text-cyan-300",
   },
   banners: {
-    border: "#22d3ee",
-    glow: "rgba(232,121,249,0.75)",
-    anim: "spark",
-    badge: "🌆 Токио 2088 · ULTRA+",
+    border: "#22d3ee", glow: "rgba(232,121,249,0.75)", badge: "🌆 Токио 2088 ULTRA+", anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#0d061c] via-[#4a044e] to-[#083344]",
+      border: "border-cyan-300",
+      text: "text-cyan-50",
+      font: "font-sans font-black tracking-wider",
+    },
     emojis: {
-      STRIKE: ["🌆", "⚡", "💠", "🔥"],
-      SPARE: ["✨", "💠", "⚡"],
-      TURKEY: ["🐉", "⚡", "🏆", "🌆"],
-      _any: ["🌆", "💠"],
+      STRIKE: ["🌆","⚡","💠","🔥","🏎️"],
+      DOUBLE: ["⚡","💠","🌆"],
+      TRIPLE: ["🏎️","⚡","🌆","🔥"],
+      TURKEY: ["🐉","⚡","🏆","🌆","🔥"],
+      QUAD: ["💠","👑","🌆","⚡"],
+      FIVE_PLUS: ["🚀","💠","🌆","👑"],
+      PERFECT: ["👑","🌆","💠","🏆","⚡"],
+      SPARE: ["✨","💠","⚡","🌆"],
+      SPLIT: ["🔀","💠","🌆"],
+      FOUL: ["⚠️","🚫","🌆"],
+      GUTTER: ["💨","🌆","⚡"],
+      MISS: ["📡","💨","🌆"],
+      PLAYER_JOINED: ["🏎️","🌆","⚡","✨"],
+      PLAYER_LEFT: ["👋","🌆","💫"],
+      PLAYER_ELIMINATED: ["💀","🌆","⚡"],
+      PLAYER_LIFE_LOST: ["💔","⚠️","🌆"],
+      _any: ["🌆","💠","⚡"],
     },
     phrases: {
-      good: [
-        "КИБЕР-СТРАЙК ТОКИО, {NAME}!",
-        "НЕОНОВЫЙ РАЗГРОМ ОТ {NAME}!",
-        "СКОРОСТЬ СВЕТА, {NAME}!",
-      ],
-      bad: [
-        "ПЕРЕЗАГРУЗКА ПРИЦЕЛА, {NAME}!",
-        "СЛЕДУЮЩИЙ БРОСОК — ТОЧНО В ЦЕЛЬ, {NAME}!",
-      ],
+      good: ["КИБЕР-СТРАЙК ТОКИО, {NAME}!","НЕОНОВЫЙ РАЗГРОМ ОТ {NAME}!","СКОРОСТЬ СВЕТА, {NAME}!"],
+      bad: ["ПЕРЕЗАГРУЗКА ПРИЦЕЛА, {NAME}!","СЛЕДУЮЩИЙ БРОСОК — ТОЧНО В ЦЕЛЬ, {NAME}!"],
+      welcome: ["НОВЫЙ ГОНЩИК В ТОКИО 2088 — {NAME}!","{NAME} ВЫХОДИТ НА НОЧНУЮ ТРАССУ!"],
+      farewell: ["ФИНИШНАЯ ЧЕРТА ПРОЙДЕНА · БРАВО, {NAME}!","ДО НОВОГО ЗАЕЗДА В ТОКИО 2088, {NAME}!"],
+      eliminated: ["{NAME} СХОДИТ С ТРАССЫ ТОКИО 2088!","ЗАЕЗД ДЛЯ {NAME} ЗАВЕРШЁН — ОТЛИЧНЫЙ ДРИФТ!"],
     },
   },
   mascots: [
-    {
-      emoji: "🌆",
-      anim: "pulse",
-      quotes: ["НЕОНОВЫЙ СТРАЙК, {NAME}!", "ТОКИО 2088 В ВОСТОРГЕ, {NAME}!"],
-    },
+    { emoji: "🌆", anim: "float", quotes: ["Неоновый страйк ждёт тебя, {NAME}!","Токио 2088 в восторге от твоей игры, {NAME}!"] },
+    { emoji: "🏎️", anim: "patrol", quotes: ["Входи в дрифт и сбивай все 10, {NAME}!"] },
+    { emoji: "⚡", anim: "pulse", quotes: ["Нитро-ускорение заряжено для {NAME}!"] },
   ],
-  ballIndicator: { style: "cyber-hud" },
+  ballIndicator: {
+    style: "cyber-hud",
+    custom: {
+      frameBg: "bg-[#0d061c]/95",
+      frameBorder: "border-fuchsia-500",
+      closedCls: "bg-gradient-to-br from-fuchsia-500 to-cyan-400 border-white text-slate-950 scale-105",
+      missCls: "bg-slate-950 border-fuchsia-950 text-fuchsia-400",
+      aimCls: "bg-[#2e1065] border-cyan-300 text-cyan-200 animate-pulse",
+      readyCls: "bg-[#070410] border-cyan-500/40 text-cyan-200/55",
+      bonusCls: "bg-gradient-to-br from-[#fde047] via-fuchsia-500 to-cyan-400 border-white text-slate-950 scale-105",
+      closedIcon: "⚡",
+      missIcon: "💨",
+      aimIcon: "🎯",
+      bonusIcon: "👑",
+      label: "🌆 2088",
+      labelColor: "text-cyan-300",
+      shape: "rounded-xl",
+    },
+  },
+  pinDeck: {
+    standFill: "#ecfeff",
+    standStroke: "#e879f9",
+    stripeColor: "#22d3ee",
+    numberColor: "#070410",
+    fallenFill: "#16082c",
+    fallenStroke: "#c026d3",
+    fallenNumberColor: "#f0abfc",
+    deckBorder: "rgba(34,211,238,0.6)",
+    deckGlow: "linear-gradient(to bottom, rgba(217,70,239,0.28), rgba(34,211,238,0.38))",
+    strikeText: "🌆 КИБЕР-СТРАЙК ТОКИО!",
+    fallEffect: "glitch",
+  },
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
-    fx: "cyber_synth",
-    reverbMix: 0.28,
-    rhythmStyle: "synthwave",
-    scale: [220, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 659.25],
+    leadWave: "triangle", subWave: "sine", fx: "vice_synth", reverbMix: 0.28, rhythmStyle: "synth", tempoBpm: 132, scale: Array.of(220,261.63,293.66,329.63,392.0,440.0,523.25,659.25),
   },
 };
-
 export default tokyo_drift_2088_theme;

@@ -1,49 +1,69 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Принц Персии» ULTRA+ ═══
+ * Все 11 компонентов самодостаточны внутри файла:
+ *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
+ *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
+ *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ */
 import type { ThemePlugin } from "./types";
 
 const prince_of_persia_theme: ThemePlugin = {
-  id: "prince-of-persia", name: "Принц Персии", category: "games", emoji: "⏳",
+  id: "prince-of-persia", name: "Принц Персии", category: "games",
+  genre: "Приключения", styleLabel: "ULTRA+", emoji: "⏳",
   previewBg: "linear-gradient(135deg,#231206 0%,#92400e 55%,#0d9488 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#231206] via-[#3d210b] to-[#0f2e2a]",
-    headerBg: "bg-[#231206]/90 backdrop-blur-xl text-amber-50 border-b border-amber-500/40",
+    headerBg: "bg-[#231206]/95 text-amber-50 border-b-2 border-amber-500/50",
     accent: "bg-gradient-to-r from-[#f59e0b] to-[#0d9488]",
     accentText: "text-[#fcd34d]",
-    accentGlow: "shadow-[0_0_38px_rgba(245,158,11,0.55)]",
-    cardBg: "bg-[#3d210b]/60",
-    cardBorder: "border-amber-500/35 border-2",
+    cardBg: "bg-[#3d210b]/90",
+    cardBorder: "border-amber-500/45 border-2",
     textPrimary: "text-amber-50",
-    textSecondary: "text-[#fcd34d]/80",
-    tableHeaderBg: "bg-[#92400e]/40",
-    tableRowHover: "hover:bg-amber-400/10",
-    tableRowActive: "tv-pop-active-row bg-[#f59e0b]/25",
+    textSecondary: "text-[#fcd34d]/85",
+    tableHeaderBg: "bg-[#92400e]/50",
+    tableRowHover: "hover:bg-amber-400/12",
+    tableRowActive: "bg-[#f59e0b]/25 border-l-4 border-[#2dd4bf]",
     timerBg: "bg-[#d97706]",
     timerBorder: "border-[#2dd4bf]",
     timerText: "text-white",
     tickerBg: "bg-[#231206]",
     tickerText: "text-[#fcd34d]",
     glowColor: "rgba(245,158,11,0.25)",
-    fontFamily: "font-serif",
+    fontFamily: "font-serif font-bold",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--prince-of-persia",
-    customCss: `@keyframes popSands{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes popDagger{0%,100%{opacity:.4;transform:scale(.98)}50%{opacity:.9;transform:scale(1.02)}}
-@keyframes popRow{0%,100%{}50%{}}
-.tv-theme-fx--prince-of-persia{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+    customCss: `.tv-theme-prince-of-persia{background:#231206}
+.tv-theme-prince-of-persia td[data-active-frame="true"]{background:rgba(245,158,11,.16);box-shadow:inset 0 0 0 1.5px rgba(45,212,191,.65)}
+.tv-theme-prince-of-persia [data-pin-state="fallen"]{animation:popPinSand .48s ease-out 1}
+.tv-theme-fx--prince-of-persia{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--prince-of-persia{display:none!important}
-[data-quality="2"] .tv-theme-fx--prince-of-persia{background-image:repeating-linear-gradient(60deg,rgba(245,158,11,.07) 0px,rgba(245,158,11,.07) 1px,transparent 1px,transparent 40px),repeating-linear-gradient(-60deg,rgba(45,212,191,.05) 0px,rgba(45,212,191,.05) 1px,transparent 1px,transparent 40px)}
-[data-quality="3"] .tv-theme-fx--prince-of-persia,[data-quality="4"] .tv-theme-fx--prince-of-persia,[data-quality="5"] .tv-theme-fx--prince-of-persia, [data-quality="6"] .tv-theme-fx--prince-of-persia {background-image:radial-gradient(2px 2px at 14% 22%,#fcd34d 75%,transparent),radial-gradient(2.5px 2.5px at 46% 58%,#fbbf24 75%,transparent),radial-gradient(2px 2px at 80% 34%,#fde68a 75%,transparent),radial-gradient(2px 2px at 28% 72%,#f59e0b 75%,transparent);background-size:256px 256px;animation:popSands 10s ease-in infinite}
-[data-quality="3"] .tv-pop-active-row,[data-quality="4"] .tv-pop-active-row,[data-quality="5"] .tv-pop-active-row, [data-quality="6"] .tv-pop-active-row {animation:popRow 2.8s ease-in-out infinite}
-[data-quality="4"] .tv-theme-fx--prince-of-persia::before,[data-quality="5"] .tv-theme-fx--prince-of-persia::before, [data-quality="6"] .tv-theme-fx--prince-of-persia::before {content:"";position:absolute;inset:0;background-image:radial-gradient(5px 5px at 22% 48%,#2dd4bf 50%,rgba(45,212,191,.3) 80%,transparent),radial-gradient(4px 4px at 68% 32%,#5eead4 50%,rgba(20,184,166,.3) 80%,transparent);background-size:256px 256px;animation:popDagger 4s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--prince-of-persia::after, [data-quality="6"] .tv-theme-fx--prince-of-persia::after {content:"";position:absolute;inset:0;background-image:radial-gradient(12px 12px at 24% 38%,#fef3c7 22%,rgba(245,158,11,.4) 55%,transparent),radial-gradient(12px 12px at 76% 62%,#ccfbf1 22%,rgba(45,212,191,.4) 55%,transparent);animation:popDagger 3.5s ease-in-out infinite}`,
+[data-quality="2"] .tv-theme-fx--prince-of-persia{border:3px solid rgba(245,158,11,.55)}
+[data-quality="3"] .tv-theme-fx--prince-of-persia{border:3px solid rgba(252,211,77,.65);background-image:radial-gradient(3px 3px at 14% 22%,#fcd34d 75%,transparent),radial-gradient(3.5px 3.5px at 46% 58%,#fbbf24 75%,transparent),radial-gradient(3px 3px at 80% 34%,#fde68a 75%,transparent);background-size:256px 256px;opacity:.48}
+[data-quality="4"] .tv-theme-fx--prince-of-persia,[data-quality="5"] .tv-theme-fx--prince-of-persia,[data-quality="6"] .tv-theme-fx--prince-of-persia{border:3px solid rgba(245,158,11,.85);background-image:radial-gradient(3px 3px at 14% 22%,#fcd34d 75%,transparent),radial-gradient(3.5px 3.5px at 46% 58%,#fbbf24 75%,transparent),radial-gradient(3px 3px at 80% 34%,#fde68a 75%,transparent);background-size:256px 256px;opacity:.5}
+[data-quality="4"] .tv-theme-fx--prince-of-persia::before,[data-quality="5"] .tv-theme-fx--prince-of-persia::before,[data-quality="6"] .tv-theme-fx--prince-of-persia::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3.5px 12px at 14% 20%,#fef3c7 30%,#f59e0b 72%,transparent),radial-gradient(4px 4px at 42% 58%,#fff 30%,#fcd34d 72%,transparent),radial-gradient(3.5px 14px at 72% 30%,#fef3c7 30%,#d97706 72%,transparent),radial-gradient(4px 4px at 88% 76%,#fff 30%,#fbbf24 72%,transparent);background-size:256px 256px;opacity:.68;animation:popSandsFall 4.2s linear infinite}
+[data-quality="5"] .tv-theme-fx--prince-of-persia,[data-quality="6"] .tv-theme-fx--prince-of-persia{border:4px solid #2dd4bf}
+[data-quality="5"] .tv-theme-fx--prince-of-persia::after,[data-quality="6"] .tv-theme-fx--prince-of-persia::after{content:"";position:absolute;inset:-48px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 10px at 24% 38%,#ccfbf1 25%,rgba(45,212,191,.45) 60%,transparent),radial-gradient(circle 10px at 76% 62%,#fef3c7 25%,rgba(245,158,11,.45) 60%,transparent);background-size:256px 256px;opacity:.55;animation:popDaggerGlow 6s ease-in-out infinite alternate}
+[data-quality="5"].tv-theme-prince-of-persia::after,[data-quality="6"].tv-theme-prince-of-persia::after{content:"⏳ ПЕСКИ ВРЕМЕНИ · КИНЖАЛ СУДЬБЫ! 🗡️";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#78350f,#b45309,#0d9488);border:2px solid #fcd34d;color:#fffbeb;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:popBanner 18s ease-in-out infinite}
+@keyframes popSandsFall{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes popDaggerGlow{0%{transform:translate3d(-24px,18px,0)}100%{transform:translate3d(24px,-18px,0)}}
+@keyframes popBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes popPinSand{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(4px,-5px,0) rotate(14deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(10deg) scale(.75);opacity:.38}}`,
   },
-  idle: { bgClass: "bg-[#231206]",
-    textClass: "text-[#fcd34d] font-serif",
-    ballClass: "bg-[#d97706]/30 border-2 border-[#2dd4bf]",
-    phase2: "ПЕСКИ ВРЕМЕНИ ЖДУТ!",
-    cta: "Переверни песочные часы и выбей страйк!",
-    emoji: "⏳" },
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#231206] via-[#3d210b] to-[#0f2e2a]", textClass: "text-[#fcd34d] font-serif", ballClass: "bg-[#d97706]/30 border-2 border-[#2dd4bf]",
+    emoji: "⏳", phase2: "ПЕСКИ ВРЕМЕНИ ЖДУТ!", cta: "Переверни песочные часы и выбей страйк!",
+  },
   standby: { color: "#f59e0b", rgb: "245,158,11", second: "#2dd4bf", gradient: "from-amber-300 via-yellow-500 to-teal-400" },
+  welcome: {
+    title: "ДВОРЕЦ ВАВИЛОНА · ВРЕМЯ ИСПЫТАНИЙ!",
+    subtitle: "Кинжал Времени заряжен · Покори все 10 кеглей!",
+    badge: "⏳ ПЕСКИ ВРЕМЕНИ",
+    borderColor: "#f59e0b",
+    glowColor: "rgba(45,212,191,0.7)",
+    emojis: ["⏳","🗡️","🏜️","👑"],
+  },
   postGame: {
-    bg: "bg-[#231206]",
+    bg: "bg-gradient-to-br from-[#231206] via-[#3d210b] to-[#0f2e2a]",
     trophy: "⏳",
     title: "ПЕСКИ ВРЕМЕНИ ПОКОРЕНЫ!",
     subtitle: "СУЛТАН ВАВИЛОНА ПРИВЕТСТВУЕТ!",
@@ -51,18 +71,79 @@ const prince_of_persia_theme: ThemePlugin = {
     titleClass: "text-[#fcd34d]",
   },
   banners: {
-    border: "#f59e0b", glow: "rgba(245,158,11,0.85)", badge: "⏳ SANDS OF TIME", anim: "spark",
-    emojis: { STRIKE: ["⏳","🗡️","🏜️","✨"], _any: ["⏳","✨"] },
-    phrases: { good: ["КИНЖАЛ ВРЕМЕНИ! {NAME} ОСТАНОВИЛ ВСЕ 10!","ПЕСКИ ПОКОРНЫ {NAME}!"], bad: ["ВРЕМЯ НЕ ЖДЁТ, {NAME} — ДЕЙСТВУЙ!"] },
+    border: "#f59e0b", glow: "rgba(245,158,11,0.85)", badge: "⏳ Принц Персии ULTRA+", anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#231206] via-[#78350f] to-[#115e59]",
+      border: "border-[#fcd34d]",
+      text: "text-amber-50",
+      font: "font-serif font-black tracking-wide",
+    },
+    emojis: {
+      STRIKE: ["⏳","🗡️","🏜️","✨","💥"],
+      DOUBLE: ["⏳","🗡️","✨"],
+      TRIPLE: ["👑","⏳","🗡️","🔥"],
+      TURKEY: ["👑","⏳","🗡️","🏜️","🔥"],
+      QUAD: ["🗡️","👑","⏳","💎"],
+      FIVE_PLUS: ["🌟","👑","⏳","🗡️"],
+      PERFECT: ["👑","⏳","🗡️","🏆","💎"],
+      SPARE: ["🗡️","✨","⏳","🏜️"],
+      SPLIT: ["🏜️","🗡️","⏳"],
+      FOUL: ["⚠️","🚫","⏳"],
+      GUTTER: ["🌪️","🏜️","⏳"],
+      MISS: ["🏜️","💨","⏳"],
+      PLAYER_JOINED: ["🗡️","⏳","🏜️","✨"],
+      PLAYER_LEFT: ["👋","⏳","🏜️"],
+      PLAYER_ELIMINATED: ["🌑","⏳","🗡️"],
+      PLAYER_LIFE_LOST: ["💔","⏳","⚠️"],
+      _any: ["⏳","🗡️","✨"],
+    },
+    phrases: {
+      good: ["КИНЖАЛ ВРЕМЕНИ! {NAME} ОСТАНОВИЛ ВСЕ 10!","ПЕСКИ ПОКОРНЫ {NAME}!","ЦАРСКИЙ УДАР ПРИНЦА {NAME}!"],
+      bad: ["ВРЕМЯ НЕ ЖДЁТ, {NAME} — ДЕЙСТВУЙ!","ПЕРЕВЕРНИ ПЕСОЧНЫЕ ЧАСЫ НА СЛЕДУЮЩЕМ ХОДУ, {NAME}!"],
+      welcome: ["ДОБРО ПОЖАЛОВАТЬ ВО ДВОРЕЦ ВАВИЛОНА, {NAME}!","НОВЫЙ ГЕРОЙ ВСТУПАЕТ В ИГРУ — {NAME}!"],
+      farewell: ["СЛАВА И ПОЧЁТ, {NAME} · ДО НОВОГО ПУТЕШЕСТВИЯ!","ЛЕГЕНДА О {NAME} ОСТАНЕТСЯ В ПЕСКАХ ВРЕМЕНИ!"],
+      eliminated: ["ПЕСКИ ВРЕМЕНИ ДЛЯ {NAME} ИСТЕКЛИ — ДОСТОЙНАЯ ИГРА!","{NAME} ПОКИДАЕТ ДВОРЕЦ ИСПЫТАНИЙ!"],
+    },
   },
   mascots: [
-    { emoji: "⏳", anim: "spin", quotes: ["Пески времени утекают — бросай!"] },
-    { emoji: "🗡️", anim: "float", quotes: ["Кинжал Времени указывает на страйк!"] },
+    { emoji: "⏳", anim: "float", quotes: ["Пески времени утекают, {NAME} — бросай!","Пора перевернуть часы удачи, {NAME}!"] },
+    { emoji: "🗡️", anim: "patrol", quotes: ["Кинжал Времени указывает на страйк, {NAME}!"] },
+    { emoji: "🏜️", anim: "pulse", quotes: ["Сокровища Вавилона ждут тебя, {NAME}!"] },
   ],
-  ballIndicator: { style: "persia-hourglass" },
+  ballIndicator: {
+    style: "persia-hourglass",
+    custom: {
+      frameBg: "bg-[#231206]/95",
+      frameBorder: "border-amber-500",
+      closedCls: "bg-gradient-to-br from-[#f59e0b] to-[#0d9488] border-[#fef3c7] text-white scale-105",
+      missCls: "bg-stone-950 border-amber-950 text-amber-500",
+      aimCls: "bg-[#451a03] border-[#2dd4bf] text-[#5eead4] animate-pulse",
+      readyCls: "bg-[#1c0e05] border-amber-500/40 text-amber-200/55",
+      bonusCls: "bg-gradient-to-br from-[#fde047] via-[#f59e0b] to-[#0d9488] border-white text-slate-950 scale-105",
+      closedIcon: "🗡️",
+      missIcon: "🌪️",
+      aimIcon: "⏳",
+      bonusIcon: "👑",
+      label: "⏳ ПЕСКИ",
+      labelColor: "text-[#fcd34d]",
+      shape: "rounded-xl",
+    },
+  },
+  pinDeck: {
+    standFill: "#fffbeb",
+    standStroke: "#f59e0b",
+    stripeColor: "#0d9488",
+    numberColor: "#231206",
+    fallenFill: "#3d210b",
+    fallenStroke: "#d97706",
+    fallenNumberColor: "#fcd34d",
+    deckBorder: "rgba(252,211,77,0.6)",
+    deckGlow: "linear-gradient(to bottom, rgba(245,158,11,0.28), rgba(13,148,136,0.38))",
+    strikeText: "⏳ ПЕСКИ ПОКОРЕНЫ!",
+    fallEffect: "sparks",
+  },
   audio: {
-    leadWave: "sine", subWave: "triangle", fx: "persia_sands",
-    reverbMix: 0.24, rhythmStyle: "oriental", scale: [294,311,370,392,440,466,587,740],
+    leadWave: "sine", subWave: "triangle", fx: "persia_sands", reverbMix: 0.24, rhythmStyle: "oriental", tempoBpm: 114, scale: Array.of(294,311,370,392,440,466,587,740),
   },
 };
 export default prince_of_persia_theme;

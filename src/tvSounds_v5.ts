@@ -388,46 +388,48 @@ const THEME_SIGNATURE_MOTIFS: Record<string, {
 function playThemeSignatureJingle(ctx: AudioContext | null, themeId: string | undefined, kind: "strike" | "welcome" | "miss") {
   if (!ctx || !themeId) return;
   const pluginAudio = (PLUGIN_THEMES as any)?.[themeId]?.audio;
-  const sig = THEME_SIGNATURE_MOTIFS[themeId] || (pluginAudio && Array.isArray(pluginAudio.scale) && pluginAudio.scale.length >= 4 ? {
-    wave: (pluginAudio.leadWave || "triangle") as OscillatorType,
-    subWave: (pluginAudio.subWave || "sine") as OscillatorType,
-    strikeNotes: [...pluginAudio.scale.slice(0, 6), pluginAudio.scale[pluginAudio.scale.length - 1]],
-    strikeDurs: [0.11, 0.11, 0.11, 0.12, 0.12, 0.14, 0.26],
-    welcomeNotes: [pluginAudio.scale[0], pluginAudio.scale[2], pluginAudio.scale[4], pluginAudio.scale[pluginAudio.scale.length - 1]],
-    missNotes: [pluginAudio.scale[3], pluginAudio.scale[2], pluginAudio.scale[1], pluginAudio.scale[0]],
-    fxType: "default" as const,
-  } : undefined);
-  if (!sig) return;
+  const themeJingle = kind === "strike"
+    ? pluginAudio?.strikeJingle
+    : kind === "welcome"
+    ? pluginAudio?.welcomeJingle
+    : pluginAudio?.missJingle;
+  const fallbackSig = THEME_SIGNATURE_MOTIFS[themeId];
+  const notes: number[] | undefined = themeJingle?.notes || (
+    fallbackSig
+      ? (kind === "strike" ? fallbackSig.strikeNotes : kind === "welcome" ? fallbackSig.welcomeNotes : fallbackSig.missNotes)
+      : (pluginAudio?.scale?.length >= 4
+        ? (kind === "strike"
+          ? [...pluginAudio.scale.slice(0, 6), pluginAudio.scale[pluginAudio.scale.length - 1]]
+          : kind === "welcome"
+          ? [pluginAudio.scale[0], pluginAudio.scale[2], pluginAudio.scale[4], pluginAudio.scale[pluginAudio.scale.length - 1]]
+          : [pluginAudio.scale[3], pluginAudio.scale[2], pluginAudio.scale[1], pluginAudio.scale[0]])
+        : undefined)
+  );
+  if (!notes || !notes.length) return;
+  const durs: number[] = themeJingle?.durs || (kind === "strike" && fallbackSig?.strikeDurs ? fallbackSig.strikeDurs : notes.map(() => 0.12));
+  const wave: OscillatorType = themeJingle?.wave || fallbackSig?.wave || pluginAudio?.leadWave || "triangle";
+  const subWave: OscillatorType = themeJingle?.subWave || fallbackSig?.subWave || pluginAudio?.subWave || "sine";
+  const slide: number | undefined = themeJingle?.slide;
   try {
-    const now = ctx.currentTime + 0.02;
-    const notes = kind === "strike" ? sig.strikeNotes : kind === "welcome" ? sig.welcomeNotes : sig.missNotes;
-    const durs = kind === "strike" ? sig.strikeDurs : notes.map(() => 0.12);
-    let t = now;
+    let t = ctx.currentTime + 0.02;
     notes.forEach((freq, idx) => {
       const dur = durs[idx] || 0.12;
       const osc = ctx.createOscillator();
       const sub = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = sig.wave;
-      sub.type = sig.subWave;
+      osc.type = wave;
+      sub.type = subWave;
       osc.frequency.setValueAtTime(freq, t);
       sub.frequency.setValueAtTime(freq * 0.5, t);
-
-      // Тематический слайд/вибрато для мультяшных и турбо-тем
-      if (sig.fxType === "simpsons" || sig.fxType === "trikota" || sig.fxType === "spongebob") {
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + dur * 0.85);
-      } else if (sig.fxType === "jdm" && kind === "strike") {
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.08, t + dur);
+      if (slide && slide > 0) {
+        osc.frequency.exponentialRampToValueAtTime(freq * slide, t + dur * 0.85);
       }
-
       gain.gain.setValueAtTime(0.001, t);
-      gain.gain.exponentialRampToValueAtTime(kind === "strike" ? 0.13 : 0.10, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(kind === "strike" ? 0.14 : 0.10, t + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-
       osc.connect(gain);
       sub.connect(gain);
       gain.connect(ctx.destination);
-
       osc.start(t);
       sub.start(t);
       osc.stop(t + dur + 0.02);

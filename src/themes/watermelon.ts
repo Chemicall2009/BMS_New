@@ -396,13 +396,36 @@ const watermelon_theme: ThemePlugin = {
   },
 
   audio: {
-    leadWave: "triangle",
-    subWave: "sine",
+    leadWave: "sine",
+    subWave: "triangle",
     fx: "cartoon_boing",
     reverbMix: 0.16,
     rhythmStyle: "playful",
     tempoBpm: 126,
     scale: Array.of(261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25),
+    strikeJingle: {
+      notes: [349.23, 440.0, 523.25, 659.25, 698.46, 880.0],
+      durs: [0.11, 0.11, 0.11, 0.13, 0.13, 0.26],
+      wave: "sine",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [349.23, 440.0, 523.25, 698.46],
+      durs: [0.12, 0.12, 0.13, 0.24],
+      wave: "sine",
+    },
+    missJingle: {
+      notes: [440.0, 392.0, 349.23, 261.63],
+      durs: [0.11, 0.11, 0.12, 0.22],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [349.23, 440.0, 523.25, 440.0, 392.0, 493.88, 523.25, 349.23],
+      bass: [174.61, 174.61, 220.0, 220.0, 196.0, 196.0, 174.61, 174.61],
+      stepMs: 235,
+      wave: "sine",
+    },
+    sfx: { strike: "juicy_splash", spare: "marimba_ping", miss: "seed_flick", foul: "summer_whistle" },
   },
 };
 

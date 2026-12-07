@@ -490,6 +490,30 @@ const simpsons_theme: ThemePlugin = {
     rhythmStyle: "playful",
     tempoBpm: 126,
     scale: Array.of(261.63, 329.63, 369.99, 392.0, 440.0, 523.25, 587.33, 659.25),
+    strikeJingle: {
+      notes: [261.63, 329.63, 369.99, 440.0, 392.0, 329.63, 261.63, 523.25],
+      durs: [0.14, 0.12, 0.12, 0.18, 0.14, 0.12, 0.12, 0.28],
+      wave: "triangle",
+      subWave: "sine",
+      slide: 1.03,
+    },
+    welcomeJingle: {
+      notes: [261.63, 329.63, 369.99, 392.0, 523.25],
+      durs: [0.12, 0.12, 0.12, 0.14, 0.24],
+      wave: "triangle",
+    },
+    missJingle: {
+      notes: [392.0, 369.99, 329.63, 261.63, 196.0],
+      durs: [0.11, 0.11, 0.11, 0.13, 0.24],
+      wave: "sawtooth",
+    },
+    bgLoop: {
+      notes: [261.63, 329.63, 369.99, 440.0, 392.0, 329.63, 261.63, 220.0],
+      bass: [130.81, 130.81, 164.81, 164.81, 196.0, 196.0, 130.81, 130.81],
+      stepMs: 240,
+      wave: "triangle",
+    },
+    sfx: { strike: "donut_fanfare", spare: "cartoon_boing", miss: "doh_slide", foul: "nuclear_klaxon" },
   },
 };
 

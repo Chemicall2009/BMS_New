@@ -390,6 +390,29 @@ const pacman_theme: ThemePlugin = {
     rhythmStyle: "arcade",
     tempoBpm: 138,
     scale: Array.of(493.88, 523.25, 622.25, 659.25, 739.99, 783.99, 987.77, 1046.5),
+    strikeJingle: {
+      notes: [493.88, 987.77, 739.99, 622.25, 987.77, 739.99, 622.25, 1046.5],
+      durs: [0.09, 0.09, 0.09, 0.09, 0.09, 0.09, 0.12, 0.24],
+      wave: "square",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [493.88, 987.77, 739.99, 622.25],
+      durs: [0.1, 0.1, 0.1, 0.2],
+      wave: "square",
+    },
+    missJingle: {
+      notes: [622.25, 587.33, 554.37, 523.25, 493.88, 329.63],
+      durs: [0.09, 0.09, 0.09, 0.09, 0.1, 0.22],
+      wave: "square",
+    },
+    bgLoop: {
+      notes: [493.88, 622.25, 739.99, 987.77, 739.99, 622.25, 523.25, 659.25],
+      bass: [246.94, 246.94, 311.13, 311.13, 369.99, 369.99, 246.94, 246.94],
+      stepMs: 210,
+      wave: "square",
+    },
+    sfx: { strike: "waka_clear", spare: "cherry_bonus", miss: "ghost_caught", foul: "arcade_buzz" },
   },
 };
 

@@ -463,12 +463,7 @@ const tri_kota_theme: ThemePlugin = {
       stepMs: 230,
       wave: "triangle",
     },
-    sfx: {
-      strike: "miu_bells",
-      spare: "yarn_bounce",
-      miss: "soft_meow",
-      foul: "whisker_boing",
-    },
+    sfx: { strike: "miu_bells", spare: "yarn_bounce", miss: "soft_meow", foul: "whisker_boing" },
   },
 };
 

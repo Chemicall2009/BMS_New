@@ -456,11 +456,34 @@ const marvel_theme: ThemePlugin = {
   audio: {
     leadWave: "sawtooth",
     subWave: "triangle",
-    fx: "laser_zap",
-    reverbMix: 0.24,
-    rhythmStyle: "synth",
-    tempoBpm: 128,
-    scale: Array.of(261.63, 293.66, 329.63, 392.0, 440.0, 493.88, 523.25, 659.25),
+    fx: "hero_brass",
+    reverbMix: 0.28,
+    rhythmStyle: "epic",
+    tempoBpm: 118,
+    scale: Array.of(196.0, 220.0, 246.94, 261.63, 293.66, 392.0, 493.88, 587.33),
+    strikeJingle: {
+      notes: [196.0, 293.66, 261.63, 246.94, 220.0, 392.0, 493.88, 587.33],
+      durs: [0.16, 0.2, 0.12, 0.12, 0.14, 0.16, 0.16, 0.32],
+      wave: "sawtooth",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [196.0, 293.66, 392.0, 493.88],
+      durs: [0.15, 0.15, 0.15, 0.28],
+      wave: "sawtooth",
+    },
+    missJingle: {
+      notes: [246.94, 220.0, 196.0, 146.83],
+      durs: [0.13, 0.13, 0.15, 0.26],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [196.0, 196.0, 293.66, 261.63, 246.94, 220.0, 293.66, 392.0],
+      bass: [98.0, 98.0, 146.83, 146.83, 110.0, 110.0, 98.0, 98.0],
+      stepMs: 260,
+      wave: "sawtooth",
+    },
+    sfx: { strike: "repulsor_blast", spare: "shield_clang", miss: "portal_close", foul: "jarvis_alert" },
   },
 };
 

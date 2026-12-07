@@ -405,6 +405,29 @@ const pro_league_theme: ThemePlugin = {
     rhythmStyle: "royal",
     tempoBpm: 116,
     scale: Array.of(261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25),
+    strikeJingle: {
+      notes: [261.63, 329.63, 392.0, 523.25, 392.0, 523.25, 659.25],
+      durs: [0.11, 0.11, 0.11, 0.15, 0.11, 0.13, 0.28],
+      wave: "triangle",
+      subWave: "sawtooth",
+    },
+    welcomeJingle: {
+      notes: [261.63, 392.0, 523.25, 659.25],
+      durs: [0.12, 0.12, 0.14, 0.26],
+      wave: "triangle",
+    },
+    missJingle: {
+      notes: [329.63, 293.66, 261.63, 196.0],
+      durs: [0.12, 0.12, 0.14, 0.24],
+      wave: "sine",
+    },
+    bgLoop: {
+      notes: [261.63, 392.0, 523.25, 392.0, 329.63, 440.0, 392.0, 261.63],
+      bass: [130.81, 130.81, 196.0, 196.0, 164.81, 164.81, 130.81, 130.81],
+      stepMs: 255,
+      wave: "triangle",
+    },
+    sfx: { strike: "broadcast_fanfare", spare: "arena_chime", miss: "referee_whistle", foul: "foul_buzzer" },
   },
 };
 

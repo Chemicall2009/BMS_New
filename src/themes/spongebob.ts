@@ -420,6 +420,30 @@ const spongebob_theme: ThemePlugin = {
     rhythmStyle: "playful",
     tempoBpm: 128,
     scale: Array.of(261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25),
+    strikeJingle: {
+      notes: [392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 783.99],
+      durs: [0.1, 0.1, 0.1, 0.12, 0.1, 0.1, 0.26],
+      wave: "triangle",
+      subWave: "sine",
+      slide: 1.03,
+    },
+    welcomeJingle: {
+      notes: [392.0, 493.88, 587.33, 783.99],
+      durs: [0.11, 0.11, 0.12, 0.24],
+      wave: "triangle",
+    },
+    missJingle: {
+      notes: [493.88, 440.0, 392.0, 293.66],
+      durs: [0.12, 0.12, 0.13, 0.24],
+      wave: "sine",
+    },
+    bgLoop: {
+      notes: [392.0, 523.25, 659.25, 523.25, 440.0, 587.33, 493.88, 392.0],
+      bass: [196.0, 196.0, 261.63, 261.63, 220.0, 220.0, 196.0, 196.0],
+      stepMs: 230,
+      wave: "triangle",
+    },
+    sfx: { strike: "ukulele_strum", spare: "bubble_pop", miss: "jellyfish_zap", foul: "foghorn" },
   },
 };
 

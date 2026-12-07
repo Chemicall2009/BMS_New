@@ -484,13 +484,37 @@ const futurama_theme: ThemePlugin = {
   },
 
   audio: {
-    leadWave: "sawtooth",
+    leadWave: "sine",
     subWave: "triangle",
-    fx: "laser_zap",
-    reverbMix: 0.22,
-    rhythmStyle: "synth",
+    fx: "space_laser",
+    reverbMix: 0.26,
+    rhythmStyle: "cosmic",
     tempoBpm: 124,
-    scale: Array.of(261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25),
+    scale: Array.of(329.63, 392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880.0),
+    strikeJingle: {
+      notes: [329.63, 329.63, 440.0, 440.0, 493.88, 493.88, 659.25],
+      durs: [0.13, 0.13, 0.13, 0.13, 0.13, 0.13, 0.3],
+      wave: "sine",
+      subWave: "triangle",
+      slide: 1.01,
+    },
+    welcomeJingle: {
+      notes: [329.63, 440.0, 493.88, 659.25],
+      durs: [0.14, 0.14, 0.14, 0.26],
+      wave: "sine",
+    },
+    missJingle: {
+      notes: [440.0, 392.0, 329.63, 220.0],
+      durs: [0.12, 0.12, 0.14, 0.24],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [329.63, 329.63, 440.0, 440.0, 493.88, 440.0, 392.0, 329.63],
+      bass: [110.0, 110.0, 146.83, 146.83, 164.81, 164.81, 110.0, 110.0],
+      stepMs: 245,
+      wave: "sine",
+    },
+    sfx: { strike: "tube_chime", spare: "laser_zap", miss: "zoidberg_whoop", foul: "ship_alarm" },
   },
 };
 

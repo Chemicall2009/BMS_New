@@ -411,12 +411,7 @@ const jdm_theme: ThemePlugin = {
       stepMs: 205,
       wave: "sawtooth",
     },
-    sfx: {
-      strike: "turbo_blowoff",
-      spare: "tire_screech",
-      miss: "engine_stall",
-      foul: "redline_limiter",
-    },
+    sfx: { strike: "turbo_blowoff", spare: "tire_screech", miss: "engine_stall", foul: "redline_limiter" },
   },
 };
 

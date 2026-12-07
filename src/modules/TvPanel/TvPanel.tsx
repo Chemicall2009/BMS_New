@@ -3029,7 +3029,7 @@ React.useEffect(() => {
     const pct = Math.min(100, Math.round((totalKnockedPins / goalPins) * 100));
     const won = totalKnockedPins >= goalPins;
     const curF = Math.max(1, Math.min(10, Number((lane as any)?.currentFrame ?? (lane as any)?.current_frame ?? 1)));
-    const mascots = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁", "⭐", "🎉"];
+    const mascots = PLUGIN_THEMES[activeThemeId]?.banners?.emojis?._any || ["🦄", "🚀", "🐻", "🦁", "⭐", "🎉"];
     return { boss, totalKnockedPins, goalPins, pct, won, curF, mascots };
   }, [(lane as any)?.tone, (lane as any)?.players, activeThemeId, (lane as any)?.currentFrame, (lane as any)?.current_frame]);
 

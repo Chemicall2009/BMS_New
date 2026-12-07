@@ -2267,11 +2267,15 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
   })();
   // v4: hard clear stuck overlays on lane change
   React.useEffect(() => {
-    if (!lane || lane.status === "free" || lane.status === "finished") {
+    if (!lane || lane.status === "free" || lane.status === "finished" || (lane as any)?.tvMode === "sleep") {
       setActiveBanner(null);
+      setCornerPopup(null);
+      setKidsBossVictory(null);
       lastBannerKeyRef.current = "";
+      if (bannerTimerRef.current) { clearTimeout(bannerTimerRef.current); bannerTimerRef.current = null; }
+      if (cornerTimerRef.current) { clearTimeout(cornerTimerRef.current); cornerTimerRef.current = null; }
     }
-  }, [lane?.id, lane?.status]);
+  }, [lane?.id, lane?.status, (lane as any)?.tvMode]);
 
 
 
@@ -2621,7 +2625,7 @@ React.useEffect(() => {
         if (!evt || !evt.data) return;
         const _ts = Number(evt.ts || 0);
         const _age = Date.now() / 1000 - _ts;
-        if (!_ts || _age > 60 || welcomeShownRef.current.has(_ts)) return;
+        if (!_ts || _age > 60 || welcomeShownRef.current.has(_ts) || welcomeShownRef.current.has(Math.floor(_ts))) return;
         if (!cancelled) {
           welcomeShownRef.current.add(_ts);
           console.log("[TV] NEW_GAME_START — polling path (ts=", _ts, "age=", Math.round(_age), "s)");
@@ -2718,7 +2722,10 @@ React.useEffect(() => {
             const _enabled = (settings as any)?.tvSettings?.welcomeScreenEnabled !== false;
             const _match = (_dLane == null) || (_tLane == null) || (Number(_dLane) === Number(_tLane));
             if (_enabled && _match) {
-              console.log("[TV] NEW_GAME_START — WS path");
+              const _wsTs = Number(d.data.ts || d.ts || 0);
+              if (_wsTs > 0) welcomeShownRef.current.add(_wsTs);
+              welcomeShownRef.current.add(Math.floor(Date.now() / 1000));
+              console.log("[TV] NEW_GAME_START — WS path (deduped)");
               setWelcomeData(d.data);
               return;
             }
@@ -3488,7 +3495,7 @@ React.useEffect(() => {
         </div>
       )}
 
-      {typeof document !== "undefined" && document.body && activeBanner && !postGameVisible && tvMode !== "expired" && tvMode !== "sleep" && createPortal(
+      {typeof document !== "undefined" && document.body && activeBanner && !postGameVisible && !welcomeData && !orderRating && !isPaused && !isSettlement && tvMode !== "expired" && tvMode !== "sleep" && createPortal(
         <>
           {isShatterType(activeBanner.type) && tvQuality >= 2 && <Shatter />}
           <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (activeLane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} playerName={activeBanner.playerName} />
@@ -4142,7 +4149,7 @@ React.useEffect(() => {
 
 
       {orderRating && <OrderRatingOverlay data={orderRating.data} themeId={activeThemeId} onClose={() => { setOrderRating(null); orderRatingSnapshotRef.current = null; }} />}
-      {typeof document !== "undefined" && document.body && cornerPopup && createPortal(
+      {typeof document !== "undefined" && document.body && cornerPopup && !postGameVisible && !welcomeData && !orderRating && !isPaused && !isSettlement && tvMode !== "expired" && tvMode !== "sleep" && createPortal(
         <motion.div
           key={cornerPopup.id}
           initial={{ x: 180, y: -40, scale: 0.7, opacity: 0 }}

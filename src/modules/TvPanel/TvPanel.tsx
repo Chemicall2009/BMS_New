@@ -3022,7 +3022,7 @@ React.useEffect(() => {
       try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
       if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
       bannerTimerRef.current = setTimeout(() => setActiveBanner(null), durationMs);
-    } else if (removed.length > 0 && curNames.length > 0) {
+    } else if (removed.length > 0) {
       const nm = removed[removed.length - 1];
       const sig = `PLAYER_LEFT:${nm.toLowerCase()}`;
       if (lastRosterEventRef.current.sig === sig && nowTs - lastRosterEventRef.current.ts < 6000) return;

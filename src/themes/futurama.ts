@@ -1,8 +1,182 @@
 /**
- * Тема: Футурама 3000 (futurama) — Межпланетный экспресс
- * Все 11 компонентов самодостаточны внутри этого файла.
+ * Тема: Футурама 3000 (futurama) — PLANET EXPRESS BOWLING
+ * Все 10 персонажей с узнаваемыми векторными портретами, корабль Planet Express,
+ * панорама Нью-Нью-Йорка, пневмопочта и индивидуальные реакции на броски.
  */
 import type { ThemePlugin } from "./types";
+
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+// Узнаваемые векторные портреты всех 10 персонажей Футурамы (0 KB сети, мгновенный рендер)
+export const FUTURAMA_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  fry: {
+    name: "Фрай",
+    role: "Главный болельщик",
+    emoji: "🥤",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#0c2d48" stroke="#22d3ee" stroke-width="4"/>
+      <path d="M26 112 C28 86 42 80 60 80 C78 80 92 86 94 112 Z" fill="#dc2626"/>
+      <path d="M48 80 L60 112 L72 80 Z" fill="#ffffff"/>
+      <rect x="48" y="42" width="26" height="38" rx="12" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M36 46 L42 18 L55 30 L64 14 L72 30 L86 24 L80 46 Z" fill="#f97316" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="53" cy="52" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="67" cy="52" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="54" cy="52" r="2" fill="#0f172a"/>
+      <circle cx="68" cy="52" r="2" fill="#0f172a"/>
+      <path d="M50 68 Q60 74 70 67" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="16" y="64" width="16" height="24" rx="4" fill="#a3e635" stroke="#0f172a" stroke-width="2"/>
+      <text x="24" y="79" font-size="7" font-weight="900" text-anchor="middle" fill="#dc2626" font-family="sans-serif">SLURM</text>
+    </svg>`),
+  },
+  leela: {
+    name: "Лила",
+    role: "Капитан корабля",
+    emoji: "🚀",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#a855f7" stroke-width="4"/>
+      <path d="M30 112 C34 86 44 82 60 82 C76 82 86 86 90 112 Z" fill="#ffffff"/>
+      <path d="M72 24 C96 20 104 48 92 72 C84 58 80 42 72 36 Z" fill="#9333ea" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="46" y="40" width="28" height="42" rx="13" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M40 44 C42 22 68 18 78 36 C66 32 52 34 40 44 Z" fill="#9333ea" stroke="#0f172a" stroke-width="2.5"/>
+      <ellipse cx="60" cy="52" rx="11" ry="9" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="61" cy="52" r="3" fill="#0f172a"/>
+      <path d="M51 70 Q60 75 69 70" fill="none" stroke="#ec4899" stroke-width="3" stroke-linecap="round"/>
+    </svg>`),
+  },
+  bender: {
+    name: "Бендер",
+    role: "Главный шоумен",
+    emoji: "🤖",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#082f49" stroke="#22d3ee" stroke-width="4"/>
+      <line x1="60" y1="10" x2="60" y2="24" stroke="#94a3b8" stroke-width="4"/>
+      <circle cx="60" cy="9" r="4" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>
+      <path d="M40 86 L40 42 C40 28 80 28 80 42 L80 86 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="3"/>
+      <path d="M26 112 L34 86 L86 86 L94 112 Z" fill="#64748b" stroke="#0f172a" stroke-width="3"/>
+      <rect x="37" y="42" width="46" height="16" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="51" cy="50" r="6.5" fill="#fef08a"/>
+      <circle cx="69" cy="50" r="6.5" fill="#fef08a"/>
+      <rect x="50" y="49" width="3" height="3" fill="#0f172a"/>
+      <rect x="68" y="49" width="3" height="3" fill="#0f172a"/>
+      <rect x="46" y="65" width="28" height="11" rx="4" fill="#fef9c3" stroke="#0f172a" stroke-width="2"/>
+      <line x1="53" y1="65" x2="53" y2="76" stroke="#0f172a" stroke-width="1.5"/>
+      <line x1="60" y1="65" x2="60" y2="76" stroke="#0f172a" stroke-width="1.5"/>
+      <line x1="67" y1="65" x2="67" y2="76" stroke="#0f172a" stroke-width="1.5"/>
+      <line x1="46" y1="70.5" x2="74" y2="70.5" stroke="#0f172a" stroke-width="1.5"/>
+    </svg>`),
+  },
+  farnsworth: {
+    name: "Профессор",
+    role: "Изобретатель",
+    emoji: "🧪",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#052e16" stroke="#a3e635" stroke-width="4"/>
+      <path d="M26 112 L36 82 L84 82 L94 112 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M44 82 L44 34 C44 18 76 18 76 34 L76 82 Z" fill="#fde68a" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="51" cy="50" r="10" fill="#bae6fd" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="71" cy="50" r="10" fill="#bae6fd" stroke="#0f172a" stroke-width="2.5"/>
+      <line x1="47" y1="47" x2="53" y2="53" stroke="#ffffff" stroke-width="2"/>
+      <line x1="67" y1="47" x2="73" y2="53" stroke="#ffffff" stroke-width="2"/>
+      <path d="M50 71 Q60 66 70 72" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  zoidberg: {
+    name: "Зойдберг",
+    role: "Корабельный врач",
+    emoji: "🦞",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#450a0a" stroke="#f87171" stroke-width="4"/>
+      <path d="M26 112 C30 84 44 80 60 80 C76 80 90 84 94 112 Z" fill="#d1fae5" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M42 72 L42 36 C42 20 78 20 78 36 L78 72 Z" fill="#ef4444" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="51" cy="44" r="7" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="69" cy="44" r="7" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="51" cy="44" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="44" r="2" fill="#0f172a"/>
+      <path d="M45 58 C43 72 48 76 50 62 C52 76 58 76 60 62 C62 76 68 76 70 62 C72 76 77 72 75 58" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
+    </svg>`),
+  },
+  amy: {
+    name: "Эми",
+    role: "Энергия и драйв",
+    emoji: "💖",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#500724" stroke="#f472b6" stroke-width="4"/>
+      <path d="M30 112 C34 86 44 82 60 82 C76 82 86 86 90 112 Z" fill="#f472b6" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M34 48 L40 24 L60 20 L80 24 L86 48 L76 42 L44 42 Z" fill="#0f172a"/>
+      <rect x="45" y="40" width="30" height="40" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="53" cy="52" r="4" fill="#0f172a"/>
+      <circle cx="67" cy="52" r="4" fill="#0f172a"/>
+      <path d="M51 66 Q60 74 69 66 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+    </svg>`),
+  },
+  hermes: {
+    name: "Гермес",
+    role: "Контролёр счёта",
+    emoji: "📋",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#064e3b" stroke="#34d399" stroke-width="4"/>
+      <path d="M28 112 C32 86 44 82 60 82 C76 82 88 86 92 112 Z" fill="#15803d" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="44" y="40" width="32" height="40" rx="14" fill="#b45309" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M38 44 C36 26 48 20 60 22 C72 20 84 26 82 44" fill="none" stroke="#451a03" stroke-width="8" stroke-linecap="round"/>
+      <rect x="46" y="48" width="12" height="8" rx="2" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+      <rect x="62" y="48" width="12" height="8" rx="2" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+      <line x1="58" y1="52" x2="62" y2="52" stroke="#0f172a" stroke-width="2"/>
+      <path d="M52 68 L68 68" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  nibbler: {
+    name: "Нибблер",
+    role: "Любимец детей",
+    emoji: "⭐",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#facc15" stroke-width="4"/>
+      <path d="M26 112 L38 78 L82 78 L94 112 Z" fill="#dc2626"/>
+      <line x1="60" y1="14" x2="60" y2="28" stroke="#0f172a" stroke-width="4"/>
+      <circle cx="60" cy="14" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="60" cy="14" r="2" fill="#0f172a"/>
+      <ellipse cx="60" cy="54" rx="26" ry="24" fill="#0f172a"/>
+      <circle cx="48" cy="48" r="7" fill="#ffffff"/>
+      <circle cx="72" cy="48" r="7" fill="#ffffff"/>
+      <circle cx="49" cy="48" r="2" fill="#0f172a"/>
+      <circle cx="71" cy="48" r="2" fill="#0f172a"/>
+      <ellipse cx="60" cy="64" rx="18" ry="8" fill="#fde68a"/>
+      <polygon points="48,66 51,73 54,66" fill="#ffffff"/>
+      <polygon points="66,66 69,73 72,66" fill="#ffffff"/>
+    </svg>`),
+  },
+  zapp: {
+    name: "Запп Бранниган",
+    role: "Звёздный капитан",
+    emoji: "🎖️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#4c0519" stroke="#fbbf24" stroke-width="4"/>
+      <path d="M24 112 C28 84 42 80 60 80 C78 80 92 84 96 112 Z" fill="#9f1239" stroke="#fbbf24" stroke-width="3"/>
+      <rect x="44" y="38" width="32" height="42" rx="14" fill="#fdba74" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M42 40 C42 22 78 22 78 40 C68 34 52 34 42 40 Z" fill="#fde047" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="52" cy="50" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="68" cy="50" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="53" cy="50" r="2" fill="#0f172a"/>
+      <circle cx="69" cy="50" r="2" fill="#0f172a"/>
+      <rect x="49" y="63" width="22" height="8" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+    </svg>`),
+  },
+  kif: {
+    name: "Киф",
+    role: "Помощник капитана",
+    emoji: "🛸",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#052e16" stroke="#86efac" stroke-width="4"/>
+      <path d="M32 112 C36 86 46 82 60 82 C74 82 84 86 88 112 Z" fill="#9f1239" stroke="#fbbf24" stroke-width="2"/>
+      <path d="M46 80 L44 36 C44 18 76 18 76 36 L74 80 Z" fill="#bbf7d0" stroke="#0f172a" stroke-width="2.5"/>
+      <ellipse cx="52" cy="48" rx="6" ry="8" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <ellipse cx="68" cy="48" rx="6" ry="8" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="52" cy="48" r="2" fill="#0f172a"/>
+      <circle cx="68" cy="48" r="2" fill="#0f172a"/>
+      <path d="M53 68 Q60 64 67 68" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`),
+  },
+};
 
 const futurama_theme: ThemePlugin = {
   id: "futurama",
@@ -15,27 +189,27 @@ const futurama_theme: ThemePlugin = {
 
   board: {
     bg: "bg-gradient-to-br from-[#050a18] via-[#0a2333] to-[#081526]",
-    headerBg: "bg-[#071626]/95 border-b-2 border-[#22d3ee]/40",
+    headerBg: "bg-[#071626]/95 border-b-2 border-[#22d3ee]/45",
     accent: "bg-gradient-to-r from-[#22d3ee] via-[#38bdf8] to-[#ef4444]",
     accentText: "text-[#22d3ee]",
     accentGlow: "shadow-none",
     cardBg: "bg-[#081829]/90",
-    cardBorder: "border-2 border-[#22d3ee]/35",
+    cardBorder: "border-2 border-[#22d3ee]/40",
     textPrimary: "text-white",
     textSecondary: "text-[#a5f3fc]",
     tableHeaderBg: "bg-[#040d1a]/95",
     tableRowHover: "hover:bg-[#22d3ee]/10",
-    tableRowActive: "bg-gradient-to-r from-[#22d3ee]/20 via-[#ef4444]/15 to-[#a3e635]/15",
+    tableRowActive: "bg-gradient-to-r from-[#22d3ee]/22 via-[#ef4444]/15 to-[#a3e635]/15",
     timerBg: "bg-[#040d1a]/95",
-    timerBorder: "border-2 border-[#ef4444]/60",
+    timerBorder: "border-2 border-[#ef4444]/65",
     timerText: "text-[#a3e635]",
     tickerBg: "bg-[#040d1a]",
     tickerText: "text-[#22d3ee]",
-    glowColor: "rgba(34,211,238,0.28)",
+    glowColor: "rgba(34,211,238,0.3)",
     fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--futurama",
     customCss: [
-      ".tv-theme-futurama{background:radial-gradient(circle at 80% 18%,rgba(34,211,238,.16),transparent 45%),radial-gradient(circle at 15% 85%,rgba(239,68,68,.15),transparent 45%),#050a18}",
+      ".tv-theme-futurama{background:linear-gradient(180deg,rgba(34,211,238,.12) 0%,transparent 35%),linear-gradient(0deg,rgba(14,116,144,.22) 0%,transparent 28%),repeating-linear-gradient(90deg,transparent 0px,transparent 48px,rgba(34,211,238,.05) 48px,rgba(34,211,238,.05) 74px,transparent 74px,transparent 110px,rgba(163,230,53,.04) 110px,rgba(163,230,53,.04) 128px),#050a18}",
       ".tv-theme-futurama td[data-active-frame=\"true\"]{background:rgba(34,211,238,.22);box-shadow:inset 0 0 0 2px #ef4444}",
       ".tv-theme-futurama [data-pin-state=\"fallen\"]{animation:futPinBlast .45s ease-out 1}",
       ".tv-theme-fx--futurama{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
@@ -43,13 +217,13 @@ const futurama_theme: ThemePlugin = {
       "[data-quality=\"2\"] .tv-theme-fx--futurama{border:3px solid rgba(34,211,238,.55)}",
       "[data-quality=\"3\"] .tv-theme-fx--futurama{border:3px solid rgba(34,211,238,.72);background-image:radial-gradient(circle 4px at 18% 22%,#22d3ee 55%,transparent 72%),radial-gradient(circle 5px at 54% 64%,#a3e635 55%,transparent 72%),radial-gradient(circle 4px at 84% 30%,#ef4444 55%,transparent 72%),radial-gradient(circle 3px at 34% 78%,#ffffff 55%,transparent 72%);background-size:256px 256px;opacity:.48}",
       "[data-quality=\"4\"] .tv-theme-fx--futurama,[data-quality=\"5\"] .tv-theme-fx--futurama,[data-quality=\"6\"] .tv-theme-fx--futurama{border:3px solid rgba(34,211,238,.82);background-image:radial-gradient(circle 4px at 16% 24%,#22d3ee 55%,transparent 72%),radial-gradient(circle 5px at 52% 66%,#a3e635 55%,transparent 72%),radial-gradient(circle 4px at 82% 28%,#ef4444 55%,transparent 72%),radial-gradient(circle 3px at 36% 76%,#e0f2fe 55%,transparent 72%);background-size:256px 256px;opacity:.5}",
-      "[data-quality=\"4\"] .tv-theme-fx--futurama::before,[data-quality=\"5\"] .tv-theme-fx--futurama::before,[data-quality=\"6\"] .tv-theme-fx--futurama::before{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(14px 3px at 14% 20%,#22d3ee 75%,transparent),radial-gradient(18px 3px at 46% 58%,#ef4444 75%,transparent),radial-gradient(12px 3px at 78% 34%,#a3e635 75%,transparent),radial-gradient(16px 3px at 28% 82%,#38bdf8 75%,transparent);background-size:256px 256px;opacity:.55;animation:futWarpDrive 4.2s linear infinite}",
+      "[data-quality=\"4\"] .tv-theme-fx--futurama::before,[data-quality=\"5\"] .tv-theme-fx--futurama::before,[data-quality=\"6\"] .tv-theme-fx--futurama::before{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(16px 3px at 14% 20%,#22d3ee 75%,transparent),radial-gradient(20px 3px at 46% 58%,#ef4444 75%,transparent),radial-gradient(14px 3px at 78% 34%,#a3e635 75%,transparent),radial-gradient(18px 3px at 28% 82%,#38bdf8 75%,transparent);background-size:256px 256px;opacity:.55;animation:futWarpDrive 4.2s linear infinite}",
       "[data-quality=\"5\"] .tv-theme-fx--futurama,[data-quality=\"6\"] .tv-theme-fx--futurama{border:4px solid #22d3ee}",
-      "[data-quality=\"5\"] .tv-theme-fx--futurama::after,[data-quality=\"6\"] .tv-theme-fx--futurama::after{content:\"\";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 6px at 22% 30%,transparent 48%,#a3e635 60%,transparent 74%),radial-gradient(circle 7px at 66% 72%,transparent 48%,#22d3ee 60%,transparent 74%),radial-gradient(circle 5px at 88% 24%,transparent 48%,#ef4444 60%,transparent 74%);background-size:256px 256px;opacity:.5;animation:futTubeDrift 6.4s linear infinite}",
-      "[data-quality=\"4\"].tv-theme-futurama::after,[data-quality=\"5\"].tv-theme-futurama::after,[data-quality=\"6\"].tv-theme-futurama::after{content:\"🚀 МЕЖПЛАНЕТНЫЙ ЭКСПРЕСС · 3000 ГОД!\";position:absolute;top:68px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#082f49,#0e7490,#ef4444);border:2px solid #22d3ee;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:futBanner 18s ease-in-out infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--futurama::after,[data-quality=\"6\"] .tv-theme-fx--futurama::after{content:\"\";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 6px at 22% 30%,transparent 48%,#a3e635 60%,transparent 74%),radial-gradient(circle 7px at 66% 72%,transparent 48%,#22d3ee 60%,transparent 74%),radial-gradient(circle 5px at 88% 24%,transparent 48%,#ef4444 60%,transparent 74%);background-size:256px 256px;opacity:.52;animation:futTubeDrift 6.4s linear infinite}",
+      "[data-quality=\"4\"].tv-theme-futurama::after,[data-quality=\"5\"].tv-theme-futurama::after,[data-quality=\"6\"].tv-theme-futurama::after{content:\"🚀 PLANET EXPRESS · ДОСТАВКА В 3000 ГОД!\";position:absolute;top:68px;right:22px;z-index:45;pointer-events:none;padding:6px 18px;border-radius:999px;background:linear-gradient(90deg,#082f49,#0e7490,#ef4444);border:2px solid #a3e635;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 24px rgba(34,211,238,.65);transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:futShipFly 16s ease-in-out infinite}",
       "@keyframes futWarpDrive{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}",
       "@keyframes futTubeDrift{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}",
-      "@keyframes futBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}",
+      "@keyframes futShipFly{0%,62%{transform:translate3d(135%,0,0) scale(.92);opacity:0}68%,88%{transform:translate3d(0,0,0) scale(1);opacity:1}94%,100%{transform:translate3d(-140%,0,0) scale(1.06);opacity:0}}",
       "@keyframes futPinBlast{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(6px,-8px,0) rotate(18deg) scale(.85);opacity:.8}100%{transform:translate3d(0,0,0) rotate(14deg) scale(.75);opacity:.38}}",
     ].join("\n"),
   },
@@ -71,28 +245,28 @@ const futurama_theme: ThemePlugin = {
   },
 
   welcome: {
-    title: "ХОРОШИЕ НОВОСТИ, НАРОД! ДОСТАВКА СТРАЙКОВ!",
-    subtitle: "Корабль «Межпланетного экспресса» готов к запуску на орбиту!",
-    badge: "🚀 МЕЖПЛАНЕТНЫЙ ЭКСПРЕСС · 3000",
+    title: "ХОРОШИЕ НОВОСТИ, НАРОД! PLANET EXPRESS BOWLING!",
+    subtitle: "Фрай, Лила, Бендер и весь экипаж 3000 года готовы к космическому запуску!",
+    badge: "🚀 PLANET EXPRESS · НЬЮ-НЬЮ-ЙОРК",
     borderColor: "#22d3ee",
-    glowColor: "rgba(34,211,238,0.75)",
-    emojis: ["🚀", "🤖", "👽", "🧪"],
+    glowColor: "rgba(34,211,238,0.78)",
+    emojis: ["🚀", "🤖", "🥤", "🧪"],
   },
 
   postGame: {
     bg: "bg-gradient-to-br from-[#050a18] via-[#0a2333] to-[#081526]",
     trophy: "🏆",
     title: "ДОСТАВКА ВЫПОЛНЕНА НА 100%!",
-    subtitle: "Профессор Фарнсворт одобряет этот космический счёт!",
-    winnerBadge: "🚀 КАПИТАН ЭКСПРЕССА · 3000",
+    subtitle: "Профессор Фарнсворт, Лила и Бендер поздравляют чемпионов 3000 года!",
+    winnerBadge: "🚀 ЭКИПАЖ PLANET EXPRESS · 3000",
     titleClass: "text-[#22d3ee] font-black uppercase tracking-wider",
   },
 
   banners: {
     border: "#22d3ee",
-    glow: "rgba(34,211,238,0.75)",
+    glow: "rgba(34,211,238,0.78)",
     anim: "spark",
-    badge: "🚀 3000 ГОД",
+    badge: "🚀 PLANET EXPRESS",
     bannerStyle: {
       bg: "rgba(5, 15, 32, 0.94)",
       border: "#22d3ee",
@@ -109,10 +283,10 @@ const futurama_theme: ThemePlugin = {
       PERFECT: ["🏆", "🚀", "👑", "✨"],
       SPARE: ["🧪", "🤖", "✨"],
       SPLIT: ["🔀", "🛸", "⚡"],
-      FOUL: ["🚨", "🤖", "⚠️"],
-      GUTTER: ["🕳️", "💨", "🛸"],
-      MISS: ["👽", "💨", "🧪"],
-      PLAYER_JOINED: ["🚀", "🤖", "🧪", "✨"],
+      FOUL: ["🚨", "📋", "⚠️"],
+      GUTTER: ["🕳️", "🦞", "🛸"],
+      MISS: ["🦞", "💨", "🧪"],
+      PLAYER_JOINED: ["🚀", "🥤", "🤖", "✨"],
       PLAYER_LEFT: ["👋", "🛸", "🚀"],
       PLAYER_ELIMINATED: ["🕳️", "🤖", "🚀"],
       PLAYER_LIFE_LOST: ["💔", "🚨", "🧪"],
@@ -120,59 +294,155 @@ const futurama_theme: ThemePlugin = {
     },
     phrases: {
       good: [
-        "ХОРОШИЕ НОВОСТИ! {NAME} ВЫБИВАЕТ КОСМИЧЕСКИЙ СТРАЙК!",
-        "ПОЦЕЛУЙТЕ МОЙ БЛЕСТЯЩИЙ СТРАЙК, {NAME} В ДЕЛЕ!",
-        "ДОСТАВКА ОТ «МЕЖПЛАНЕТНОГО ЭКСПРЕССА» ОТ {NAME}!",
-        "{NAME} ЗАПУСТИЛ ШАР НА ГИПЕРСКОРОСТИ 3000 ГОДА!",
+        "ФРАЙ: УРА, {NAME}! ЭТО БЫЛО ЛУЧШЕ, ЧЕМ БЕСПЛАТНАЯ ПИЦЦА!",
+        "ЛИЛА: ВОТ ЭТО НАСТОЯЩИЙ КАПИТАНСКИЙ БРОСОК, {NAME}!",
+        "БЕНДЕР: ВОТ ЭТО Я НАЗЫВАЮ БЛЕСТЯЩИМ РЕЗУЛЬТАТОМ, {NAME}!",
+        "ПРОФЕССОР: ХОРОШИЕ НОВОСТИ! {NAME} ОБНАРУЖИЛ ГИПЕР-СТРАЙК!",
+        "ЭМИ: ВАУ, {NAME}, ЭТО БЫЛО ПРОСТО КОСМИЧЕСКИ!",
+        "НИББЛЕР: ПИУ-ПИУ! КОСМИЧЕСКИЙ СТРАЙК ОТ {NAME}!",
       ],
       bad: [
-        "ПЛОХИЕ НОВОСТИ, {NAME}: ШАР УЛЕТЕЛ В ЧЁРНУЮ ДЫРУ!",
-        "БЕНДЕР ГОВОРИТ: {NAME}, ДАЖЕ Я БРОСАЮ ЛУЧШЕ!",
-        "{NAME} ПРОМАХНУЛСЯ МИМО ГАЛАКТИКИ!",
-        "ЗОЙДБЕРГ В ШОКЕ ОТ ТАКОГО БРОСКА {NAME}!",
+        "ЗОЙДБЕРГ: ВУУУ! {NAME}, ЭТО БЫЛО… НЕОЖИДАННО!",
+        "КИФ: О НЕТ, {NAME}, СНОВА ПРОМАХ… СТОИТ ПОПРОБОВАТЬ ЕЩЁ РАЗ!",
+        "ГЕРМЕС: {NAME}, ЭТОТ БРОСОК НЕ ПРОШЁЛ БЮРОКРАТИЧЕСКУЮ ПРОВЕРКУ!",
+        "ЗАПП БРАННИГАН: Я НИКОГДА НЕ ПРОИГРЫВАЮ, {NAME}! ПОЧТИ НИКОГДА!",
       ],
       welcome: [
-        "ДОБРО ПОЖАЛОВАТЬ В 3000 ГОД, {NAME}!",
-        "НОВЫЙ ЧЛЕН ЭКИПАЖА — ПРИВЕТСТВУЕМ {NAME}!",
-        "{NAME} ПРИБЫЛ ПО ПНЕВМОПОЧТЕ НА ДОРОЖКУ!",
+        "ФРАЙ: ДОБРО ПОЖАЛОВАТЬ В 3000 ГОД, {NAME}! КАЖЕТСЯ, Я ПОНЯЛ ПРАВИЛА… ПОЧТИ!",
+        "ЛИЛА: ДОБРО ПОЖАЛОВАТЬ НА БОРТ PLANET EXPRESS, {NAME}!",
+        "ГЕРМЕС: НОВЫЙ ЧЛЕН ЭКИПАЖА {NAME} ОФИЦИАЛЬНО ЗАРЕГИСТРИРОВАН!",
       ],
       farewell: [
-        "ДО ВСТРЕЧИ В 3000 ГОДУ, {NAME}!",
-        "{NAME} ОТПРАВЛЯЕТСЯ В НОВЫЙ КОСМИЧЕСКИЙ РЕЙС!",
-        "СПАСИБО ЗА ПОЛЁТ, КАПИТАН {NAME}!",
+        "ЭМИ: ДО ВСТРЕЧИ, {NAME}! КТО ГОТОВ К СЛЕДУЮЩЕМУ РАУНДУ?",
+        "БЕНДЕР: ПОКА, {NAME}! ПОБЕДИТЕЛЮ ПОЛАГАЕТСЯ ЗОЛОТО. МНЕ ТОЖЕ!",
+        "ЛИЛА: ОТЛИЧНЫЙ ПОЛЁТ, {NAME}! ЖДЁМ В НОВОМ РЕЙСЕ!",
       ],
       eliminated: [
-        "{NAME} ОТПРАВЛЯЕТСЯ В ПНЕВМОТРУБУ ВЫБЫВШИХ!",
-        "МИССИЯ ЗАВЕРШЕНА ДЛЯ {NAME} — ДО НОВОГО ЗАПУСКА!",
+        "ГЕРМЕС: {NAME} ОТПРАВЛЯЕТСЯ В ПНЕВМОТРУБУ ВЫБЫВШИХ!",
+        "ЗАПП БРАННИГАН: ТАКТИЧЕСКОЕ ОТСТУПЛЕНИЕ ДЛЯ {NAME}!",
       ],
     },
   },
 
   mascots: [
     {
+      name: FUTURAMA_CAST.fry.name,
+      role: FUTURAMA_CAST.fry.role,
+      avatar: FUTURAMA_CAST.fry.avatar,
+      emoji: "🥤",
+      anim: "bounce",
+      quotes: [
+        "УРА! Это было лучше, чем бесплатная пицца!",
+        "Ещё один бросок! Я верю в тебя!",
+        "Кажется, я понял правила… почти!",
+      ],
+    },
+    {
+      name: FUTURAMA_CAST.leela.name,
+      role: FUTURAMA_CAST.leela.role,
+      avatar: FUTURAMA_CAST.leela.avatar,
+      emoji: "🚀",
+      anim: "salute",
+      quotes: [
+        "Целься точнее. Ты справишься!",
+        "Вот это настоящий капитанский бросок!",
+        "Дисциплина, точность и СТРАЙК!",
+      ],
+    },
+    {
+      name: FUTURAMA_CAST.bender.name,
+      role: FUTURAMA_CAST.bender.role,
+      avatar: FUTURAMA_CAST.bender.avatar,
       emoji: "🤖",
       anim: "dance",
       quotes: [
-        "Поцелуйте мой блестящий шар для боулинга!",
-        "Я построю свой боулинг! С блэкджеком и страйками!",
-        "Эй, кожаные мешки, покажите класс!",
+        "Эй, кожаные мешки! Покажите, на что способны!",
+        "Вот это я называю блестящим результатом!",
+        "Победителю полагается золото. Мне тоже!",
       ],
     },
     {
-      emoji: "🚀",
-      anim: "float",
+      name: FUTURAMA_CAST.farnsworth.name,
+      role: FUTURAMA_CAST.farnsworth.role,
+      avatar: FUTURAMA_CAST.farnsworth.avatar,
+      emoji: "🧪",
+      anim: "wobble",
       quotes: [
-        "Хорошие новости, народ! Кегли сами не упадут!",
-        "Курс на 10-ю кеглю, полный вперёд!",
-        "Доставка страйков строго по расписанию!",
+        "Хорошие новости! Мы обнаружили СТРАЙК!",
+        "Мой новый гипербоулинг работает!",
+        "Не спрашивайте, как это работает!",
       ],
     },
     {
-      emoji: "👽",
+      name: FUTURAMA_CAST.zoidberg.name,
+      role: FUTURAMA_CAST.zoidberg.role,
+      avatar: FUTURAMA_CAST.zoidberg.avatar,
+      emoji: "🦞",
       anim: "patrol",
       quotes: [
-        "Вуп-вуп-вуп! Доктор Зойдберг болеет за тебя!",
-        "Мозговой слизень советует целиться в центр!",
+        "Вууу! Это было… неожиданно!",
+        "Я бы бросил лучше! Наверное…",
+        "Кегли! Они снова меня игнорируют!",
+      ],
+    },
+    {
+      name: FUTURAMA_CAST.amy.name,
+      role: FUTURAMA_CAST.amy.role,
+      avatar: FUTURAMA_CAST.amy.avatar,
+      emoji: "💖",
+      anim: "dance",
+      quotes: [
+        "Время зажигать!",
+        "Это было просто космически!",
+        "Кто готов к следующему раунду?",
+      ],
+    },
+    {
+      name: FUTURAMA_CAST.hermes.name,
+      role: FUTURAMA_CAST.hermes.role,
+      avatar: FUTURAMA_CAST.hermes.avatar,
+      emoji: "📋",
+      anim: "pulse",
+      quotes: [
+        "Ваш результат официально зарегистрирован!",
+        "Время на исходе, экипаж!",
+        "Все броски должны быть оформлены!",
+      ],
+    },
+    {
+      name: FUTURAMA_CAST.nibbler.name,
+      role: FUTURAMA_CAST.nibbler.role,
+      avatar: FUTURAMA_CAST.nibbler.avatar,
+      emoji: "⭐",
+      anim: "jump-spin",
+      quotes: [
+        "Пиу-пиу! Космический СТРАЙК!",
+        "Ты настоящий чемпион!",
+        "Ням! Где мои кегли?",
+      ],
+    },
+    {
+      name: FUTURAMA_CAST.zapp.name,
+      role: FUTURAMA_CAST.zapp.role,
+      avatar: FUTURAMA_CAST.zapp.avatar,
+      emoji: "🎖️",
+      anim: "salute",
+      quotes: [
+        "Я никогда не проигрываю! Почти никогда!",
+        "Вызов принят!",
+        "Тактический СТРАЙК выполнен!",
+      ],
+    },
+    {
+      name: FUTURAMA_CAST.kif.name,
+      role: FUTURAMA_CAST.kif.role,
+      avatar: FUTURAMA_CAST.kif.avatar,
+      emoji: "🛸",
+      anim: "sway",
+      quotes: [
+        "Капитан, это было невероятно…",
+        "Я думаю, нам стоит попробовать ещё раз.",
+        "О нет, снова промах…",
       ],
     },
   ],

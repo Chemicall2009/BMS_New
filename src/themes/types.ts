@@ -27,6 +27,9 @@ export interface ThemeBannerConfig {
   phrases?: { good?: string[]; bad?: string[] };
 }
 export interface ThemeMascotItem {
+  name?: string;
+  role?: string;
+  avatar?: string;
   genre?: string;
   styleLabel?: string;
   emoji: string; anim: string; text?: string; quotes: string[];

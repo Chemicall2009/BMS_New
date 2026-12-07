@@ -1239,6 +1239,32 @@ export function EventBanner({
             ))}
           </div>
         )}
+        {(() => {
+          const plMascots: any[] = (themeId && (PLUGIN_THEMES[themeId] as any)?.mascots) || [];
+          const avatarMascots = plMascots.filter((m: any) => m && m.avatar);
+          if (avatarMascots.length === 0) return null;
+          const isBadShot = ["FOUL", "GUTTER", "MISS", "SPLIT"].includes(type);
+          const goodNames = ["Фрай", "Лила", "Бендер", "Профессор", "Эми", "Нибблер"];
+          const badNames = ["Зойдберг", "Киф", "Гермес", "Запп Бранниган"];
+          const filtered = avatarMascots.filter((m: any) => (isBadShot ? badNames : goodNames).includes(m.name));
+          const pool = filtered.length > 0 ? filtered : avatarMascots;
+          const actor = pool[Math.floor(Math.random() * pool.length)];
+          return (
+            <div className="flex flex-col items-center gap-1 mb-2">
+              <img
+                src={actor.avatar}
+                alt={actor.name || ""}
+                className="w-14 h-14 md:w-16 md:h-16 rounded-full border-2 border-cyan-300 bg-slate-950 shadow-[0_0_20px_rgba(34,211,238,0.8)] animate-bounce"
+                draggable={false}
+              />
+              {actor.name && (
+                <span className="text-[9px] font-black uppercase text-cyan-200">
+                  {actor.name}{actor.role ? ` · ${actor.role}` : ""}
+                </span>
+              )}
+            </div>
+          );
+        })()}
         <h1
           className={cn("font-black not-italic uppercase tracking-normal leading-tight text-center", cfg.color, cfg.glow)}
           style={{

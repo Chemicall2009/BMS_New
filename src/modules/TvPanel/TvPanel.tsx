@@ -2072,7 +2072,15 @@ for (const [id, pl] of Object.entries(PLUGIN_THEMES)) {
     POSTGAME_CONFIGS[id] = { ...pl.postGame };
   }
   if (pl.mascots) {
-    IDLE_CHARACTERS[id] = pl.mascots.map(m => ({ emoji: m.emoji, anim: m.anim, text: m.text || "", quotes: m.quotes }));
+    IDLE_CHARACTERS[id] = pl.mascots.map(m => ({
+      name: (m as any).name || "",
+      role: (m as any).role || "",
+      avatar: (m as any).avatar || "",
+      emoji: m.emoji,
+      anim: m.anim,
+      text: m.text || "",
+      quotes: m.quotes,
+    }));
   }
 }
 

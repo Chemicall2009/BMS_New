@@ -3153,6 +3153,7 @@ React.useEffect(() => {
     ["vs","battle","lane_vs_lane"].includes(String((activeLane as any)?.mode || ""))
   );
   const isEliminationMode = String((activeLane as any)?.mode || "") === "elimination";
+  const isKidsMode = String((activeLane as any)?.tone || "") === "kids";
   const eliminationRule = String((activeLane as any)?.eliminationRule || (activeLane as any)?.elimination_rule || "knockout");
   const rawTeamSum = players.reduce((sum, p) => sum + calcPlayerScore(p), 0);
   const totalTeamScore = (isLaneVsLane && (activeLane as any)?.vsScoring === "avg" && players.length > 0)
@@ -3619,6 +3620,39 @@ React.useEffect(() => {
                   const isCurrent = idx === currentPlayerIdx;
                   const isLeader = player.name === leaderName && totalScore > 0;
 
+                  const kidsMascotPool = KIDS_THEME_MASCOTS[activeThemeId] || ["🦄", "🚀", "🐻", "🦁", "🐶", "🦊"];
+                  const kidsAvatarEmoji = kidsMascotPool[idx % kidsMascotPool.length];
+                  const kidsStickers: string[] = [];
+                  if (isKidsMode) {
+                    const pFrames = Array.isArray(player.frames) ? player.frames : [];
+                    let strikes = 0;
+                    let spares = 0;
+                    let maxStreak = 0;
+                    let curStreak = 0;
+                    let completedCnt = 0;
+                    let cleanFrames = 0;
+                    for (const fr of pFrames) {
+                      const rolls: number[] = Array.isArray(fr)
+                        ? fr.filter((v: any) => typeof v === "number")
+                        : (fr && Array.isArray((fr as any).rolls) ? (fr as any).rolls.filter((v: any) => typeof v === "number") : []);
+                      const isDone = Boolean(fr && typeof fr === "object" && (fr as any).completed);
+                      if (isDone) completedCnt++;
+                      if (rolls[0] === 10) {
+                        strikes++;
+                        curStreak++;
+                        if (curStreak > maxStreak) maxStreak = curStreak;
+                      } else {
+                        curStreak = 0;
+                        if (rolls.length >= 2 && (rolls[0] + rolls[1] === 10)) spares++;
+                      }
+                      if (isDone && !rolls.includes(0)) cleanFrames++;
+                    }
+                    if (maxStreak >= 2) kidsStickers.push("🔥 Серия!");
+                    else if (strikes >= 1) kidsStickers.push("⚡ Страйк!");
+                    if (spares >= 1) kidsStickers.push("🎯 Снайпер");
+                    if (completedCnt >= 3 && cleanFrames === completedCnt) kidsStickers.push("🌟 Без промахов");
+                  }
+
                   return (
                     <motion.tr 
                       key={player.name}
@@ -3634,19 +3668,31 @@ React.useEffect(() => {
                       <td className="py-4 px-6 tv-player-cell">
                         <div className="flex items-center gap-4">
                           <div className={cn(
-                            "size-12 rounded-xl flex items-center justify-center text-xl font-black tv-avatar",
-                            isCurrent ? theme.accent : "bg-white/5",
-                            isCurrent ? "text-white" : theme.textSecondary
+                            "size-12 rounded-xl flex items-center justify-center font-black tv-avatar transition-transform",
+                            isKidsMode ? "text-3xl rounded-2xl border-2" : "text-xl",
+                            isCurrent
+                              ? (isKidsMode ? "bg-amber-400 border-white text-slate-950 scale-110 shadow-lg animate-bounce" : cn(theme.accent, "text-white"))
+                              : (isKidsMode ? "bg-white/15 border-white/30" : cn("bg-white/5", theme.textSecondary))
                           )}>
-                            {idx + 1}
+                            {isKidsMode ? kidsAvatarEmoji : idx + 1}
                           </div>
                           <div className="flex flex-col min-w-0 flex-1">
-                            <span className={cn(
-                              "uppercase italic tracking-tight tv-player-name",
-                              isCurrent ? theme.textPrimary : theme.textSecondary
-                            )}>
-                              {player.name}
-                            </span>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className={cn(
+                                "uppercase italic tracking-tight tv-player-name",
+                                isCurrent ? theme.textPrimary : theme.textSecondary
+                              )}>
+                                {player.name}
+                              </span>
+                              {isKidsMode && kidsStickers.map((st) => (
+                                <span
+                                  key={st}
+                                  className="px-2 py-0.5 rounded-full bg-amber-300/95 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-sm border border-white"
+                                >
+                                  {st}
+                                </span>
+                              ))}
+                            </div>
                             {isLeader && (
                               <span className="text-[9px] text-yellow-500 font-black uppercase tracking-widest flex items-center gap-1">
                                 <IconTrophy className="inline-block w-3 h-3 -mt-0.5" /> Лидер
@@ -3683,15 +3729,15 @@ React.useEffect(() => {
                         const globalStart: number = (frame && typeof frame === "object") ? Number((frame as any).global_start ?? -1) : -1;
                         const foulRolls: number[] = Array.isArray((player as any).foul_rolls) ? (player as any).foul_rolls : [];
                         // BoWSys: корректная разметка броска (X, /, -, F, число)
-                        const formatRoll = (idx: number): { text: string; foul: boolean } => {
+                        const formatRoll = (idx: number): { text: string; foul: boolean; kind?: "strike" | "spare" | "soft" } => {
                           const roll = frameRolls[idx];
                           const isFoul = globalStart >= 0 && foulRolls.includes(globalStart + idx);
-                          if (isFoul) return { text: "F", foul: true };
-                          if (roll === 0) return { text: "-", foul: false };
-                          if (roll === 10) return { text: "X", foul: false };
+                          if (isFoul) return isKidsMode ? { text: "🐾", foul: false, kind: "soft" } : { text: "F", foul: true };
+                          if (roll === 0) return isKidsMode ? { text: "☁️", foul: false, kind: "soft" } : { text: "-", foul: false };
+                          if (roll === 10) return isKidsMode ? { text: "⭐X", foul: false, kind: "strike" } : { text: "X", foul: false };
                           if (idx > 0) {
                             const prev = frameRolls[idx - 1];
-                            if (prev !== 10 && prev + roll === 10) return { text: "/", foul: false };
+                            if (prev !== 10 && prev + roll === 10) return isKidsMode ? { text: "✨/", foul: false, kind: "spare" } : { text: "/", foul: false };
                           }
                           return { text: String(roll), foul: false };
                         };
@@ -3719,7 +3765,14 @@ React.useEffect(() => {
                                     {frameRolls.map((_: number, rIdx: number) => {
                                       const r = formatRoll(rIdx);
                                       return (
-                                        <span key={rIdx} className={r.foul ? "text-rose-400 font-black" : undefined}>
+                                        <span
+                                          key={rIdx}
+                                          className={cn(
+                                            r.foul && "text-rose-400 font-black",
+                                            r.kind === "strike" && "text-amber-300 font-black drop-shadow",
+                                            r.kind === "spare" && "text-cyan-300 font-black"
+                                          )}
+                                        >
                                           {r.text}
                                         </span>
                                       );

@@ -951,7 +951,17 @@ export function EventBanner({
     [laneKey, type, safeTone, playerName, effectivePool]
   );
 
-  const title = (safeTone === "adult" || safeTone === "standard") ? (toneText || cfg.text) : cfg.text;
+  const rosterFallback =
+    type === "PLAYER_JOINED"
+      ? formatPlayerInsult(pickRandomLocal(TONE_BANNER.standard.PLAYER_JOINED), playerName)
+      : type === "PLAYER_LEFT"
+      ? formatPlayerInsult(pickRandomLocal(TONE_BANNER.standard.PLAYER_LEFT), playerName)
+      : "";
+  const title = String(
+    (safeTone === "adult" || safeTone === "standard")
+      ? (toneText || cfg.text || rosterFallback)
+      : (rosterFallback || cfg.text || "")
+  );
 
   const adultFlavor = React.useMemo(() => {
     if (safeTone !== "adult" || !themeId) return "";

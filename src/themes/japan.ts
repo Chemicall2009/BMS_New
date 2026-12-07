@@ -1,16 +1,136 @@
 /**
  * ═══ ТЕМА BoWSys v5.33+ · «Сакура» ULTRA+ ═══
  * Все 11 компонентов самодостаточны внутри файла:
- *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
- *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
- *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ * 8 персонажей Сада Сакуры с векторными портретами, лепестки и фонарики,
+ * японская пентатоника кото и храмовые колокольчики прямо в блоке audio, пиндек и индикатор шаров.
  */
 import type { ThemePlugin } from "./types";
 
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+export const JAPAN_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  sensei: {
+    name: "Мастер Сэнсэй",
+    role: "Хранитель пути дзен",
+    emoji: "🧘‍♂️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#240f2c" stroke="#f472b6" stroke-width="4"/>
+      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#f8fafc" stroke="#831843" stroke-width="2.5"/>
+      <polygon points="48,80 60,96 72,80" fill="#db2777"/>
+      <rect x="45" y="34" width="30" height="42" rx="14" fill="#fed7aa" stroke="#240f2c" stroke-width="2"/>
+      <path d="M50 64 L60 94 L70 64 Z" fill="#ffffff"/>
+      <path d="M48 50 Q53 47 58 50 M62 50 Q67 47 72 50" fill="none" stroke="#240f2c" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  geisha: {
+    name: "Гейша Сакура",
+    role: "Муза весеннего сада",
+    emoji: "🌸",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#3b1542" stroke="#fbcfe8" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ec4899" stroke="#fbcfe8" stroke-width="2"/>
+      <path d="M36 68 C36 24 84 24 84 68 Z" fill="#09090b"/>
+      <circle cx="80" cy="34" r="8" fill="#f472b6"/>
+      <circle cx="80" cy="34" r="3" fill="#fde047"/>
+      <rect x="45" y="38" width="30" height="40" rx="14" fill="#fdf2f8" stroke="#240f2c" stroke-width="2"/>
+      <circle cx="53" cy="52" r="3" fill="#09090b"/>
+      <circle cx="67" cy="52" r="3" fill="#09090b"/>
+      <path d="M55 67 Q60 71 65 67" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  samurai: {
+    name: "Самурай Кэнси",
+    role: "Мастер клинка",
+    emoji: "⚔️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1f0d26" stroke="#f472b6" stroke-width="4"/>
+      <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#831843" stroke="#fbcfe8" stroke-width="2"/>
+      <path d="M32 48 L60 22 L88 48 Z" fill="#be185d" stroke="#fde047" stroke-width="2"/>
+      <polygon points="56,22 60,10 64,22" fill="#fde047"/>
+      <rect x="45" y="42" width="30" height="36" rx="12" fill="#fed7aa" stroke="#240f2c" stroke-width="2"/>
+      <circle cx="53" cy="54" r="3" fill="#09090b"/>
+      <circle cx="67" cy="54" r="3" fill="#09090b"/>
+      <path d="M53 68 H67" stroke="#09090b" stroke-width="2.5"/>
+    </svg>`),
+  },
+  ninja: {
+    name: "Ниндзя Кагэ",
+    role: "Тень ночного храма",
+    emoji: "🥷",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1a0b24" stroke="#ec4899" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#09090b" stroke="#ec4899" stroke-width="2"/>
+      <rect x="42" y="34" width="36" height="44" rx="16" fill="#09090b" stroke="#ec4899" stroke-width="2"/>
+      <rect x="46" y="46" width="28" height="12" rx="4" fill="#fed7aa"/>
+      <circle cx="53" cy="52" r="3" fill="#09090b"/>
+      <circle cx="67" cy="52" r="3" fill="#09090b"/>
+    </svg>`),
+  },
+  kitsune: {
+    name: "Лисица Кицунэ",
+    role: "Дух удачи",
+    emoji: "🦊",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#3b1542" stroke="#fde047" stroke-width="4"/>
+      <polygon points="36,52 40,20 56,42" fill="#ffffff" stroke="#db2777" stroke-width="2.5"/>
+      <polygon points="84,52 80,20 64,42" fill="#ffffff" stroke="#db2777" stroke-width="2.5"/>
+      <path d="M36 52 Q60 36 84 52 L60 88 Z" fill="#ffffff" stroke="#db2777" stroke-width="2.5"/>
+      <circle cx="50" cy="56" r="3.5" fill="#db2777"/>
+      <circle cx="70" cy="56" r="3.5" fill="#db2777"/>
+      <circle cx="60" cy="78" r="4" fill="#09090b"/>
+    </svg>`),
+  },
+  maneki: {
+    name: "Манэки-нэко",
+    role: "Кот счастья",
+    emoji: "🐱",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#831843" stroke="#fde047" stroke-width="4"/>
+      <polygon points="36,48 40,22 54,40" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+      <polygon points="84,48 80,22 66,40" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+      <ellipse cx="60" cy="60" rx="28" ry="24" fill="#ffffff" stroke="#09090b" stroke-width="2.5"/>
+      <ellipse cx="60" cy="92" rx="12" ry="16" fill="#facc15" stroke="#78350f" stroke-width="2"/>
+      <circle cx="50" cy="56" r="3.5" fill="#09090b"/>
+      <circle cx="70" cy="56" r="3.5" fill="#09090b"/>
+      <path d="M53 68 Q60 74 67 68" fill="none" stroke="#ec4899" stroke-width="2.5"/>
+    </svg>`),
+  },
+  tea: {
+    name: "Мастер Чайной",
+    role: "Гармония матча",
+    emoji: "🍵",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#14532d" stroke="#f472b6" stroke-width="4"/>
+      <path d="M32 54 H88 C86 84 74 94 60 94 C46 94 34 84 32 54 Z" fill="#fbcfe8" stroke="#831843" stroke-width="3"/>
+      <ellipse cx="60" cy="54" rx="28" ry="7" fill="#4ade80"/>
+      <circle cx="52" cy="70" r="3.5" fill="#240f2c"/>
+      <circle cx="68" cy="70" r="3.5" fill="#240f2c"/>
+      <path d="M54 80 Q60 85 66 80" fill="none" stroke="#831843" stroke-width="2.2"/>
+    </svg>`),
+  },
+  fuji: {
+    name: "Дух Фудзи",
+    role: "Сила вершины",
+    emoji: "🗻",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#240f2c" stroke="#fbcfe8" stroke-width="4"/>
+      <circle cx="60" cy="40" r="18" fill="#f43f5e"/>
+      <polygon points="18,94 50,42 70,42 102,94" fill="#3b82f6" stroke="#ffffff" stroke-width="2"/>
+      <polygon points="50,42 70,42 78,56 66,52 60,58 54,52 42,56" fill="#ffffff"/>
+    </svg>`),
+  },
+};
+
 const japan_theme: ThemePlugin = {
-  id: "japan", name: "Сакура", category: "movies",
-  genre: "Япония", styleLabel: "ULTRA+", emoji: "🌸",
+  id: "japan",
+  name: "Сакура",
+  category: "movies",
+  genre: "Япония",
+  styleLabel: "ULTRA+",
+  emoji: "🌸",
   previewBg: "linear-gradient(135deg,#2d1436 0%,#f472b6 55%,#fbcfe8 100%)",
+
   board: {
     bg: "bg-gradient-to-br from-[#1f0d26] via-[#3b1542] to-[#1a0b24]",
     headerBg: "bg-[#240f2c]/95 text-pink-50 border-b-2 border-pink-400/70",
@@ -49,19 +169,27 @@ const japan_theme: ThemePlugin = {
 @keyframes jpBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
 @keyframes jpPinPetal{0%{transform:translate3d(0,0,0) scale(1);opacity:1}50%{transform:translate3d(-5px,-4px,0) rotate(-14deg) scale(.84);opacity:.7}100%{transform:translate3d(0,0,0) rotate(-10deg) scale(.75);opacity:.38}}`,
   },
+
   idle: {
-    bgClass: "bg-gradient-to-br from-[#1f0d26] via-[#3b1542] to-[#1a0b24]", textClass: "text-pink-200", ballClass: "bg-pink-400/20 border-2 border-pink-300/60",
-    emoji: "🌸", phase2: "САД САКУРЫ · ПУТЬ ТОЧНОСТИ!", cta: "Сделай свой идеальный бросок дзен!",
+    bgClass: "bg-gradient-to-br from-[#1f0d26] via-[#3b1542] to-[#1a0b24]",
+    textClass: "text-pink-200",
+    ballClass: "bg-pink-400/20 border-2 border-pink-300/60",
+    emoji: "🌸",
+    phase2: "САД САКУРЫ · ПУТЬ ТОЧНОСТИ!",
+    cta: "Сделай свой идеальный бросок дзен!",
   },
+
   standby: { color: "#f472b6", rgb: "244,114,182", second: "#fbcfe8", gradient: "from-pink-300 via-rose-400 to-fuchsia-600" },
+
   welcome: {
     title: "ДОБРО ПОЖАЛОВАТЬ В САД САКУРЫ!",
     subtitle: "Гармония духа и точности · Пусть каждый бросок станет искусством!",
     badge: "🌸 ЯПОНИЯ · САКУРА",
     borderColor: "#f472b6",
     glowColor: "rgba(244,114,182,0.75)",
-    emojis: ["🌸","🏮","⛩️","🎴"],
+    emojis: ["🌸", "🏮", "⛩️", "🎴"],
   },
+
   postGame: {
     bg: "bg-gradient-to-br from-[#1f0d26] via-[#3b1542] to-[#1a0b24]",
     trophy: "🏮",
@@ -70,8 +198,12 @@ const japan_theme: ThemePlugin = {
     winnerBadge: "🌸 МАСТЕР САКУРЫ",
     titleClass: "text-pink-200",
   },
+
   banners: {
-    border: "#f472b6", glow: "rgba(244,114,182,0.75)", badge: "🌸 Сакура ULTRA+", anim: "spark",
+    border: "#f472b6",
+    glow: "rgba(244,114,182,0.75)",
+    badge: "🌸 Сакура ULTRA+",
+    anim: "spark",
     bannerStyle: {
       bg: "bg-gradient-to-r from-[#240f2c] via-[#831843] to-[#3b1542]",
       border: "border-pink-200",
@@ -79,37 +211,118 @@ const japan_theme: ThemePlugin = {
       font: "font-serif font-black tracking-wide",
     },
     emojis: {
-      STRIKE: ["🌸","🏮","✨","🏆","💥"],
-      DOUBLE: ["🌸","🏮","✨"],
-      TRIPLE: ["⛩️","🌸","🏮","🔥"],
-      TURKEY: ["👑","🌸","🏮","🏆","⛩️"],
-      QUAD: ["🎴","👑","🌸","🏮"],
-      FIVE_PLUS: ["🌟","👑","🌸","⛩️"],
-      PERFECT: ["👑","⛩️","🌸","🏆","💎"],
-      SPARE: ["🌸","🏮","✨","🎴"],
-      SPLIT: ["🎋","🌸","✨"],
-      FOUL: ["⚠️","🚫","🏮"],
-      GUTTER: ["🍃","💨","🌸"],
-      MISS: ["🌬️","💨","🌸"],
-      PLAYER_JOINED: ["🌸","🏮","⛩️","✨"],
-      PLAYER_LEFT: ["👋","🌸","💫"],
-      PLAYER_ELIMINATED: ["🌑","🍂","🌸"],
-      PLAYER_LIFE_LOST: ["💔","🏮","⚠️"],
-      _any: ["🌸","🏮","✨"],
+      STRIKE: ["🌸", "🏮", "✨", "🏆", "💥"],
+      DOUBLE: ["🌸", "🏮", "✨"],
+      TRIPLE: ["⛩️", "🌸", "🏮", "🔥"],
+      TURKEY: ["👑", "🌸", "🏮", "🏆", "⛩️"],
+      QUAD: ["🎴", "👑", "🌸", "🏮"],
+      FIVE_PLUS: ["🌟", "👑", "🌸", "⛩️"],
+      PERFECT: ["👑", "⛩️", "🌸", "🏆", "💎"],
+      SPARE: ["🌸", "🏮", "✨", "🎴"],
+      SPLIT: ["🎋", "🌸", "✨"],
+      FOUL: ["⚠️", "🚫", "🏮"],
+      GUTTER: ["🍃", "💨", "🌸"],
+      MISS: ["🌬️", "💨", "🌸"],
+      PLAYER_JOINED: ["🌸", "🏮", "⛩️", "✨"],
+      PLAYER_LEFT: ["👋", "🌸", "💫"],
+      PLAYER_ELIMINATED: ["🌑", "🍂", "🌸"],
+      PLAYER_LIFE_LOST: ["💔", "🏮", "⚠️"],
+      _any: ["🌸", "🏮", "✨"],
     },
     phrases: {
-      good: ["БАНЗАЙ! ИДЕАЛЬНЫЙ СТРАЙК ОТ {NAME}!","ГАРМОНИЯ И ТОЧНОСТЬ, {NAME}!","ЛЕПЕСТКИ САКУРЫ В ЧЕСТЬ {NAME}!","ПУТЬ МАСТЕРА — ВЕЛИКОЛЕПНЫЙ УДАР {NAME}!"],
-      bad: ["СПОКОЙСТВИЕ ДЗЕН, {NAME}!","СЛЕДУЮЩИЙ БРОСОК ПРИНЕСЁТ УДАЧУ, {NAME}!","ВЕТЕР С ФУДЗИ УНЁС ШАР {NAME} — ДЕРЖИ РАВНОВЕСИЕ!"],
-      welcome: ["ДОБРО ПОЖАЛОВАТЬ В ХРАМ ТОЧНОСТИ, {NAME}!","САКУРА РАСЦВЕТАЕТ В ЧЕСТЬ НОВОГО ИГРОКА: {NAME}!"],
-      farewell: ["ПОЧЁТ И УВАЖЕНИЕ, {NAME} — ДО НОВОЙ ВСТРЕЧИ!","ПУТЬ ВОИНА {NAME} НА СЕГОДНЯ ЗАВЕРШЁН!"],
-      eliminated: ["ИСПЫТАНИЕ ДЛЯ {NAME} ЗАВЕРШЕНО — ДОСТОЙНАЯ БОРЬБА!","{NAME} ПОКИДАЕТ ТУРНИР ПОД ЛЕПЕСТКАМИ САКУРЫ!"],
+      good: [
+        "МАСТЕР СЭНСЭЙ: БАНЗАЙ! ИДЕАЛЬНЫЙ СТРАЙК ОТ {NAME}!",
+        "ГЕЙША САКУРА: ГАРМОНИЯ И ТОЧНОСТЬ, {NAME}!",
+        "САМУРАЙ КЭНСИ: ПУТЬ МАСТЕРА — ВЕЛИКОЛЕПНЫЙ УДАР {NAME}!",
+        "ЛИСИЦА КИЦУНЭ: ЛЕПЕСТКИ САКУРЫ КРУЖАТСЯ В ЧЕСТЬ {NAME}!",
+      ],
+      bad: [
+        "МАСТЕР СЭНСЭЙ: СПОКОЙСТВИЕ ДЗЕН, {NAME}!",
+        "МАСТЕР ЧАЙНОЙ: СЛЕДУЮЩИЙ БРОСОК ПРИНЕСЁТ УДАЧУ, {NAME}!",
+        "ДУХ ФУДЗИ: ВЕТЕР С ВЕРШИНЫ УНЁС ШАР {NAME} — ДЕРЖИ РАВНОВЕСИЕ!",
+      ],
+      welcome: [
+        "ГЕЙША САКУРА: ДОБРО ПОЖАЛОВАТЬ В ХРАМ ТОЧНОСТИ, {NAME}!",
+        "МАНЭКИ-НЭКО: САКУРА РАСЦВЕТАЕТ В ЧЕСТЬ НОВОГО ИГРОКА: {NAME}!",
+      ],
+      farewell: [
+        "МАСТЕР СЭНСЭЙ: ПОЧЁТ И УВАЖЕНИЕ, {NAME} — ДО НОВОЙ ВСТРЕЧИ!",
+        "САМУРАЙ КЭНСИ: ПУТЬ ВОИНА {NAME} НА СЕГОДНЯ ЗАВЕРШЁН!",
+      ],
+      eliminated: [
+        "НИНДЗЯ КАГЭ: ИСПЫТАНИЕ ДЛЯ {NAME} ЗАВЕРШЕНО — ДОСТОЙНАЯ БОРЬБА!",
+        "ДУХ ФУДЗИ: {NAME} ПОКИДАЕТ ТУРНИР ПОД ЛЕПЕСТКАМИ САКУРЫ!",
+      ],
     },
   },
+
   mascots: [
-    { emoji: "🌸", anim: "float", quotes: ["Лепестки сакуры шепчут: Страйк, {NAME}!","Гармония и точность, {NAME}!"] },
-    { emoji: "🏮", anim: "patrol", quotes: ["Свет фонарей указывает путь шару {NAME}!"] },
-    { emoji: "⛩️", anim: "pulse", quotes: ["Духи Фудзи благословляют твой бросок, {NAME}!"] },
+    {
+      name: JAPAN_CAST.sensei.name,
+      role: JAPAN_CAST.sensei.role,
+      avatar: JAPAN_CAST.sensei.avatar,
+      emoji: "🧘‍♂️",
+      anim: "float",
+      quotes: ["Гармония и точность приведут к страйку, {NAME}!", "Дыши ровно и отпусти шар в центр!"],
+    },
+    {
+      name: JAPAN_CAST.geisha.name,
+      role: JAPAN_CAST.geisha.role,
+      avatar: JAPAN_CAST.geisha.avatar,
+      emoji: "🌸",
+      anim: "sway",
+      quotes: ["Лепестки сакуры шепчут: Страйк, {NAME}!"],
+    },
+    {
+      name: JAPAN_CAST.samurai.name,
+      role: JAPAN_CAST.samurai.role,
+      avatar: JAPAN_CAST.samurai.avatar,
+      emoji: "⚔️",
+      anim: "salute",
+      quotes: ["Один безупречный бросок решает исход поединка, {NAME}!"],
+    },
+    {
+      name: JAPAN_CAST.ninja.name,
+      role: JAPAN_CAST.ninja.role,
+      avatar: JAPAN_CAST.ninja.avatar,
+      emoji: "🥷",
+      anim: "patrol",
+      quotes: ["Быстрый и бесшумный удар в карман, {NAME}!"],
+    },
+    {
+      name: JAPAN_CAST.kitsune.name,
+      role: JAPAN_CAST.kitsune.role,
+      avatar: JAPAN_CAST.kitsune.avatar,
+      emoji: "🦊",
+      anim: "bounce",
+      quotes: ["Удача Кицунэ на твоей стороне в этом фрейме!"],
+    },
+    {
+      name: JAPAN_CAST.maneki.name,
+      role: JAPAN_CAST.maneki.role,
+      avatar: JAPAN_CAST.maneki.avatar,
+      emoji: "🐱",
+      anim: "pulse",
+      quotes: ["Кот счастья призывает золотой страйк для {NAME}!"],
+    },
+    {
+      name: JAPAN_CAST.tea.name,
+      role: JAPAN_CAST.tea.role,
+      avatar: JAPAN_CAST.tea.avatar,
+      emoji: "🍵",
+      anim: "wobble",
+      quotes: ["Спокойный разум — залог красивого финиша!"],
+    },
+    {
+      name: JAPAN_CAST.fuji.name,
+      role: JAPAN_CAST.fuji.role,
+      avatar: JAPAN_CAST.fuji.avatar,
+      emoji: "🗻",
+      anim: "float",
+      quotes: ["Духи Фудзи благословляют твой бросок, {NAME}!"],
+    },
   ],
+
   ballIndicator: {
     style: "japan-lanterns",
     custom: {
@@ -129,6 +342,7 @@ const japan_theme: ThemePlugin = {
       shape: "rounded-full",
     },
   },
+
   pinDeck: {
     standFill: "#fdf2f8",
     standStroke: "#f472b6",
@@ -142,8 +356,44 @@ const japan_theme: ThemePlugin = {
     strikeText: "🌸 БАНЗАЙ! СТРАЙК!",
     fallEffect: "sparks",
   },
+
   audio: {
-    leadWave: "sine", subWave: "sine", fx: "crystal_chime", reverbMix: 0.24, rhythmStyle: "oriental", tempoBpm: 102, scale: Array.of(293.66,329.63,392.0,440.0,523.25,587.33,659.25,880.0),
+    leadWave: "sine",
+    subWave: "sine",
+    fx: "crystal_chime",
+    reverbMix: 0.24,
+    rhythmStyle: "oriental",
+    tempoBpm: 102,
+    scale: Array.of(293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 880.0),
+    strikeJingle: {
+      notes: [293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 880.0],
+      durs: [0.11, 0.11, 0.11, 0.12, 0.12, 0.14, 0.3],
+      wave: "sine",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [293.66, 392.0, 440.0, 587.33],
+      durs: [0.13, 0.13, 0.14, 0.28],
+      wave: "sine",
+    },
+    missJingle: {
+      notes: [440.0, 392.0, 329.63, 293.66, 220.0],
+      durs: [0.12, 0.12, 0.13, 0.14, 0.28],
+      wave: "sine",
+    },
+    bgLoop: {
+      notes: [293.66, 392.0, 440.0, 587.33, 440.0, 392.0, 329.63, 293.66],
+      bass: [146.83, 146.83, 196.0, 196.0, 220.0, 220.0, 146.83, 146.83],
+      stepMs: 260,
+      wave: "sine",
+    },
+    sfx: {
+      strike: "koto_glissando",
+      spare: "temple_bell",
+      miss: "bamboo_wind",
+      foul: "taiko_soft",
+    },
   },
 };
+
 export default japan_theme;

@@ -1,15 +1,24 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Россия» (Триколор ULTRA+) ═══
+ * Все 11 компонентов самодостаточны внутри этого файла.
+ */
 import type { ThemePlugin } from "./types";
 
 const russia_theme: ThemePlugin = {
-  id: "russia", name: "Россия", category: "sport",
-  genre: "Патриотика", styleLabel: "ULTRA+",
+  id: "russia",
+  name: "Россия",
+  category: "sport",
+  genre: "Патриотика",
+  styleLabel: "ULTRA+",
   emoji: "🇷🇺",
   previewBg: "linear-gradient(180deg,#ffffff 0%,#0039A6 50%,#D52B1E 100%)",
+
   board: {
     bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]",
     headerBg: "bg-[#0039A6]/95 text-white border-b-4 border-[#D52B1E]",
     accent: "bg-gradient-to-r from-[#0039A6] to-[#D52B1E]",
     accentText: "text-[#D52B1E]",
+    accentGlow: "shadow-none",
     cardBg: "bg-white/95",
     cardBorder: "border-[#0039A6]/45 border-2",
     textPrimary: "text-[#0f172a]",
@@ -23,10 +32,11 @@ const russia_theme: ThemePlugin = {
     tickerBg: "bg-[#0039A6]",
     tickerText: "text-white",
     glowColor: "rgba(0,57,166,0.16)",
-    fontFamily: "font-sans font-bold",
-    accentGlow: "shadow-none",
+    fontFamily: "font-sans font-black",
     fxClass: "tv-theme-fx--russia",
     customCss: `.tv-theme-russia{background:#0039A6}
+.tv-theme-russia td[data-active-frame="true"]{background:rgba(0,57,166,.12);box-shadow:inset 0 0 0 1.5px #D52B1E}
+.tv-theme-russia [data-pin-state="fallen"]{animation:ruPinStar .48s ease-out 1}
 .tv-theme-fx--russia{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--russia{display:none!important}
 [data-quality="2"] .tv-theme-fx--russia{border:3px solid #0039A68c}
@@ -38,24 +48,124 @@ const russia_theme: ThemePlugin = {
 [data-quality="4"].tv-theme-russia::after,[data-quality="5"].tv-theme-russia::after,[data-quality="6"].tv-theme-russia::after{content:"🇷🇺 ВПЕРЁД, РОССИЯ! К ПОБЕДЕ! ⭐";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#0039A6,#1d4ed8,#D52B1E);border:2px solid #fff;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:ruBanner 18s ease-in-out infinite}
 @keyframes ruA{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes ruB{0%{transform:translate3d(-48px,-40px,0)}100%{transform:translate3d(0,8px,0)}}
-@keyframes ruBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
+@keyframes ruBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes ruPinStar{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(0,-6px,0) rotate(16deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(12deg) scale(.75);opacity:.4}}`,
   },
+
   idle: {
-    bgClass: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", textClass: "text-[#D52B1E]",
-    ballClass: "bg-white/15 border-2 border-current",
-    emoji: "🇷🇺", phase2: "ВПЕРЁД, РОССИЯ! ДОРОЖКА ЖДЁТ!", cta: "Богатырский бросок к победе!",
+    bgClass: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]",
+    textClass: "text-[#D52B1E]",
+    ballClass: "bg-white/60 border-2 border-[#0039A6]",
+    emoji: "🇷🇺",
+    phase2: "ВПЕРЁД, РОССИЯ! ДОРОЖКА ЖДЁТ!",
+    cta: "Богатырский бросок к победе!",
   },
-  standby: { color: "#0039A6", rgb: "0,57,166", second: "#D52B1E", gradient: "from-white via-blue-600 to-red-600" },
-  postGame: { bg: "bg-gradient-to-b from-[#f8fafc] via-[#dbeafe] to-[#fee2e2]", trophy: "🇷🇺", title: "ПОБЕДА! СЛАВА ЧЕМПИОНАМ!", subtitle: "БОГАТЫРСКАЯ СИЛА И ТОЧНОСТЬ!", winnerBadge: "🇷🇺 ЧЕМПИОН РОССИИ", titleClass: "text-[#0039A6]" },
+
+  standby: {
+    color: "#0039A6",
+    rgb: "0,57,166",
+    second: "#D52B1E",
+    gradient: "from-white via-blue-600 to-red-600",
+  },
+
+  welcome: {
+    title: "ВПЕРЁД, РОССИЯ · НА СТАРТ!",
+    subtitle: "Богатырская сила и точность · Покажи чемпионский результат!",
+    badge: "🇷🇺 РОССИЯ · ЧЕМПИОНАТ",
+    borderColor: "#0039A6",
+    glowColor: "rgba(213,43,30,0.75)",
+    emojis: ["🇷🇺", "⭐", "🐻", "🏆"],
+  },
+
+  postGame: {
+    bg: "bg-gradient-to-b from-[#0039A6] via-[#1e3a8a] to-[#991b1b]",
+    trophy: "🇷🇺",
+    title: "ПОБЕДА! СЛАВА ЧЕМПИОНАМ!",
+    subtitle: "БОГАТЫРСКАЯ СИЛА И ТОЧНОСТЬ!",
+    winnerBadge: "🇷🇺 ЧЕМПИОН РОССИИ",
+    titleClass: "text-white",
+  },
+
   banners: {
-    border: "#0039A6", glow: "rgba(213,43,30,0.75)", badge: "🇷🇺 Россия", anim: "spark",
-    emojis: { STRIKE: ["🇷🇺","🐻","⭐","🏆"], SPARE: ["⭐","🇷🇺","✨"], TURKEY: ["👑","🇷🇺","⭐","🏆"], PERFECT: ["👑","💎","🇷🇺","🌟"], FOUL: ["⚠️","🚫"], _any: ["🇷🇺","⭐"] },
-    phrases: { good: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!","ВПЕРЁД, РОССИЯ! СТРАЙК {NAME}!","СЛАВА ЧЕМПИОНУ {NAME}!"], bad: ["ТОЛЬКО ВПЕРЁД, {NAME}!","СОБЕРИСЬ И ПОБЕЖДАЙ, {NAME}!"] },
+    border: "#0039A6",
+    glow: "rgba(213,43,30,0.75)",
+    badge: "🇷🇺 Россия ULTRA+",
+    anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#0039A6] via-[#1d4ed8] to-[#D52B1E]",
+      border: "border-white",
+      text: "text-white",
+      font: "font-sans font-black tracking-wider",
+    },
+    emojis: {
+      STRIKE: ["🇷🇺", "🐻", "⭐", "🏆", "🔥"],
+      DOUBLE: ["🇷🇺", "⭐", "🔥"],
+      TRIPLE: ["⭐", "🇷🇺", "🐻", "🏆"],
+      TURKEY: ["👑", "🇷🇺", "⭐", "🏆", "🐻"],
+      QUAD: ["⭐", "👑", "🇷🇺", "🏆"],
+      FIVE_PLUS: ["🌟", "👑", "🇷🇺", "🏆"],
+      PERFECT: ["👑", "💎", "🇷🇺", "🌟", "🏆"],
+      SPARE: ["⭐", "🇷🇺", "✨", "👏"],
+      SPLIT: ["🐻", "🇷🇺", "⭐"],
+      FOUL: ["⚠️", "🚫", "🇷🇺"],
+      GUTTER: ["💨", "🐻", "🇷🇺"],
+      MISS: ["🐻", "💨", "🇷🇺"],
+      PLAYER_JOINED: ["🇷🇺", "⭐", "🐻", "✨"],
+      PLAYER_LEFT: ["👋", "🇷🇺", "⭐"],
+      PLAYER_ELIMINATED: ["🐻", "🇷🇺", "⭐"],
+      PLAYER_LIFE_LOST: ["💔", "🇷🇺", "⚠️"],
+      _any: ["🇷🇺", "⭐", "🐻"],
+    },
+    phrases: {
+      good: [
+        "БОГАТЫРСКИЙ УДАР ОТ {NAME}!",
+        "ВПЕРЁД, РОССИЯ! СТРАЙК {NAME}!",
+        "СЛАВА ЧЕМПИОНУ {NAME}!",
+      ],
+      bad: [
+        "ТОЛЬКО ВПЕРЁД, {NAME}!",
+        "СОБЕРИСЬ И ПОБЕЖДАЙ, {NAME}!",
+      ],
+      welcome: [
+        "В НАШЕЙ КОМАНДЕ ПОПОЛНЕНИЕ — ВСТРЕЧАЕМ {NAME}!",
+        "ДОБРО ПОЖАЛОВАТЬ НА ДОРОЖКУ, {NAME}!",
+      ],
+      farewell: [
+        "СПАСИБО ЗА КРАСИВУЮ ИГРУ, {NAME}!",
+        "ДО НОВЫХ ПОБЕД, {NAME}!",
+      ],
+      eliminated: [
+        "ТУРНИР ДЛЯ {NAME} ЗАВЕРШЁН — БРАВО ЗА БОРЬБУ!",
+        "{NAME} ПОКИДАЕТ АРЕНУ ПОД АПЛОДИСМЕНТЫ!",
+      ],
+    },
   },
+
   mascots: [
-    { emoji: "🇷🇺", anim: "pulse", quotes: ["БОГАТЫРСКИЙ УДАР ОТ {NAME}!","ВПЕРЁД, РОССИЯ!"] },
-    { emoji: "⭐", anim: "float", quotes: ["ЗВЕЗДА ПОБЕДЫ ДЛЯ {NAME}!"] },
+    {
+      emoji: "🇷🇺",
+      anim: "float",
+      quotes: [
+        "Богатырский удар ждёт тебя, {NAME}!",
+        "Вперёд, {NAME} — за чистым страйком!",
+      ],
+    },
+    {
+      emoji: "⭐",
+      anim: "patrol",
+      quotes: [
+        "Звезда победы светит для {NAME}!",
+      ],
+    },
+    {
+      emoji: "🐻",
+      anim: "pulse",
+      quotes: [
+        "Покажи богатырскую мощь, {NAME}!",
+      ],
+    },
   ],
+
   ballIndicator: {
     style: "russia-stars",
     custom: {
@@ -64,17 +174,41 @@ const russia_theme: ThemePlugin = {
       closedCls: "bg-gradient-to-br from-white via-[#0039A6] to-[#D52B1E] border-white text-white scale-105",
       missCls: "bg-[#0f172a] border-[#0039A6] text-[#93c5fd]",
       aimCls: "bg-[#D52B1E] border-white text-white animate-pulse",
-      readyCls: "bg-[#001f5c] border-white/35 text-white/45",
+      readyCls: "bg-[#001f5c] border-white/35 text-white/55",
+      bonusCls: "bg-gradient-to-br from-[#fde047] via-[#0039A6] to-[#D52B1E] border-white text-white scale-105",
       closedIcon: "⭐",
       missIcon: "🐻",
       aimIcon: "🇷🇺",
+      bonusIcon: "👑",
       label: "🇷🇺 РУСЬ",
       labelColor: "text-white",
       shape: "rounded-full",
     },
   },
+
+  pinDeck: {
+    standFill: "#ffffff",
+    standStroke: "#0039A6",
+    stripeColor: "#D52B1E",
+    numberColor: "#0039A6",
+    fallenFill: "#dbeafe",
+    fallenStroke: "#D52B1E",
+    fallenNumberColor: "#1e3a8a",
+    deckBorder: "rgba(0,57,166,0.65)",
+    deckGlow: "linear-gradient(to bottom, rgba(0,57,166,0.28), rgba(213,43,30,0.32))",
+    strikeText: "🇷🇺 БОГАТЫРСКИЙ СТРАЙК!",
+    fallEffect: "sparks",
+  },
+
   audio: {
-    leadWave: "triangle", subWave: "sine", fx: "stadium_horn", reverbMix: 0.2, rhythmStyle: "royal", tempoBpm: 118, scale: Array.of(261.63,329.63,392.0,523.25,587.33,659.25,783.99,1046.5),
+    leadWave: "triangle",
+    subWave: "sine",
+    fx: "stadium_horn",
+    reverbMix: 0.2,
+    rhythmStyle: "royal",
+    tempoBpm: 118,
+    scale: Array.of(261.63, 329.63, 392.0, 523.25, 587.33, 659.25, 783.99, 1046.5),
   },
 };
+
 export default russia_theme;

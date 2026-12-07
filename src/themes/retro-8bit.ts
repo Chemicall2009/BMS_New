@@ -127,8 +127,8 @@ const retro_8bit_theme: ThemePlugin = {
         "CONTINUE? ЖМИ СТАРТ, {NAME}!",
       ],
       welcome: [
-        "PLAYER JOINED! ПРИВЕТСТВУЕМ {NAME}!",
-        "NEW CHALLENGER ENTERED — {NAME}!",
+        "НОВЫЙ ИГРОК В ИГРЕ! ПРИВЕТСТВУЕМ {NAME}!",
+        "НОВЫЙ ПРЕТЕНДЕНТ ВСТУПИЛ В ИГРУ — {NAME}!",
       ],
       farewell: [
         "РЕКОРД ЗАПИСАН! ДО ВСТРЕЧИ, {NAME}!",

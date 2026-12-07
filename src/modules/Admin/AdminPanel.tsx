@@ -1291,6 +1291,63 @@ export const AdminPanel = ({
                   />
                 </div>
               </div>
+
+              <div className="space-y-3 pt-3 border-t border-slate-100">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Слоган / подзаголовок на ТВ</label>
+                  <input
+                    type="text"
+                    placeholder="Например: Семейный боулинг-клуб · Бар и кухня"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                    value={(settings as any).clubTagline ?? ""}
+                    onChange={(e) => onUpdateSettings({ ...settings, clubTagline: e.target.value } as any)}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Телефон брони</label>
+                    <input
+                      type="text"
+                      placeholder="+7 (999) 000-00-00"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                      value={(settings as any).clubPhone ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, clubPhone: e.target.value } as any)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Часы работы</label>
+                    <input
+                      type="text"
+                      placeholder="12:00 – 02:00"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                      value={(settings as any).workingHours ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, workingHours: e.target.value } as any)}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Гостевой Wi-Fi (сеть)</label>
+                    <input
+                      type="text"
+                      placeholder="Bowling_Guest"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                      value={(settings as any).wifiSsid ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, wifiSsid: e.target.value } as any)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Пароль Wi-Fi</label>
+                    <input
+                      type="text"
+                      placeholder="bowling2026"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold outline-none focus:border-blue-500"
+                      value={(settings as any).wifiPassword ?? ""}
+                      onChange={(e) => onUpdateSettings({ ...settings, wifiPassword: e.target.value } as any)}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Правила сессий */}
@@ -1331,6 +1388,60 @@ export const AdminPanel = ({
                   } as any)}
                 />
                 <p className="text-[10px] text-slate-400">0 = без лимита постоплаты</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Тон игры по умолчанию</label>
+                  <select
+                    className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none"
+                    value={(settings as any).gameSettings?.defaultTone ?? "standard"}
+                    onChange={(e) => {
+                      const val = e.target.value as any;
+                      setTone(val);
+                      onUpdateSettings({
+                        ...settings,
+                        gameSettings: { ...((settings as any).gameSettings || {}), defaultTone: val }
+                      } as any);
+                    }}
+                  >
+                    <option value="standard">🎳 Обычный</option>
+                    <option value="kids">🎈 Детский</option>
+                    <option value="adult">🔞 18+</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Сигнал конца (мин)</label>
+                  <select
+                    className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none"
+                    value={Number((settings as any).gameSettings?.lowTimeWarningMin ?? 5)}
+                    onChange={(e) => onUpdateSettings({
+                      ...settings,
+                      gameSettings: { ...((settings as any).gameSettings || {}), lowTimeWarningMin: parseInt(e.target.value) || 5 }
+                    } as any)}
+                  >
+                    <option value={3}>За 3 мин</option>
+                    <option value={5}>За 5 мин</option>
+                    <option value={10}>За 10 мин</option>
+                  </select>
+                </div>
+                <div className="col-span-2 space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Автопереход ТВ в сон при простое</label>
+                  <select
+                    className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none"
+                    value={Number((settings as any).gameSettings?.sleepAfterIdleMin ?? 0)}
+                    onChange={(e) => onUpdateSettings({
+                      ...settings,
+                      gameSettings: { ...((settings as any).gameSettings || {}), sleepAfterIdleMin: parseInt(e.target.value) || 0 }
+                    } as any)}
+                  >
+                    <option value={0}>Выключено (всегда показывать заставку)</option>
+                    <option value={10}>Через 10 минут простоя</option>
+                    <option value={15}>Через 15 минут простоя</option>
+                    <option value={30}>Через 30 минут простоя</option>
+                    <option value={60}>Через 60 минут простоя</option>
+                  </select>
+                </div>
               </div>
 
               <button
@@ -1556,6 +1667,10 @@ export const AdminPanel = ({
                   { key: "eventAnimations", label: "Анимации событий (Страйк / Спэр)" },
                   { key: "showLeader", label: "Подсвечивать лидера партии" },
                   { key: "showTicker", label: "Показывать бегущую строку" },
+                  { key: "showThemeBadge", label: "Бейдж активной темы в шапке ТВ" },
+                  { key: "showPinDeck", label: "Схема кеглей (Пиндек) внизу экрана" },
+                  { key: "kidsCoopGoalEnabled", label: "Командная цель и сказка в детском режиме" },
+                  { key: "birthdayCrownEnabled", label: "Корона и выделение именинников (🎂)" },
                   { key: "welcomeScreenEnabled", label: "Приветственный экран при старте" },
                   { key: "idleCharactersEnabled", label: "Персонажи при простое дорожки" },
                   { key: "oledBurnInProtection", label: "Защита OLED/LCD от выгорания" },
@@ -1637,6 +1752,45 @@ export const AdminPanel = ({
                     );
                   })}
                 </div>
+                <div className="space-y-1 pt-2 border-t border-slate-100">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Длительность баннеров бросков</label>
+                  <div className="flex gap-2">
+                    {[
+                      { sec: 2.5, label: "Быстро (2.5с)" },
+                      { sec: 3.6, label: "Стандарт (3.6с)" },
+                      { sec: 5.5, label: "Подольше (5.5с)" },
+                    ].map((b) => {
+                      const curB = Number((settings.tvSettings as any)?.bannerDurationSec ?? 3.6);
+                      return (
+                        <button
+                          key={b.sec}
+                          type="button"
+                          onClick={() => onUpdateSettings({ ...settings, tvSettings: { ...settings.tvSettings, bannerDurationSec: b.sec } } as any)}
+                          className={cn(
+                            "flex-1 py-1.5 px-2 rounded-lg text-[10px] font-black transition-all border",
+                            Math.abs(curB - b.sec) < 0.2 ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 text-slate-600 border-slate-200"
+                          )}
+                        >
+                          {b.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await fetch("/api/system/tv/reload", { method: "POST" });
+                      notifySaved("Команда перезагрузки отправлена на все ТВ-экраны");
+                    } catch {
+                      notifySaved("Настройки ТВ сохранены");
+                    }
+                  }}
+                  className="w-full mt-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                >
+                  <MaterialIcon name="refresh" className="text-sm" /> Перезагрузить все ТВ-экраны
+                </button>
               </div>
             </div>
           </div>

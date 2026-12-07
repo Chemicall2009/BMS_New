@@ -2946,7 +2946,8 @@ React.useEffect(() => {
         setActiveBanner({ type: eb.type, key: bannerKey, tone: resolvedTone, playerName: throwerName });
         
         const hold = (() => { try { return new URLSearchParams(window.location.search).has("hold"); } catch { return false; } })();
-        const durationMs = hold ? 60000 : (resolvedTone === "adult" ? 5500 : 3600);
+        const cfgBannerMs = Math.round(Number((settings?.tvSettings as any)?.bannerDurationSec || 3.6) * 1000);
+        const durationMs = hold ? 60000 : (resolvedTone === "adult" ? Math.max(5000, cfgBannerMs) : cfgBannerMs);
         if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
         bannerTimerRef.current = setTimeout(() => { setActiveBanner(null); }, durationMs);
       }
@@ -3536,8 +3537,8 @@ React.useEffect(() => {
           <div>
             <h1 className={cn("text-2xl font-black uppercase tracking-tighter italic", ["kill-bill","pro-league","fixies","military","kolobok","avatar","new-year"].includes(activeThemeId) && "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)")}><ClubLogo settings={settings} />{settings.clubName}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-0.5">
-              <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {activeLane.id} • {activeLane.tariff?.name || "Стандарт"}</p>
-              {(() => {
+              <p className={cn("font-bold uppercase tracking-[0.2em] text-xs", theme.textSecondary)}>Дорожка {activeLane.id} • {activeLane.tariff?.name || "Стандарт"}{(settings as any)?.clubTagline ? ` • ${(settings as any).clubTagline}` : ""}</p>
+              {(settings?.tvSettings as any)?.showThemeBadge !== false && (() => {
                 const _pl = PLUGIN_THEMES[activeThemeId];
                 const _baseNames: Record<string, { emoji: string; name: string }> = {
                   "modern-dark": { emoji: "🎳", name: "Тёмная" },
@@ -3744,7 +3745,7 @@ React.useEffect(() => {
           theme.cardBg,
           theme.cardBorder
         )}>
-          {kidsCoopState && (
+          {kidsCoopState && (settings?.tvSettings as any)?.kidsCoopGoalEnabled !== false && (
             <div className="px-6 py-1.5 bg-slate-950/75 border-b border-white/10 flex items-center gap-3 text-xs font-black">
               <span className="text-base leading-none shrink-0">{kidsCoopState.won ? "🏆" : kidsCoopState.boss.emoji}</span>
               <span className="text-amber-300 uppercase tracking-wider shrink-0 truncate max-w-[34vw]">
@@ -3852,7 +3853,7 @@ React.useEffect(() => {
                             <div className="flex items-center gap-2 flex-wrap">
                               {(() => {
                                 const rawNm = String(player.name || "");
-                                const isBirthdayKid = /🎂|\(др\)|именинник/i.test(rawNm);
+                                const isBirthdayKid = (settings?.tvSettings as any)?.birthdayCrownEnabled !== false && /🎂|\(др\)|именинник/i.test(rawNm);
                                 const cleanNm = rawNm.replace(/\s*🎂|\s*\(др\)|\s*именинник/gi, "").trim() || rawNm;
                                 return (
                                   <>
@@ -4007,6 +4008,7 @@ React.useEffect(() => {
           }}
         >
           {/* Pin Diagram */}
+          {(settings?.tvSettings as any)?.showPinDeck !== false && (
           <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>
             {(() => {
               // Всегда показываем АКТУАЛЬНЫЙ standingPins.
@@ -4097,6 +4099,7 @@ React.useEffect(() => {
               );
             })()}
           </div>
+          )}
 
           {/* Speed Widget */}
           <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>

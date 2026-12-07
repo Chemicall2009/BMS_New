@@ -60,7 +60,21 @@ export interface TVPanelSettings {
   quality?: number;
   soundQuality?: number;
   welcomeScreenDurationSec?: number;
+  postGameDurationSec?: number;
   idleCharactersDelaySec?: number;
+  idleCharactersIntensity?: "subtle" | "normal" | "active";
+  bannerDurationSec?: number;
+  autoRotateThemes?: boolean;
+  showThemeBadge?: boolean;
+  showPinDeck?: boolean;
+  showTicker?: boolean;
+  welcomeScreenEnabled?: boolean;
+  idleCharactersEnabled?: boolean;
+  oledBurnInProtection?: boolean;
+  kidsCoopGoalEnabled?: boolean;
+  birthdayCrownEnabled?: boolean;
+  standbyMode?: string;
+  standbySlideSec?: number;
   themeId: string;
   resolution: string;
   scale: number;
@@ -154,6 +168,11 @@ export interface DiscoveredDevice {
 
 export interface SystemSettings {
   clubLogo?: string;
+  clubTagline?: string;
+  clubPhone?: string;
+  workingHours?: string;
+  wifiSsid?: string;
+  wifiPassword?: string;
   staffData?: any;
   clubName: string;
   laneCount: number;

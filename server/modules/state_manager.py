@@ -402,6 +402,7 @@ class StateManager:
                         if lane.get("mode") == "elimination":
                             self._process_elimination_round(lane, max_frames)
                             lane["game_completed_results"] = self._build_elimination_results(lane["players"])
+                            lane["status"] = "finished"
                         else:
                             lane["game_completed_results"] = BowlingScorer.get_game_results(
                                 lane["players"], max_frames=max_frames)

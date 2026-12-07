@@ -2551,6 +2551,15 @@ def create_app(
             vsc = "avg" if str(payload.get("vs_scoring") or payload.get("vsScoring") or "sum") == "avg" else "sum"
             bid = f"battle-{min(lane_id,tid)}-{max(lane_id,tid)}-{int(time.time())}"
             pair = [lane_id, tid]
+            # Освобождаем прежних соперников, если одна из дорожек уже была в другой дуэли
+            for lid in pair:
+                prev_vs = state_mgr.lanes[lid].get("vs_lanes") or []
+                for old_id in prev_vs:
+                    if old_id not in pair and old_id in state_mgr.lanes:
+                        oln = state_mgr.lanes[old_id]
+                        if oln.get("mode") == "lane_vs_lane":
+                            oln["mode"] = "time"; oln.pop("battle_id", None); oln.pop("vs_lanes", None)
+                            await ws_hub.broadcast("STATUS", {"lane_id": old_id, "lane": lane_to_camel(oln)})
             for lid in pair:
                 ln = state_mgr.lanes[lid]
                 ln["mode"] = "lane_vs_lane"; ln["battle_id"] = bid

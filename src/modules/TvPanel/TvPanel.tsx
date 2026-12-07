@@ -3063,13 +3063,23 @@ React.useEffect(() => {
     const pList = Array.isArray(lane?.players) ? lane.players : [];
     const alive = pList.filter((pl: any) => !pl?.eliminated);
     if (alive.length <= 1) return "";
+    // Оцениваем аутсайдера только среди игроков, завершивших текущий или последний завершённый фрейм
     const curF = Math.max(1, Number((lane as any)?.currentFrame ?? 1));
-    const sc = alive.map((pl: any) => {
-      const fObj = (pl.frames || [])[curF - 1];
-      const fPts = fObj ? (typeof fObj.frame_score === "number" ? fObj.frame_score : (fObj.rolls || []).reduce((a: number, b: number) => a + b, 0)) : 999;
-      return { name: pl.name, fPts, tot: calcPlayerScore(pl) };
-    });
-    if (!sc.some((s) => s.fPts < 999)) return "";
+    const checkFrameIdx = alive.every((pl: any) => (pl.frames || [])[curF - 1]?.completed)
+      ? curF - 1
+      : curF - 2;
+    if (checkFrameIdx < 0) return "";
+    const sc = alive
+      .map((pl: any) => {
+        const fObj = (pl.frames || [])[checkFrameIdx];
+        if (!fObj || !fObj.completed) return null;
+        const fPts = typeof fObj.frame_score === "number"
+          ? fObj.frame_score
+          : (fObj.rolls || []).reduce((a: number, b: number) => a + b, 0);
+        return { name: pl.name, fPts, tot: calcPlayerScore(pl) };
+      })
+      .filter(Boolean) as { name: string; fPts: number; tot: number }[];
+    if (sc.length < 2) return "";
     sc.sort((a, b) => (a.fPts - b.fPts) || (a.tot - b.tot));
     return sc[0]?.name || "";
   }, [_laneModeTop, lane?.players, (lane as any)?.currentFrame]);
@@ -3256,6 +3266,28 @@ React.useEffect(() => {
             </p>
           </div>
 
+          {isLaneVsLane && vsOpponentInfo && (
+            <div className="w-full max-w-3xl mt-4 px-6 py-4 rounded-3xl bg-slate-900/90 border-2 border-cyan-400/70 shadow-[0_0_40px_rgba(34,211,238,0.3)] relative z-10 text-center">
+              <div className="text-xs font-black uppercase tracking-[0.25em] text-cyan-300 mb-2">⚔️ Итоги дуэли дорожек</div>
+              <div className="flex items-center justify-center gap-6 text-2xl md:text-3xl font-black">
+                <span className={totalTeamScore >= vsOpponentInfo.score ? "text-emerald-300" : "text-white"}>
+                  {String((activeLane as any)?.teamName || `Дор. ${activeLane?.id}`)}: {totalTeamScore}
+                </span>
+                <span className="text-sm text-white/50">VS</span>
+                <span className={vsOpponentInfo.score > totalTeamScore ? "text-emerald-300" : "text-white/85"}>
+                  {vsOpponentInfo.name}: {vsOpponentInfo.score}
+                </span>
+              </div>
+              <div className="mt-1.5 text-sm font-black uppercase tracking-wider text-amber-300">
+                {totalTeamScore > vsOpponentInfo.score
+                  ? `🏆 Победа дорожки ${activeLane?.id}!`
+                  : totalTeamScore < vsOpponentInfo.score
+                  ? `🏆 Победа дорожки ${vsOpponentInfo.id}!`
+                  : "🤝 Боевая ничья!"}
+              </div>
+            </div>
+          )}
+
           <div className="grid gap-3 w-full mt-5 relative z-10"
                style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", maxWidth: "min(96vw, 1500px)" }}>
             <div className="tv-result-card tv-result-card--gold">
@@ -3420,6 +3452,11 @@ React.useEffect(() => {
               })()}
               {(activeLane as any)?.mode === "game" && ((activeLane as any)?.gameCountPlayed + (activeLane as any)?.gameCountLeft) > 0 && (
                 <span className="px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-black uppercase tracking-widest" title="Турнир">🏆 {(activeLane as any).gameCountPlayed}/{(activeLane as any).gameCountPlayed + (activeLane as any).gameCountLeft}</span>
+              )}
+              {isEliminationMode && (
+                <span className="px-2.5 py-0.5 rounded-full bg-rose-600/80 border border-rose-300/60 text-white text-[10px] font-black uppercase tracking-widest shadow">
+                  {eliminationRule === "lives" ? "❤️ На вылет · 3 жизни" : "💀 На вылет"} · В игре: {players.filter((p: any) => !p?.eliminated).length}/{players.length}
+                </span>
               )}
             </div>
           </div>

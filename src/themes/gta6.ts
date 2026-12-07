@@ -1,14 +1,21 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «GTA 6» ULTRA+ ═══
+ * Все 11 компонентов самодостаточны внутри файла:
+ *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
+ *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
+ *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ */
 import type { ThemePlugin } from "./types";
 
 const gta6_theme: ThemePlugin = {
-  id: "gta6", name: "GTA 6", category: "games", emoji: "🌴",
+  id: "gta6", name: "GTA 6", category: "games",
+  genre: "Экшн", styleLabel: "ULTRA+", emoji: "🌴",
   previewBg: "linear-gradient(135deg,#190826 0%,#ff2a85 55%,#00f0ff 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]",
     headerBg: "bg-[#190826]/95 text-white border-b-2 border-[#ff2a85]",
     accent: "bg-gradient-to-r from-[#ff2a85] to-[#00f0ff]",
     accentText: "text-[#00f0ff]",
-    accentGlow: "shadow-none",
     cardBg: "bg-[#1d0a2e]/90",
     cardBorder: "border-[#ff2a85]/50 border-2",
     textPrimary: "text-white",
@@ -23,8 +30,12 @@ const gta6_theme: ThemePlugin = {
     tickerText: "text-[#00f0ff]",
     glowColor: "rgba(255,42,133,0.28)",
     fontFamily: "font-sans font-black",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--gta6",
-    customCss: `.tv-theme-fx--gta6{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
+    customCss: `.tv-theme-gta6{background:#140620}
+.tv-theme-gta6 td[data-active-frame="true"]{background:rgba(255,42,133,.16);box-shadow:inset 0 0 0 1.5px rgba(0,240,255,.7)}
+.tv-theme-gta6 [data-pin-state="fallen"]{animation:gtaPinDrift .45s steps(2,end) 1}
+.tv-theme-fx--gta6{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--gta6{display:none!important}
 [data-quality="2"] .tv-theme-fx--gta6{border:3px solid rgba(255,42,133,.55)}
 [data-quality="3"] .tv-theme-fx--gta6{border:3px solid rgba(0,240,255,.65);background-image:radial-gradient(22px 2px at 18% 24%,#ff2a85 60%,transparent 75%),radial-gradient(22px 2px at 54% 68%,#00f0ff 60%,transparent 75%),radial-gradient(18px 2px at 84% 32%,#facc15 60%,transparent 75%);background-size:256px 256px;opacity:.45}
@@ -35,23 +46,104 @@ const gta6_theme: ThemePlugin = {
 [data-quality="4"].tv-theme-gta6::after,[data-quality="5"].tv-theme-gta6::after,[data-quality="6"].tv-theme-gta6::after{content:"🌴 VICE CITY · HOT STREAK! 🔥";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#ff2a85,#9333ea,#00f0ff);border:2px solid #fff;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:gtaBanner 18s ease-in-out infinite}
 @keyframes gtaSpeed{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes gtaBokeh{0%{transform:translate3d(20px,24px,0)}100%{transform:translate3d(-20px,-24px,0)}}
-@keyframes gtaBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%{transform:translate3d(0,0,0);opacity:1}91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}`,
+@keyframes gtaBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes gtaPinDrift{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(-5px,2px,0) skewX(-16deg) scale(.88);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-10deg) scale(.75);opacity:.38}}`,
   },
-  idle: { bgClass: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]", textClass: "text-[#00f0ff]", ballClass: "bg-white/10 border-2 border-current", emoji: "🌴", phase2: "ВРЕМЯ ПОБЕЖДАТЬ!", cta: "Сделай свой лучший бросок!" },
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]", textClass: "text-[#00f0ff]", ballClass: "bg-[#ff2a85]/20 border-2 border-[#00f0ff]/60",
+    emoji: "🌴", phase2: "VICE CITY · НОЧНОЙ ЗАЕЗД!", cta: "Подними уровень розыска до 5 звёзд!",
+  },
   standby: { color: "#ff2a85", rgb: "255,42,133", second: "#00f0ff", gradient: "from-pink-500 via-purple-500 to-cyan-400" },
-  postGame: { bg: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]", trophy: "🌴", title: "MISSION PASSED! RESPECT +", subtitle: "КОРОЛЬ НОЧНОГО ВАЙС-СИТИ!", winnerBadge: "🌴 VICE CITY LEGEND", titleClass: "text-[#00f0ff]" },
+  welcome: {
+    title: "ДОБРО ПОЖАЛОВАТЬ В VICE CITY!",
+    subtitle: "Ночной заезд начался · Поднимай уровень розыска страйками!",
+    badge: "🌴 VICE CITY · GTA 6",
+    borderColor: "#ff2a85",
+    glowColor: "rgba(0,240,255,0.75)",
+    emojis: ["🌴","🦩","🏎️","💎"],
+  },
+  postGame: {
+    bg: "bg-gradient-to-br from-[#140620] via-[#2b0b3d] to-[#091c2e]",
+    trophy: "🌴",
+    title: "MISSION PASSED! RESPECT +",
+    subtitle: "КОРОЛЬ НОЧНОГО ВАЙС-СИТИ!",
+    winnerBadge: "🌴 VICE CITY LEGEND",
+    titleClass: "text-[#00f0ff]",
+  },
   banners: {
-    border: "#ff2a85", glow: "rgba(0,240,255,0.75)", badge: "🌴 GTA 6 · Вайс-Сити ULTRA+", anim: "spark",
-    emojis: { STRIKE: ["🌴","🔥","💎","🚗"], _any: ["🌴","⚡"] },
-    phrases: { good: ["MISSION PASSED! СТРАЙК ОТ {NAME}!","ЖАРА ВАЙС-СИТИ, {NAME}!","RESPECT +100 ДЛЯ {NAME}!"], bad: ["НОВАЯ ПОПЫТКА В ВАЙС-СИТИ, {NAME}!","ГАЗ В ПОЛ НА СЛЕДУЮЩЕМ БРОСКЕ, {NAME}!"] },
+    border: "#ff2a85", glow: "rgba(0,240,255,0.75)", badge: "🌴 GTA 6 ULTRA+", anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#190826] via-[#4c0519] to-[#082f49]",
+      border: "border-[#00f0ff]",
+      text: "text-white",
+      font: "font-sans font-black tracking-wider",
+    },
+    emojis: {
+      STRIKE: ["🌴","🔥","💎","🏎️","💥"],
+      DOUBLE: ["🌴","⭐","🔥"],
+      TRIPLE: ["🌴","⭐","🔥","🏎️"],
+      TURKEY: ["👑","🌴","🔥","💎","🏎️"],
+      QUAD: ["👑","🌴","💎","⭐"],
+      FIVE_PLUS: ["👑","🌴","🚀","⭐"],
+      PERFECT: ["👑","🌴","💎","🏆","🏎️"],
+      SPARE: ["🦩","✨","💎","🌴"],
+      SPLIT: ["🔀","🌴","🎯"],
+      FOUL: ["🚨","⚠️","🌴"],
+      GUTTER: ["💨","🌴","🏎️"],
+      MISS: ["🙈","💨","🌴"],
+      PLAYER_JOINED: ["🌴","🏎️","🦩","✨"],
+      PLAYER_LEFT: ["👋","🌴","💫"],
+      PLAYER_ELIMINATED: ["💀","🚨","🌴"],
+      PLAYER_LIFE_LOST: ["💔","🚨","🌴"],
+      _any: ["🌴","⚡","🦩"],
+    },
+    phrases: {
+      good: ["MISSION PASSED! СТРАЙК ОТ {NAME}!","ЖАРА ВАЙС-СИТИ, {NAME}!","RESPECT +100 ДЛЯ {NAME}!","{NAME} ПОДНИМАЕТ РОЗЫСК ДО 5 ЗВЁЗД!"],
+      bad: ["НОВАЯ ПОПЫТКА В ВАЙС-СИТИ, {NAME}!","ГАЗ В ПОЛ НА СЛЕДУЮЩЕМ БРОСКЕ, {NAME}!","ЗАНОС НА ПОВОРОТЕ, {NAME} — ВЫРАВНИВАЙ!"],
+      welcome: ["НОВЫЙ ИГРОК В БАНДЕ — ВСТРЕЧАЕМ {NAME}!","{NAME} ПРИБЫЛ В НОЧНОЙ ВАЙС-СИТИ!"],
+      farewell: ["{NAME} УЕХАЛ В ЗАКАТ ВАЙС-СИТИ · RESPECT!","ДО НОВОЙ ВСТРЕЧИ НА ОКЕАН-ДРАЙВ, {NAME}!"],
+      eliminated: ["WASTED! {NAME} ВЫБЫВАЕТ ИЗ ГОНКИ!","МИССИЯ ДЛЯ {NAME} ОКОНЧЕНА — +RESPECT ЗА БОРЬБУ!"],
+    },
   },
   mascots: [
-    { emoji: "🌴", anim: "pulse", quotes: ["MISSION PASSED! СТРАЙК ОТ {NAME}!","RESPECT +100, {NAME}!"] },
+    { emoji: "🌴", anim: "float", quotes: ["MISSION PASSED! СТРАЙК ОТ {NAME}!","RESPECT +100, {NAME}!"] },
+    { emoji: "🦩", anim: "patrol", quotes: ["Вайс-Сити не спит, {NAME} — кати шар!"] },
+    { emoji: "🏎️", anim: "pulse", quotes: ["Жми на газ, {NAME} — пора выбить все 10!"] },
   ],
-  ballIndicator: { style: "gta-wanted" },
+  ballIndicator: {
+    style: "gta-wanted",
+    custom: {
+      frameBg: "bg-[#190826]/95",
+      frameBorder: "border-[#ff2a85]",
+      closedCls: "bg-gradient-to-br from-[#ff2a85] to-[#00f0ff] border-white text-slate-950 scale-105",
+      missCls: "bg-slate-950 border-pink-900 text-pink-400",
+      aimCls: "bg-[#3b0d4c] border-[#00f0ff] text-[#00f0ff] animate-pulse",
+      readyCls: "bg-[#140620] border-[#ff2a85]/45 text-pink-200/55",
+      bonusCls: "bg-gradient-to-br from-[#facc15] via-[#ff2a85] to-[#00f0ff] border-white text-slate-950 scale-105",
+      closedIcon: "⭐",
+      missIcon: "💨",
+      aimIcon: "🎯",
+      bonusIcon: "👑",
+      label: "🌴 VICE",
+      labelColor: "text-[#00f0ff]",
+      shape: "rounded-xl",
+    },
+  },
+  pinDeck: {
+    standFill: "#fdf2f8",
+    standStroke: "#ff2a85",
+    stripeColor: "#00f0ff",
+    numberColor: "#190826",
+    fallenFill: "#2b0b3d",
+    fallenStroke: "#ff2a85",
+    fallenNumberColor: "#f9a8d4",
+    deckBorder: "rgba(255,42,133,0.6)",
+    deckGlow: "linear-gradient(to bottom, rgba(255,42,133,0.28), rgba(0,240,255,0.38))",
+    strikeText: "🌴 MISSION PASSED!",
+    fallEffect: "glitch",
+  },
   audio: {
-    leadWave: "sawtooth", subWave: "sine", fx: "vice_synth",
-    reverbMix: 0.26, rhythmStyle: "synth", scale: [220,262,294,330,392,440,523,659],
+    leadWave: "sawtooth", subWave: "sine", fx: "vice_synth", reverbMix: 0.26, rhythmStyle: "synth", tempoBpm: 124, scale: Array.of(220,262,294,330,392,440,523,659),
   },
 };
 export default gta6_theme;

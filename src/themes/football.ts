@@ -1,68 +1,148 @@
+/**
+ * ═══ ТЕМА BoWSys v5.33+ · «Футбол» ULTRA+ ═══
+ * Все 11 компонентов самодостаточны внутри файла:
+ *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
+ *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
+ *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ */
 import type { ThemePlugin } from "./types";
 
 const football_theme: ThemePlugin = {
-  id: "football", name: "Футбол", category: "sport", emoji: "⚽",
+  id: "football", name: "Футбол", category: "sport",
+  genre: "Футбол", styleLabel: "ULTRA+", emoji: "⚽",
   previewBg: "linear-gradient(135deg,#062810 0%,#15803d 55%,#00e676 100%)",
   board: {
     bg: "bg-gradient-to-br from-[#062810] via-[#134e24] to-[#041408]",
     headerBg: "bg-[#051f0c]/95 text-white border-b-2 border-[#00e676]/60",
     accent: "bg-gradient-to-r from-[#00e676] to-[#facc15]",
     accentText: "text-[#00e676]",
-    accentGlow: "shadow-[0_0_36px_rgba(0,230,118,0.6)]",
-    cardBg: "bg-[#072610]/85",
+    cardBg: "bg-[#072610]/90",
     cardBorder: "border-[#00e676]/45 border-2",
     textPrimary: "text-white",
     textSecondary: "text-[#86efac]",
     tableHeaderBg: "bg-[#00e676]/20",
     tableRowHover: "hover:bg-[#00e676]/12",
-    tableRowActive: "tv-fb-active-row bg-[#00e676]/25",
+    tableRowActive: "bg-[#00e676]/25 border-l-4 border-[#facc15]",
     timerBg: "bg-[#15803d]",
     timerBorder: "border-[#00e676]",
     timerText: "text-white",
     tickerBg: "bg-[#051f0c]",
     tickerText: "text-[#86efac]",
     glowColor: "rgba(0,230,118,0.24)",
-    fontFamily: "font-sans",
+    fontFamily: "font-sans font-black",
+    accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--football",
-    customCss: `@keyframes fbConfetti{0%,100%{opacity:.45}50%{opacity:1}}
-@keyframes fbLights{0%,100%{opacity:.45;transform:scale(.98)}50%{opacity:.95;transform:scale(1.03)}}
-@keyframes fbRow{0%,100%{}50%{}}
-.tv-theme-fx--football{transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;position:absolute;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+    customCss: `.tv-theme-football{background:#062810}
+.tv-theme-football td[data-active-frame="true"]{background:rgba(0,230,118,.15);box-shadow:inset 0 0 0 1.5px rgba(0,230,118,.65)}
+.tv-theme-football [data-pin-state="fallen"]{animation:fbPinGoal .45s ease-out 1}
+.tv-theme-fx--football{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
 [data-quality="1"] .tv-theme-fx--football{display:none!important}
-[data-quality="2"] .tv-theme-fx--football{background-image:repeating-linear-gradient(90deg,rgba(0,230,118,.06) 0px,rgba(0,230,118,.06) 64px,transparent 64px,transparent 128px)}
-[data-quality="3"] .tv-theme-fx--football,[data-quality="4"] .tv-theme-fx--football,[data-quality="5"] .tv-theme-fx--football, [data-quality="6"] .tv-theme-fx--football {background-image:radial-gradient(4px 2.5px at 14% 22%,#fff 75%,transparent),radial-gradient(4.5px 3px at 48% 62%,#00e676 75%,transparent),radial-gradient(4px 2.5px at 82% 34%,#fde047 75%,transparent),radial-gradient(4.5px 3px at 28% 78%,#38bdf8 75%,transparent),repeating-linear-gradient(90deg,rgba(0,230,118,.04) 0px,rgba(0,230,118,.04) 64px,transparent 64px,transparent 128px);background-size:256px 256px;animation:fbConfetti 12s linear infinite}
-[data-quality="3"] .tv-fb-active-row,[data-quality="4"] .tv-fb-active-row,[data-quality="5"] .tv-fb-active-row, [data-quality="6"] .tv-fb-active-row {animation:fbRow 2.6s ease-in-out infinite}
-[data-quality="4"] .tv-theme-fx--football::before,[data-quality="5"] .tv-theme-fx--football::before, [data-quality="6"] .tv-theme-fx--football::before {content:"";position:absolute;inset:0;background-image:radial-gradient(ellipse 260px 90px at 12% 4%,rgba(255,255,255,.28) 0%,transparent 72%),radial-gradient(ellipse 260px 90px at 88% 4%,rgba(255,255,255,.28) 0%,transparent 72%);animation:fbLights 4s ease-in-out infinite}
-[data-quality="5"] .tv-theme-fx--football::after, [data-quality="6"] .tv-theme-fx--football::after {content:"";position:absolute;inset:0;background-image:radial-gradient(11px 11px at 22% 38%,#fff 30%,rgba(0,230,118,.45) 65%,transparent),radial-gradient(12px 12px at 78% 64%,#fef08a 30%,rgba(250,204,21,.45) 65%,transparent);animation:fbLights 2.4s ease-in-out infinite}`,
+[data-quality="2"] .tv-theme-fx--football{border:3px solid rgba(0,230,118,.55);background-image:repeating-linear-gradient(90deg,rgba(0,230,118,.06) 0px,rgba(0,230,118,.06) 64px,transparent 64px,transparent 128px)}
+[data-quality="3"] .tv-theme-fx--football,[data-quality="4"] .tv-theme-fx--football,[data-quality="5"] .tv-theme-fx--football,[data-quality="6"] .tv-theme-fx--football{border:3px solid rgba(0,230,118,.75);background-image:radial-gradient(6px 3px at 14% 22%,#fff 75%,transparent),radial-gradient(6px 3px at 48% 62%,#00e676 75%,transparent),radial-gradient(6px 3px at 82% 34%,#fde047 75%,transparent),repeating-linear-gradient(90deg,rgba(0,230,118,.05) 0px,rgba(0,230,118,.05) 64px,transparent 64px,transparent 128px);background-size:256px 256px;opacity:.48}
+[data-quality="4"] .tv-theme-fx--football::before,[data-quality="5"] .tv-theme-fx--football::before,[data-quality="6"] .tv-theme-fx--football::before{content:"";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(7px 3.5px at 16% 20%,#fff 70%,transparent),radial-gradient(7px 3.5px at 42% 58%,#fde047 70%,transparent),radial-gradient(7px 3.5px at 72% 30%,#00e676 70%,transparent),radial-gradient(7px 3.5px at 88% 76%,#38bdf8 70%,transparent);background-size:256px 256px;opacity:.65;animation:fbConfetti 4.5s linear infinite}
+[data-quality="5"] .tv-theme-fx--football,[data-quality="6"] .tv-theme-fx--football{border:4px solid #00e676}
+[data-quality="5"] .tv-theme-fx--football::after,[data-quality="6"] .tv-theme-fx--football::after{content:"";position:absolute;inset:-48px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 12px at 22% 34%,transparent 52%,#00e676 56%,#15803d 64%,transparent 68%),radial-gradient(circle 12px at 78% 68%,transparent 52%,#fde047 56%,#ca8a04 64%,transparent 68%);background-size:256px 256px;opacity:.55;animation:fbArena 6s ease-in-out infinite alternate}
+[data-quality="5"].tv-theme-football::after,[data-quality="6"].tv-theme-football::after{content:"⚽ ЛИГА ЧЕМПИОНОВ · УДАР В ДЕВЯТКУ! 🏆";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#052e16,#15803d,#ca8a04);border:2px solid #86efac;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:fbBanner 18s ease-in-out infinite}
+@keyframes fbConfetti{0%{transform:translate3d(0,-64px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes fbArena{0%{transform:translate3d(-24px,-16px,0)}100%{transform:translate3d(24px,16px,0)}}
+@keyframes fbBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
+@keyframes fbPinGoal{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(5px,-4px,0) rotate(16deg) scale(.85);opacity:.75}100%{transform:translate3d(0,0,0) rotate(12deg) scale(.75);opacity:.38}}`,
   },
-  idle: { bgClass: "bg-gradient-to-br from-[#062810] to-[#041408]",
-    textClass: "text-[#00e676] font-black uppercase",
-    ballClass: "bg-white/20 border-2 border-[#00e676]",
-    phase2: "УДАР В ДЕВЯТКУ! ГООООЛ!",
-    cta: "Забей решающий пенальти!",
-    emoji: "⚽" },
+  idle: {
+    bgClass: "bg-gradient-to-br from-[#062810] via-[#134e24] to-[#041408]", textClass: "text-[#00e676] font-black uppercase", ballClass: "bg-white/20 border-2 border-[#00e676]",
+    emoji: "⚽", phase2: "УДАР В ДЕВЯТКУ! ГООООЛ!", cta: "Забей решающий пенальти!",
+  },
   standby: { color: "#00e676", rgb: "0,230,118", second: "#facc15", gradient: "from-emerald-300 via-green-400 to-yellow-400" },
+  welcome: {
+    title: "МАТЧ НАЧИНАЕТСЯ · НА ПОЛЕ!",
+    subtitle: "Свисток арбитра прозвучал · Забивай страйки в девятку!",
+    badge: "⚽ ЛИГА ЧЕМПИОНОВ",
+    borderColor: "#00e676",
+    glowColor: "rgba(0,230,118,0.75)",
+    emojis: ["⚽","🏆","🥅","🔥"],
+  },
   postGame: {
-    bg: "bg-[#062810]",
+    bg: "bg-gradient-to-br from-[#062810] via-[#134e24] to-[#041408]",
     trophy: "🏆",
     title: "ФИНАЛЬНЫЙ СВИСТОК! КУБОК НАШ!",
-    subtitle: "ТРИБУНЫ ЛИКУЮТ!",
+    subtitle: "ТРИБУНЫ ЛИКУЮТ · ЧЕМПИОНСКИЙ МАТЧ!",
     winnerBadge: "⚽ ОБЛАДАТЕЛЬ КУБКА",
     titleClass: "text-[#00e676]",
   },
   banners: {
-    border: "#00e676", glow: "rgba(0,230,118,0.85)", badge: "⚽ CHAMPIONS GOAL", anim: "spark",
-    emojis: { STRIKE: ["⚽","🏆","🔥","🎉"], _any: ["⚽","🥅"] },
-    phrases: { good: ["ГОООООЛ! {NAME} ПОРАЖАЕТ ДЕВЯТКУ!","ХЕТ-ТРИК ЧЕМПИОНА! БРАВО, {NAME}!"], bad: ["ШТАНГА! СЛЕДУЮЩИЙ УДАР {NAME} В СЕТКУ!"] },
+    border: "#00e676", glow: "rgba(0,230,118,0.85)", badge: "⚽ Футбол ULTRA+", anim: "spark",
+    bannerStyle: {
+      bg: "bg-gradient-to-r from-[#052e16] via-[#14532d] to-[#064e3b]",
+      border: "border-[#00e676]",
+      text: "text-white",
+      font: "font-sans font-black tracking-wider",
+    },
+    emojis: {
+      STRIKE: ["⚽","🏆","🔥","🎉","💥"],
+      DOUBLE: ["⚽","⚽","🔥"],
+      TRIPLE: ["⚽","🏆","🔥","👑"],
+      TURKEY: ["👑","⚽","🏆","🔥","🎉"],
+      QUAD: ["🏆","👑","⚽","🔥"],
+      FIVE_PLUS: ["🌟","🏆","⚽","👑"],
+      PERFECT: ["👑","🏆","⚽","💎","🎉"],
+      SPARE: ["🥅","⚽","✨","👏"],
+      SPLIT: ["🔀","⚽","🥅"],
+      FOUL: ["🟨","🟥","⚠️"],
+      GUTTER: ["💨","🥅","⚽"],
+      MISS: ["😬","💨","🥅"],
+      PLAYER_JOINED: ["⚽","🏃","👏","✨"],
+      PLAYER_LEFT: ["👋","⚽","💫"],
+      PLAYER_ELIMINATED: ["🟥","⚽","🏟️"],
+      PLAYER_LIFE_LOST: ["🟨","⚠️","⚽"],
+      _any: ["⚽","🥅","🏆"],
+    },
+    phrases: {
+      good: ["ГОООООЛ! {NAME} ПОРАЖАЕТ ДЕВЯТКУ!","ХЕТ-ТРИК ЧЕМПИОНА! БРАВО, {NAME}!","ПУШЕЧНЫЙ УДАР ОТ {NAME} — ТОЧНО В СЕТКУ!","{NAME} ВЫВОДИТ КОМАНДУ В ЛИДЕРЫ!"],
+      bad: ["ШТАНГА! СЛЕДУЮЩИЙ УДАР {NAME} В СЕТКУ!","МИМО СТВОРА — ПРИЦЕЛЬСЯ ТОЧНЕЕ, {NAME}!","ВРАТАРЬ ПОТАЩИЛ — ДОБИВАЙ, {NAME}!"],
+      welcome: ["ЗАМЕНА НА ПОЛЕ — ВСТРЕЧАЕМ {NAME}!","{NAME} ВЫХОДИТ В ОСНОВНОЙ СОСТАВ!"],
+      farewell: ["ПОД АПЛОДИСМЕНТЫ ТРИБУН ПОЛЕ ПОКИДАЕТ {NAME}!","ОТЛИЧНЫЙ МАТЧ, {NAME} — ДО ВСТРЕЧИ НА СТАДИОНЕ!"],
+      eliminated: ["КРАСНАЯ КАРТОЧКА ДЛЯ {NAME} — ВЫБЫВАЕТ ИЗ ТУРНИРА!","МАТЧ ДЛЯ {NAME} ОКОНЧЕН — СПАСИБО ЗА ИГРУ!"],
+    },
   },
   mascots: [
-    { emoji: "⚽", anim: "roll", quotes: ["Судья смотрит на часы — пора бить!"] },
-    { emoji: "🥅", anim: "patrol", quotes: ["Удар в девятку принесёт страйк!"] },
+    { emoji: "⚽", anim: "patrol", quotes: ["Судья смотрит на часы, {NAME} — пора бить!","Мяч на точке, {NAME} — бей в девятку!"] },
+    { emoji: "🥅", anim: "float", quotes: ["Удар в девятку принесёт страйк, {NAME}!"] },
+    { emoji: "🏆", anim: "pulse", quotes: ["Кубок чемпионов ждёт тебя, {NAME}!"] },
   ],
-  ballIndicator: { style: "football-scoreboard" },
+  ballIndicator: {
+    style: "football-scoreboard",
+    custom: {
+      frameBg: "bg-[#051f0c]/95",
+      frameBorder: "border-[#00e676]",
+      closedCls: "bg-gradient-to-br from-[#00e676] to-[#15803d] border-white text-slate-950 scale-105",
+      missCls: "bg-slate-950 border-amber-500/70 text-amber-300",
+      aimCls: "bg-[#14532d] border-[#facc15] text-[#fde047] animate-pulse",
+      readyCls: "bg-[#041408] border-[#00e676]/40 text-emerald-200/55",
+      bonusCls: "bg-gradient-to-br from-[#facc15] to-[#00e676] border-white text-slate-950 scale-105",
+      closedIcon: "⚽",
+      missIcon: "🟨",
+      aimIcon: "🥅",
+      bonusIcon: "🏆",
+      label: "⚽ МАТЧ",
+      labelColor: "text-[#00e676]",
+      shape: "rounded-full",
+    },
+  },
+  pinDeck: {
+    standFill: "#ffffff",
+    standStroke: "#00e676",
+    stripeColor: "#15803d",
+    numberColor: "#052e16",
+    fallenFill: "#052e16",
+    fallenStroke: "#00e676",
+    fallenNumberColor: "#86efac",
+    deckBorder: "rgba(0,230,118,0.55)",
+    deckGlow: "linear-gradient(to bottom, rgba(0,230,118,0.28), rgba(250,204,21,0.35))",
+    strikeText: "⚽ ГООООООЛ!",
+    fallEffect: "sparks",
+  },
   audio: {
-    leadWave: "sawtooth", subWave: "triangle", fx: "stadium_horn",
-    reverbMix: 0.26, rhythmStyle: "royal", scale: [262,330,392,523,587,659,784,1047],
+    leadWave: "sawtooth", subWave: "triangle", fx: "stadium_horn", reverbMix: 0.26, rhythmStyle: "royal", tempoBpm: 124, scale: Array.of(262,330,392,523,587,659,784,1047),
   },
 };
 export default football_theme;

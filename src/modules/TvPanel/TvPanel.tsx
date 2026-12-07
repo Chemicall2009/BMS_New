@@ -2916,16 +2916,29 @@ React.useEffect(() => {
             throwerName = String(plList[throwerIdx]?.name || plList[curI]?.name || "").trim();
           }
         }
+        // Защита от дублирования приветствия/прощания между серверным eventBanner и отслеживанием состава игроков
+        if (eb.type === "PLAYER_JOINED" || eb.type === "PLAYER_LEFT") {
+          const sig = `${eb.type}:${throwerName.toLowerCase()}`;
+          const nowTs = Date.now();
+          if (lastRosterEventRef.current.sig === sig && nowTs - lastRosterEventRef.current.ts < 6000) {
+            return;
+          }
+          lastRosterEventRef.current = { sig, ts: nowTs };
+          if (eb.type === "PLAYER_JOINED") {
+            try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
+          }
+        }
         setActiveBanner({ type: eb.type, key: bannerKey, tone: resolvedTone, playerName: throwerName });
         
         const hold = (() => { try { return new URLSearchParams(window.location.search).has("hold"); } catch { return false; } })();
-        const durationMs = hold ? 60000 : (resolvedTone === "adult" ? 5500 : 3200);
+        const durationMs = hold ? 60000 : (resolvedTone === "adult" ? 5500 : 3600);
         if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
         bannerTimerRef.current = setTimeout(() => { setActiveBanner(null); }, durationMs);
       }
     }
   }, [bannerKey]);
-  // Приветствие/прощание при изменении состава игроков на активной дорожке
+  // Приветствие/прощание при изменении состава игроков на активной дорожке (с защитой от дублей)
+  const lastRosterEventRef = React.useRef<{ sig: string; ts: number }>({ sig: "", ts: 0 });
   const prevRosterRef = React.useRef<{ laneId: any; orderId: string; names: string[] }>({ laneId: null, orderId: "", names: [] });
   React.useEffect(() => {
     const lid = (lane as any)?.id ?? null;
@@ -2945,15 +2958,22 @@ React.useEffect(() => {
     if (added.length === 0 && removed.length === 0) return;
     const resolvedTone = (lane as any)?.tone || "standard";
     const durationMs = resolvedTone === "adult" ? 5000 : 3600;
+    const nowTs = Date.now();
     if (added.length > 0) {
       const nm = added[added.length - 1];
-      setActiveBanner({ type: "PLAYER_JOINED", key: `join-${nm}-${Date.now()}`, tone: resolvedTone, playerName: nm } as any);
+      const sig = `PLAYER_JOINED:${nm.toLowerCase()}`;
+      if (lastRosterEventRef.current.sig === sig && nowTs - lastRosterEventRef.current.ts < 6000) return;
+      lastRosterEventRef.current = { sig, ts: nowTs };
+      setActiveBanner({ type: "PLAYER_JOINED", key: `join-${nm}-${nowTs}`, tone: resolvedTone, playerName: nm } as any);
       try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
       if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
       bannerTimerRef.current = setTimeout(() => setActiveBanner(null), durationMs);
     } else if (removed.length > 0 && curNames.length > 0) {
       const nm = removed[removed.length - 1];
-      setActiveBanner({ type: "PLAYER_LEFT", key: `leave-${nm}-${Date.now()}`, tone: resolvedTone, playerName: nm } as any);
+      const sig = `PLAYER_LEFT:${nm.toLowerCase()}`;
+      if (lastRosterEventRef.current.sig === sig && nowTs - lastRosterEventRef.current.ts < 6000) return;
+      lastRosterEventRef.current = { sig, ts: nowTs };
+      setActiveBanner({ type: "PLAYER_LEFT", key: `leave-${nm}-${nowTs}`, tone: resolvedTone, playerName: nm } as any);
       if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
       bannerTimerRef.current = setTimeout(() => setActiveBanner(null), durationMs);
     }

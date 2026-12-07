@@ -988,7 +988,7 @@ export function EventBanner({
   React.useEffect(() => {
     try {
       const ctx = (tvSounds as any)?.ctx;
-      if (ctx && ctx.state === "running") tvSounds.event(type, 0);
+      if (ctx && ctx.state === "running" && type !== "PLAYER_JOINED") tvSounds.event(type, 0);
     } catch {}
   }, [laneKey, type]);
 

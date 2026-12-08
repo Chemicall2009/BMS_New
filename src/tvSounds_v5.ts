@@ -247,20 +247,32 @@ class TVSoundEngine {
     if(typeof variantIndex==="number"&&Number.isFinite(variantIndex))idx=((Math.round(variantIndex)%4)+4)%4;
     else {idx=prev<0?Math.floor(Math.random()*4):(prev+1+Math.floor(Math.random()*3))%4;if(idx===prev)idx=(idx+1)%4;}
     this.lastVarByKey[key]=idx;
-    this.playNotes(pool[idx],profile,norm==="WELCOME"||norm==="GAMESTART"?"music":"gameplay");
+    const activeTid = themeId || this._theme;
+    const pluginAudio = activeTid ? (PLUGIN_THEMES as any)?.[activeTid]?.audio : undefined;
+    const isCustomWelcome = (norm === "WELCOME" || norm === "GAMESTART") && Boolean(pluginAudio?.welcomeJingle?.notes?.length);
+    if (isCustomWelcome) {
+      playThemeSignatureJingle(ctx, activeTid, "welcome");
+    } else {
+      this.playNotes(pool[idx],profile,norm==="WELCOME"||norm==="GAMESTART"?"music":"gameplay");
+      if (["STRIKE","DOUBLE","TRIPLE","TURKEY","QUAD","FIVE_PLUS","PERFECT"].includes(norm)) {
+        playThemeSignatureJingle(ctx, activeTid, "strike");
+      } else if (["MISS","GUTTER","FOUL"].includes(norm)) {
+        playThemeSignatureJingle(ctx, activeTid, "miss");
+      }
+    }
     if(norm!=="BUTTON"&&norm!=="TVMESSAGE")this.fx(profile,norm);
     if(BIG_EVENTS.has(norm)){const extra=pool[(idx+1)%4];const start=ctx.currentTime+.42;this.playNotes(extra.map(n=>[n[0],n[1]+.42,n[2],(n[3]??1)*.6]),profile,"fx");}
   }
   welcome(themeId?:string){
-    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "welcome"); } catch {}if(themeId)this._theme=themeId;this.event("WELCOME",undefined,this._theme);}
+if(themeId)this._theme=themeId;this.event("WELCOME",undefined,this._theme);}
   gameStart(themeId?:string){if(themeId)this._theme=themeId;this.event("GAMESTART",undefined,this._theme);}
   gameOver(themeId?:string){this.event("GAMEOVER");}
   strike(){
-    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "strike"); } catch {}this.event("STRIKE");} spare(){this.event("SPARE");} double(){this.event("DOUBLE");} triple(){this.event("TRIPLE");} turkey(){this.event("TURKEY");} quad(){this.event("QUAD");} fivePlus(){this.event("FIVE_PLUS");} perfect(){this.event("PERFECT");}
+this.event("STRIKE");} spare(){this.event("SPARE");} double(){this.event("DOUBLE");} triple(){this.event("TRIPLE");} turkey(){this.event("TURKEY");} quad(){this.event("QUAD");} fivePlus(){this.event("FIVE_PLUS");} perfect(){this.event("PERFECT");}
   foul(){
-    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "miss"); } catch {}this.event("FOUL");} gutter(){
-    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "miss"); } catch {}this.event("GUTTER");} miss(){
-    try { playThemeSignatureJingle((this as any).ctx, typeof themeId === "string" ? themeId : undefined, "miss"); } catch {}this.event("MISS");} split(){this.event("SPLIT");} cameraFailed(){this.event("CAMERA_FAILED");}
+this.event("FOUL");} gutter(){
+this.event("GUTTER");} miss(){
+this.event("MISS");} split(){this.event("SPLIT");} cameraFailed(){this.event("CAMERA_FAILED");}
   ballRoll(duration=.65){const ctx=this.context();if(!ctx)return;const t=ctx.currentTime;this.noise(t,duration,.045,"gameplay",180);this.tone(95,t,duration,.035,"gameplay",{wave:"sawtooth",filter:260});}
   pinAction(count=1){const ctx=this.context();if(!ctx)return;const t=ctx.currentTime;for(let i=0;i<Math.max(1,Math.min(5,count));i++){const at=t+i*.035;this.noise(at,.09,.12,"gameplay",pickFreq(500,1800));this.tone(pickFreq(160,520),at,.16,.06,"gameplay",{wave:"triangle",harmonic:true});}}
   countdown(n=3){const ev=n===3?"COUNTDOWN3":n===2?"COUNTDOWN2":n===1?"COUNTDOWN1":"BUTTON";this.event(ev);}

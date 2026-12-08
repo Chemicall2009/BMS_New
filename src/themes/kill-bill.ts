@@ -1,16 +1,143 @@
 /**
  * ═══ ТЕМА BoWSys v5.33+ · «Убить Билла» ULTRA+ ═══
  * Все 11 компонентов самодостаточны внутри файла:
- *  1. Разметка/типографика  2. Палитра  3. GPU q=1..6 (z-index:1)
- *  4. Частицы POT 256×256  5. Анимации  6. ballIndicator.custom (+bonus)
- *  7. welcome  8. postGame  9. banners + bannerStyle  10. mascots ×3  11. pinDeck
+ * 8 персонажей с векторными портретами, взмахи катаны Хаттори Ханзо,
+ * джинглы и удары барабанов тайко прямо в блоке audio, пиндек и индикатор шаров.
  */
 import type { ThemePlugin } from "./types";
 
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+export const KILL_BILL_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  mamba: {
+    name: "Чёрная Мамба",
+    role: "Мастер катаны",
+    emoji: "⚔️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#09090b" stroke="#facc15" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#facc15" stroke="#09090b" stroke-width="2.5"/>
+      <line x1="42" y1="82" x2="42" y2="112" stroke="#09090b" stroke-width="4"/>
+      <line x1="78" y1="82" x2="78" y2="112" stroke="#09090b" stroke-width="4"/>
+      <path d="M36 68 C36 26 84 26 84 68 Z" fill="#fde047" stroke="#b45309" stroke-width="2"/>
+      <rect x="45" y="38" width="30" height="40" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2.5"/>
+      <circle cx="53" cy="52" r="3" fill="#09090b"/>
+      <circle cx="67" cy="52" r="3" fill="#09090b"/>
+      <path d="M52 67 H68" stroke="#09090b" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  hanzo: {
+    name: "Хаттори Ханзо",
+    role: "Великий оружейник",
+    emoji: "🗡️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#18181b" stroke="#dc2626" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#27272a" stroke="#facc15" stroke-width="2"/>
+      <rect x="44" y="34" width="32" height="44" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2.5"/>
+      <rect x="42" y="34" width="36" height="8" rx="3" fill="#ffffff" stroke="#09090b" stroke-width="1.8"/>
+      <circle cx="53" cy="50" r="3" fill="#09090b"/>
+      <circle cx="67" cy="50" r="3" fill="#09090b"/>
+      <path d="M50 66 Q60 62 70 66" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+    </svg>`),
+  },
+  oren: {
+    name: "О-Рен Ишии",
+    role: "Королева Токио",
+    emoji: "❄️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#f8fafc" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+      <path d="M36 68 C36 24 84 24 84 68 Z" fill="#09090b"/>
+      <circle cx="60" cy="22" r="9" fill="#09090b"/>
+      <rect x="45" y="38" width="30" height="40" rx="14" fill="#ffedd5" stroke="#09090b" stroke-width="2"/>
+      <circle cx="53" cy="52" r="3" fill="#09090b"/>
+      <circle cx="67" cy="52" r="3" fill="#09090b"/>
+      <path d="M54 67 H66" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  gogo: {
+    name: "Гого Юбари",
+    role: "Шар на цепи",
+    emoji: "⛓️",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#450a0a" stroke="#facc15" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#18181b" stroke="#ffffff" stroke-width="2"/>
+      <polygon points="52,82 60,92 68,82" fill="#dc2626"/>
+      <path d="M36 66 C36 28 84 28 84 66 Z" fill="#09090b"/>
+      <rect x="45" y="38" width="30" height="40" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <circle cx="53" cy="52" r="3" fill="#09090b"/>
+      <circle cx="67" cy="52" r="3" fill="#09090b"/>
+      <path d="M52 67 Q60 73 68 67" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+    </svg>`),
+  },
+  paimei: {
+    name: "Пэй Мэй",
+    role: "Мастер кунг-фу",
+    emoji: "🥋",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#7f1d1d" stroke="#facc15" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#f8fafc" stroke="#09090b" stroke-width="2"/>
+      <rect x="45" y="34" width="30" height="42" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <path d="M46 46 L56 49 M74 46 L64 49" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M52 66 L60 102 L68 66 Z" fill="#ffffff"/>
+      <circle cx="53" cy="52" r="2.8" fill="#09090b"/>
+      <circle cx="67" cy="52" r="2.8" fill="#09090b"/>
+    </svg>`),
+  },
+  elle: {
+    name: "Элли Драйвер",
+    role: "Горная змея",
+    emoji: "🐍",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#09090b" stroke="#dc2626" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#18181b" stroke="#dc2626" stroke-width="2"/>
+      <path d="M36 68 C36 26 84 26 84 68 Z" fill="#fde047"/>
+      <rect x="45" y="38" width="30" height="40" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <circle cx="53" cy="52" r="5.5" fill="#09090b"/>
+      <line x1="45" y1="46" x2="74" y2="56" stroke="#09090b" stroke-width="2.5"/>
+      <circle cx="67" cy="52" r="3" fill="#0284c7"/>
+      <path d="M53 67 H67" stroke="#dc2626" stroke-width="2.5"/>
+    </svg>`),
+  },
+  bill: {
+    name: "Билл",
+    role: "Глава отряда",
+    emoji: "🎩",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#18181b" stroke="#facc15" stroke-width="4"/>
+      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#09090b" stroke="#facc15" stroke-width="2"/>
+      <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <path d="M42 36 C44 22 76 22 78 36 Z" fill="#cbd5e1"/>
+      <circle cx="53" cy="50" r="3" fill="#09090b"/>
+      <circle cx="67" cy="50" r="3" fill="#09090b"/>
+      <path d="M52 67 Q60 71 68 67" fill="none" stroke="#09090b" stroke-width="2.2"/>
+    </svg>`),
+  },
+  budd: {
+    name: "Бадд",
+    role: "Сайдвиндер",
+    emoji: "🤠",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#422006" stroke="#facc15" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#27272a" stroke="#facc15" stroke-width="2"/>
+      <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
+      <ellipse cx="60" cy="34" rx="32" ry="6" fill="#78350f" stroke="#09090b" stroke-width="2"/>
+      <rect x="46" y="20" width="28" height="14" rx="4" fill="#78350f" stroke="#09090b" stroke-width="2"/>
+      <rect x="46" y="46" width="28" height="8" rx="2" fill="#09090b"/>
+      <path d="M52 67 Q60 64 68 67" fill="none" stroke="#09090b" stroke-width="2.2"/>
+    </svg>`),
+  },
+};
+
 const kill_bill_theme: ThemePlugin = {
-  id: "kill-bill", name: "Убить Билла", category: "movies",
-  genre: "Боевик", styleLabel: "ULTRA+", emoji: "⚔️",
+  id: "kill-bill",
+  name: "Убить Билла",
+  category: "movies",
+  genre: "Боевик",
+  styleLabel: "ULTRA+",
+  emoji: "⚔️",
   previewBg: "linear-gradient(135deg,#facc15 0%,#eab308 50%,#09090b 50%,#dc2626 100%)",
+
   board: {
     bg: "bg-gradient-to-br from-[#facc15] via-[#eab308] to-[#ca8a04]",
     headerBg: "bg-[#09090b]/95 text-[#facc15] border-b-4 border-[#dc2626]",
@@ -32,36 +159,46 @@ const kill_bill_theme: ThemePlugin = {
     fontFamily: "font-sans font-black",
     accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--kill-bill",
-    customCss: `.tv-theme-kill-bill{background:#facc15}
-.tv-theme-kill-bill td[data-active-frame="true"]{background:rgba(220,38,38,.18);box-shadow:inset 0 0 0 2px #09090b}
-.tv-theme-kill-bill [data-pin-state="fallen"]{animation:kbPinSlash .42s steps(2,end) 1}
-.tv-theme-fx--kill-bill{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}
-[data-quality="1"] .tv-theme-fx--kill-bill{display:none!important}
-[data-quality="2"] .tv-theme-fx--kill-bill{border:4px solid #09090b}
-[data-quality="3"] .tv-theme-fx--kill-bill{border:4px solid #09090b;background-image:radial-gradient(ellipse 5px 12px at 14% 18%,#dc2626 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 52% 24%,#b91c1c 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 86% 16%,#dc2626 65%,#7f1d1d 92%,transparent);background-size:256px 256px;opacity:.45}
-[data-quality="4"] .tv-theme-fx--kill-bill,[data-quality="5"] .tv-theme-fx--kill-bill,[data-quality="6"] .tv-theme-fx--kill-bill{border:4px solid #09090b;background-image:radial-gradient(ellipse 5px 12px at 14% 18%,#dc2626 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 52% 24%,#b91c1c 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 86% 16%,#dc2626 65%,#7f1d1d 92%,transparent);background-size:256px 256px;opacity:.5}
-[data-quality="4"] .tv-theme-fx--kill-bill::before,[data-quality="5"] .tv-theme-fx--kill-bill::before,[data-quality="6"] .tv-theme-fx--kill-bill::before{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(30px 3px at 18% 22%,#09090b 30%,#dc2626 68%,transparent 78%),radial-gradient(26px 2.5px at 46% 58%,#09090b 30%,#b91c1c 68%,transparent 78%),radial-gradient(34px 3px at 74% 34%,#09090b 30%,#dc2626 68%,transparent 78%),radial-gradient(22px 2px at 90% 76%,#09090b 30%,#7f1d1d 68%,transparent 78%);background-size:256px 256px;opacity:.65;animation:kbKatanaSweep 3.4s linear infinite}
-[data-quality="5"] .tv-theme-fx--kill-bill,[data-quality="6"] .tv-theme-fx--kill-bill{border:5px solid #09090b}
-[data-quality="5"] .tv-theme-fx--kill-bill::after,[data-quality="6"] .tv-theme-fx--kill-bill::after{content:"";position:absolute;inset:-48px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 10px at 22% 34%,rgba(220,38,38,.5) 35%,transparent 75%),radial-gradient(circle 12px at 78% 68%,rgba(9,9,11,.35) 35%,transparent 75%);background-size:256px 256px;opacity:.55;animation:kbCrimsonFall 5.2s linear infinite}
-[data-quality="5"].tv-theme-kill-bill::after,[data-quality="6"].tv-theme-kill-bill::after{content:"⚔️ КЛИНОК ХАТТОРИ ХАНЗО · ОДИН УДАР! 🔥";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#09090b,#991b1b,#dc2626);border:2px solid #facc15;color:#facc15;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:kbBanner 18s ease-in-out infinite}
-@keyframes kbKatanaSweep{0%{transform:translate3d(-64px,-64px,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes kbCrimsonFall{0%{transform:translate3d(0,-48px,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes kbBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}
-@keyframes kbPinSlash{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(6px,2px,0) skewX(-22deg) scale(.85);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-14deg) scale(.75);opacity:.38}}`,
+    customCss: [
+      ".tv-theme-kill-bill{background:#facc15}",
+      ".tv-theme-kill-bill td[data-active-frame=\"true\"]{background:rgba(220,38,38,.18);box-shadow:inset 0 0 0 2px #09090b}",
+      ".tv-theme-kill-bill [data-pin-state=\"fallen\"]{animation:kbPinSlash .42s steps(2,end) 1}",
+      ".tv-theme-fx--kill-bill{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
+      "[data-quality=\"1\"] .tv-theme-fx--kill-bill{display:none!important}",
+      "[data-quality=\"2\"] .tv-theme-fx--kill-bill{border:4px solid #09090b}",
+      "[data-quality=\"3\"] .tv-theme-fx--kill-bill{border:4px solid #09090b;background-image:radial-gradient(ellipse 5px 12px at 14% 18%,#dc2626 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 52% 24%,#b91c1c 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 86% 16%,#dc2626 65%,#7f1d1d 92%,transparent);background-size:256px 256px;opacity:.45}",
+      "[data-quality=\"4\"] .tv-theme-fx--kill-bill,[data-quality=\"5\"] .tv-theme-fx--kill-bill,[data-quality=\"6\"] .tv-theme-fx--kill-bill{border:4px solid #09090b;background-image:radial-gradient(ellipse 5px 12px at 14% 18%,#dc2626 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 52% 24%,#b91c1c 65%,#7f1d1d 92%,transparent),radial-gradient(ellipse 5px 12px at 86% 16%,#dc2626 65%,#7f1d1d 92%,transparent);background-size:256px 256px;opacity:.5}",
+      "[data-quality=\"4\"] .tv-theme-fx--kill-bill::before,[data-quality=\"5\"] .tv-theme-fx--kill-bill::before,[data-quality=\"6\"] .tv-theme-fx--kill-bill::before{content:\"\";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(30px 3px at 18% 22%,#09090b 30%,#dc2626 68%,transparent 78%),radial-gradient(26px 2.5px at 46% 58%,#09090b 30%,#b91c1c 68%,transparent 78%),radial-gradient(34px 3px at 74% 34%,#09090b 30%,#dc2626 68%,transparent 78%),radial-gradient(22px 2px at 90% 76%,#09090b 30%,#7f1d1d 68%,transparent 78%);background-size:256px 256px;opacity:.65;animation:kbKatanaSweep 3.4s linear infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--kill-bill,[data-quality=\"6\"] .tv-theme-fx--kill-bill{border:5px solid #09090b}",
+      "[data-quality=\"5\"] .tv-theme-fx--kill-bill::after,[data-quality=\"6\"] .tv-theme-fx--kill-bill::after{content:\"\";position:absolute;inset:-48px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(circle 10px at 22% 34%,rgba(220,38,38,.5) 35%,transparent 75%),radial-gradient(circle 12px at 78% 68%,rgba(9,9,11,.35) 35%,transparent 75%);background-size:256px 256px;opacity:.55;animation:kbCrimsonFall 5.2s linear infinite}",
+      "[data-quality=\"5\"].tv-theme-kill-bill::after,[data-quality=\"6\"].tv-theme-kill-bill::after{content:\"⚔️ КЛИНОК ХАТТОРИ ХАНЗО · ОДИН УДАР! 🔥\";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#09090b,#991b1b,#dc2626);border:2px solid #facc15;color:#facc15;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:kbBanner 18s ease-in-out infinite}",
+      "@keyframes kbKatanaSweep{0%{transform:translate3d(-64px,-64px,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes kbCrimsonFall{0%{transform:translate3d(0,-48px,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes kbBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}",
+      "@keyframes kbPinSlash{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(6px,2px,0) skewX(-22deg) scale(.85);opacity:.8}100%{transform:translate3d(0,0,0) skewX(-14deg) scale(.75);opacity:.38}}",
+    ].join("\n"),
   },
+
   idle: {
-    bgClass: "bg-gradient-to-br from-[#facc15] via-[#eab308] to-[#ca8a04]", textClass: "text-[#09090b] font-black uppercase", ballClass: "bg-[#09090b] border-2 border-[#dc2626]",
-    emoji: "⚔️", phase2: "ВЫХВАТИ КАТАНУ ХАТТОРИ ХАНЗО!", cta: "Рассеки все 10 кеглей!",
+    bgClass: "bg-gradient-to-br from-[#facc15] via-[#eab308] to-[#ca8a04]",
+    textClass: "text-[#09090b] font-black uppercase",
+    ballClass: "bg-[#09090b] border-2 border-[#dc2626]",
+    emoji: "⚔️",
+    phase2: "ВЫХВАТИ КАТАНУ ХАТТОРИ ХАНЗО!",
+    cta: "Рассеки все 10 кеглей!",
   },
+
   standby: { color: "#facc15", rgb: "250,204,21", second: "#dc2626", gradient: "from-yellow-300 via-amber-400 to-red-600" },
+
   welcome: {
     title: "КЛИНОК ОБНАЖЁН · В БОЙ!",
     subtitle: "Стальная выдержка и молниеносный удар катаны!",
     badge: "⚔️ HATTORI HANZO",
     borderColor: "#09090b",
     glowColor: "rgba(220,38,38,0.75)",
-    emojis: ["⚔️","🐉","🔥","⚡"],
+    emojis: ["⚔️", "🐉", "🔥", "⚡"],
   },
+
   postGame: {
     bg: "bg-gradient-to-br from-[#09090b] via-[#1f0707] to-[#7f1d1d]",
     trophy: "⚔️",
@@ -70,8 +207,12 @@ const kill_bill_theme: ThemePlugin = {
     winnerBadge: "⚔️ BLACK MAMBA",
     titleClass: "text-[#facc15]",
   },
+
   banners: {
-    border: "#09090b", glow: "rgba(220,38,38,0.85)", badge: "⚔️ Убить Билла ULTRA+", anim: "spark",
+    border: "#09090b",
+    glow: "rgba(220,38,38,0.85)",
+    badge: "⚔️ Убить Билла ULTRA+",
+    anim: "spark",
     bannerStyle: {
       bg: "bg-gradient-to-r from-[#09090b] via-[#7f1d1d] to-[#09090b]",
       border: "border-[#facc15]",
@@ -79,37 +220,118 @@ const kill_bill_theme: ThemePlugin = {
       font: "font-sans font-black tracking-wider",
     },
     emojis: {
-      STRIKE: ["⚔️","🩸","🐉","⚡","💥"],
-      DOUBLE: ["⚔️","⚔️","🔥"],
-      TRIPLE: ["🐉","⚔️","🔥","⚡"],
-      TURKEY: ["👑","⚔️","🐉","🔥","🩸"],
-      QUAD: ["🐉","👑","⚔️","🔥"],
-      FIVE_PLUS: ["⚡","👑","⚔️","🐉"],
-      PERFECT: ["👑","⚔️","🐉","🏆","🔥"],
-      SPARE: ["🗡️","⚔️","⚡","✨"],
-      SPLIT: ["🔀","⚔️","🎯"],
-      FOUL: ["⚠️","🚫","🩸"],
-      GUTTER: ["💨","⚔️","🌑"],
-      MISS: ["🌫️","💨","⚔️"],
-      PLAYER_JOINED: ["⚔️","🐉","⚡","✨"],
-      PLAYER_LEFT: ["👋","⚔️","💫"],
-      PLAYER_ELIMINATED: ["💀","⚔️","🩸"],
-      PLAYER_LIFE_LOST: ["💔","⚔️","⚠️"],
-      _any: ["⚔️","💛","🐉"],
+      STRIKE: ["⚔️", "🩸", "🐉", "⚡", "💥"],
+      DOUBLE: ["⚔️", "⚔️", "🔥"],
+      TRIPLE: ["🐉", "⚔️", "🔥", "⚡"],
+      TURKEY: ["👑", "⚔️", "🐉", "🔥", "🩸"],
+      QUAD: ["🐉", "👑", "⚔️", "🔥"],
+      FIVE_PLUS: ["⚡", "👑", "⚔️", "🐉"],
+      PERFECT: ["👑", "⚔️", "🐉", "🏆", "🔥"],
+      SPARE: ["🗡️", "⚔️", "⚡", "✨"],
+      SPLIT: ["🔀", "⚔️", "🎯"],
+      FOUL: ["⚠️", "🚫", "🩸"],
+      GUTTER: ["💨", "⚔️", "🌑"],
+      MISS: ["🌫️", "💨", "⚔️"],
+      PLAYER_JOINED: ["⚔️", "🐉", "⚡", "✨"],
+      PLAYER_LEFT: ["👋", "⚔️", "💫"],
+      PLAYER_ELIMINATED: ["💀", "⚔️", "🩸"],
+      PLAYER_LIFE_LOST: ["💔", "⚔️", "⚠️"],
+      _any: ["⚔️", "💛", "🐉"],
     },
     phrases: {
-      good: ["ОДИН УДАР КАТАНЫ ОТ {NAME}!","ТЕХНИКА {NAME} — ВСЕ 10 ПОВЕРЖЕНЫ!","СМЕРТЕЛЬНАЯ ТОЧНОСТЬ КЛИНКА {NAME}!"],
-      bad: ["НЕ ОПУСКАЙ МЕЧ, {NAME} — СЛЕДУЮЩИЙ УДАР РЕШАЮЩИЙ!","СОБЕРИ ВОЛЮ В КУЛАК, {NAME}!"],
-      welcome: ["НОВЫЙ ВОИН ВСТУПАЕТ В СХВАТКУ — {NAME}!","ПРИВЕТСТВУЕМ МАСТЕРА КЛИНКА {NAME}!"],
-      farewell: ["КЛИНОК В НОЖНАХ · ДОСТОЙНЫЙ БОЙ, {NAME}!","ЧЕСТЬ И СЛАВА ВОИНУ {NAME}!"],
-      eliminated: ["ПОЕДИНОК ДЛЯ {NAME} ОКОНЧЕН — СРАЖАЛСЯ КАК ЛЕВ!","{NAME} ВЫБЫВАЕТ ИЗ СХВАТКИ!"],
+      good: [
+        "ЧЁРНАЯ МАМБА: ОДИН УДАР КАТАНЫ ОТ {NAME}!",
+        "ХАТТОРИ ХАНЗО: ТЕХНИКА {NAME} БЕЗУПРЕЧНА — ВСЕ 10 ПОВЕРЖЕНЫ!",
+        "ПЭЙ МЭЙ: СМЕРТЕЛЬНАЯ ТОЧНОСТЬ КЛИНКА {NAME}!",
+        "ГОГО ЮБАРИ: СОКРУШИТЕЛЬНЫЙ УДАР СТАЛЬНЫМ ШАРОМ ОТ {NAME}!",
+      ],
+      bad: [
+        "ПЭЙ МЭЙ: НЕ ОПУСКАЙ МЕЧ, {NAME} — СЛЕДУЮЩИЙ УДАР РЕШАЮЩИЙ!",
+        "ХАТТОРИ ХАНЗО: СОБЕРИ ВОЛЮ В КУЛАК, {NAME}!",
+        "О-РЕН ИШИИ: ЛЕДЯНОЕ СПОКОЙСТВИЕ ПРИНЕСЁТ ТЕБЕ ПОБЕДУ, {NAME}!",
+      ],
+      welcome: [
+        "ЧЁРНАЯ МАМБА: НОВЫЙ ВОИН ВСТУПАЕТ В СХВАТКУ — {NAME}!",
+        "ХАТТОРИ ХАНЗО: ПРИВЕТСТВУЕМ МАСТЕРА КЛИНКА {NAME}!",
+      ],
+      farewell: [
+        "БИЛЛ: КЛИНОК В НОЖНАХ · ДОСТОЙНЫЙ БОЙ, {NAME}!",
+        "ХАТТОРИ ХАНЗО: ЧЕСТЬ И СЛАВА ВОИНУ {NAME}!",
+      ],
+      eliminated: [
+        "О-РЕН ИШИИ: ПОЕДИНОК ДЛЯ {NAME} ОКОНЧЕН — СРАЖАЛСЯ КАК ЛЕВ!",
+        "ЭЛЛИ ДРАЙВЕР: {NAME} ВЫБЫВАЕТ ИЗ СХВАТКИ!",
+      ],
     },
   },
+
   mascots: [
-    { emoji: "⚔️", anim: "patrol", quotes: ["Клинок Хаттори Ханзо ждёт удара, {NAME}!","Один точный разрез — и все 10 лягут, {NAME}!"] },
-    { emoji: "🐉", anim: "pulse", quotes: ["Десять целей — один решающий бросок, {NAME}!"] },
-    { emoji: "🔥", anim: "float", quotes: ["Ярость и хладнокровие принесут страйк, {NAME}!"] },
+    {
+      name: KILL_BILL_CAST.mamba.name,
+      role: KILL_BILL_CAST.mamba.role,
+      avatar: KILL_BILL_CAST.mamba.avatar,
+      emoji: "⚔️",
+      anim: "patrol",
+      quotes: ["Клинок Хаттори Ханзо ждёт удара, {NAME}!", "Один точный разрез — и все 10 лягут, {NAME}!"],
+    },
+    {
+      name: KILL_BILL_CAST.hanzo.name,
+      role: KILL_BILL_CAST.hanzo.role,
+      avatar: KILL_BILL_CAST.hanzo.avatar,
+      emoji: "🗡️",
+      anim: "salute",
+      quotes: ["Если на твоём пути встанут кегли — они будут рассечены, {NAME}!"],
+    },
+    {
+      name: KILL_BILL_CAST.oren.name,
+      role: KILL_BILL_CAST.oren.role,
+      avatar: KILL_BILL_CAST.oren.avatar,
+      emoji: "❄️",
+      anim: "sway",
+      quotes: ["Токийский клан ждёт безупречного страйка, {NAME}!"],
+    },
+    {
+      name: KILL_BILL_CAST.gogo.name,
+      role: KILL_BILL_CAST.gogo.role,
+      avatar: KILL_BILL_CAST.gogo.avatar,
+      emoji: "⛓️",
+      anim: "jump-spin",
+      quotes: ["Раскрути шар посильнее и смети всю пирамиду!"],
+    },
+    {
+      name: KILL_BILL_CAST.paimei.name,
+      role: KILL_BILL_CAST.paimei.role,
+      avatar: KILL_BILL_CAST.paimei.avatar,
+      emoji: "🥋",
+      anim: "wobble",
+      quotes: ["Техника пяти пальцев принесёт тебе чистый страйк!"],
+    },
+    {
+      name: KILL_BILL_CAST.elle.name,
+      role: KILL_BILL_CAST.elle.role,
+      avatar: KILL_BILL_CAST.elle.avatar,
+      emoji: "🐍",
+      anim: "pulse",
+      quotes: ["Удар кобры должен быть быстрым и точным, {NAME}!"],
+    },
+    {
+      name: KILL_BILL_CAST.bill.name,
+      role: KILL_BILL_CAST.bill.role,
+      avatar: KILL_BILL_CAST.bill.avatar,
+      emoji: "🎩",
+      anim: "float",
+      quotes: ["Покажи класс на этой дорожке, {NAME}!"],
+    },
+    {
+      name: KILL_BILL_CAST.budd.name,
+      role: KILL_BILL_CAST.budd.role,
+      avatar: KILL_BILL_CAST.budd.avatar,
+      emoji: "🤠",
+      anim: "bounce",
+      quotes: ["Держи ритм и не сбавляй напор, {NAME}!"],
+    },
   ],
+
   ballIndicator: {
     style: "killbill-katana",
     custom: {
@@ -123,12 +345,15 @@ const kill_bill_theme: ThemePlugin = {
       closedIcon: "⚔️",
       missIcon: "💨",
       aimIcon: "🎯",
+      ball1Icon: "⚔️",
+      ball2Icon: "🗡️",
       bonusIcon: "🐉",
       label: "⚔️ HANZO",
       labelColor: "text-[#facc15]",
       shape: "rounded-none",
     },
   },
+
   pinDeck: {
     standFill: "#fef9c3",
     standStroke: "#09090b",
@@ -142,8 +367,45 @@ const kill_bill_theme: ThemePlugin = {
     strikeText: "⚔️ ОДИН УДАР КАТАНЫ!",
     fallEffect: "shatter",
   },
+
   audio: {
-    leadWave: "sawtooth", subWave: "triangle", fx: "katana_taiko", reverbMix: 0.25, rhythmStyle: "action", tempoBpm: 132, scale: Array.of(330,392,440,494,587,659,784,988),
+    leadWave: "sawtooth",
+    subWave: "triangle",
+    fx: "katana_taiko",
+    reverbMix: 0.25,
+    rhythmStyle: "action",
+    tempoBpm: 132,
+    scale: Array.of(330, 392, 440, 494, 587, 659, 784, 988),
+    strikeJingle: {
+      notes: [329.63, 329.63, 392.0, 440.0, 493.88, 587.33, 659.25],
+      durs: [0.1, 0.1, 0.1, 0.11, 0.12, 0.13, 0.28],
+      wave: "sawtooth",
+      subWave: "triangle",
+      slide: 1.04,
+    },
+    welcomeJingle: {
+      notes: [329.63, 440.0, 493.88, 659.25],
+      durs: [0.11, 0.11, 0.12, 0.24],
+      wave: "sawtooth",
+    },
+    missJingle: {
+      notes: [493.88, 440.0, 392.0, 329.63, 246.94],
+      durs: [0.11, 0.11, 0.12, 0.13, 0.25],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [329.63, 329.63, 392.0, 440.0, 493.88, 440.0, 392.0, 329.63],
+      bass: [164.81, 164.81, 196.0, 196.0, 220.0, 220.0, 164.81, 164.81],
+      stepMs: 220,
+      wave: "sawtooth",
+    },
+    sfx: {
+      strike: "katana_slash",
+      spare: "taiko_boom",
+      miss: "sheath_click",
+      foul: "siren_alert",
+    },
   },
 };
+
 export default kill_bill_theme;

@@ -1,8 +1,130 @@
 /**
  * ═══ ТЕМА BoWSys v5.33+ · «Фиксики» (Помогатор ULTRA+) ═══
- * Все 11 компонентов самодостаточны внутри этого файла.
+ * Все 11 компонентов самодостаточны внутри этого файла:
+ * 8 персонажей с векторными портретами, искры и шестерёнки,
+ * джингл «Тыдыщ!» и звуки Помогатора прямо в блоке audio, пиндек и индикатор шаров.
  */
 import type { ThemePlugin } from "./types";
+
+const svgUri = (svg: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
+
+export const FIXIES_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
+  simka: {
+    name: "Симка",
+    role: "Мастер Помогатора",
+    emoji: "🧡",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#431407" stroke="#fb923c" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ea580c" stroke="#facc15" stroke-width="2"/>
+      <path d="M36 52 L44 22 L60 36 L76 22 L84 52 Z" fill="#f97316" stroke="#fed7aa" stroke-width="2"/>
+      <rect x="45" y="42" width="30" height="38" rx="14" fill="#fed7aa" stroke="#431407" stroke-width="2"/>
+      <circle cx="53" cy="54" r="4" fill="#0284c7"/>
+      <circle cx="67" cy="54" r="4" fill="#0284c7"/>
+      <path d="M51 68 Q60 75 69 68" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  nolik: {
+    name: "Нолик",
+    role: "Юный изобретатель",
+    emoji: "💙",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#0c4a6e" stroke="#38bdf8" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+      <path d="M38 50 L48 20 L60 34 L72 20 L82 50 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+      <rect x="45" y="42" width="30" height="38" rx="14" fill="#fed7aa" stroke="#0c4a6e" stroke-width="2"/>
+      <circle cx="53" cy="54" r="4" fill="#0284c7"/>
+      <circle cx="67" cy="54" r="4" fill="#0284c7"/>
+      <path d="M51 68 Q60 75 69 68" fill="none" stroke="#0369a1" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`),
+  },
+  papus: {
+    name: "Папус",
+    role: "Главный механик",
+    emoji: "💚",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#064e3b" stroke="#34d399" stroke-width="4"/>
+      <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#16a34a" stroke="#bbf7d0" stroke-width="2"/>
+      <polygon points="44,44 60,14 76,44" fill="#22c55e" stroke="#dcfce7" stroke-width="2"/>
+      <rect x="44" y="40" width="32" height="40" rx="14" fill="#fed7aa" stroke="#064e3b" stroke-width="2"/>
+      <circle cx="53" cy="54" r="3.5" fill="#064e3b"/>
+      <circle cx="67" cy="54" r="3.5" fill="#064e3b"/>
+      <path d="M50 68 Q60 74 70 68" fill="none" stroke="#064e3b" stroke-width="2.5"/>
+    </svg>`),
+  },
+  masya: {
+    name: "Мася",
+    role: "Хранительница порядка",
+    emoji: "💗",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#831843" stroke="#f472b6" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ec4899" stroke="#fbcfe8" stroke-width="2"/>
+      <path d="M36 52 C38 22 82 22 84 52 Z" fill="#f472b6"/>
+      <rect x="45" y="40" width="30" height="40" rx="14" fill="#fed7aa" stroke="#831843" stroke-width="2"/>
+      <circle cx="53" cy="54" r="3.5" fill="#831843"/>
+      <circle cx="67" cy="54" r="3.5" fill="#831843"/>
+      <path d="M52 68 Q60 74 68 68" fill="none" stroke="#be185d" stroke-width="2.5"/>
+    </svg>`),
+  },
+  dedus: {
+    name: "Дедус",
+    role: "Мудрый наставник",
+    emoji: "🤎",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#422006" stroke="#facc15" stroke-width="4"/>
+      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#92400e" stroke="#fde68a" stroke-width="2"/>
+      <path d="M40 44 L48 18 L56 36 L64 18 L72 36 L80 18 L84 44 Z" fill="#b45309"/>
+      <rect x="45" y="38" width="30" height="42" rx="14" fill="#fed7aa" stroke="#422006" stroke-width="2"/>
+      <rect x="46" y="48" width="12" height="8" rx="2" fill="#e0f2fe" stroke="#422006" stroke-width="1.8"/>
+      <rect x="62" y="48" width="12" height="8" rx="2" fill="#e0f2fe" stroke="#422006" stroke-width="1.8"/>
+      <path d="M50 66 Q60 72 70 66" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    </svg>`),
+  },
+  fire: {
+    name: "Файер",
+    role: "Турбо-моторчик",
+    emoji: "🔥",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#7f1d1d" stroke="#f97316" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#dc2626" stroke="#facc15" stroke-width="2"/>
+      <polygon points="36,48 48,18 60,36 72,18 84,48" fill="#ef4444" stroke="#facc15" stroke-width="2"/>
+      <rect x="45" y="40" width="30" height="40" rx="14" fill="#fed7aa" stroke="#7f1d1d" stroke-width="2"/>
+      <circle cx="53" cy="54" r="3.5" fill="#7f1d1d"/>
+      <circle cx="67" cy="54" r="3.5" fill="#7f1d1d"/>
+      <path d="M50 68 Q60 75 70 68" fill="none" stroke="#dc2626" stroke-width="2.5"/>
+    </svg>`),
+  },
+  igrek: {
+    name: "Игрек",
+    role: "Гений расчётов",
+    emoji: "💜",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#3b0764" stroke="#c084fc" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#7e22ce" stroke="#e9d5ff" stroke-width="2"/>
+      <rect x="44" y="24" width="32" height="22" rx="6" fill="#9333ea" stroke="#e9d5ff" stroke-width="2"/>
+      <rect x="45" y="40" width="30" height="40" rx="14" fill="#fed7aa" stroke="#3b0764" stroke-width="2"/>
+      <circle cx="52" cy="54" r="6" fill="#ffffff" stroke="#3b0764" stroke-width="2"/>
+      <circle cx="68" cy="54" r="6" fill="#ffffff" stroke="#3b0764" stroke-width="2"/>
+      <circle cx="52" cy="54" r="2.5" fill="#3b0764"/>
+      <circle cx="68" cy="54" r="2.5" fill="#3b0764"/>
+      <path d="M53 68 Q60 73 67 68" fill="none" stroke="#3b0764" stroke-width="2.2"/>
+    </svg>`),
+  },
+  verta: {
+    name: "Верта",
+    role: "Звезда мастерской",
+    emoji: "💛",
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#713f12" stroke="#fde047" stroke-width="4"/>
+      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#eab308" stroke="#ffffff" stroke-width="2"/>
+      <path d="M36 52 C38 22 82 22 84 52 Z" fill="#facc15"/>
+      <rect x="45" y="40" width="30" height="40" rx="14" fill="#fed7aa" stroke="#713f12" stroke-width="2"/>
+      <circle cx="53" cy="54" r="3.5" fill="#16a34a"/>
+      <circle cx="67" cy="54" r="3.5" fill="#16a34a"/>
+      <path d="M52 68 Q60 74 68 68" fill="none" stroke="#ca8a04" stroke-width="2.5"/>
+    </svg>`),
+  },
+};
 
 const fixies_theme: ThemePlugin = {
   id: "fixies",
@@ -34,7 +156,24 @@ const fixies_theme: ThemePlugin = {
     glowColor: "rgba(234,88,12,0.22)",
     fontFamily: "font-sans font-bold",
     fxClass: "tv-theme-fx--fixies",
-    customCss: `.tv-theme-fixies{background:#fffbeb}\n.tv-theme-fixies td[data-active-frame="true"]{background:rgba(2,132,199,.14);box-shadow:inset 0 0 0 1.5px #0284c7}\n.tv-theme-fixies [data-pin-state="fallen"]{animation:fxPinSpark .44s steps(2,end) 1}\n.tv-theme-fx--fixies{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}\n[data-quality="1"] .tv-theme-fx--fixies{display:none!important}\n[data-quality="2"] .tv-theme-fx--fixies{border:3px solid rgba(234,88,12,.5)}\n[data-quality="3"] .tv-theme-fx--fixies{border:3px solid rgba(2,132,199,.6);background-image:linear-gradient(rgba(2,132,199,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(2,132,199,.09) 1px,transparent 1px),radial-gradient(circle 4px at 20% 25%,transparent 46%,#ea580c 56%,transparent 70%),radial-gradient(circle 4px at 56% 66%,transparent 46%,#0284c7 56%,transparent 70%),radial-gradient(circle 4px at 84% 34%,transparent 46%,#facc15 56%,transparent 70%);background-size:32px 32px,32px 32px,256px 256px;opacity:.5}\n[data-quality="4"] .tv-theme-fx--fixies,[data-quality="5"] .tv-theme-fx--fixies,[data-quality="6"] .tv-theme-fx--fixies{border:3px solid rgba(234,88,12,.85);background-image:linear-gradient(rgba(2,132,199,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(2,132,199,.11) 1px,transparent 1px),radial-gradient(circle 5px at 18% 22%,transparent 44%,#fff 52%,#ea580c 64%,transparent 76%),radial-gradient(circle 5px at 54% 64%,transparent 44%,#fff 52%,#0284c7 64%,transparent 76%),radial-gradient(circle 4px at 82% 32%,transparent 44%,#fef9c3 52%,#facc15 64%,transparent 76%);background-size:32px 32px,32px 32px,256px 256px;opacity:.52}\n[data-quality="4"] .tv-theme-fx--fixies::before,[data-quality="5"] .tv-theme-fx--fixies::before,[data-quality="6"] .tv-theme-fx--fixies::before{content:"";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(20px 2.5px at 10% 18%,#fff 22%,#facc15 62%,transparent 76%),radial-gradient(16px 2px at 28% 44%,#fef9c3 26%,#ea580c 64%,transparent 78%),radial-gradient(24px 3px at 46% 68%,#fff 22%,#0284c7 62%,transparent 76%),radial-gradient(16px 2px at 64% 28%,#fef9c3 26%,#facc15 64%,transparent 78%),radial-gradient(20px 2.5px at 80% 82%,#fff 22%,#ea580c 62%,transparent 76%),radial-gradient(14px 2px at 92% 52%,#e0f2fe 26%,#0284c7 64%,transparent 78%);background-size:256px 256px;opacity:.62;animation:fxCurrent 2.4s linear infinite}\n[data-quality="5"] .tv-theme-fx--fixies,[data-quality="6"] .tv-theme-fx--fixies{border:4px solid #facc15}\n[data-quality="5"] .tv-theme-fx--fixies::after,[data-quality="6"] .tv-theme-fx--fixies::after{content:"";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 14px at 16% 26%,#fff 24%,#facc15 62%,transparent 76%),radial-gradient(14px 3px at 34% 68%,#fef9c3 26%,#ea580c 64%,transparent 76%),radial-gradient(3px 16px at 52% 20%,#fff 24%,#0284c7 62%,transparent 76%),radial-gradient(16px 3px at 70% 62%,#fef9c3 26%,#facc15 64%,transparent 76%),radial-gradient(3px 14px at 86% 32%,#fff 24%,#ea580c 62%,transparent 76%),radial-gradient(12px 2.5px at 94% 78%,#e0f2fe 26%,#0284c7 64%,transparent 76%);background-size:256px 256px;opacity:.55;animation:fxSparks 3.2s linear infinite}\n[data-quality="4"].tv-theme-fixies::after,[data-quality="5"].tv-theme-fixies::after,[data-quality="6"].tv-theme-fixies::after{content:"🔧 ТЫДЫЩ! ПОМОГАТОР ЗАРЯЖЕН! ⚡";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:10px;background:linear-gradient(90deg,#9a3412,#ea580c,#0284c7);border:2px solid #facc15;color:#fef3c7;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:fxBanner 18s ease-in-out infinite}\n@keyframes fxCurrent{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}\n@keyframes fxSparks{0%{transform:translate3d(-48px,48px,0)}100%{transform:translate3d(0,-16px,0)}}\n@keyframes fxBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}\n@keyframes fxPinSpark{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(-5px,2px,0) rotate(-16deg) scale(.86);opacity:.8}100%{transform:translate3d(0,0,0) rotate(-12deg) scale(.75);opacity:.4}}`,
+    customCss: [
+      ".tv-theme-fixies{background:#fffbeb}",
+      ".tv-theme-fixies td[data-active-frame=\"true\"]{background:rgba(2,132,199,.14);box-shadow:inset 0 0 0 1.5px #0284c7}",
+      ".tv-theme-fixies [data-pin-state=\"fallen\"]{animation:fxPinSpark .44s steps(2,end) 1}",
+      ".tv-theme-fx--fixies{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
+      "[data-quality=\"1\"] .tv-theme-fx--fixies{display:none!important}",
+      "[data-quality=\"2\"] .tv-theme-fx--fixies{border:3px solid rgba(234,88,12,.5)}",
+      "[data-quality=\"3\"] .tv-theme-fx--fixies{border:3px solid rgba(2,132,199,.6);background-image:linear-gradient(rgba(2,132,199,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(2,132,199,.09) 1px,transparent 1px),radial-gradient(circle 4px at 20% 25%,transparent 46%,#ea580c 56%,transparent 70%),radial-gradient(circle 4px at 56% 66%,transparent 46%,#0284c7 56%,transparent 70%),radial-gradient(circle 4px at 84% 34%,transparent 46%,#facc15 56%,transparent 70%);background-size:32px 32px,32px 32px,256px 256px;opacity:.5}",
+      "[data-quality=\"4\"] .tv-theme-fx--fixies,[data-quality=\"5\"] .tv-theme-fx--fixies,[data-quality=\"6\"] .tv-theme-fx--fixies{border:3px solid rgba(234,88,12,.85);background-image:linear-gradient(rgba(2,132,199,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(2,132,199,.11) 1px,transparent 1px),radial-gradient(circle 5px at 18% 22%,transparent 44%,#fff 52%,#ea580c 64%,transparent 76%),radial-gradient(circle 5px at 54% 64%,transparent 44%,#fff 52%,#0284c7 64%,transparent 76%),radial-gradient(circle 4px at 82% 32%,transparent 44%,#fef9c3 52%,#facc15 64%,transparent 76%);background-size:32px 32px,32px 32px,256px 256px;opacity:.52}",
+      "[data-quality=\"4\"] .tv-theme-fx--fixies::before,[data-quality=\"5\"] .tv-theme-fx--fixies::before,[data-quality=\"6\"] .tv-theme-fx--fixies::before{content:\"\";position:absolute;inset:0 -64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(20px 2.5px at 10% 18%,#fff 22%,#facc15 62%,transparent 76%),radial-gradient(16px 2px at 28% 44%,#fef9c3 26%,#ea580c 64%,transparent 78%),radial-gradient(24px 3px at 46% 68%,#fff 22%,#0284c7 62%,transparent 76%),radial-gradient(16px 2px at 64% 28%,#fef9c3 26%,#facc15 64%,transparent 78%),radial-gradient(20px 2.5px at 80% 82%,#fff 22%,#ea580c 62%,transparent 76%),radial-gradient(14px 2px at 92% 52%,#e0f2fe 26%,#0284c7 64%,transparent 78%);background-size:256px 256px;opacity:.62;animation:fxCurrent 2.4s linear infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--fixies,[data-quality=\"6\"] .tv-theme-fx--fixies{border:4px solid #facc15}",
+      "[data-quality=\"5\"] .tv-theme-fx--fixies::after,[data-quality=\"6\"] .tv-theme-fx--fixies::after{content:\"\";position:absolute;inset:-64px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 14px at 16% 26%,#fff 24%,#facc15 62%,transparent 76%),radial-gradient(14px 3px at 34% 68%,#fef9c3 26%,#ea580c 64%,transparent 76%),radial-gradient(3px 16px at 52% 20%,#fff 24%,#0284c7 62%,transparent 76%),radial-gradient(16px 3px at 70% 62%,#fef9c3 26%,#facc15 64%,transparent 76%),radial-gradient(3px 14px at 86% 32%,#fff 24%,#ea580c 62%,transparent 76%),radial-gradient(12px 2.5px at 94% 78%,#e0f2fe 26%,#0284c7 64%,transparent 76%);background-size:256px 256px;opacity:.55;animation:fxSparks 3.2s linear infinite}",
+      "[data-quality=\"4\"].tv-theme-fixies::after,[data-quality=\"5\"].tv-theme-fixies::after,[data-quality=\"6\"].tv-theme-fixies::after{content:\"🔧 ТЫДЫЩ! ПОМОГАТОР ЗАРЯЖЕН! ⚡\";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:10px;background:linear-gradient(90deg,#9a3412,#ea580c,#0284c7);border:2px solid #facc15;color:#fef3c7;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:fxBanner 18s ease-in-out infinite}",
+      "@keyframes fxCurrent{0%{transform:translate3d(-64px,0,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes fxSparks{0%{transform:translate3d(-48px,48px,0)}100%{transform:translate3d(0,-16px,0)}}",
+      "@keyframes fxBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}",
+      "@keyframes fxPinSpark{0%{transform:translate3d(0,0,0) scale(1);opacity:1}40%{transform:translate3d(-5px,2px,0) rotate(-16deg) scale(.86);opacity:.8}100%{transform:translate3d(0,0,0) rotate(-12deg) scale(.75);opacity:.4}}",
+    ].join("\n"),
   },
 
   idle: {
@@ -103,51 +242,95 @@ const fixies_theme: ThemePlugin = {
     },
     phrases: {
       good: [
-        "ТЫДЫЩ! {NAME} ПОЧИНИЛ СЧЁТ!",
-        "ГЕНИАЛЬНАЯ ИДЕЯ, {NAME}!",
-        "ВСЕ МЕХАНИЗМЫ РАБОТАЮТ, {NAME}!",
+        "СИМКА: ТЫДЫЩ! {NAME} ПОЧИНИЛ СЧЁТ ОДНИМ УДАРОМ!",
+        "ИГРЕК: ГЕНИАЛЬНАЯ ТРАЕКТОРИЯ РАСЧЁТА ОТ {NAME}!",
+        "ПАПУС: ВСЕ МЕХАНИЗМЫ РАБОТАЮТ НА 100%, {NAME}!",
+        "ФАЙЕР: ВОТ ЭТО ТУРБО-ЗАРЯД ОТ {NAME}!",
       ],
       bad: [
-        "ПОМОГАТОР ЗАРЯЖАЕТСЯ, {NAME}!",
-        "ПРОВЕРЬ КОНТАКТЫ И ПОВТОРИ, {NAME}!",
+        "НОЛИК: ОЙ-ОЙ, ПОМОГАТОР ЗАРЯЖАЕТСЯ, {NAME}!",
+        "ДЕДУС: ПРОВЕРЬ КОНТАКТЫ И ПРИЦЕЛЬСЯ ТОЧНЕЕ, {NAME}!",
+        "МАСЯ: НИЧЕГО СТРАШНОГО, {NAME}, СЕЙЧАС ВСЁ ПОПРАВИМ!",
       ],
       welcome: [
-        "ТЫДЫЩ! В КОМАНДУ ВСТУПАЕТ {NAME}!",
-        "НОВЫЙ МАСТЕР ПОМОГАТОРА — {NAME}!",
+        "СИМКА: ТЫДЫЩ! В КОМАНДУ ВСТУПАЕТ {NAME}!",
+        "НОЛИК: НОВЫЙ МАСТЕР ПОМОГАТОРА — {NAME}!",
       ],
       farewell: [
-        "ТЫДЫЩ! ОТЛИЧНАЯ РАБОТА, {NAME}!",
-        "ДО НОВОЙ ПОЧИНКИ КЕГЛЕЙ, {NAME}!",
+        "ДЕДУС: ТЫДЫЩ! ОТЛИЧНАЯ РАБОТА, {NAME}!",
+        "МАСЯ: ДО НОВОЙ ПОЧИНКИ КЕГЛЕЙ, {NAME}!",
       ],
       eliminated: [
-        "БАТАРЕЙКА СЕЛА У {NAME} · СПАСИБО ЗА ИГРУ!",
-        "ЗАДАНИЕ ДЛЯ {NAME} ВЫПОЛНЕНО!",
+        "НОЛИК: БАТАРЕЙКА СЕЛА У {NAME} · СПАСИБО ЗА ИГРУ!",
+        "ДЕДУС: ЗАДАНИЕ ДЛЯ {NAME} ВЫПОЛНЕНО!",
       ],
     },
   },
 
   mascots: [
     {
-      emoji: "🔧",
+      name: FIXIES_CAST.simka.name,
+      role: FIXIES_CAST.simka.role,
+      avatar: FIXIES_CAST.simka.avatar,
+      emoji: "🧡",
+      anim: "bounce",
+      quotes: ["Тыдыщ! {NAME} починит счёт одним страйком!", "А ну-ка, Помогатор и точный бросок, {NAME}!"],
+    },
+    {
+      name: FIXIES_CAST.nolik.name,
+      role: FIXIES_CAST.nolik.role,
+      avatar: FIXIES_CAST.nolik.avatar,
+      emoji: "💙",
+      anim: "jump-spin",
+      quotes: ["Ура-ура, {NAME}! Запускаем шар прямо в центр!"],
+    },
+    {
+      name: FIXIES_CAST.papus.name,
+      role: FIXIES_CAST.papus.role,
+      avatar: FIXIES_CAST.papus.avatar,
+      emoji: "💚",
+      anim: "salute",
+      quotes: ["Механизм дорожки настроен на победу {NAME}!"],
+    },
+    {
+      name: FIXIES_CAST.masya.name,
+      role: FIXIES_CAST.masya.role,
+      avatar: FIXIES_CAST.masya.avatar,
+      emoji: "💗",
+      anim: "sway",
+      quotes: ["Аккуратный разбег — и все кегли упадут, {NAME}!"],
+    },
+    {
+      name: FIXIES_CAST.dedus.name,
+      role: FIXIES_CAST.dedus.role,
+      avatar: FIXIES_CAST.dedus.avatar,
+      emoji: "🤎",
       anim: "float",
-      quotes: [
-        "Тыдыщ! {NAME} починит счёт одним страйком!",
-        "А ну-ка, отвёртку и точный бросок, {NAME}!",
-      ],
+      quotes: ["Большой-большой секрет страйка — спокойствие, {NAME}!"],
     },
     {
-      emoji: "⚙️",
+      name: FIXIES_CAST.fire.name,
+      role: FIXIES_CAST.fire.role,
+      avatar: FIXIES_CAST.fire.avatar,
+      emoji: "🔥",
       anim: "patrol",
-      quotes: [
-        "Механизм дорожки настроен на победу {NAME}!",
-      ],
+      quotes: ["Добавим скорости этому шару, {NAME}!"],
     },
     {
-      emoji: "💡",
+      name: FIXIES_CAST.igrek.name,
+      role: FIXIES_CAST.igrek.role,
+      avatar: FIXIES_CAST.igrek.avatar,
+      emoji: "💜",
       anim: "pulse",
-      quotes: [
-        "Лампочка гениальной идеи зажглась для {NAME}!",
-      ],
+      quotes: ["Угол входа 6 градусов — успех гарантирован, {NAME}!"],
+    },
+    {
+      name: FIXIES_CAST.verta.name,
+      role: FIXIES_CAST.verta.role,
+      avatar: FIXIES_CAST.verta.avatar,
+      emoji: "💛",
+      anim: "wobble",
+      quotes: ["Покажи самый красивый бросок в мастерской, {NAME}!"],
     },
   ],
 
@@ -164,6 +347,8 @@ const fixies_theme: ThemePlugin = {
       closedIcon: "💡",
       missIcon: "🔩",
       aimIcon: "🔧",
+      ball1Icon: "🔧",
+      ball2Icon: "⚙️",
       bonusIcon: "⚡",
       label: "⚙️ ТЫДЫЩ",
       labelColor: "text-[#fdba74]",
@@ -193,6 +378,35 @@ const fixies_theme: ThemePlugin = {
     rhythmStyle: "playful",
     tempoBpm: 128,
     scale: Array.of(440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66),
+    strikeJingle: {
+      notes: [440.0, 554.37, 659.25, 880.0, 659.25, 880.0],
+      durs: [0.1, 0.1, 0.12, 0.14, 0.11, 0.28],
+      wave: "triangle",
+      subWave: "sine",
+      slide: 1.03,
+    },
+    welcomeJingle: {
+      notes: [440.0, 587.33, 659.25, 880.0],
+      durs: [0.11, 0.11, 0.12, 0.24],
+      wave: "triangle",
+    },
+    missJingle: {
+      notes: [659.25, 587.33, 523.25, 440.0, 329.63],
+      durs: [0.1, 0.1, 0.11, 0.12, 0.24],
+      wave: "sine",
+    },
+    bgLoop: {
+      notes: [440.0, 659.25, 783.99, 659.25, 587.33, 659.25, 880.0, 659.25],
+      bass: [220.0, 220.0, 329.63, 329.63, 293.66, 293.66, 220.0, 220.0],
+      stepMs: 225,
+      wave: "triangle",
+    },
+    sfx: {
+      strike: "tydysh_zap",
+      spare: "pomogator_open",
+      miss: "battery_low",
+      foul: "gear_ratchet",
+    },
   },
 };
 

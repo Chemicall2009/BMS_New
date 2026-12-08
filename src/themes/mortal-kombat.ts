@@ -14,7 +14,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Скорпион",
     role: "Ниндзя преисподней",
     emoji: "🔥",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#140505" stroke="#f59e0b" stroke-width="4"/>
       <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#09090b" stroke="#facc15" stroke-width="2.5"/>
       <polygon points="44,80 60,104 76,80" fill="#facc15"/>
@@ -29,7 +29,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Саб-Зиро",
     role: "Мастер льда",
     emoji: "❄️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#081230" stroke="#38bdf8" stroke-width="4"/>
       <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#09090b" stroke="#38bdf8" stroke-width="2.5"/>
       <polygon points="44,80 60,104 76,80" fill="#0284c7"/>
@@ -44,7 +44,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Рейден",
     role: "Бог грома",
     emoji: "⚡",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#0f172a" stroke="#60a5fa" stroke-width="4"/>
       <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#f8fafc" stroke="#2563eb" stroke-width="2.5"/>
       <rect x="45" y="42" width="30" height="36" rx="12" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
@@ -57,7 +57,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Лю Кан",
     role: "Чемпион турнира",
     emoji: "🐉",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#450a0a" stroke="#ef4444" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
       <path d="M36 62 C36 24 84 24 84 62 Z" fill="#09090b"/>
@@ -72,7 +72,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Китана",
     role: "Принцесса Эдении",
     emoji: "🪭",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1e3a8a" stroke="#60a5fa" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
       <path d="M36 68 C36 24 84 24 84 68 Z" fill="#09090b"/>
@@ -86,7 +86,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Джонни Кейдж",
     role: "Звезда арены",
     emoji: "🕶️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#18181b" stroke="#f59e0b" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
       <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
@@ -99,7 +99,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Шао Кан",
     role: "Император",
     emoji: "💀",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#450a0a" stroke="#dc2626" stroke-width="4"/>
       <polygon points="36,42 22,22 44,34" fill="#e2e8f0" stroke="#09090b" stroke-width="2"/>
       <polygon points="84,42 98,22 76,34" fill="#e2e8f0" stroke="#09090b" stroke-width="2"/>
@@ -113,7 +113,7 @@ export const MORTAL_KOMBAT_CAST: Record<string, { name: string; role: string; em
     name: "Горо",
     role: "Принц шоканов",
     emoji: "💪",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#422006" stroke="#f59e0b" stroke-width="4"/>
       <ellipse cx="60" cy="62" rx="30" ry="26" fill="#d97706" stroke="#09090b" stroke-width="2.5"/>
       <path d="M52 36 L60 16 L68 36 Z" fill="#09090b"/>
@@ -355,32 +355,53 @@ const mortal_kombat_theme: ThemePlugin = {
   },
   audio: {
     leadWave: "sawtooth",
-    subWave: "sine",
+    subWave: "triangle",
     fx: "mk_gong",
-    reverbMix: 0.28,
+    reverbMix: 0.30,
     rhythmStyle: "action",
-    tempoBpm: 134,
-    scale: Array.of(220, 247, 262, 330, 349, 440, 494, 523),
+    tempoBpm: 120,
+    scale: Array.of(220.0, 246.94, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25),
     strikeJingle: {
-      notes: [220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66],
-      durs: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.14, 0.26],
+      notes: [
+        220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
+        261.63, 261.63, 329.63, 261.63, 392.0, 261.63, 329.63, 440.0,
+      ],
+      durs: [
+        0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.12, 0.12,
+        0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.13, 0.38,
+      ],
       wave: "sawtooth",
-      subWave: "square",
+      subWave: "sawtooth",
     },
     welcomeJingle: {
-      notes: [220.0, 261.63, 293.66, 329.63],
-      durs: [0.11, 0.11, 0.12, 0.24],
+      notes: [
+        220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
+        220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
+        261.63, 261.63, 329.63, 261.63, 392.0, 261.63, 329.63, 261.63,
+        261.63, 261.63, 329.63, 261.63, 392.0, 261.63, 329.63, 261.63,
+        196.0, 196.0, 246.94, 196.0, 261.63, 196.0, 293.66, 261.63,
+        196.0, 196.0, 246.94, 196.0, 261.63, 196.0, 293.66, 261.63,
+        174.61, 174.61, 220.0, 174.61, 261.63, 174.61, 261.63, 246.94,
+        220.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 440.0,
+      ],
+      durs: Array(63).fill(0.125).concat([0.45]),
       wave: "sawtooth",
     },
     missJingle: {
-      notes: [220.0, 196.0, 164.81, 110.0],
-      durs: [0.12, 0.12, 0.14, 0.28],
+      notes: [293.66, 261.63, 246.94, 220.0, 146.83, 110.0],
+      durs: [0.11, 0.11, 0.11, 0.13, 0.16, 0.34],
       wave: "sawtooth",
     },
     bgLoop: {
-      notes: [220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66],
-      bass: [110.0, 110.0, 130.81, 130.81, 146.83, 146.83, 110.0, 110.0],
-      stepMs: 215,
+      notes: [
+        220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
+        261.63, 261.63, 329.63, 261.63, 392.0, 261.63, 329.63, 261.63,
+      ],
+      bass: [
+        110.0, 110.0, 110.0, 110.0, 146.83, 146.83, 110.0, 110.0,
+        130.81, 130.81, 130.81, 130.81, 196.0, 196.0, 130.81, 130.81,
+      ],
+      stepMs: 205,
       wave: "sawtooth",
     },
     sfx: {

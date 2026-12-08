@@ -437,81 +437,123 @@ function playThemeSignatureJingle(
   );
   if (!notes || !notes.length) return;
 
+  const q = Math.max(1, Math.min(4, Math.round(Number(quality) || 3)));
+  // Градация инструментов: q=1 (8-бит) -> 2, q=2 (Ретро) -> 4, q=3 (Полифония) -> 6, q=4 (Ультра) -> 16
   const durs: number[] = themeJingle?.durs || (kind === "strike" && fallbackSig?.strikeDurs ? fallbackSig.strikeDurs : notes.map(() => 0.12));
-  const wave: OscillatorType = themeJingle?.wave || fallbackSig?.wave || pluginAudio?.leadWave || "triangle";
-  const subWave: OscillatorType = themeJingle?.subWave || fallbackSig?.subWave || pluginAudio?.subWave || "sine";
+  const baseWave: OscillatorType = q === 1 ? "square" : (themeJingle?.wave || fallbackSig?.wave || pluginAudio?.leadWave || "triangle");
+  const subWave: OscillatorType = q === 1 ? "triangle" : (themeJingle?.subWave || fallbackSig?.subWave || pluginAudio?.subWave || "sine");
   const slide: number | undefined = themeJingle?.slide;
   const isMk = themeId === "mortal-kombat" || pluginAudio?.fx === "mk_gong";
   const isMiniTrack = notes.length >= 24;
-  const isUltra = Number(quality) >= 4;
 
   try {
     const startT = ctx.currentTime + 0.02;
     const totalSec = durs.reduce((acc, d) => acc + (isMiniTrack ? d : d * 0.94), 0);
 
-    // Общий шумовой буфер для ударных инструментов (Snare + Hi-Hat)
+    // Мастер-компрессор для чистого плотного звучания на 6 и 16 инструментах
+    const masterOut = ctx.createDynamicsCompressor();
+    masterOut.threshold.setValueAtTime(-14, startT);
+    masterOut.knee.setValueAtTime(12, startT);
+    masterOut.ratio.setValueAtTime(4, startT);
+    masterOut.attack.setValueAtTime(0.005, startT);
+    masterOut.release.setValueAtTime(0.18, startT);
+    masterOut.connect(ctx.destination);
+
+    const makePan = (panVal: number): AudioNode => {
+      if (q >= 3 && typeof (ctx as any).createStereoPanner === "function") {
+        const p = ctx.createStereoPanner();
+        p.pan.setValueAtTime(Math.max(-1, Math.min(1, panVal)), startT);
+        p.connect(masterOut);
+        return p;
+      }
+      return masterOut;
+    };
+
+    const panL = makePan(-0.65);
+    const panR = makePan(0.65);
+    const panMidL = makePan(-0.35);
+    const panMidR = makePan(0.35);
+
+    // Шумовой буфер для ударных (q >= 3: Snare, q === 4: Closed + Open Hi-Hat)
     let noiseBuf: AudioBuffer | null = null;
-    if (isUltra || isMiniTrack) {
+    if (q >= 3) {
       const bufLen = Math.max(1, Math.floor(ctx.sampleRate * 0.25));
       noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
       const ch = noiseBuf.getChannelData(0);
       for (let i = 0; i < bufLen; i++) ch[i] = Math.random() * 2 - 1;
     }
 
-    // ─── ИНСТРУМЕНТЫ 1, 2, 3: Ударная установка (Kick + Snare + 16th Hi-Hat) ───
-    if (isUltra && (isMiniTrack || kind === "strike")) {
-      const beatStep = 0.5; // 120 BPM
+    // ─── УДАРНАЯ СЕКЦИЯ (q >= 2: Kick, q >= 3: Snare, q === 4: 6 ударных слоёв) ───
+    if (q >= 2 && (isMiniTrack || kind === "strike" || q === 4)) {
+      const beatStep = 0.5;
       const beats = Math.max(2, Math.floor(totalSec / beatStep));
       for (let b = 0; b < beats; b++) {
         const bt = startT + b * beatStep;
 
-        // 1) Sub Kick (плотная клубная бочка)
+        // Инструмент: Sub Kick 808 (q >= 2)
         const kOsc = ctx.createOscillator();
         const kGain = ctx.createGain();
         kOsc.type = "sine";
-        kOsc.frequency.setValueAtTime(145, bt);
-        kOsc.frequency.exponentialRampToValueAtTime(36, bt + 0.15);
+        kOsc.frequency.setValueAtTime(148, bt);
+        kOsc.frequency.exponentialRampToValueAtTime(35, bt + 0.16);
         kGain.gain.setValueAtTime(0.001, bt);
-        kGain.gain.exponentialRampToValueAtTime(0.24, bt + 0.008);
-        kGain.gain.exponentialRampToValueAtTime(0.0008, bt + 0.22);
+        kGain.gain.exponentialRampToValueAtTime(q === 4 ? 0.26 : 0.20, bt + 0.008);
+        kGain.gain.exponentialRampToValueAtTime(0.0008, bt + 0.23);
         kOsc.connect(kGain);
-        kGain.connect(ctx.destination);
+        kGain.connect(masterOut);
         kOsc.start(bt);
-        kOsc.stop(bt + 0.24);
+        kOsc.stop(bt + 0.25);
 
-        // 2) Snare Drum на 2-ю и 4-ю доли
-        if (b % 2 === 1 && noiseBuf) {
+        // Инструмент [7 в Ультра]: Punch Kick Click (q === 4)
+        if (q === 4) {
+          const cOsc = ctx.createOscillator();
+          const cGain = ctx.createGain();
+          cOsc.type = "triangle";
+          cOsc.frequency.setValueAtTime(1150, bt);
+          cOsc.frequency.exponentialRampToValueAtTime(160, bt + 0.035);
+          cGain.gain.setValueAtTime(0.11, bt);
+          cGain.gain.exponentialRampToValueAtTime(0.0008, bt + 0.045);
+          cOsc.connect(cGain);
+          cGain.connect(masterOut);
+          cOsc.start(bt);
+          cOsc.stop(bt + 0.05);
+        }
+
+        // Инструмент [5 в Полифонии / 8-9 в Ультра]: Snare Noise + Snare Body (q >= 3)
+        if (q >= 3 && b % 2 === 1 && noiseBuf) {
           const sSrc = ctx.createBufferSource();
           sSrc.buffer = noiseBuf;
           const sFilter = ctx.createBiquadFilter();
           sFilter.type = "bandpass";
-          sFilter.frequency.setValueAtTime(1800, bt);
+          sFilter.frequency.setValueAtTime(1850, bt);
           sFilter.Q.setValueAtTime(1.1, bt);
           const sGain = ctx.createGain();
           sGain.gain.setValueAtTime(0.001, bt);
-          sGain.gain.exponentialRampToValueAtTime(0.13, bt + 0.006);
-          sGain.gain.exponentialRampToValueAtTime(0.0008, bt + 0.16);
+          sGain.gain.exponentialRampToValueAtTime(0.14, bt + 0.006);
+          sGain.gain.exponentialRampToValueAtTime(0.0008, bt + 0.17);
           sSrc.connect(sFilter);
           sFilter.connect(sGain);
-          sGain.connect(ctx.destination);
+          sGain.connect(masterOut);
           sSrc.start(bt);
-          sSrc.stop(bt + 0.18);
+          sSrc.stop(bt + 0.19);
 
-          const sBody = ctx.createOscillator();
-          const sBodyGain = ctx.createGain();
-          sBody.type = "triangle";
-          sBody.frequency.setValueAtTime(195, bt);
-          sBody.frequency.exponentialRampToValueAtTime(95, bt + 0.09);
-          sBodyGain.gain.setValueAtTime(0.11, bt);
-          sBodyGain.gain.exponentialRampToValueAtTime(0.0008, bt + 0.11);
-          sBody.connect(sBodyGain);
-          sBodyGain.connect(ctx.destination);
-          sBody.start(bt);
-          sBody.stop(bt + 0.12);
+          if (q === 4) {
+            const sBody = ctx.createOscillator();
+            const sBodyGain = ctx.createGain();
+            sBody.type = "triangle";
+            sBody.frequency.setValueAtTime(200, bt);
+            sBody.frequency.exponentialRampToValueAtTime(92, bt + 0.09);
+            sBodyGain.gain.setValueAtTime(0.12, bt);
+            sBodyGain.gain.exponentialRampToValueAtTime(0.0008, bt + 0.11);
+            sBody.connect(sBodyGain);
+            sBodyGain.connect(masterOut);
+            sBody.start(bt);
+            sBody.stop(bt + 0.12);
+          }
         }
 
-        // 3) 16th-note Hi-Hat (4 удара на четверть)
-        if (noiseBuf) {
+        // Инструменты [10-11 в Ультра]: Closed Hi-Hat + Open Hi-Hat (q === 4)
+        if (q === 4 && noiseBuf) {
           for (let h = 0; h < 4; h++) {
             const ht = bt + h * 0.125;
             if (ht > startT + totalSec) break;
@@ -519,23 +561,23 @@ function playThemeSignatureJingle(
             hSrc.buffer = noiseBuf;
             const hFilter = ctx.createBiquadFilter();
             hFilter.type = "highpass";
-            hFilter.frequency.setValueAtTime(7500, ht);
-            const hGain = ctx.createGain();
             const isOpen = h === 2;
+            hFilter.frequency.setValueAtTime(isOpen ? 6200 : 8200, ht);
+            const hGain = ctx.createGain();
             hGain.gain.setValueAtTime(0.001, ht);
-            hGain.gain.exponentialRampToValueAtTime(isOpen ? 0.055 : 0.032, ht + 0.003);
-            hGain.gain.exponentialRampToValueAtTime(0.0005, ht + (isOpen ? 0.09 : 0.04));
+            hGain.gain.exponentialRampToValueAtTime(isOpen ? 0.06 : 0.035, ht + 0.003);
+            hGain.gain.exponentialRampToValueAtTime(0.0005, ht + (isOpen ? 0.095 : 0.04));
             hSrc.connect(hFilter);
             hFilter.connect(hGain);
-            hGain.connect(ctx.destination);
+            hGain.connect(isOpen ? panMidR : panMidL);
             hSrc.start(ht);
-            hSrc.stop(ht + 0.1);
+            hSrc.stop(ht + 0.105);
           }
         }
       }
     }
 
-    // ─── ИНСТРУМЕНТЫ 4..8: Бас, Стерео SuperSaw L/R, Силовая Квинта, Октавный Арпеджиатор ───
+    // ─── МЕЛОДИЧЕСКИЕ И ГАРМОНИЧЕСКИЕ ИНСТРУМЕНТЫ (2 / 4 / 6 / 16 голосов) ───
     let t = startT;
     notes.forEach((freq, idx) => {
       const dur = durs[idx] || 0.125;
@@ -543,76 +585,148 @@ function playThemeSignatureJingle(
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.Q.setValueAtTime(isMk ? 5.2 : 2.4, t);
-      filter.frequency.setValueAtTime(isUltra ? 3400 : 2400, t);
-      filter.frequency.exponentialRampToValueAtTime(isMk ? 720 : 950, t + dur);
+      filter.Q.setValueAtTime(q === 1 ? 0.7 : isMk ? 5.2 : 2.5, t);
+      filter.frequency.setValueAtTime(q === 1 ? 4200 : q === 4 ? 3800 : 2500, t);
+      filter.frequency.exponentialRampToValueAtTime(q === 1 ? 2600 : isMk ? 760 : 980, t + dur);
 
       const masterGain = ctx.createGain();
-      const peakGain = kind === "strike" ? 0.13 : isMiniTrack ? 0.105 : 0.10;
+      const peakGain = q === 1 ? 0.12 : q === 2 ? 0.11 : q === 3 ? 0.10 : 0.095;
       masterGain.gain.setValueAtTime(0.001, t);
       masterGain.gain.exponentialRampToValueAtTime(peakGain, t + 0.01);
       masterGain.gain.exponentialRampToValueAtTime(0.0008, t + dur * 0.95);
+
       filter.connect(masterGain);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(masterOut);
 
-      // 4) Октавный басовый синтезатор
-      const bassOsc = ctx.createOscillator();
-      bassOsc.type = subWave;
-      bassOsc.frequency.setValueAtTime(freq * 0.5, t);
-      bassOsc.connect(filter);
-      bassOsc.start(t);
-      bassOsc.stop(t + dur + 0.01);
+      // [1] Главный лид (все режимы: q >= 1)
+      const lead1 = ctx.createOscillator();
+      lead1.type = baseWave;
+      lead1.frequency.setValueAtTime(freq, t);
+      if (q >= 2) lead1.detune.setValueAtTime(q === 4 ? -12 : -6, t);
+      if (slide && slide > 0) lead1.frequency.exponentialRampToValueAtTime(freq * slide, t + dur * 0.85);
+      
+      if (q >= 3) {
+        const gL = ctx.createGain();
+        gL.gain.setValueAtTime(peakGain * 0.72, t);
+        gL.gain.exponentialRampToValueAtTime(0.0008, t + dur * 0.95);
+        lead1.connect(gL);
+        gL.connect(panL);
+      } else {
+        lead1.connect(filter);
+      }
+      lead1.start(t);
+      lead1.stop(t + dur + 0.01);
 
-      // 5) SuperSaw Lead L (-11 cents)
-      const leadL = ctx.createOscillator();
-      leadL.type = wave;
-      leadL.frequency.setValueAtTime(freq, t);
-      leadL.detune.setValueAtTime(isUltra ? -11 : -4, t);
-      if (slide && slide > 0) leadL.frequency.exponentialRampToValueAtTime(freq * slide, t + dur * 0.85);
-      leadL.connect(filter);
-      leadL.start(t);
-      leadL.stop(t + dur + 0.01);
+      // [2] Басовый синтезатор (-1 октава, все режимы: q >= 1)
+      const bass1 = ctx.createOscillator();
+      bass1.type = subWave;
+      bass1.frequency.setValueAtTime(freq * 0.5, t);
+      bass1.connect(filter);
+      bass1.start(t);
+      bass1.stop(t + dur + 0.01);
 
-      // 6) SuperSaw Lead R (+11 cents)
-      const leadR = ctx.createOscillator();
-      leadR.type = wave;
-      leadR.frequency.setValueAtTime(freq, t);
-      leadR.detune.setValueAtTime(isUltra ? 11 : 4, t);
-      if (slide && slide > 0) leadR.frequency.exponentialRampToValueAtTime(freq * slide, t + dur * 0.85);
-      leadR.connect(filter);
-      leadR.start(t);
-      leadR.stop(t + dur + 0.01);
+      // [4] Второй расстроенный лид R (+6¢ / +12¢, Ретро / Полифония / Ультра: q >= 2)
+      if (q >= 2) {
+        const lead2 = ctx.createOscillator();
+        lead2.type = baseWave;
+        lead2.frequency.setValueAtTime(freq, t);
+        lead2.detune.setValueAtTime(q === 4 ? 12 : 6, t);
+        if (slide && slide > 0) lead2.frequency.exponentialRampToValueAtTime(freq * slide, t + dur * 0.85);
+        
+        if (q >= 3) {
+          const gR = ctx.createGain();
+          gR.gain.setValueAtTime(peakGain * 0.72, t);
+          gR.gain.exponentialRampToValueAtTime(0.0008, t + dur * 0.95);
+          lead2.connect(gR);
+          gR.connect(panR);
+        } else {
+          lead2.connect(filter);
+        }
+        lead2.start(t);
+        lead2.stop(t + dur + 0.01);
+      }
 
-      if (isUltra) {
-        // 7) Силовая квинта / оркестровый пэд (+7 полутонов = ×1.498)
+      // [6] Силовая квинта (+7 полутонов = ×1.4983, Полифония и Ультра: q >= 3)
+      if (q >= 3) {
         const fifthOsc = ctx.createOscillator();
         const fifthGain = ctx.createGain();
         fifthOsc.type = "triangle";
         fifthOsc.frequency.setValueAtTime(freq * 1.4983, t);
-        fifthGain.gain.setValueAtTime(0.45, t);
+        fifthGain.gain.setValueAtTime(0.48, t);
         fifthOsc.connect(fifthGain);
         fifthGain.connect(filter);
         fifthOsc.start(t);
         fifthOsc.stop(t + dur + 0.01);
+      }
 
-        // 8) Октавный арпеджиатор / кристальный колокольчик (+1 октава на сильных долях)
+      // ─── ДОПОЛНИТЕЛЬНЫЕ 6 ГОЛОСОВ ТОЛЬКО В РЕЖИМЕ УЛЬТРА (q === 4 -> итого 16 инструментов) ───
+      if (q === 4) {
+        // [12] Инфра-саб бас (-2 октавы, синус)
+        const infraBass = ctx.createOscillator();
+        const infraGain = ctx.createGain();
+        infraBass.type = "sine";
+        infraBass.frequency.setValueAtTime(freq * 0.25, t);
+        infraGain.gain.setValueAtTime(0.55, t);
+        infraBass.connect(infraGain);
+        infraGain.connect(filter);
+        infraBass.start(t);
+        infraBass.stop(t + dur + 0.01);
+
+        // [13] Центральный плотный лид (triangle)
+        const centerLead = ctx.createOscillator();
+        const centerGain = ctx.createGain();
+        centerLead.type = "triangle";
+        centerLead.frequency.setValueAtTime(freq, t);
+        centerGain.gain.setValueAtTime(0.42, t);
+        centerLead.connect(centerGain);
+        centerGain.connect(filter);
+        centerLead.start(t);
+        centerLead.stop(t + dur + 0.01);
+
+        // [14] Минорная/мажорная терция (×1.1892) для объёмного аккорда
+        const thirdOsc = ctx.createOscillator();
+        const thirdGain = ctx.createGain();
+        thirdOsc.type = "sine";
+        thirdOsc.frequency.setValueAtTime(freq * 1.1892, t);
+        thirdGain.gain.setValueAtTime(0.001, t);
+        thirdGain.gain.exponentialRampToValueAtTime(0.042, t + 0.015);
+        thirdGain.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.9);
+        thirdOsc.connect(thirdGain);
+        thirdGain.connect(panMidL);
+        thirdOsc.start(t);
+        thirdOsc.stop(t + dur + 0.01);
+
+        // [15] Октавный арпеджиатор (+1 октава)
+        const octArp = ctx.createOscillator();
+        const octGain = ctx.createGain();
+        octArp.type = "sine";
+        octArp.frequency.setValueAtTime(freq * 2.0, t);
+        octGain.gain.setValueAtTime(0.001, t);
+        octGain.gain.exponentialRampToValueAtTime(idx % 2 === 0 ? 0.055 : 0.032, t + 0.008);
+        octGain.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.85);
+        octArp.connect(octGain);
+        octGain.connect(panMidR);
+        octArp.start(t);
+        octArp.stop(t + dur + 0.01);
+
+        // [16] Кристальный верхний колокольчик (+2 октавы / квинта ×3.0)
         if (idx % 2 === 0 || isLast) {
-          const octOsc = ctx.createOscillator();
-          const octGain = ctx.createGain();
-          octOsc.type = "sine";
-          octOsc.frequency.setValueAtTime(freq * 2.0, t);
-          octGain.gain.setValueAtTime(0.001, t);
-          octGain.gain.exponentialRampToValueAtTime(0.055, t + 0.008);
-          octGain.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.85);
-          octOsc.connect(octGain);
-          octGain.connect(ctx.destination);
-          octOsc.start(t);
-          octOsc.stop(t + dur + 0.01);
+          const bellOsc = ctx.createOscillator();
+          const bellGain = ctx.createGain();
+          bellOsc.type = "sine";
+          bellOsc.frequency.setValueAtTime(freq * 3.0, t);
+          bellGain.gain.setValueAtTime(0.001, t);
+          bellGain.gain.exponentialRampToValueAtTime(0.028, t + 0.006);
+          bellGain.gain.exponentialRampToValueAtTime(0.0004, t + dur * 0.75);
+          bellOsc.connect(bellGain);
+          bellGain.connect(masterOut);
+          bellOsc.start(t);
+          bellOsc.stop(t + dur + 0.01);
         }
       }
 
-      // Финальный бронзовый шаолиньский гонг МК
-      if (isMk && isLast) {
+      // Шаолиньский гонг в финале джинглов Mortal Kombat (q >= 3)
+      if (isMk && isLast && q >= 3) {
         [146.83, 211.0, 298.5, 412.0, 587.33].forEach((gFreq, gIdx) => {
           const gOsc = ctx.createOscillator();
           const gGain = ctx.createGain();
@@ -623,7 +737,7 @@ function playThemeSignatureJingle(
           gGain.gain.exponentialRampToValueAtTime(0.095 / (gIdx + 1), t + 0.015);
           gGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.95);
           gOsc.connect(gGain);
-          gGain.connect(ctx.destination);
+          gGain.connect(masterOut);
           gOsc.start(t);
           gOsc.stop(t + 1.0);
         });

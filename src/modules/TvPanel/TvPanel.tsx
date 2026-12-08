@@ -1402,10 +1402,18 @@ function NewGameWelcomeOverlay({
   const onCloseRef = React.useRef(onClose);
   React.useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   React.useEffect(() => {
+    try {
+      tvSounds.unlock().then(() => {
+        tvSounds.setTheme(themeId);
+        tvSounds.welcome(themeId);
+      }).catch(() => {
+        try { tvSounds.welcome(themeId); } catch {}
+      });
+    } catch {}
     const _sec = Math.max(5, Math.min(60, Number(durationSec) || 12));
     const t = setTimeout(() => onCloseRef.current(), _sec * 1000);
     return () => clearTimeout(t);
-  }, [durationSec]);
+  }, [durationSec, themeId]);
 
   const safeTone = tone === "adult" ? "adult" : tone === "kids" ? "kids" : "standard";
   const tCfg = THEMES[themeId] || THEMES["modern-dark"];
@@ -2680,6 +2688,7 @@ React.useEffect(() => {
           welcomeShownRef.current.add(_ts);
           console.log("[TV] NEW_GAME_START — polling path (ts=", _ts, "age=", Math.round(_age), "s)");
           setWelcomeData(evt.data);
+          try { const wt = String(l?.theme || evt.data?.theme || activeThemeId || "modern-dark"); tvSounds.setTheme(wt); tvSounds.welcome(wt); } catch {}
         }
       } catch {}
     };
@@ -2777,6 +2786,7 @@ React.useEffect(() => {
               welcomeShownRef.current.add(Math.floor(Date.now() / 1000));
               console.log("[TV] NEW_GAME_START — WS path (deduped)");
               setWelcomeData(d.data);
+              try { const wt = String(d.data?.theme || (lane as any)?.theme || activeThemeId || "modern-dark"); tvSounds.setTheme(wt); tvSounds.welcome(wt); } catch {}
               return;
             }
           }
@@ -4452,10 +4462,10 @@ React.useEffect(() => {
       )}
 
 
-      {audioLocked && (
+      {audioBlocked && (
         <button
           type="button"
-          onClick={() => tvSounds.unlock().then(() => setAudioLocked(false)).catch(() => {})}
+          onClick={async () => { try { await tvSounds.unlock(); const c = (tvSounds as any)?.ctx; if (c && c.state === "suspended") await c.resume(); setAudioBlocked(false); tvSounds.welcome(activeThemeId || "modern-dark"); } catch {} }}
           className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 rounded-full bg-amber-500 text-slate-950 font-black text-sm shadow-2xl border-2 border-white animate-bounce cursor-pointer"
         >
           <span>🔇</span>

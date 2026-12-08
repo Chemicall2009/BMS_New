@@ -143,7 +143,41 @@ const kids_pop_theme: ThemePlugin = {
     fallEffect: "sparks",
   },
   audio: {
-    leadWave: "triangle", subWave: "sine", fx: "cartoon_boing", reverbMix: 0.14, rhythmStyle: "playful", tempoBpm: 122, scale: Array.of(523,587,659,784,880,1047,1175,1319),
+    leadWave: "triangle",
+    subWave: "sine",
+    fx: "cartoon_boing",
+    reverbMix: 0.20,
+    rhythmStyle: "playful",
+    tempoBpm: 122,
+    scale: Array.of(523.0, 587.0, 659.0, 784.0, 880.0, 1047.0, 1175.0, 1319.0),
+    strikeJingle: {
+      notes: [523.0, 659.0, 880.0, 1047.0, 1319.0, 1047.0, 880.0, 659.0],
+      durs: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.3],
+      wave: "triangle",
+      subWave: "sine",
+    },
+    welcomeJingle: {
+      notes: [523.0, 659.0, 880.0, 1175.0, 1319.0, 1175.0, 880.0, 659.0, 523.0, 659.0, 880.0, 1047.0, 1319.0, 1047.0, 880.0, 659.0, 523.0, 784.0, 1047.0, 1319.0, 587.0, 1319.0, 1047.0, 784.0, 523.0, 659.0, 880.0, 1175.0, 1319.0, 1175.0, 880.0, 659.0],
+      durs: [0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.42],
+      wave: "triangle",
+    },
+    missJingle: {
+      notes: [784.0, 659.0, 587.0, 523.0],
+      durs: [0.11, 0.11, 0.11, 0.26],
+      wave: "sine",
+    },
+    bgLoop: {
+      notes: [523.0, 659.0, 880.0, 1175.0, 1319.0, 1175.0, 880.0, 659.0, 523.0, 659.0, 880.0, 1047.0, 1319.0, 1047.0, 880.0, 659.0],
+      bass: [261.5, 329.5, 440.0, 587.5, 659.5, 587.5, 440.0, 329.5, 261.5, 329.5, 440.0, 523.5, 659.5, 523.5, 440.0, 329.5],
+      stepMs: 197,
+      wave: "triangle",
+    },
+    sfx: {
+      strike: "kids-pop_strike",
+      spare: "kids-pop_spare",
+      miss: "kids-pop_miss",
+      foul: "kids-pop_foul",
+    },
   },
 };
 export default kids_pop_theme;

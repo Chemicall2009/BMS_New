@@ -1,8 +1,8 @@
 /**
  * ═══ ТЕМА BoWSys v5.33+ · «Mortal Kombat» ULTRA+ ═══
- * Все 11 компонентов самодостаточны внутри файла:
+ * Все 11 компонентов самодостаточны внутри этого файла:
  * 8 бойцов с векторными портретами, огонь и клинки арены,
- * техно-джинглы и гонг Mortal Kombat прямо в блоке audio, пиндек и индикатор шаров.
+ * легендарный стартовый трек и гонг Mortal Kombat прямо в блоке audio, пиндек и индикатор шаров.
  */
 import type { ThemePlugin } from "./types";
 
@@ -132,6 +132,7 @@ const mortal_kombat_theme: ThemePlugin = {
   styleLabel: "ULTRA+",
   emoji: "🐉",
   previewBg: "linear-gradient(135deg,#090505 0%,#991b1b 55%,#f59e0b 100%)",
+
   board: {
     bg: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",
     headerBg: "bg-[#140505]/95 text-amber-100 border-b-2 border-red-600",
@@ -172,6 +173,7 @@ const mortal_kombat_theme: ThemePlugin = {
       "@keyframes mkPinBurn{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(0,-6px,0) rotate(16deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(12deg) scale(.75);opacity:.38}}",
     ].join("\n"),
   },
+
   idle: {
     bgClass: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",
     textClass: "text-amber-400",
@@ -180,7 +182,9 @@ const mortal_kombat_theme: ThemePlugin = {
     phase2: "ИСПЫТАЙ СВОЮ СИЛУ!",
     cta: "Покажи сокрушительный удар!",
   },
+
   standby: { color: "#dc2626", rgb: "220,38,38", second: "#f59e0b", gradient: "from-red-600 via-orange-600 to-amber-400" },
+
   welcome: {
     title: "ИСПЫТАЙ СВОЮ СИЛУ · РАУНД 1 — В БОЙ!",
     subtitle: "Арена огня открыта · Покажи сокрушительное комбо!",
@@ -189,6 +193,7 @@ const mortal_kombat_theme: ThemePlugin = {
     glowColor: "rgba(245,158,11,0.75)",
     emojis: ["🐉", "🔥", "⚔️", "💀"],
   },
+
   postGame: {
     bg: "bg-gradient-to-br from-[#090404] via-[#260707] to-[#120704]",
     trophy: "🐉",
@@ -197,6 +202,7 @@ const mortal_kombat_theme: ThemePlugin = {
     winnerBadge: "🐉 ЧЕМПИОН ТУРНИРА",
     titleClass: "text-amber-400",
   },
+
   banners: {
     border: "#dc2626",
     glow: "rgba(245,158,11,0.75)",
@@ -253,6 +259,7 @@ const mortal_kombat_theme: ThemePlugin = {
       ],
     },
   },
+
   mascots: [
     {
       name: MORTAL_KOMBAT_CAST.scorpion.name,
@@ -319,6 +326,7 @@ const mortal_kombat_theme: ThemePlugin = {
       quotes: ["Сокруши пирамиду кеглей одним ударом!"],
     },
   ],
+
   ballIndicator: {
     style: "mk-dragon",
     custom: {
@@ -340,6 +348,7 @@ const mortal_kombat_theme: ThemePlugin = {
       shape: "rounded-xl",
     },
   },
+
   pinDeck: {
     standFill: "#fef3c7",
     standStroke: "#dc2626",
@@ -353,6 +362,7 @@ const mortal_kombat_theme: ThemePlugin = {
     strikeText: "🐉 СОКРУШИТЕЛЬНЫЙ СТРАЙК!",
     fallEffect: "sparks",
   },
+
   audio: {
     leadWave: "sawtooth",
     subWave: "triangle",
@@ -361,9 +371,11 @@ const mortal_kombat_theme: ThemePlugin = {
     rhythmStyle: "action",
     tempoBpm: 120,
     scale: Array.of(220.0, 246.94, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25),
+    
+    // Легендарный стартовый трек (Techno Syndrome vibe)
     strikeJingle: {
       notes: [
-        220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
+        220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66, 
         261.63, 261.63, 329.63, 261.63, 392.0, 261.63, 329.63, 440.0,
       ],
       durs: [
@@ -373,25 +385,33 @@ const mortal_kombat_theme: ThemePlugin = {
       wave: "sawtooth",
       subWave: "sawtooth",
     },
+
+    // Полноценная 8-секундная тема приветствия (Welcome Jingle)
     welcomeJingle: {
       notes: [
+        // Часть 1: Напряжение (Low Riff)
         220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
         220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
+        // Часть 2: Нарастание (Build-up)
         261.63, 261.63, 329.63, 261.63, 392.0, 261.63, 329.63, 261.63,
         261.63, 261.63, 329.63, 261.63, 392.0, 261.63, 329.63, 261.63,
+        // Часть 3: Кульминация (High Energy)
         196.0, 196.0, 246.94, 196.0, 261.63, 196.0, 293.66, 261.63,
         196.0, 196.0, 246.94, 196.0, 261.63, 196.0, 293.66, 261.63,
         174.61, 174.61, 220.0, 174.61, 261.63, 174.61, 261.63, 246.94,
+        // Финал: Гонг (The Gong)
         220.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 440.0,
       ],
-      durs: Array(63).fill(0.125).concat([0.45]),
+      durs: Array(63).fill(0.125).concat([0.45]), // Ровные доли + длинный финал
       wave: "sawtooth",
     },
+
     missJingle: {
       notes: [293.66, 261.63, 246.94, 220.0, 146.83, 110.0],
       durs: [0.11, 0.11, 0.11, 0.13, 0.16, 0.34],
       wave: "sawtooth",
     },
+
     bgLoop: {
       notes: [
         220.0, 220.0, 261.63, 220.0, 293.66, 220.0, 329.63, 293.66,
@@ -404,6 +424,7 @@ const mortal_kombat_theme: ThemePlugin = {
       stepMs: 205,
       wave: "sawtooth",
     },
+
     sfx: {
       strike: "mk_gong_strike",
       spare: "scorpion_spear",
@@ -412,4 +433,5 @@ const mortal_kombat_theme: ThemePlugin = {
     },
   },
 };
+
 export default mortal_kombat_theme;

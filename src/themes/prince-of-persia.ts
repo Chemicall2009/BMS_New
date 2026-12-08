@@ -143,7 +143,41 @@ const prince_of_persia_theme: ThemePlugin = {
     fallEffect: "sparks",
   },
   audio: {
-    leadWave: "sine", subWave: "triangle", fx: "persia_sands", reverbMix: 0.24, rhythmStyle: "oriental", tempoBpm: 114, scale: Array.of(294,311,370,392,440,466,587,740),
+    leadWave: "sine",
+    subWave: "triangle",
+    fx: "persia_sands",
+    reverbMix: 0.20,
+    rhythmStyle: "oriental",
+    tempoBpm: 114,
+    scale: Array.of(294.0, 311.0, 370.0, 392.0, 440.0, 466.0, 587.0, 740.0),
+    strikeJingle: {
+      notes: [294.0, 370.0, 440.0, 466.0, 740.0, 466.0, 440.0, 370.0],
+      durs: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.3],
+      wave: "sine",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [294.0, 370.0, 440.0, 466.0, 740.0, 466.0, 440.0, 370.0, 294.0, 370.0, 440.0, 587.0, 740.0, 587.0, 440.0, 370.0, 294.0, 370.0, 440.0, 466.0, 740.0, 311.0, 740.0, 466.0, 440.0, 466.0, 740.0, 311.0, 392.0, 311.0, 740.0, 466.0],
+      durs: [0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.211, 0.42],
+      wave: "sine",
+    },
+    missJingle: {
+      notes: [392.0, 370.0, 311.0, 294.0],
+      durs: [0.11, 0.11, 0.11, 0.26],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [294.0, 370.0, 440.0, 466.0, 740.0, 466.0, 440.0, 370.0, 294.0, 370.0, 440.0, 587.0, 740.0, 587.0, 440.0, 370.0],
+      bass: [147.0, 185.0, 220.0, 233.0, 370.0, 233.0, 220.0, 185.0, 147.0, 185.0, 220.0, 293.5, 370.0, 293.5, 220.0, 185.0],
+      stepMs: 211,
+      wave: "sine",
+    },
+    sfx: {
+      strike: "prince-of-persia_strike",
+      spare: "prince-of-persia_spare",
+      miss: "prince-of-persia_miss",
+      foul: "prince-of-persia_foul",
+    },
   },
 };
 export default prince_of_persia_theme;

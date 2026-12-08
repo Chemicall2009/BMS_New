@@ -121,9 +121,41 @@ const cyberpunk_neon_theme: ThemePlugin = {
     strikeText: "⚡ СИСТЕМА ВЗЛОМАНА!", fallEffect: "glitch",
   },
   audio: {
-    leadWave: "sawtooth", subWave: "sine", fx: "laser_zap",
-    reverbMix: 0.28, rhythmStyle: "synth", tempoBpm: 128,
-    scale: Array.of(220,277.18,329.63,440,554.37,659.25,880,1108.73),
+    leadWave: "sawtooth",
+    subWave: "sine",
+    fx: "laser_zap",
+    reverbMix: 0.20,
+    rhythmStyle: "synth",
+    tempoBpm: 128,
+    scale: Array.of(220.0, 277.18, 329.63, 440.0, 554.37, 659.25, 880.0, 1108.73),
+    strikeJingle: {
+      notes: [220.0, 329.63, 554.37, 659.25, 1108.73, 659.25, 554.37, 329.63],
+      durs: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.3],
+      wave: "sawtooth",
+      subWave: "sine",
+    },
+    welcomeJingle: {
+      notes: [220.0, 329.63, 554.37, 659.25, 1108.73, 659.25, 554.37, 329.63, 220.0, 329.63, 554.37, 880.0, 1108.73, 880.0, 554.37, 329.63, 220.0, 329.63, 554.37, 659.25, 1108.73, 277.18, 1108.73, 659.25, 554.37, 659.25, 1108.73, 277.18, 440.0, 277.18, 1108.73, 659.25],
+      durs: [0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.188, 0.42],
+      wave: "sawtooth",
+    },
+    missJingle: {
+      notes: [440.0, 329.63, 277.18, 220.0],
+      durs: [0.11, 0.11, 0.11, 0.26],
+      wave: "sine",
+    },
+    bgLoop: {
+      notes: [220.0, 329.63, 554.37, 659.25, 1108.73, 659.25, 554.37, 329.63, 220.0, 329.63, 554.37, 880.0, 1108.73, 880.0, 554.37, 329.63],
+      bass: [110.0, 164.81, 277.19, 329.62, 554.37, 329.62, 277.19, 164.81, 110.0, 164.81, 277.19, 440.0, 554.37, 440.0, 277.19, 164.81],
+      stepMs: 188,
+      wave: "sawtooth",
+    },
+    sfx: {
+      strike: "cyberpunk-neon_strike",
+      spare: "cyberpunk-neon_spare",
+      miss: "cyberpunk-neon_miss",
+      foul: "cyberpunk-neon_foul",
+    },
   },
 };
 export default cyberpunk_neon_theme;

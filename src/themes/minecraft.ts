@@ -143,7 +143,41 @@ const minecraft_theme: ThemePlugin = {
     fallEffect: "shatter",
   },
   audio: {
-    leadWave: "square", subWave: "triangle", fx: "craft_xp", reverbMix: 0.14, rhythmStyle: "arcade", tempoBpm: 120, scale: Array.of(261.63,329.63,392.0,523.25,659.25,783.99,1046.5,1318.5),
+    leadWave: "square",
+    subWave: "triangle",
+    fx: "craft_xp",
+    reverbMix: 0.20,
+    rhythmStyle: "arcade",
+    tempoBpm: 120,
+    scale: Array.of(261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5),
+    strikeJingle: {
+      notes: [261.63, 392.0, 659.25, 783.99, 1318.5, 783.99, 659.25, 392.0],
+      durs: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.3],
+      wave: "square",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [261.63, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63, 329.63, 392.0, 659.25, 783.99, 659.25, 392.0, 329.63, 261.63, 392.0, 659.25, 783.99, 1318.5, 783.99, 659.25, 392.0, 261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1318.5, 1318.5],
+      durs: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.42],
+      wave: "square",
+    },
+    missJingle: {
+      notes: [523.25, 392.0, 329.63, 261.63],
+      durs: [0.11, 0.11, 0.11, 0.26],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [261.63, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63, 329.63, 392.0, 659.25, 783.99, 659.25, 392.0, 329.63],
+      bass: [130.81, 164.81, 196.0, 261.62, 329.62, 261.62, 196.0, 164.81, 130.81, 164.81, 196.0, 329.62, 392.0, 329.62, 196.0, 164.81],
+      stepMs: 200,
+      wave: "square",
+    },
+    sfx: {
+      strike: "minecraft_strike",
+      spare: "minecraft_spare",
+      miss: "minecraft_miss",
+      foul: "minecraft_foul",
+    },
   },
 };
 export default minecraft_theme;

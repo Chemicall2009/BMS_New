@@ -142,7 +142,41 @@ const football_theme: ThemePlugin = {
     fallEffect: "sparks",
   },
   audio: {
-    leadWave: "sawtooth", subWave: "triangle", fx: "stadium_horn", reverbMix: 0.26, rhythmStyle: "royal", tempoBpm: 124, scale: Array.of(262,330,392,523,587,659,784,1047),
+    leadWave: "sawtooth",
+    subWave: "triangle",
+    fx: "stadium_horn",
+    reverbMix: 0.20,
+    rhythmStyle: "royal",
+    tempoBpm: 124,
+    scale: Array.of(262.0, 330.0, 392.0, 523.0, 587.0, 659.0, 784.0, 1047.0),
+    strikeJingle: {
+      notes: [262.0, 392.0, 587.0, 659.0, 1047.0, 659.0, 587.0, 392.0],
+      durs: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.3],
+      wave: "sawtooth",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [262.0, 392.0, 587.0, 784.0, 1047.0, 784.0, 587.0, 392.0, 262.0, 392.0, 587.0, 659.0, 1047.0, 659.0, 587.0, 392.0, 262.0, 523.0, 659.0, 1047.0, 330.0, 1047.0, 659.0, 523.0, 262.0, 392.0, 587.0, 784.0, 1047.0, 784.0, 587.0, 392.0],
+      durs: [0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.194, 0.42],
+      wave: "sawtooth",
+    },
+    missJingle: {
+      notes: [523.0, 392.0, 330.0, 262.0],
+      durs: [0.11, 0.11, 0.11, 0.26],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [262.0, 392.0, 587.0, 784.0, 1047.0, 784.0, 587.0, 392.0, 262.0, 392.0, 587.0, 659.0, 1047.0, 659.0, 587.0, 392.0],
+      bass: [131.0, 196.0, 293.5, 392.0, 523.5, 392.0, 293.5, 196.0, 131.0, 196.0, 293.5, 329.5, 523.5, 329.5, 293.5, 196.0],
+      stepMs: 194,
+      wave: "sawtooth",
+    },
+    sfx: {
+      strike: "football_strike",
+      spare: "football_spare",
+      miss: "football_miss",
+      foul: "football_foul",
+    },
   },
 };
 export default football_theme;

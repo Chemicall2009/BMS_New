@@ -126,9 +126,41 @@ const avatar_theme: ThemePlugin = {
     strikeText: "🌿 СИЛА ЭЙВЫ!", fallEffect: "sparks",
   },
   audio: {
-    leadWave: "sine", subWave: "triangle", fx: "cosmic_pad",
-    reverbMix: 0.30, rhythmStyle: "oriental", tempoBpm: 108,
-    scale: Array.of(330,370,494,659,740,880,988,1175),
+    leadWave: "sine",
+    subWave: "triangle",
+    fx: "cosmic_pad",
+    reverbMix: 0.20,
+    rhythmStyle: "oriental",
+    tempoBpm: 108,
+    scale: Array.of(330.0, 370.0, 494.0, 659.0, 740.0, 880.0, 988.0, 1175.0),
+    strikeJingle: {
+      notes: [330.0, 494.0, 740.0, 880.0, 1175.0, 880.0, 740.0, 494.0],
+      durs: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.3],
+      wave: "sine",
+      subWave: "triangle",
+    },
+    welcomeJingle: {
+      notes: [330.0, 494.0, 740.0, 988.0, 1175.0, 988.0, 740.0, 494.0, 330.0, 494.0, 740.0, 880.0, 1175.0, 880.0, 740.0, 494.0, 330.0, 659.0, 880.0, 1175.0, 370.0, 1175.0, 880.0, 659.0, 330.0, 494.0, 740.0, 988.0, 1175.0, 988.0, 740.0, 494.0],
+      durs: [0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.222, 0.42],
+      wave: "sine",
+    },
+    missJingle: {
+      notes: [659.0, 494.0, 370.0, 330.0],
+      durs: [0.11, 0.11, 0.11, 0.26],
+      wave: "triangle",
+    },
+    bgLoop: {
+      notes: [330.0, 494.0, 740.0, 988.0, 1175.0, 988.0, 740.0, 494.0, 330.0, 494.0, 740.0, 880.0, 1175.0, 880.0, 740.0, 494.0],
+      bass: [165.0, 247.0, 370.0, 494.0, 587.5, 494.0, 370.0, 247.0, 165.0, 247.0, 370.0, 440.0, 587.5, 440.0, 370.0, 247.0],
+      stepMs: 222,
+      wave: "sine",
+    },
+    sfx: {
+      strike: "avatar_strike",
+      spare: "avatar_spare",
+      miss: "avatar_miss",
+      foul: "avatar_foul",
+    },
   },
 };
 export default avatar_theme;

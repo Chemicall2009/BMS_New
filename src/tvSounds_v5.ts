@@ -487,7 +487,8 @@ function playThemeSignatureJingle(
 
     // ─── УДАРНАЯ И ПЕРКУССИОННАЯ СЕКЦИЯ (q === 4 -> 10 инструментов) ───
     if (q >= 2 && (isMiniTrack || kind === "strike" || q === 4)) {
-      const beatStep = 0.5;
+      const themeBpm = Math.max(85, Math.min(165, Number(pluginAudio?.tempoBpm) || 120));
+      const beatStep = 60 / themeBpm;
       const beats = Math.max(2, Math.floor(totalSec / beatStep));
       for (let b = 0; b < beats; b++) {
         const bt = startT + b * beatStep;
@@ -586,7 +587,7 @@ function playThemeSignatureJingle(
         // [7,8,9,10] Stereo Closed Hats L/R + Open Hat + Percussive Rim/Clap (q === 4)
         if (q === 4 && noiseBuf) {
           for (let h = 0; h < 4; h++) {
-            const ht = bt + h * 0.125;
+            const ht = bt + h * (beatStep / 4);
             if (ht > startT + totalSec) break;
             const hSrc = ctx.createBufferSource();
             hSrc.buffer = noiseBuf;
@@ -630,6 +631,7 @@ function playThemeSignatureJingle(
     let t = startT;
     notes.forEach((freq, idx) => {
       const dur = durs[idx] || 0.125;
+      if (!freq || freq <= 0) { t += isMiniTrack ? dur : dur * 0.94; return; }
       const isLast = idx === notes.length - 1;
 
       const filter = ctx.createBiquadFilter();

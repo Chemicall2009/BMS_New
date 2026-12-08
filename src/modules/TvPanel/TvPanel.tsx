@@ -4451,7 +4451,18 @@ React.useEffect(() => {
         </div>
       )}
 
-</div>
+
+      {audioLocked && (
+        <button
+          type="button"
+          onClick={() => tvSounds.unlock().then(() => setAudioLocked(false)).catch(() => {})}
+          className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 rounded-full bg-amber-500 text-slate-950 font-black text-sm shadow-2xl border-2 border-white animate-bounce cursor-pointer"
+        >
+          <span>🔇</span>
+          <span>Нажмите на экран для включения звука</span>
+        </button>
+      )}
+    </div>
   );
 };
 

@@ -251,7 +251,19 @@ class TVSoundEngine {
     const pluginAudio = activeTid ? (PLUGIN_THEMES as any)?.[activeTid]?.audio : undefined;
     const isCustomWelcome = (norm === "WELCOME" || norm === "GAMESTART") && Boolean(pluginAudio?.welcomeJingle?.notes?.length);
     if (isCustomWelcome) {
-      playThemeSignatureJingle(ctx, activeTid, "welcome");
+      if (ctx.state === "suspended") {
+        this._pendingStartTheme = activeTid || null;
+        ctx.resume().then(() => {
+          if (this._pendingStartTheme) {
+            const pending = this._pendingStartTheme;
+            this._pendingStartTheme = null;
+            playThemeSignatureJingle(ctx, pending, "welcome");
+          }
+        }).catch(() => {});
+      } else {
+        this._pendingStartTheme = null;
+        playThemeSignatureJingle(ctx, activeTid, "welcome");
+      }
     } else {
       this.playNotes(pool[idx],profile,norm==="WELCOME"||norm==="GAMESTART"?"music":"gameplay");
       if (["STRIKE","DOUBLE","TRIPLE","TURKEY","QUAD","FIVE_PLUS","PERFECT"].includes(norm)) {

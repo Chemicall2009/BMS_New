@@ -14,116 +14,49 @@ export const ZOHAN_CAST: Record<string, { name: string; role: string; emoji: str
     name: "Зохан Двир",
     role: "Мастер укладки",
     emoji: "✂️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#0284c7" stroke="#fde047" stroke-width="4"/>
-      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#ec4899" stroke="#082f49" stroke-width="2.5"/>
-      <polygon points="50,80 60,96 70,80" fill="#fed7aa"/>
-      <path d="M36 52 C36 22 84 22 84 52 Z" fill="#18181b"/>
-      <rect x="45" y="38" width="30" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <rect x="44" y="48" width="14" height="8" rx="2" fill="#09090b"/>
-      <rect x="62" y="48" width="14" height="8" rx="2" fill="#09090b"/>
-      <line x1="58" y1="51" x2="62" y2="51" stroke="#facc15" stroke-width="2"/>
-      <path d="M48 64 Q60 68 72 64" fill="none" stroke="#18181b" stroke-width="3.5" stroke-linecap="round"/>
-      <path d="M51 71 Q60 76 69 71" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%23be185d%22%20stroke%3D%22%23fde047%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M22%20114%20L34%2078%20L50%2088%20L60%20100%20L70%2088%20L86%2078%20L98%20114%20Z%22%20fill%3D%22%23f472b6%22%20stroke%3D%22%23831843%22%20stroke-width%3D%222.5%22%2F%3E%20%3Cpolygon%20points%3D%2250%2C78%2060%2C98%2070%2C78%22%20fill%3D%22%23fed7aa%22%2F%3E%20%3Cpath%20d%3D%22M51%2082%20Q60%2094%2069%2082%22%20fill%3D%22none%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%222.5%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2234%22%20width%3D%2232%22%20height%3D%2244%22%20rx%3D%2215%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222%22%2F%3E%20%3Cpath%20d%3D%22M36%2046%20C34%2014%2086%2014%2084%2046%20C76%2034%2044%2034%2036%2046%20Z%22%20fill%3D%22%23090d16%22%2F%3E%20%3Ccircle%20cx%3D%2252%22%20cy%3D%2252%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Ccircle%20cx%3D%2268%22%20cy%3D%2252%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Cpath%20d%3D%22M48%2063%20Q60%2058%2072%2063%22%20fill%3D%22none%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%224.2%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M52%2070%20Q60%2076%2068%2070%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2224%22%20cy%3D%2270%22%20r%3D%225%22%20fill%3D%22none%22%20stroke%3D%22%23fde047%22%20stroke-width%3D%222%22%2F%3E%20%3Ccircle%20cx%3D%2224%22%20cy%3D%2280%22%20r%3D%225%22%20fill%3D%22none%22%20stroke%3D%22%23fde047%22%20stroke-width%3D%222%22%2F%3E%20%3Cline%20x1%3D%2228%22%20y1%3D%2272%22%20x2%3D%2240%22%20y2%3D%2266%22%20stroke%3D%22%23e2e8f0%22%20stroke-width%3D%222.5%22%2F%3E%20%3Cline%20x1%3D%2228%22%20y1%3D%2278%22%20x2%3D%2240%22%20y2%3D%2284%22%20stroke%3D%22%23e2e8f0%22%20stroke-width%3D%222.5%22%2F%3E%20%3C%2Fsvg%3E",
   },
   dalia: {
     name: "Далия Хакбари",
     role: "Хозяйка салона",
     emoji: "💇‍♀️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#831843" stroke="#f472b6" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#38bdf8" stroke="#082f49" stroke-width="2"/>
-      <path d="M34 72 C34 26 86 26 86 72 Z" fill="#3f2305"/>
-      <rect x="45" y="38" width="30" height="40" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <circle cx="53" cy="52" r="3" fill="#082f49"/>
-      <circle cx="67" cy="52" r="3" fill="#082f49"/>
-      <path d="M52 67 Q60 73 68 67" fill="none" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%23701a75%22%20stroke%3D%22%23f472b6%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M32%2068%20C26%2024%2094%2024%2088%2068%20C86%2084%2034%2084%2032%2068%20Z%22%20fill%3D%22%231c1917%22%2F%3E%20%3Cpath%20d%3D%22M26%20114%20L36%2080%20H84%20L94%20114%20Z%22%20fill%3D%22%23ec4899%22%20stroke%3D%22%23fde047%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2245%22%20y%3D%2236%22%20width%3D%2230%22%20height%3D%2242%22%20rx%3D%2214%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222%22%2F%3E%20%3Ccircle%20cx%3D%2238%22%20cy%3D%2264%22%20r%3D%226%22%20fill%3D%22none%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%222.5%22%2F%3E%20%3Ccircle%20cx%3D%2282%22%20cy%3D%2264%22%20r%3D%226%22%20fill%3D%22none%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%222.5%22%2F%3E%20%3Ccircle%20cx%3D%2253%22%20cy%3D%2253%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Ccircle%20cx%3D%2267%22%20cy%3D%2253%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Cpath%20d%3D%22M52%2067%20Q60%2074%2068%2067%22%20fill%3D%22none%22%20stroke%3D%22%23e11d48%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E",
   },
   phantom: {
     name: "Фантом",
     role: "Главный соперник",
     emoji: "🕶️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#082f49" stroke="#ef4444" stroke-width="4"/>
-      <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#18181b" stroke="#fde047" stroke-width="2"/>
-      <rect x="44" y="34" width="32" height="44" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <rect x="44" y="46" width="32" height="9" rx="2" fill="#09090b"/>
-      <path d="M48 64 H72 V74 H48 Z" fill="none" stroke="#18181b" stroke-width="2.5"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M22%20114%20L34%2080%20H86%20L98%20114%20Z%22%20fill%3D%22%231e293b%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2234%22%20width%3D%2232%22%20height%3D%2244%22%20rx%3D%2214%22%20fill%3D%22%23d97706%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2238%22%20y%3D%2232%22%20width%3D%2244%22%20height%3D%2210%22%20rx%3D%224%22%20fill%3D%22%23090d16%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%221.5%22%2F%3E%20%3Cpath%20d%3D%22M82%2037%20L96%2030%20L92%2043%20Z%22%20fill%3D%22%23090d16%22%2F%3E%20%3Crect%20x%3D%2242%22%20y%3D%2248%22%20width%3D%2216%22%20height%3D%229%22%20rx%3D%223%22%20fill%3D%22%23020617%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%221.8%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%2248%22%20width%3D%2216%22%20height%3D%229%22%20rx%3D%223%22%20fill%3D%22%23020617%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%221.8%22%2F%3E%20%3Cline%20x1%3D%2258%22%20y1%3D%2251%22%20x2%3D%2262%22%20y2%3D%2251%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222%22%2F%3E%20%3Cpath%20d%3D%22M47%2064%20Q60%2076%2073%2064%22%20fill%3D%22none%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E",
   },
   michael: {
     name: "Майкл",
     role: "Король диско",
     emoji: "🪩",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#fde047" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ffffff" stroke="#ec4899" stroke-width="2"/>
-      <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <path d="M42 40 C44 22 76 22 78 40 Z" fill="#78350f"/>
-      <circle cx="53" cy="52" r="3" fill="#082f49"/>
-      <circle cx="67" cy="52" r="3" fill="#082f49"/>
-      <path d="M51 67 Q60 74 69 67" fill="none" stroke="#082f49" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%23854d0e%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M24%20114%20L34%2080%20H86%20L96%20114%20Z%22%20fill%3D%22%23facc15%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222.5%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2290%22%20width%3D%2232%22%20height%3D%228%22%20fill%3D%22%230f172a%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2236%22%20width%3D%2232%22%20height%3D%2242%22%20rx%3D%2214%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222%22%2F%3E%20%3Cpath%20d%3D%22M36%2038%20Q60%2020%2084%2038%20Z%22%20fill%3D%22%231e293b%22%2F%3E%20%3Crect%20x%3D%2238%22%20y%3D%2236%22%20width%3D%2244%22%20height%3D%225%22%20rx%3D%222%22%20fill%3D%22%23facc15%22%2F%3E%20%3Cpath%20d%3D%22M46%2047%20L56%2049%20M74%2047%20L64%2049%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2252%22%20cy%3D%2254%22%20r%3D%222.8%22%20fill%3D%22%230f172a%22%2F%3E%20%3Ccircle%20cx%3D%2268%22%20cy%3D%2254%22%20r%3D%222.8%22%20fill%3D%22%230f172a%22%2F%3E%20%3Cpath%20d%3D%22M49%2065%20Q60%2060%2071%2065%22%20fill%3D%22none%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%223.8%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E",
   },
   salim: {
     name: "Салим",
     role: "Таксист Нью-Йорка",
     emoji: "🚕",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#713f12" stroke="#facc15" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#facc15" stroke="#082f49" stroke-width="2"/>
-      <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <path d="M40 38 H82 L76 26 H44 Z" fill="#18181b"/>
-      <circle cx="53" cy="52" r="3" fill="#082f49"/>
-      <circle cx="67" cy="52" r="3" fill="#082f49"/>
-      <path d="M51 67 Q60 73 69 67" fill="none" stroke="#082f49" stroke-width="2.2"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%23854d0e%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M24%20114%20L34%2080%20H86%20L96%20114%20Z%22%20fill%3D%22%23facc15%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222.5%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2290%22%20width%3D%2232%22%20height%3D%228%22%20fill%3D%22%230f172a%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2236%22%20width%3D%2232%22%20height%3D%2242%22%20rx%3D%2214%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222%22%2F%3E%20%3Cpath%20d%3D%22M36%2038%20Q60%2020%2084%2038%20Z%22%20fill%3D%22%231e293b%22%2F%3E%20%3Crect%20x%3D%2238%22%20y%3D%2236%22%20width%3D%2244%22%20height%3D%225%22%20rx%3D%222%22%20fill%3D%22%23facc15%22%2F%3E%20%3Cpath%20d%3D%22M46%2047%20L56%2049%20M74%2047%20L64%2049%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2252%22%20cy%3D%2254%22%20r%3D%222.8%22%20fill%3D%22%230f172a%22%2F%3E%20%3Ccircle%20cx%3D%2268%22%20cy%3D%2254%22%20r%3D%222.8%22%20fill%3D%22%230f172a%22%2F%3E%20%3Cpath%20d%3D%22M49%2065%20Q60%2060%2071%2065%22%20fill%3D%22none%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%223.8%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E",
   },
   oori: {
     name: "Оори",
     role: "Фанат Физзи-Бубблех",
     emoji: "🥤",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#0c4a6e" stroke="#38bdf8" stroke-width="4"/>
-      <rect x="42" y="34" width="36" height="58" rx="8" fill="#ec4899" stroke="#fde047" stroke-width="3"/>
-      <text x="60" y="66" text-anchor="middle" font-size="11" font-weight="900" fill="#fde047" font-family="sans-serif">FIZZY</text>
-      <circle cx="50" cy="24" r="4" fill="#bae6fd"/>
-      <circle cx="68" cy="20" r="5" fill="#fde047"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%239d174d%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M24%20114%20L36%2080%20H84%20L96%20114%20Z%22%20fill%3D%22%230284c7%22%20stroke%3D%22%23fde047%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2245%22%20y%3D%2236%22%20width%3D%2230%22%20height%3D%2242%22%20rx%3D%2214%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222%22%2F%3E%20%3Cpath%20d%3D%22M40%2042%20C42%2020%2078%2020%2080%2042%20Z%22%20fill%3D%22%23facc15%22%2F%3E%20%3Ccircle%20cx%3D%2253%22%20cy%3D%2253%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Ccircle%20cx%3D%2267%22%20cy%3D%2253%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Cpath%20d%3D%22M51%2067%20Q60%2074%2069%2067%22%20fill%3D%22none%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Crect%20x%3D%2278%22%20y%3D%2268%22%20width%3D%2222%22%20height%3D%2212%22%20rx%3D%225%22%20fill%3D%22%23ec4899%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2282%22%20y%3D%2280%22%20width%3D%228%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22%230f172a%22%2F%3E%20%3C%2Fsvg%3E",
   },
   client: {
     name: "Звезда Салона",
     role: "Шёлковый стиль",
     emoji: "💅",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#9d174d" stroke="#fde047" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#f472b6" stroke="#ffffff" stroke-width="2"/>
-      <ellipse cx="60" cy="36" rx="28" ry="20" fill="#fde047"/>
-      <rect x="45" y="40" width="30" height="38" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <circle cx="53" cy="54" r="3" fill="#082f49"/>
-      <circle cx="67" cy="54" r="3" fill="#082f49"/>
-      <path d="M53 68 Q60 73 67 68" fill="none" stroke="#ec4899" stroke-width="2.5"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%23701a75%22%20stroke%3D%22%23f472b6%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M32%2068%20C26%2024%2094%2024%2088%2068%20C86%2084%2034%2084%2032%2068%20Z%22%20fill%3D%22%231c1917%22%2F%3E%20%3Cpath%20d%3D%22M26%20114%20L36%2080%20H84%20L94%20114%20Z%22%20fill%3D%22%23ec4899%22%20stroke%3D%22%23fde047%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2245%22%20y%3D%2236%22%20width%3D%2230%22%20height%3D%2242%22%20rx%3D%2214%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%222%22%2F%3E%20%3Ccircle%20cx%3D%2238%22%20cy%3D%2264%22%20r%3D%226%22%20fill%3D%22none%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%222.5%22%2F%3E%20%3Ccircle%20cx%3D%2282%22%20cy%3D%2264%22%20r%3D%226%22%20fill%3D%22none%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%222.5%22%2F%3E%20%3Ccircle%20cx%3D%2253%22%20cy%3D%2253%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Ccircle%20cx%3D%2267%22%20cy%3D%2253%22%20r%3D%223%22%20fill%3D%22%230f172a%22%2F%3E%20%3Cpath%20d%3D%22M52%2067%20Q60%2074%2068%2067%22%20fill%3D%22none%22%20stroke%3D%22%23e11d48%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E",
   },
   discoball: {
     name: "Диско-Шар 80-х",
     role: "Талисман танцпола",
     emoji: "✨",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#082f49" stroke="#38bdf8" stroke-width="4"/>
-      <line x1="60" y1="6" x2="60" y2="26" stroke="#fde047" stroke-width="3"/>
-      <circle cx="60" cy="62" r="36" fill="#e2e8f0" stroke="#38bdf8" stroke-width="3"/>
-      <line x1="26" y1="50" x2="94" y2="50" stroke="#94a3b8" stroke-width="2"/>
-      <line x1="24" y1="62" x2="96" y2="62" stroke="#94a3b8" stroke-width="2"/>
-      <line x1="26" y1="74" x2="94" y2="74" stroke="#94a3b8" stroke-width="2"/>
-      <line x1="48" y1="28" x2="48" y2="96" stroke="#94a3b8" stroke-width="2"/>
-      <line x1="60" y1="26" x2="60" y2="98" stroke="#94a3b8" stroke-width="2"/>
-      <line x1="72" y1="28" x2="72" y2="96" stroke="#94a3b8" stroke-width="2"/>
-      <circle cx="48" cy="50" r="4" fill="#ec4899"/>
-      <circle cx="72" cy="74" r="4" fill="#facc15"/>
-    </svg>`),
+    avatar: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2256%22%20fill%3D%22%230f172a%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%224.5%22%2F%3E%20%3Cpath%20d%3D%22M22%20114%20L34%2080%20H86%20L98%20114%20Z%22%20fill%3D%22%231e293b%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2234%22%20width%3D%2232%22%20height%3D%2244%22%20rx%3D%2214%22%20fill%3D%22%23d97706%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2238%22%20y%3D%2232%22%20width%3D%2244%22%20height%3D%2210%22%20rx%3D%224%22%20fill%3D%22%23090d16%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%221.5%22%2F%3E%20%3Cpath%20d%3D%22M82%2037%20L96%2030%20L92%2043%20Z%22%20fill%3D%22%23090d16%22%2F%3E%20%3Crect%20x%3D%2242%22%20y%3D%2248%22%20width%3D%2216%22%20height%3D%229%22%20rx%3D%223%22%20fill%3D%22%23020617%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%221.8%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%2248%22%20width%3D%2216%22%20height%3D%229%22%20rx%3D%223%22%20fill%3D%22%23020617%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%221.8%22%2F%3E%20%3Cline%20x1%3D%2258%22%20y1%3D%2251%22%20x2%3D%2262%22%20y2%3D%2251%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222%22%2F%3E%20%3Cpath%20d%3D%22M47%2064%20Q60%2076%2073%2064%22%20fill%3D%22none%22%20stroke%3D%22%23090d16%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E",
   },
 };
 

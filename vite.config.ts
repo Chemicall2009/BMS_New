@@ -7,7 +7,7 @@ export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
       build: {
-        sourcemap: true,
+        sourcemap: false,
         chunkSizeWarningLimit: 1500,
       },
     plugins: [react(), tailwindcss()],

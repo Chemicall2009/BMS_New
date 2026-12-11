@@ -490,7 +490,7 @@ export function AdsPasteModal({
   }, [bLogoData, bLogoPosition, bLogoScale]);
 
   useEffect(() => {
-    fetch("/api/state").then((r) => r.ok ? r.json() : null).then((st) => {
+    fetch("/api/lanes").then((r) => r.ok ? r.json() : null).then((st) => {
       const n = Array.isArray(st?.lanes) ? st.lanes.length : Number(st?.laneCount || 0);
       if (n > 0) setLaneCount(Math.min(48, n));
     }).catch(() => {});

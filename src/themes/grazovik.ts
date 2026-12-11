@@ -1,8 +1,8 @@
 /**
- * ═══ ТЕМА BoWSys v5.33+ · «Грузовичка Лева» ULTRA+ ═══
- * 11 компонентов: водитель грузовика, грузинский шеф, виноградный узбек, 
- * танцующий грузинский звук, борщевая кипятильная, и другие, с анимациями 
- * и звуками, вдохновлёнными грузинской культурой и транспортом.
+ * ═══ ТЕМА BoWSys v5.33+ · «Грузовичок Лёва» KIDS ULTRA+ ═══
+ * Яркая детская тема по мотивам любимого мультфильма про стройку, машинки и конструктор.
+ * 10 узнаваемых героев: Грузовичок Лёва, Экскаватор Капу, Роботы Тик и Ток,
+ * Погрузчик Грузик, Бетономешалка, Кран, Бульдозер, Каток и Вертолёт.
  */
 import type { ThemePlugin } from "./types";
 
@@ -10,422 +10,465 @@ const svgUri = (svg: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}`;
 
 export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoji: string; avatar: string }> = {
-  grazovik: {
-    name: "Грузовичка Лева",
-    role: "Водитель грузовика",
+  leva: {
+    name: "Грузовичок Лёва",
+    role: "Главный строитель · Синий кузов",
     emoji: "🚚",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <rect width="120" height="120" fill="#d946ef" />
-      <circle cx="60" cy="60" r="50" fill="#ffffff" stroke="#000000" stroke-width="4"/>
-      <path d="M20 70 L30 90 L80 90 L90 70 Z" fill="#000000" stroke="#facc15" stroke-width="2"/>
-      <text x="60" y="65" text-anchor="middle" font-size="14" font-weight="900" fill="#facc15" font-family="sans-serif">ЛЕВА</text>
-      <circle cx="50" cy="20" r="5" fill="#ec4899"/>
-      <circle cx="70" cy="20" r="5" fill="#facc15"/>
+      <circle cx="60" cy="60" r="56" fill="#38bdf8" stroke="#facc15" stroke-width="5"/>
+      <rect x="20" y="54" width="44" height="30" rx="6" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5"/>
+      <path d="M64 46 H86 L96 62 V84 H64 Z" fill="#fb923c" stroke="#9a3412" stroke-width="2.5"/>
+      <rect x="68" y="50" width="16" height="12" rx="3" fill="#e0f2fe"/>
+      <path d="M58 44 Q74 30 92 44 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+      <rect x="78" y="40" width="18" height="4" rx="2" fill="#facc15"/>
+      <circle cx="78" cy="70" r="3" fill="#1e293b"/>
+      <circle cx="88" cy="70" r="3" fill="#1e293b"/>
+      <path d="M77 76 Q83 81 89 76" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="36" cy="86" r="11" fill="#1e293b" stroke="#f8fafc" stroke-width="3"/>
+      <circle cx="36" cy="86" r="4" fill="#facc15"/>
+      <circle cx="80" cy="86" r="11" fill="#1e293b" stroke="#f8fafc" stroke-width="3"/>
+      <circle cx="80" cy="86" r="4" fill="#facc15"/>
     </svg>`),
   },
-  shef: {
-    name: "Шеф Саша",
-    role: "Повар грузинских блюд",
-    emoji: "🍲",
+  kapu: {
+    name: "Экскаватор Капу",
+    role: "Лучший друг Лёвы · Жёлтый ковш",
+    emoji: "🚜",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#831843" stroke="#fde047" stroke-width="4"/>
-      <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#ec4899" stroke="#082f49" stroke-width="2.5"/>
-      <polygon points="50,80 60,96 70,80" fill="#facc15"/>
-      <path d="M36 52 C36 22 84 22 84 52 Z" fill="#18181b"/>
-      <rect x="45" y="38" width="30" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <path d="M51 71 Q60 76 69 71" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+      <circle cx="60" cy="60" r="56" fill="#fef08a" stroke="#22c55e" stroke-width="5"/>
+      <rect x="44" y="46" width="46" height="34" rx="8" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+      <rect x="52" y="50" width="22" height="14" rx="3" fill="#e0f2fe"/>
+      <path d="M44 62 L24 44 L16 62 L28 74 L34 62 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.5"/>
+      <circle cx="60" cy="57" r="2.8" fill="#1e293b"/>
+      <circle cx="68" cy="57" r="2.8" fill="#1e293b"/>
+      <path d="M56 71 Q66 77 76 71" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="40" y="80" width="54" height="14" rx="7" fill="#334155" stroke="#f8fafc" stroke-width="2.5"/>
+      <circle cx="50" cy="87" r="4" fill="#facc15"/>
+      <circle cx="67" cy="87" r="4" fill="#facc15"/>
+      <circle cx="84" cy="87" r="4" fill="#facc15"/>
     </svg>`),
   },
-  vinograd: {
-    name: "Виноградарь Нино",
-    role: "Собирает гроздья",
-    emoji: "🍇",
+  robotTik: {
+    name: "Робот Тик",
+    role: "Весёлый изобретатель · Красный",
+    emoji: "🤖",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#0284c7" stroke="#facc15" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ec4899" stroke="#082f49" stroke-width="2"/>
-      <rect x="45" y="34" width="30" height="58" rx="14" fill="#fde047" stroke="#082f49" stroke-width="2"/>
-      <text x="60" y="66" text-anchor="middle" font-size="11" font-weight="900" fill="#082f49" font-family="sans-serif">VINOGRADE</text>
-      <circle cx="50" cy="24" r="4" fill="#facc15"/>
-      <circle cx="68" cy="20" r="5" fill="#ec4899"/>
+      <circle cx="60" cy="60" r="56" fill="#fee2e2" stroke="#ef4444" stroke-width="5"/>
+      <line x1="60" y1="18" x2="60" y2="32" stroke="#ef4444" stroke-width="4"/>
+      <circle cx="60" cy="16" r="6" fill="#facc15"/>
+      <rect x="36" y="32" width="48" height="36" rx="10" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+      <rect x="43" y="40" width="34" height="16" rx="5" fill="#e0f2fe"/>
+      <circle cx="52" cy="48" r="3.5" fill="#0284c7"/>
+      <circle cx="68" cy="48" r="3.5" fill="#0284c7"/>
+      <path d="M50 61 H70" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+      <rect x="34" y="72" width="52" height="26" rx="8" fill="#f87171" stroke="#991b1b" stroke-width="2.5"/>
+      <circle cx="48" cy="85" r="4" fill="#facc15"/>
+      <circle cx="60" cy="85" r="4" fill="#22c55e"/>
+      <circle cx="72" cy="85" r="4" fill="#38bdf8"/>
     </svg>`),
   },
-  kipili: {
-    name: "Кипелик Мамука",
-    role: "Кипятильный борщевик",
-    emoji: "🔥",
+  robotTok: {
+    name: "Робот Ток",
+    role: "Мастер деталей · Синий",
+    emoji: "⚙️",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#ec4899" stroke="#facc15" stroke-width="4"/>
-      <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#18181b" stroke="#ffffff" stroke-width="2"/>
-      <ellipse cx="60" cy="36" rx="28" ry="20" fill="#facc15"/>
-      <rect x="45" y="40" width="30" height="38" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <circle cx="53" cy="54" r="3" fill="#082f49"/>
-      <circle cx="67" cy="54" r="3" fill="#082f49"/>
-      <path d="M53 68 Q60 73 67 68" fill="none" stroke="#ec4899" stroke-width="2.5"/>
+      <circle cx="60" cy="60" r="56" fill="#dbeafe" stroke="#2563eb" stroke-width="5"/>
+      <line x1="48" y1="20" x2="54" y2="32" stroke="#2563eb" stroke-width="3.5"/>
+      <line x1="72" y1="20" x2="66" y2="32" stroke="#2563eb" stroke-width="3.5"/>
+      <circle cx="48" cy="18" r="4.5" fill="#fb923c"/>
+      <circle cx="72" cy="18" r="4.5" fill="#fb923c"/>
+      <rect x="36" y="32" width="48" height="36" rx="10" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5"/>
+      <rect x="43" y="40" width="34" height="16" rx="5" fill="#fef08a"/>
+      <circle cx="52" cy="48" r="3.5" fill="#1e293b"/>
+      <circle cx="68" cy="48" r="3.5" fill="#1e293b"/>
+      <path d="M51 60 Q60 66 69 60" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="34" y="72" width="52" height="26" rx="8" fill="#60a5fa" stroke="#1e3a8a" stroke-width="2.5"/>
+      <rect x="46" y="79" width="28" height="12" rx="4" fill="#facc15"/>
     </svg>`),
   },
-  tancor: {
-    name: "Танцор Квирвела",
-    role: "Диско-танцующий",
-    emoji: "💃",
+  gruzik: {
+    name: "Погрузчик Грузик",
+    role: "Сортировщик кубиков",
+    emoji: "🏗️",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#facc15" stroke="#ec4899" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#fde047" stroke="#ffffff" stroke-width="2"/>
-      <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <path d="M42 40 C44 22 76 22 78 40 Z" fill="#ec4899"/>
-      <circle cx="53" cy="52" r="3" fill="#082f49"/>
-      <circle cx="67" cy="52" r="3" fill="#082f49"/>
-      <path d="M51 67 Q60 74 69 67" fill="none" stroke="#082f49" stroke-width="2.2"/>
+      <circle cx="60" cy="60" r="56" fill="#ffedd5" stroke="#f97316" stroke-width="5"/>
+      <rect x="42" y="44" width="46" height="38" rx="8" fill="#f97316" stroke="#9a3412" stroke-width="2.5"/>
+      <rect x="48" y="50" width="24" height="16" rx="4" fill="#e0f2fe"/>
+      <path d="M24 38 V82 H42" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+      <rect x="20" y="62" width="16" height="16" rx="3" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+      <circle cx="56" cy="58" r="2.8" fill="#1e293b"/>
+      <circle cx="66" cy="58" r="2.8" fill="#1e293b"/>
+      <circle cx="50" cy="86" r="10" fill="#1e293b" stroke="#fff" stroke-width="2.5"/>
+      <circle cx="80" cy="86" r="10" fill="#1e293b" stroke="#fff" stroke-width="2.5"/>
     </svg>`),
   },
-  goblin: {
-    name: "Гоблин-Грузин",
-    role: "Сервант-костюмщик",
-    emoji: "🎭",
+  mixer: {
+    name: "Бетономешалка",
+    role: "Крутит весёлый барабан",
+    emoji: "🌀",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#0c4a6e" stroke="#38bdf8" stroke-width="4"/>
-      <rect x="42" y="34" width="36" height="58" rx="8" fill="#ec4899" stroke="#fde047" stroke-width="3"/>
-      <text x="60" y="66" text-anchor="middle" font-size="11" font-weight="900" fill="#fde047" font-family="sans-serif">BORCH</text>
-      <circle cx="50" cy="24" r="4" fill="#bae6fd"/>
-      <circle cx="68" cy="20" r="5" fill="#fde047"/>
+      <circle cx="60" cy="60" r="56" fill="#dcfce7" stroke="#16a34a" stroke-width="5"/>
+      <ellipse cx="46" cy="58" rx="24" ry="18" transform="rotate(-18 46 58)" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+      <path d="M32 52 L60 64" stroke="#facc15" stroke-width="5"/>
+      <path d="M68 48 H88 L96 64 V82 H68 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+      <circle cx="40" cy="86" r="10" fill="#1e293b" stroke="#fff" stroke-width="2.5"/>
+      <circle cx="82" cy="86" r="10" fill="#1e293b" stroke="#fff" stroke-width="2.5"/>
     </svg>`),
   },
-  client: {
-    name: "Грузинский гость",
-    role: "Борщевый стиль",
-    emoji: "💅",
+  crane: {
+    name: "Подъёмный Кран",
+    role: "Достаёт до самых звёзд",
+    emoji: "🏗️",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#9d174d" stroke="#fde047" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#f472b6" stroke="#ffffff" stroke-width="2"/>
-      <ellipse cx="60" cy="36" rx="28" ry="20" fill="#fde047"/>
-      <rect x="45" y="40" width="30" height="38" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <circle cx="53" cy="54" r="3" fill="#082f49"/>
-      <circle cx="67" cy="54" r="3" fill="#082f49"/>
-      <path d="M53 68 Q60 73 67 68" fill="none" stroke="#ec4899" stroke-width="2.5"/>
+      <circle cx="60" cy="60" r="56" fill="#fef9c3" stroke="#eab308" stroke-width="5"/>
+      <path d="M34 84 L74 34 L82 40 L48 84 Z" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+      <line x1="78" y1="38" x2="78" y2="62" stroke="#334155" stroke-width="3"/>
+      <polygon points="78,60 72,70 84,70" fill="#ef4444"/>
+      <rect x="28" y="76" width="64" height="16" rx="8" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5"/>
     </svg>`),
   },
-  // --- ДОБАВЛЕННЫЕ ПЕРСОНАЖИ ---
-  musician: {
-    name: "Пандури-Муза",
-    role: "Грузинский музыкант",
-    emoji: "🎶",
+  bulldozer: {
+    name: "Бульдозер",
+    role: "Расчищает дорожку к страйку",
+    emoji: "🚧",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#0284c7" stroke="#facc15" stroke-width="4"/>
-      <rect x="45" y="38" width="30" height="42" rx="14" fill="#fde047" stroke="#082f49" stroke-width="2"/>
-      <path d="M40 50 L80 50 L75 85 L45 85 Z" fill="#18181b"/>
-      <circle cx="53" cy="54" r="3" fill="#082f49"/>
-      <circle cx="67" cy="54" r="3" fill="#082f49"/>
-      <line x1="50" y1="65" x2="70" y2="65" stroke="#ec4899" stroke-width="2"/>
+      <circle cx="60" cy="60" r="56" fill="#fae8ff" stroke="#c026d3" stroke-width="5"/>
+      <rect x="44" y="44" width="46" height="36" rx="8" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>
+      <path d="M22 54 Q18 70 28 84 H40 V54 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+      <rect x="42" y="80" width="50" height="14" rx="7" fill="#1e293b" stroke="#fff" stroke-width="2.5"/>
     </svg>`),
   },
-  wineSeller: {
-    name: "Вино-Баба",
-    role: "Продавец грузинского вина",
-    emoji: "🍷",
+  plane: {
+    name: "Самолётик",
+    role: "Приносит бонусы с неба",
+    emoji: "✈️",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#831843" stroke="#fde047" stroke-width="4"/>
-      <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ec4899" stroke="#082f49" stroke-width="2"/>
-      <rect x="45" y="34" width="30" height="58" rx="14" fill="#fde047" stroke="#082f49" stroke-width="2"/>
-      <path d="M50 30 L50 50 M50 50 L70 50" stroke="#facc15" stroke-width="3"/>
-      <circle cx="53" cy="54" r="3" fill="#082f49"/>
-      <circle cx="67" cy="54" r="3" fill="#082f49"/>
+      <circle cx="60" cy="60" r="56" fill="#e0f2fe" stroke="#0284c7" stroke-width="5"/>
+      <ellipse cx="60" cy="62" rx="34" ry="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+      <polygon points="52,62 68,62 58,34 46,34" fill="#ef4444"/>
+      <polygon points="52,62 68,62 58,90 46,90" fill="#ef4444"/>
+      <circle cx="76" cy="59" r="3" fill="#1e293b"/>
+      <path d="M72 67 Q78 72 84 67" fill="none" stroke="#1e293b" stroke-width="2.2"/>
     </svg>`),
   },
-  truckHelper: {
-    name: "Помощник Гирго",
-    role: "Помощник водителя",
-    emoji: "🛠️",
+  blocks: {
+    name: "Весёлые Кубики",
+    role: "Конструктор чемпионов",
+    emoji: "🧱",
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="56" fill="#d946ef" stroke="#facc15" stroke-width="4"/>
-      <rect x="40" y="36" width="40" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
-      <path d="M50 30 L70 30 L70 50 L50 50 Z" fill="#18181b"/>
-      <circle cx="53" cy="54" r="3" fill="#082f49"/>
-      <circle cx="67" cy="54" r="3" fill="#082f49"/>
-      <line x1="58" y1="51" x2="62" y2="51" stroke="#facc15" stroke-width="2"/>
+      <circle cx="60" cy="60" r="56" fill="#fef3c7" stroke="#f59e0b" stroke-width="5"/>
+      <rect x="26" y="58" width="32" height="32" rx="6" fill="#ef4444" stroke="#fff" stroke-width="2.5"/>
+      <rect x="62" y="58" width="32" height="32" rx="6" fill="#22c55e" stroke="#fff" stroke-width="2.5"/>
+      <rect x="44" y="26" width="32" height="32" rx="6" fill="#3b82f6" stroke="#fff" stroke-width="2.5"/>
+      <text x="60" y="47" text-anchor="middle" font-size="16" font-weight="900" fill="#facc15" font-family="sans-serif">★</text>
     </svg>`),
   },
 };
 
 const grazovik_theme: ThemePlugin = {
   id: "grazovik",
-  name: "Грузовичка Лева",
-  category: "movies",
-  genre: "Грузинский фолк-диско", // Уточнен жанр
-  styleLabel: "ULTRA+",
+  name: "Грузовичок Лёва",
+  category: "kids",
+  genre: "Детский мультфильм · Стройка",
+  styleLabel: "KIDS+",
   emoji: "🚚",
-  previewBg: "linear-gradient(135deg,#d946ef 0%,#ec4899 55%,#facc15 100%)",
+  previewBg: "linear-gradient(135deg,#0284c7 0%,#38bdf8 52%,#facc15 100%)",
   board: {
-    bg: "bg-gradient-to-br from-[#d946ef] via-[#ec4899] to-[#facc15]",
-    headerBg: "bg-[#082f49]/95 text-white border-b-2 border-[#fde047]",
-    accent: "bg-gradient-to-r from-[#ec4899] to-[#facc15]",
-    accentText: "text-[#fde047]",
-    cardBg: "bg-[#0c4a6e]/90",
-    cardBorder: "border-[#f472b6]/55 border-2",
+    bg: "bg-gradient-to-br from-[#0284c7] via-[#38bdf8] to-[#facc15]",
+    headerBg: "bg-[#1e3a8a]/95 text-white border-b-4 border-[#facc15]",
+    accent: "bg-gradient-to-r from-[#fb923c] to-[#facc15]",
+    accentText: "text-[#fef08a]",
+    cardBg: "bg-[#0c4a6e]/92",
+    cardBorder: "border-[#facc15]/80 border-2",
     textPrimary: "text-white",
-    textSecondary: "text-[#bae6fd]",
-    tableHeaderBg: "bg-[#ec4899]/25",
-    tableRowHover: "hover:bg-[#fde047]/15",
-    tableRowActive: "bg-[#ec4899]/30 border-l-4 border-[#fde047]",
-    timerBg: "bg-[#ec4899]",
-    timerBorder: "border-[#fde047]",
+    textSecondary: "text-[#e0f2fe]",
+    tableHeaderBg: "bg-[#2563eb]/45",
+    tableRowHover: "hover:bg-[#facc15]/20",
+    tableRowActive: "bg-[#fb923c]/35 border-l-4 border-[#facc15]",
+    timerBg: "bg-[#f97316]",
+    timerBorder: "border-[#fef08a]",
     timerText: "text-white",
-    tickerBg: "bg-[#831843]",
-    tickerText: "text-[#fde047]",
-    glowColor: "rgba(236,72,153,0.75)",
+    tickerBg: "bg-[#1e3a8a]",
+    tickerText: "text-[#fef08a]",
+    glowColor: "rgba(250,204,21,0.75)",
     fontFamily: "font-sans font-black",
     accentGlow: "shadow-none",
     fxClass: "tv-theme-fx--grazovik",
     customCss: [
-      ".tv-theme-grazovik{background:#d946ef}",
-      ".tv-theme-grazovik td[data-active-frame=\"true\"]{background:rgba(253,224,71,.18);box-shadow:inset 0 0 0 1.5px #fde047}",
-      ".tv-theme-grazovik [data-pin-state=\"fallen\"]{animation:grazovikPinCargo .46s ease-out 1}",
+      ".tv-theme-grazovik{background:#0284c7}",
+      ".tv-theme-grazovik td[data-active-frame=\"true\"]{background:rgba(250,204,21,.24);box-shadow:inset 0 0 0 2px #facc15}",
+      ".tv-theme-grazovik [data-pin-state=\"fallen\"]{animation:levaPinHop .46s ease-out 1}",
       ".tv-theme-fx--grazovik{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform}",
-      "[data-quality=\"1\"] .tv-theme-grazovik{display:none!important}",
-      "[data-quality=\"2\"] .tv-theme-grazovik{border:3px solid rgba(253,224,71,.5)}",
-      "[data-quality=\"3\"] .tv-theme-grazovik{border:3px solid rgba(244,114,182,.65);background-image:radial-gradient(3.5px 3.5px at 14% 25%,#38bdf8 75%,transparent),radial-gradient(3.5px 3.5px at 48% 64%,#f472b6 75%,transparent),radial-gradient(3.5px 3.5px at 82% 38%,#facc15 75%,transparent);background-size:256px 256px;opacity:.48}",
-      "[data-quality=\"4\"] .tv-theme-grazovik,[data-quality=\"5\"] .tv-theme-grazovik,[data-quality=\"6\"] .tv-theme-grazovik{border:3px solid rgba(253,224,71,.85);background-image:radial-gradient(4px 4px at 12% 20%,#fef08a 35%,#ec4899 75%,transparent),radial-gradient(4.5px 4.5px at 24% 55%,#fff 35%,#ec4899 75%,transparent),radial-gradient(3px 18px at 38% 30%,#e0f2fe 35%,#38bdf8 75%,transparent),radial-gradient(4.5px 4.5px at 54% 78%,#fef08a 35%,#f472b6 75%,transparent),radial-gradient(3px 16px at 68% 22%,#fff 35%,#fde047 75%,transparent),radial-gradient(4px 4px at 84% 62%,#fff 35%,#06b6d4 75%,transparent);background-size:256px 256px;opacity:.68;animation:grazovikCargoRise 3.6s linear infinite}",
-      "[data-quality=\"4\"] .tv-theme-grazovik::before,[data-quality=\"5\"] .tv-theme-grazovik::before,[data-quality=\"6\"] .tv-theme-grazovik::before{content:\"\";position:absolute;inset:-64px 0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(3px 16px at 10% 18%,#fff 35%,#facc15 75%,transparent),radial-gradient(4px 4px at 24% 55%,#fff 35%,#ec4899 75%,transparent),radial-gradient(3px 18px at 38% 30%,#e0f2fe 35%,#38bdf8 75%,transparent),radial-gradient(4.5px 4.5px at 54% 78%,#fef08a 35%,#f472b6 75%,transparent),radial-gradient(3px 16px at 68% 22%,#fff 35%,#fde047 75%,transparent),radial-gradient(4px 4px at 84% 62%,#fff 35%,#06b6d4 75%,transparent);background-size:256px 256px;opacity:.68;animation:grazovikBubbleRise 3.6s linear infinite}",
-      "[data-quality=\"5\"] .tv-theme-grazovik::after,[data-quality=\"6\"] .tv-theme-grazovik::after{content:\"\";position:absolute;inset:-48px;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;background-image:radial-gradient(4.5px 4.5px at 14% 28%,#fff 30%,#facc15 72%,transparent),radial-gradient(4px 4px at 30% 70%,#fff 30%,#ec4899 72%,transparent),radial-gradient(5px 5px at 48% 18%,#fff 30%,#38bdf8 72%,transparent),radial-gradient(4px 4px at 66% 64%,#fef08a 35%,#f472b6 75%,transparent),radial-gradient(4.5px 4.5px at 82% 36%,#fff 30%,#fde047 72%,transparent),radial-gradient(4px 4px at 94% 82%,#fff 35%,#ec4899 75%,transparent);background-size:256px 256px;opacity:.55;animation:grazovikDiscoSwarm 5.2s ease-in-out infinite alternate}",
-      "[data-quality=\"4\"].tv-theme-grazovik::after,[data-quality=\"5\"] .tv-theme-grazovik::after,[data-quality=\"6\"] .tv-theme-grazovik::after{content:\"🚚 ГРУЗОВИЧКА ЛЕВА! БОРЩ-ДИСКО! 🍲\";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#ec4899,#f59e0b,#06b6d4);border:2px solid #fde047;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:grazovikBanner 18s ease-in-out infinite}",
-      "@keyframes grazovikBubbleRise{0%{transform:translate3d(0,64px,0)}100%{transform:translate3d(0,0,0)}}",
-      "@keyframes grazovikDiscoSwarm{0%{transform:translate3d(-24px,-20px,0)}100%{transform:translate3d(24px,20px,0)}}",
-      "@keyframes grazovikBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}",
-      "@keyframes grazovikPinCargo{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(0,-6px,0) rotate(18deg) scale(.85);opacity:.78}100%{transform:translate3d(0,0,0) rotate(12deg) scale(.75);opacity:.38}}",
+      "[data-quality=\"1\"] .tv-theme-fx--grazovik{display:none!important}",
+      "[data-quality=\"2\"] .tv-theme-fx--grazovik{border:4px solid rgba(250,204,21,.65)}",
+      "[data-quality=\"3\"] .tv-theme-fx--grazovik{border:4px solid rgba(250,204,21,.8);background-image:radial-gradient(6px 6px at 14% 25%,#facc15 75%,transparent),radial-gradient(6px 6px at 48% 64%,#fb923c 75%,transparent),radial-gradient(6px 6px at 82% 38%,#4ade80 75%,transparent);background-size:240px 240px;opacity:.55}",
+      "[data-quality=\"4\"] .tv-theme-fx--grazovik,[data-quality=\"5\"] .tv-theme-fx--grazovik,[data-quality=\"6\"] .tv-theme-fx--grazovik{border:4px solid rgba(250,204,21,.9);background-image:radial-gradient(7px 7px at 12% 20%,#fef08a 40%,#facc15 80%,transparent),radial-gradient(7px 7px at 26% 58%,#fed7aa 40%,#fb923c 80%,transparent),radial-gradient(7px 7px at 44% 32%,#bbf7d0 40%,#22c55e 80%,transparent),radial-gradient(7px 7px at 64% 74%,#fecaca 40%,#ef4444 80%,transparent),radial-gradient(7px 7px at 84% 26%,#e0f2fe 40%,#38bdf8 80%,transparent);background-size:240px 240px;opacity:.68;animation:levaBlocksFloat 4s linear infinite}",
+      "[data-quality=\"5\"] .tv-theme-fx--grazovik::after,[data-quality=\"6\"] .tv-theme-fx--grazovik::after{content:\"🚚 БИ-БИП! ГРУЗОВИЧОК ЛЁВА ВЕЗЁТ СТРАЙКИ! 🧱\";position:absolute;top:66px;right:22px;z-index:45;pointer-events:none;padding:7px 18px;border-radius:999px;background:linear-gradient(90deg,#2563eb,#fb923c,#facc15);border:3px solid #ffffff;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.45);transform:translate3d(130%,0,0);backface-visibility:hidden;will-change:transform,opacity;animation:levaBanner 18s ease-in-out infinite}",
+      "@keyframes levaBlocksFloat{0%{transform:translate3d(0,48px,0)}100%{transform:translate3d(0,0,0)}}",
+      "@keyframes levaBanner{0%,70%{transform:translate3d(130%,0,0);opacity:0}75%,91%{transform:translate3d(0,0,0);opacity:1}96%,100%{transform:translate3d(130%,0,0);opacity:0}}",
+      "@keyframes levaPinHop{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(0,-8px,0) rotate(16deg) scale(.86);opacity:.8}100%{transform:translate3d(0,0,0) rotate(12deg) scale(.75);opacity:.4}}",
     ].join("\n"),
   },
   idle: {
-    bgClass: "bg-gradient-to-br from-[#d946ef] via-[#ec4899] to-[#831843]",
-    textClass: "text-[#fde047]",
-    ballClass: "bg-[#ec4899]/25 border-2 border-[#fde047]/60",
+    bgClass: "bg-gradient-to-br from-[#0284c7] via-[#38bdf8] to-[#facc15]",
+    textClass: "text-white",
+    ballClass: "bg-[#fb923c]/35 border-4 border-[#fef08a]",
     emoji: "🚚",
-    phase2: "БОРЩ-ДИСКО! ВРЕМЯ ПОЕХАТЬ!",
-    cta: "Делай грузинский страйк с борщом!",
+    phase2: "БИ-БИП! ПОРА СОБИРАТЬ КУБИКИ!",
+    cta: "Кати шар и помогай Грузовичку Лёве!",
   },
-  standby: { color: "#d946ef", rgb: "217,69,223", second: "#ec4899", gradient: "from-pink-300 via-red-400 to-amber-300" },
+  standby: {
+    color: "#38bdf8",
+    rgb: "56,189,248",
+    second: "#facc15",
+    gradient: "from-sky-400 via-amber-300 to-orange-400",
+  },
   welcome: {
-    title: "БОРЩ-ДИСКО! ДОБРО ПОЖАЛОВАТЬ!",
-    subtitle: "Глоток борща и в путь к грузинскому шефу!",
-    badge: "🚚 Грузовичка · Лева",
-    borderColor: "#fde047",
-    glowColor: "rgba(236,72,153,0.75)",
-    emojis: ["🚚", "🍲", "🔥", "💃"],
+    title: "БИ-БИП! ПРИВЕТ, ДРУЗЬЯ!",
+    subtitle: "Грузовичок Лёва и Экскаватор Капу готовы к игре!",
+    badge: "🚚 Грузовичок Лёва · Детская тема",
+    borderColor: "#facc15",
+    glowColor: "rgba(250,204,21,0.75)",
+    emojis: ["🚚", "🚜", "🤖", "🧱"],
   },
   postGame: {
-    bg: "bg-gradient-to-br from-[#d946ef] via-[#ec4899] to-[#831843]",
-    trophy: "🍲",
-    title: "БОРЩ-ДИСКО! ХОРОШО-ХОРОШО!",
-    subtitle: "ГРУЗИНСКИЙ БОРЩ-ПЕРФЕКТ ПОДАРЕН ВАМ!",
-    winnerBadge: "🚚 КОРОЛЬ БОРЩА",
-    titleClass: "text-[#fde047]",
+    bg: "bg-gradient-to-br from-[#1d4ed8] via-[#0284c7] to-[#f59e0b]",
+    trophy: "🏆",
+    title: "УРА! ВСЕ КУБИКИ СОБРАНЫ!",
+    subtitle: "ГРУЗОВИЧОК ЛЁВА ПОЗДРАВЛЯЕТ ЧЕМПИОНОВ!",
+    winnerBadge: "🚚 ГЛАВНЫЙ СТРОИТЕЛЬ",
+    titleClass: "text-[#fef08a]",
   },
   banners: {
-    border: "#fde047",
-    glow: "rgba(236,72,153,0.75)",
-    badge: "грузовичка ULTRA+",
-    anim: "cargo",
+    border: "#facc15",
+    glow: "rgba(250,204,21,0.75)",
+    badge: "Грузовичок Лёва",
+    anim: "bounce",
     bannerStyle: {
-      bg: "bg-gradient-to-r from-[#ec4899] via-[#facc15] to-[#d946ef]",
-      border: "border-[#fde047]",
+      bg: "bg-gradient-to-r from-[#2563eb] via-[#fb923c] to-[#facc15]",
+      border: "border-white",
       text: "text-white",
-      font: "font-sans font-black tracking-wider",
+      font: "font-sans font-black tracking-wide",
     },
     emojis: {
-      STRIKE: ["🚚", "🔥", "🍲", "💃"],
-      DOUBLE: ["🚚", "💃", "🔥"],
-      TRIPLE: ["🚚", "👑", "🔥", "💃"],
-      TURKEY: ["🚚", "👑", "🔥", "🍲", "💃"],
-      QUAD: ["👑", "🚚", "💃", "🔥"],
-      FIVE_PLUS: ["🌟", "👑", "🚚", "💃"],
-      PERFECT: ["👑", "🚚", "💃", "🏆", "🍲"],
-      SPARE: ["🚚", "✨", "💃", "🍲"],
-      SPLIT: ["🚚", "💃", "✨"],
-      FOUL: ["⚠️", "🚫", "🍲"],
-      GUTTER: ["💨", "🍲", "🚚"],
-      MISS: ["🍲", "💨", "🚚"],
-      PLAYER_JOINED: ["🚚", "💃", "🍲", "✨"],
-      PLAYER_LEFT: ["👋", "🚚", "💃"],
-      PLAYER_ELIMINATED: ["🍲", "🚚", "💃"],
-      PLAYER_LIFE_LOST: ["💔", "🍲", "⚠️"],
-      _any: ["🚚", "💃", "🍲"],
+      STRIKE: ["🚚", "🧱", "⭐", "🎉"],
+      DOUBLE: ["🚚", "🚜", "⭐"],
+      TRIPLE: ["🚚", "🤖", "🏆", "⭐"],
+      TURKEY: ["🚚", "🚜", "🤖", "🏆", "🎉"],
+      QUAD: ["👑", "🚚", "🚜", "🌟"],
+      FIVE_PLUS: ["🌟", "👑", "🚚", "🎉"],
+      PERFECT: ["🏆", "🚚", "🚜", "🤖", "⭐"],
+      SPARE: ["🚚", "🧱", "✨", "👏"],
+      SPLIT: ["🚜", "🧱", "✨"],
+      FOUL: ["🚧", "⚠️", "🚚"],
+      GUTTER: ["💨", "🚚", "🌈"],
+      MISS: ["🧱", "🚚", "💪"],
+      PLAYER_JOINED: ["🚚", "👋", "🧱", "✨"],
+      PLAYER_LEFT: ["👋", "🚚", "🌈"],
+      PLAYER_ELIMINATED: ["🚚", "⭐", "👏"],
+      PLAYER_LIFE_LOST: ["🔧", "🚚", "💪"],
+      _any: ["🚚", "🚜", "🧱"],
     },
     phrases: {
       good: [
-        "ГРУЗОВИЧКА ЛЕВА: БОРЩ-ДИСКО! ХОРОШО-ХОРОШО, {NAME}!",
-        "ШЕФ САША: Грузинский страйк от {NAME} — как борщ в котле!",
-        "ПАНДУРИ-МУЗА: {NAME} — танцуй с нами, как грузинская мелодия!",
-        "ВИНО-БАБА: Гроздь винограда — за грузинский страйк от {NAME}!",
+        "ГРУЗОВИЧОК ЛЁВА: БИ-БИП! ОТЛИЧНЫЙ СТРАЙК, {NAME}!",
+        "ЭКСКАВАТОР КАПУ: ВОТ ЭТО ДА, {NAME}! ВСЕ КЕГЛИ В КУЗОВЕ!",
+        "РОБОТ ТИК И ТОК: СУПЕР-СБОРКА ОТ {NAME}! МОЛОДЕЦ!",
+        "ПОГРУЗЧИК ГРУЗИК: ВСЕ КУБИКИ НА МЕСТЕ! БРАВО, {NAME}!",
       ],
       bad: [
-        "ГРУЗОВИЧКА ЛЕВА: СЛЕДУЮЩИЙ ГРУЗ — ТОЛЬКО ДЛЯ {NAME}!",
-        "ШЕФ САША: {NAME}, твой борщ — не в ударе, нужно больше специй!",
-        "ПОМОЩНИК ГИРГО: Не переживай, {NAME}, мы вырулим на грузинском танцполе!",
+        "ГРУЗОВИЧОК ЛЁВА: НЕ СДАВАЙСЯ, {NAME}! СЛЕДУЮЩИЙ БРОСОК БУДЕТ ТОЧНЫМ!",
+        "ЭКСКАВАТОР КАПУ: ВСЁ ПОЛУЧИТСЯ, {NAME}! ПОДРОВНЯЕМ ДОРОЖКУ!",
+        "РОБОТ ТИК: ПОДКРУТИМ КОЛЁСИКИ И ПОПРОБУЕМ ЕЩЁ РАЗ, {NAME}!",
       ],
       welcome: [
-        "ГРУЗОВИЧКА ЛЕВА: ВСТРЕЧАЕМ {NAME}! НА ГРУЗОВИЧКЕ!",
-        "ШЕФ САША: {NAME} — наш новый грузинский гость на борщевом танце!",
+        "ГРУЗОВИЧОК ЛЁВА: БИ-БИП! ПРИВЕТ, {NAME}! ПОЕХАЛИ ИГРАТЬ!",
+        "ЭКСКАВАТОР КАПУ: ВСТРЕЧАЕМ НОВОГО СТРОИТЕЛЯ — {NAME}!",
       ],
       farewell: [
-        "ГРУЗОВИЧКА ЛЕВА: ГУД-ГУД, {NAME} · ДО СЛЕДУЮЩЕГО ГРУЗА!",
-        "ШЕФ САША: СПАСИБО ЗА БОРЩ-СТИЛЬ, {NAME}!",
+        "ГРУЗОВИЧОК ЛЁВА: ПОКА-ПОКА, {NAME}! ПРИЕЗЖАЙ ЕЩЁ!",
+        "РОБОТЫ ТИК И ТОК: СПАСИБО ЗА ВЕСЁЛУЮ ИГРУ, {NAME}!",
       ],
       eliminated: [
-        "ГОБЛИН-ГРУЗИН: {NAME} ЗАВЕРШАЕТ ГРУЗОВИЧКУ · ГУД-ГУД!",
-        "ТАНЦОР КВИРВЕЛА: ВЕЧЕРИНКА ДЛЯ {NAME} ОКОНЧЕНА НА ГРУЗИНСКОМ ДИСКО!",
+        "ГРУЗОВИЧОК ЛЁВА: ОТЛИЧНАЯ ИГРА, {NAME}! ТЫ НАСТОЯЩИЙ МОЛОДЕЦ!",
+        "ЭКСКАВАТОР КАПУ: СПАСИБО ЗА ПОМОЩЬ НА СТРОЙКЕ, {NAME}!",
       ],
     },
   },
   mascots: [
     {
-      name: GRAZOVICHKA_CAST.grazovik.name,
-      role: GRAZOVICHKA_CAST.grazovik.role,
-      avatar: GRAZOVICHKA_CAST.grazovik.avatar,
+      name: GRAZOVICHKA_CAST.leva.name,
+      role: GRAZOVICHKA_CAST.leva.role,
+      avatar: GRAZOVICHKA_CAST.leva.avatar,
       emoji: "🚚",
-      anim: "cargo",
-      quotes: ["Грузовичка Лева: БОРЩ-ДИСКО! ХОРОШО-ХОРОШО, {NAME}!", "Давай, {NAME}, переверни грузинский котёл и выиграй борщевый страйк!"],
-    },
-    {
-      name: GRAZOVICHKA_CAST.shef.name,
-      role: GRAZOVICHKA_CAST.shef.role,
-      avatar: GRAZOVICHKA_CAST.shef.avatar,
-      emoji: "🍲",
-      anim: "sway",
-      quotes: ["Шеф Саша: Поварской страйк ждёт тебя, {NAME}! Борщ — это искусство!"],
-    },
-    {
-      name: GRAZOVICHKA_CAST.vinograd.name,
-      role: GRAZOVICHKA_CAST.vinograd.role,
-      avatar: GRAZOVICHKA_CAST.vinograd.avatar,
-      emoji: "🍇",
-      anim: "pulse",
-      quotes: ["Виноградарь Нино: Зарядись борщом и выиграй гроздь винограда, {NAME}!"],
-    },
-    {
-      name: GRAZOVICHKA_CAST.kipili.name,
-      role: GRAZOVICHKA_CAST.kipili.role,
-      avatar: GRAZOVICHKA_CAST.kipili.avatar,
-      emoji: "🔥",
-      anim: "dance",
-      quotes: ["Кипелик Мамука: Включаем грузинский диско-котёл для твоего лучшего страйка!"]
-    },
-    {
-      name: GRAZOVICHKA_CAST.tancor.name,
-      role: GRAZOVICHKA_CAST.tancor.role,
-      avatar: GRAZOVICHKA_CAST.tancor.avatar,
-      emoji: "💃",
-      anim: "jump-spin",
-      quotes: ["Танцор Квирвела: Танцуй с нами, {NAME}, как грузинская мелодия!"]
-    },
-    {
-      name: GRAZOVICHKA_CAST.goblin.name,
-      role: GRAZOVICHKA_CAST.goblin.role,
-      avatar: GRAZOVICHKA_CAST.goblin.avatar,
-      emoji: "🎭",
-      anim: "wobble",
-      quotes: ["Гоблин-Грузин: Грузинский дух в каждом броске, {NAME}!"]
-    },
-    {
-      name: GRAZOVICHKA_CAST.client.name,
-      role: GRAZOVICHKA_CAST.client.role,
-      avatar: GRAZOVICHKA_CAST.client.avatar,
-      emoji: "💅",
-      anim: "float",
-      quotes: ["Грузинский гость: Какой стильный разбег — просто борщ-класс!"]
-    },
-    {
-      name: GRAZOVICHKA_CAST.musician.name,
-      role: GRAZOVICHKA_CAST.musician.role,
-      avatar: GRAZOVICHKA_CAST.musician.avatar,
-      emoji: "🎶",
-      anim: "sway",
-      quotes: ["Пандури-Муза: Грузинский ритм зовёт тебя, {NAME}!"]
-    },
-    {
-      name: GRAZOVICHKA_CAST.wineSeller.name,
-      role: GRAZOVICHKA_CAST.wineSeller.role,
-      avatar: GRAZOVICHKA_CAST.wineSeller.avatar,
-      emoji: "🍷",
-      anim: "pulse",
-      quotes: ["Вино-Баба: Выпей грузинское вино и сделай идеальный бросок, {NAME}!"]
-    },
-    {
-      name: GRAZOVICHKA_CAST.truckHelper.name,
-      role: GRAZOVICHKA_CAST.truckHelper.role,
-      avatar: GRAZOVICHKA_CAST.truckHelper.avatar,
-      emoji: "🛠️",
       anim: "bounce",
-      quotes: ["Помощник Гирго: Все готово к отправке, {NAME}! Только бросок нужен!"]
+      quotes: [
+        "Грузовичок Лёва: Би-бип! Давай соберём все кегли в мой синий кузов, {NAME}!",
+        "Вперёд к страйку, {NAME}! Мой моторчик готов!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.kapu.name,
+      role: GRAZOVICHKA_CAST.kapu.role,
+      avatar: GRAZOVICHKA_CAST.kapu.avatar,
+      emoji: "🚜",
+      anim: "sway",
+      quotes: [
+        "Экскаватор Капу: Я уже расчистил дорожку ковшом для твоего страйка, {NAME}!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.robotTik.name,
+      role: GRAZOVICHKA_CAST.robotTik.role,
+      avatar: GRAZOVICHKA_CAST.robotTik.avatar,
+      emoji: "🤖",
+      anim: "pulse",
+      quotes: [
+        "Робот Тик: Тик-так! Мои датчики показывают, что {NAME} сейчас выбьет страйк!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.robotTok.name,
+      role: GRAZOVICHKA_CAST.robotTok.role,
+      avatar: GRAZOVICHKA_CAST.robotTok.avatar,
+      emoji: "⚙️",
+      anim: "wobble",
+      quotes: [
+        "Робот Ток: Все шестерёнки настроены на победу {NAME}!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.gruzik.name,
+      role: GRAZOVICHKA_CAST.gruzik.role,
+      avatar: GRAZOVICHKA_CAST.gruzik.avatar,
+      emoji: "🏗️",
+      anim: "bounce",
+      quotes: [
+        "Погрузчик Грузик: Поднимаем настроение и готовимся к броску, {NAME}!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.mixer.name,
+      role: GRAZOVICHKA_CAST.mixer.role,
+      avatar: GRAZOVICHKA_CAST.mixer.avatar,
+      emoji: "🌀",
+      anim: "sway",
+      quotes: [
+        "Бетономешалка: Кручу-верчу, страйк для {NAME} привезти хочу!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.crane.name,
+      role: GRAZOVICHKA_CAST.crane.role,
+      avatar: GRAZOVICHKA_CAST.crane.avatar,
+      emoji: "🏗️",
+      anim: "float",
+      quotes: [
+        "Подъёмный Кран: Вижу сверху — бросок {NAME} будет супер-точным!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.bulldozer.name,
+      role: GRAZOVICHKA_CAST.bulldozer.role,
+      avatar: GRAZOVICHKA_CAST.bulldozer.avatar,
+      emoji: "🚧",
+      anim: "pulse",
+      quotes: [
+        "Бульдозер: Врум-врум! Смело кати шар, {NAME}!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.plane.name,
+      role: GRAZOVICHKA_CAST.plane.role,
+      avatar: GRAZOVICHKA_CAST.plane.avatar,
+      emoji: "✈️",
+      anim: "float",
+      quotes: [
+        "Самолётик: Передаю воздушный привет и удачу игроку {NAME}!",
+      ],
+    },
+    {
+      name: GRAZOVICHKA_CAST.blocks.name,
+      role: GRAZOVICHKA_CAST.blocks.role,
+      avatar: GRAZOVICHKA_CAST.blocks.avatar,
+      emoji: "🧱",
+      anim: "bounce",
+      quotes: [
+        "Весёлые Кубики: Собери башню из страйков, {NAME}!",
+      ],
     },
   ],
   ballIndicator: {
-    style: "grazovik-borsh",
+    style: "leva-kids",
     custom: {
-      frameBg: "bg-[#082f49]/95",
-      frameBorder: "border-[#fde047]",
-      closedCls: "bg-gradient-to-br from-[#ec4899] to-[#facc15] border-white text-slate-950 scale-105",
-      missCls: "bg-slate-950 border-pink-900 text-pink-400",
-      aimCls: "bg-[#831843] border-[#fde047] text-[#fde047] animate-pulse",
-      readyCls: "bg-[#0c4a6e] border-[#38bdf8]/45 text-[#bae6fd]/60",
-      bonusCls: "bg-gradient-to-br from-[#fde047] via-[#ec4899] to-[#38bdf8] border-white text-slate-950 scale-105",
+      frameBg: "bg-[#1e3a8a]/95",
+      frameBorder: "border-[#facc15]",
+      closedCls: "bg-gradient-to-br from-[#fb923c] to-[#facc15] border-white text-slate-950 scale-105",
+      missCls: "bg-slate-900 border-sky-700 text-sky-300",
+      aimCls: "bg-[#0284c7] border-[#facc15] text-[#fef08a] animate-pulse",
+      readyCls: "bg-[#0c4a6e] border-[#38bdf8]/60 text-[#e0f2fe]/80",
+      bonusCls: "bg-gradient-to-br from-[#facc15] via-[#4ade80] to-[#38bdf8] border-white text-slate-950 scale-105",
       closedIcon: "🚚",
-      missIcon: "🍲",
+      missIcon: "🧱",
       aimIcon: "🚚",
       ball1Icon: "🚚",
-      ball2Icon: "🔥",
-      bonusIcon: "👑",
-      label: "грузовичка БОРЩ",
-      labelColor: "text-[#fde047]",
+      ball2Icon: "🚜",
+      bonusIcon: "⭐",
+      label: "КУЗОВ ЛЁВЫ",
+      labelColor: "text-[#fef08a]",
       shape: "rounded-full",
     },
   },
   pinDeck: {
     standFill: "#ffffff",
-    standStroke: "#ec4899",
-    stripeColor: "#facc15",
-    numberColor: "#831843",
-    fallenFill: "#0c4a6e",
-    fallenStroke: "#f472b6",
-    fallenNumberColor: "#fde047",
-    deckBorder: "rgba(253,224,71,0.65)",
-    deckGlow: "linear-gradient(to bottom, rgba(236,72,153,0.3), rgba(250,204,21,0.38))",
-    strikeText: "🚚 БОРЩ-ДИСКО! СТРАЙК!",
-    fallEffect: "sparks", // Изменили эффект падения
+    standStroke: "#2563eb",
+    stripeColor: "#fb923c",
+    numberColor: "#1e3a8a",
+    fallenFill: "#0284c7",
+    fallenStroke: "#facc15",
+    fallenNumberColor: "#fef08a",
+    deckBorder: "rgba(250,204,21,0.85)",
+    deckGlow: "linear-gradient(to bottom, rgba(56,189,248,0.35), rgba(250,204,21,0.4))",
+    strikeText: "🚚 БИ-БИП! СУПЕР-СТРАЙК!",
+    fallEffect: "sparks",
   },
   audio: {
-    leadWave: "sawtooth",
+    leadWave: "triangle",
     subWave: "sine",
-    fx: "grazovik_borsh",
-    reverbMix: 0.22,
-    rhythmStyle: "грузинский-фолк-диско", // Уточнено
-    tempoBpm: 126,
-    scale: Array.of(246.94, 293.67, 329.63, 392.0, 440.0, 493.88, 587.33), // Более грузинский лад
+    fx: "leva_kids",
+    reverbMix: 0.16,
+    rhythmStyle: "детская-мультяшная-мелодия",
+    tempoBpm: 120,
+    scale: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33],
     strikeJingle: {
-      notes: [246.94, 293.67, 329.63, 392.0, 440.0, 493.88, 587.33],
-      durs: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.32],
-      wave: "sawtooth",
+      notes: [261.63, 329.63, 392.0, 523.25, 659.25, 783.99],
+      durs: [0.1, 0.1, 0.1, 0.12, 0.12, 0.3],
+      wave: "triangle",
       subWave: "sine",
     },
     welcomeJingle: {
-      notes: [246.94, 392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880.0, 987.77],
-      durs: [0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.45, 0.45],
-      wave: "sawtooth",
+      notes: [392.0, 329.63, 392.0, 523.25, 440.0, 523.25, 659.25],
+      durs: [0.14, 0.14, 0.14, 0.22, 0.14, 0.14, 0.36],
+      wave: "triangle",
     },
     missJingle: {
-      notes: [493.88, 440.0, 392.0, 246.94, 220.0],
-      durs: [0.11, 0.11, 0.11, 0.11, 0.28],
+      notes: [392.0, 349.23, 329.63, 293.66, 261.63],
+      durs: [0.12, 0.12, 0.12, 0.12, 0.26],
       wave: "sine",
     },
     bgLoop: {
-      notes: [246.94, 392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880.0],
-      bass: [164.81, 220.0, 246.94, 293.67, 329.63, 392.0, 440.0, 493.88],
-      stepMs: 180,
-      wave: "sawtooth",
+      notes: [261.63, 329.63, 392.0, 329.63, 440.0, 392.0, 329.63, 293.66],
+      bass: [130.81, 130.81, 196.0, 196.0, 174.61, 174.61, 196.0, 130.81],
+      stepMs: 210,
+      wave: "triangle",
     },
     sfx: {
-      strike: "grazovik_strike",
-      spare: "grazovik_spare",
-      miss: "grazovik_miss",
-      foul: "grazovik_foul",
+      strike: "leva_strike",
+      spare: "leva_spare",
+      miss: "leva_miss",
+      foul: "leva_foul",
     },
   },
 };
-export default grazovik_theme;
 
+export default grazovik_theme;

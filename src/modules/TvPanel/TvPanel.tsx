@@ -1524,11 +1524,13 @@ function NewGameWelcomeOverlay({
             {players.length === 0 ? (
               <div className="text-lg text-slate-300 font-bold">Ждём игроков…</div>
             ) : players.map((name, i) => {
-              const pEmoji = emojiPool[i % emojiPool.length] || "🎳";
+              const rawP = Array.isArray(data?.players) ? data.players[i] : null;
+              const pAv = getThemePlayerAvatar(themeId, i, typeof rawP === "object" ? rawP : undefined);
+              const pEmoji = pAv.emoji || emojiPool[i % emojiPool.length] || "🎳";
               return (
                 <div key={i} className="flex flex-col items-center gap-2 min-w-[110px]">
                   <div
-                    className="relative flex items-center justify-center rounded-full font-black text-white border-[3px]"
+                    className="relative flex items-center justify-center rounded-full font-black text-white border-[3px] overflow-hidden"
                     style={{
                       width: "clamp(68px, 7.6vw, 116px)",
                       height: "clamp(68px, 7.6vw, 116px)",
@@ -1538,10 +1540,16 @@ function NewGameWelcomeOverlay({
                       boxShadow: `0 0 28px ${accentMeta.glow}`,
                     }}
                   >
-                    {String(name || "?").trim().slice(0, 2).toUpperCase()}
-                    <span className="absolute -bottom-1 -right-1 text-2xl md:text-3xl drop-shadow">
-                      {pEmoji}
-                    </span>
+                    {pAv.avatar ? (
+                      <img src={pAv.avatar} alt={name} className="w-full h-full object-cover" />
+                    ) : (
+                      <>
+                        {String(name || "?").trim().slice(0, 2).toUpperCase()}
+                        <span className="absolute -bottom-1 -right-1 text-2xl md:text-3xl drop-shadow">
+                          {pEmoji}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div
                     className="font-black uppercase tracking-wide text-white truncate max-w-[160px]"
@@ -2132,6 +2140,29 @@ for (const [id, pl] of Object.entries(PLUGIN_THEMES)) {
       quotes: m.quotes,
     }));
   }
+}
+
+
+function getThemePlayerAvatar(themeId: string, idx: number, player?: any): { avatar?: string; emoji?: string } {
+  if (player && typeof player.avatar === "string" && player.avatar.trim()) {
+    return { avatar: player.avatar.trim(), emoji: player.emoji };
+  }
+  const pl: any = (PLUGIN_THEMES as any)?.[themeId];
+  const mascots: any[] = Array.isArray(pl?.mascots) ? pl.mascots : [];
+  if (mascots.length > 0) {
+    const m = mascots[Math.abs(idx) % mascots.length];
+    if (m && typeof m.avatar === "string" && m.avatar.trim()) {
+      return { avatar: m.avatar.trim(), emoji: m.emoji };
+    }
+    if (m && m.emoji) {
+      return { emoji: m.emoji };
+    }
+  }
+  const kidsPool = (KIDS_THEME_MASCOTS as any)?.[themeId];
+  if (Array.isArray(kidsPool) && kidsPool.length > 0) {
+    return { emoji: kidsPool[Math.abs(idx) % kidsPool.length] };
+  }
+  return {};
 }
 
 export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: SystemSettings }) => {
@@ -3910,15 +3941,29 @@ React.useEffect(() => {
                     >
                       <td className="py-4 px-6 tv-player-cell">
                         <div className="flex items-center gap-4">
-                          <div className={cn(
-                            "size-12 rounded-xl flex items-center justify-center font-black tv-avatar transition-transform",
-                            isKidsMode ? "text-3xl rounded-2xl border-2" : "text-xl",
-                            isCurrent
-                              ? (isKidsMode ? "bg-amber-400 border-white text-slate-950 scale-110 shadow-lg animate-bounce" : cn(theme.accent, "text-white"))
-                              : (isKidsMode ? "bg-white/15 border-white/30" : cn("bg-white/5", theme.textSecondary))
-                          )}>
-                            {isKidsMode ? kidsAvatarEmoji : idx + 1}
-                          </div>
+                          {(() => {
+                            const themeAv = getThemePlayerAvatar(activeThemeId, idx, player);
+                            const hasSvgAvatar = Boolean(themeAv.avatar);
+                            return (
+                              <div className={cn(
+                                "size-12 rounded-xl flex items-center justify-center font-black tv-avatar transition-transform overflow-hidden shrink-0",
+                                (isKidsMode || hasSvgAvatar) ? "text-3xl rounded-2xl border-2" : "text-xl",
+                                isCurrent
+                                  ? (isKidsMode ? "bg-amber-400 border-white text-slate-950 scale-110 shadow-lg animate-bounce" : cn(theme.accent, "border-white/80 text-white scale-105 shadow-lg"))
+                                  : ((isKidsMode || hasSvgAvatar) ? "bg-white/15 border-white/30" : cn("bg-white/5", theme.textSecondary))
+                              )}>
+                                {hasSvgAvatar ? (
+                                  <img src={themeAv.avatar} alt={String(player.name || "")} className="w-full h-full object-cover" />
+                                ) : isKidsMode ? (
+                                  kidsAvatarEmoji
+                                ) : themeAv.emoji ? (
+                                  <span className="text-2xl leading-none">{themeAv.emoji}</span>
+                                ) : (
+                                  idx + 1
+                                )}
+                              </div>
+                            );
+                          })()}
                           <div className="flex flex-col min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               {(() => {
@@ -4193,11 +4238,22 @@ React.useEffect(() => {
           {/* Next Player Widget */}
           <div className={cn("col-span-2 border rounded-2xl p-3 flex items-center justify-between gap-4 min-w-0", theme.cardBg, theme.cardBorder)}>
             <div className="flex items-center gap-4 min-w-0 flex-1">
-              <div className={cn("size-11 shrink-0 rounded-full border-2 flex items-center justify-center overflow-hidden", theme.accent.replace("bg-", "border-") + "/30")}>
-                <span className={cn("text-xl font-black uppercase leading-none", theme.textPrimary)}>
-                  {String(currentPlayer?.name ?? "?").trim().slice(0, 2)}
-                </span>
-              </div>
+              {(() => {
+                const curAv = getThemePlayerAvatar(activeThemeId, currentPlayerIdx, currentPlayer);
+                return (
+                  <div className={cn("size-12 shrink-0 rounded-full border-2 flex items-center justify-center overflow-hidden bg-black/25", theme.accent.replace("bg-", "border-") + "/60")}>
+                    {curAv.avatar ? (
+                      <img src={curAv.avatar} alt={String(currentPlayer?.name || "")} className="w-full h-full object-cover" />
+                    ) : curAv.emoji ? (
+                      <span className="text-2xl leading-none">{curAv.emoji}</span>
+                    ) : (
+                      <span className={cn("text-xl font-black uppercase leading-none", theme.textPrimary)}>
+                        {String(currentPlayer?.name ?? "?").trim().slice(0, 2)}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="min-w-0 flex-1">
                 <p className={cn("text-[10px] font-black uppercase tracking-widest mb-1", theme.textSecondary)}>Сейчас играет</p>
                 <p className="text-2xl xl:text-3xl font-black italic uppercase tracking-tight truncate" title={currentPlayer?.name != null ? String(currentPlayer.name) : ""}>
@@ -4597,7 +4653,7 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
             style={{ animationDelay: `${i * 0.35}s` }}
           >
             {quote && <div className="tv-idle-char-bubble">{quote}</div>}
-            <span className="tv-idle-char-emoji">{c.emoji}</span>
+            {c.avatar ? <img src={c.avatar} alt={c.name || ""} className="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover border-2 border-white/80 shadow-xl" /> : <span className="tv-idle-char-emoji">{c.emoji}</span>}
           </div>
         );
       })}

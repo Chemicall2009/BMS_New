@@ -299,7 +299,7 @@ export function MobileCalibrationModal({
               src={snapImg} alt="Кадр"
               className="w-full h-full object-fill pointer-events-none block"
               onLoad={(e) => {
-                const img = e.currentTarget;
+                const img = (e.currentTarget ?? (e.target as HTMLElement | null));
                 if (img.naturalWidth && img.naturalHeight) setNatural({ w: img.naturalWidth, h: img.naturalHeight });
               }}
             />

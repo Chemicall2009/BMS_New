@@ -473,7 +473,7 @@ export const CameraCalibrationModal: React.FC<CameraCalibrationModalProps> = ({
                       decoding="async" src={snapshotImage} alt="Lane snapshot"
                       className="w-full h-full object-fill pointer-events-none block"
                       onLoad={(e) => {
-                        const img = e.currentTarget;
+                        const img = (e.currentTarget ?? (e.target as HTMLElement | null));
                         if (img.naturalWidth && img.naturalHeight) setNatural({ w: img.naturalWidth, h: img.naturalHeight });
                       }}
                     />

@@ -1469,6 +1469,54 @@ export const AdminPanel = ({
                     <h4 className="text-sm font-black uppercase tracking-wider text-slate-800">Глобальная тема ТВ</h4>
                     <p className="text-[11px] text-slate-400">Применяется ко всем дорожкам без индивидуальной темы</p>
                   </div>
+      <div className="my-2 px-2">
+        <button
+          type="button"
+          onClick={() => setCustomThemeOpen((v) => !v)}
+          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow"
+        >
+          {customThemeOpen ? "✖ Закрыть импорт темы" : "➕ Добавить / зарегистрировать тему (.ts / .json)"}
+        </button>
+        {customThemeOpen && (
+          <div className="mt-2 p-3 rounded-xl bg-slate-900/95 border border-emerald-500/40 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-emerald-300">
+                Загрузите файл темы (.ts или .json) или вставьте код ниже:
+              </span>
+              <input
+                type="file"
+                accept=".ts,.json,.txt"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setCustomThemeRaw(String(reader.result || ""));
+                  reader.readAsText(file);
+                }}
+                className="text-xs text-slate-300"
+              />
+            </div>
+            <textarea
+              rows={5}
+              value={customThemeRaw}
+              onChange={(e) => setCustomThemeRaw(e.target.value)}
+              placeholder="Вставьте содержимое файла темы (например, src/themes/my-theme.ts) или JSON..."
+              className="w-full p-2 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100"
+            />
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleInstallCustomTheme}
+                className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black uppercase"
+              >
+                Зарегистрировать тему
+              </button>
+              {customThemeMsg && <span className="text-xs font-bold text-amber-300">{customThemeMsg}</span>}
+            </div>
+          </div>
+        )}
+      </div>
+
                 </div>
                 <button
                   type="button"
@@ -2007,54 +2055,6 @@ export const AdminPanel = ({
 
   return (
     <div className="flex flex-col h-full">
-
-      <div className="my-2 px-2">
-        <button
-          type="button"
-          onClick={() => setCustomThemeOpen((v) => !v)}
-          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow"
-        >
-          {customThemeOpen ? "✖ Закрыть импорт темы" : "➕ Добавить / зарегистрировать тему (.ts / .json)"}
-        </button>
-        {customThemeOpen && (
-          <div className="mt-2 p-3 rounded-xl bg-slate-900/95 border border-emerald-500/40 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-emerald-300">
-                Загрузите файл темы (.ts или .json) или вставьте код ниже:
-              </span>
-              <input
-                type="file"
-                accept=".ts,.json,.txt"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => setCustomThemeRaw(String(reader.result || ""));
-                  reader.readAsText(file);
-                }}
-                className="text-xs text-slate-300"
-              />
-            </div>
-            <textarea
-              rows={5}
-              value={customThemeRaw}
-              onChange={(e) => setCustomThemeRaw(e.target.value)}
-              placeholder="Вставьте содержимое файла темы (например, src/themes/my-theme.ts) или JSON..."
-              className="w-full p-2 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100"
-            />
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleInstallCustomTheme}
-                className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black uppercase"
-              >
-                Зарегистрировать тему
-              </button>
-              {customThemeMsg && <span className="text-xs font-bold text-amber-300">{customThemeMsg}</span>}
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* Header */}
       <header className="admin-header px-3 sm:px-8 py-2.5 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">

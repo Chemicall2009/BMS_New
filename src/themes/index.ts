@@ -37,6 +37,7 @@ import circuit_theme from "./circuit";
 import cartoon_modern_theme from "./cartoon-modern";
 import avatar_theme from "./avatar";
 import _template_theme from "./_template";
+import grazovik_theme from "./grazovik";
 import type { ThemePlugin } from "./types";
 import { tvSounds } from "../modules/TvPanel/tvSounds";
 export type { ThemePlugin } from "./types";

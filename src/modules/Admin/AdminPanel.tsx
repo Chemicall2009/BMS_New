@@ -287,7 +287,7 @@ const LANE_THEMES = [
   "fixies", "military", "kolobok", "avatar",
   "football", "kuban",
   "gta6", "kill-bill", "jdm", "japan", "wot",
-  "prince-of-persia", "mario", "mortal-kombat", "pacman", "zohan"
+  "prince-of-persia", "mario", "mortal-kombat", "pacman", "zohan", "grazovik"
 ] as const;
 
 // ─── Превью для миниатюрок тем (CSS-градиенты + эмодзи) ───

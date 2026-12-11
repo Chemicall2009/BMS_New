@@ -1352,14 +1352,14 @@ function OrderRatingOverlay({ data, onClose, themeId }: { data: any; onClose: ()
           </h2>
           <table className="tv-order-rating-table">
             <thead>
-              <tr>
+              <tr style={{ height: "36px", maxHeight: "36px" }}>
                 <th style={{ width: "14%" }}>#</th>
                 <th>Игрок</th>
                 <th style={{ width: "18%" }}>Партий</th>
                 <th style={{ width: "24%" }}>Сумма</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="h-full">
               {rows.length === 0 ? (
                 <tr><td colSpan={4} style={{ textAlign: "center", padding: "2.5rem", opacity: 0.6 }}>Пока нет завершённых партий</td></tr>
               ) : rows.map((r: any, i: number) => (
@@ -3856,7 +3856,7 @@ React.useEffect(() => {
                 <th className={cn("border-l border-b border-white/5 text-right px-3 bg-white/5", theme.accentText)}>Итого</th>
               </tr>
             </thead>
-            <tbody className="text-2xl font-black tv-score-body">
+            <tbody className="text-2xl font-black tv-score-body h-full">
               <AnimatePresence mode="popLayout">
                 {players.map((player, idx) => {
                   const totalScore = calcPlayerScore(player);

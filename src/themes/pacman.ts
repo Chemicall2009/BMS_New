@@ -14,7 +14,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Пак-Ман",
     role: "Герой лабиринта",
     emoji: "🟡",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#2563eb" stroke-width="4"/>
       <path d="M60 60 L96 36 A42 42 0 1 0 96 84 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
       <circle cx="62" cy="36" r="5" fill="#0f172a"/>
@@ -26,7 +26,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Мисс Пак-Ман",
     role: "Королева аркады",
     emoji: "🎀",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#f472b6" stroke-width="4"/>
       <path d="M60 60 L96 36 A42 42 0 1 0 96 84 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
       <polygon points="44,18 56,26 44,32" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
@@ -40,7 +40,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Блинки",
     role: "Красный призрак",
     emoji: "👻",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#ef4444" stroke-width="4"/>
       <path d="M28 96 L28 54 C28 32 92 32 92 54 L92 96 L81 86 L70 96 L60 86 L50 96 L39 86 Z" fill="#ef4444" stroke="#0f172a" stroke-width="2.5"/>
       <ellipse cx="48" cy="54" rx="8" ry="10" fill="#ffffff"/>
@@ -53,7 +53,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Пинки",
     role: "Розовый стратег",
     emoji: "🌸",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#f472b6" stroke-width="4"/>
       <path d="M28 96 L28 54 C28 32 92 32 92 54 L92 96 L81 86 L70 96 L60 86 L50 96 L39 86 Z" fill="#f472b6" stroke="#0f172a" stroke-width="2.5"/>
       <ellipse cx="48" cy="54" rx="8" ry="10" fill="#ffffff"/>
@@ -66,7 +66,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Инки",
     role: "Голубой фантом",
     emoji: "💎",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#38bdf8" stroke-width="4"/>
       <path d="M28 96 L28 54 C28 32 92 32 92 54 L92 96 L81 86 L70 96 L60 86 L50 96 L39 86 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>
       <ellipse cx="48" cy="54" rx="8" ry="10" fill="#ffffff"/>
@@ -79,7 +79,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Клайд",
     role: "Оранжевый призрак",
     emoji: "🍊",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#fb923c" stroke-width="4"/>
       <path d="M28 96 L28 54 C28 32 92 32 92 54 L92 96 L81 86 L70 96 L60 86 L50 96 L39 86 Z" fill="#fb923c" stroke="#0f172a" stroke-width="2.5"/>
       <ellipse cx="48" cy="54" rx="8" ry="10" fill="#ffffff"/>
@@ -92,7 +92,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Синий Призрак",
     role: "Режим энерджайзера",
     emoji: "💙",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#60a5fa" stroke-width="4"/>
       <path d="M28 96 L28 54 C28 32 92 32 92 54 L92 96 L81 86 L70 96 L60 86 L50 96 L39 86 Z" fill="#2563eb" stroke="#93c5fd" stroke-width="2.5"/>
       <circle cx="48" cy="52" r="4" fill="#fef08a"/>
@@ -104,7 +104,7 @@ export const PACMAN_CAST: Record<string, { name: string; role: string; emoji: st
     name: "Бонусная Вишенка",
     role: "Джекпот +1000",
     emoji: "🍒",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#05081c" stroke="#facc15" stroke-width="4"/>
       <path d="M46 74 Q56 42 78 28" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
       <path d="M74 80 Q76 48 78 28" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>

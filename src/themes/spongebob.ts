@@ -14,7 +14,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Губка Боб",
     role: "Шеф «Красти Краб»",
     emoji: "🧽",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#0e7490" stroke="#fde047" stroke-width="4"/>
       <rect x="34" y="22" width="52" height="58" rx="8" fill="#fde047" stroke="#422006" stroke-width="2.5"/>
       <rect x="34" y="80" width="52" height="12" fill="#ffffff" stroke="#422006" stroke-width="2"/>
@@ -38,7 +38,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Патрик",
     role: "Лучший друг",
     emoji: "⭐",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#155e75" stroke="#f472b6" stroke-width="4"/>
       <path d="M30 92 L90 92 L94 112 L26 112 Z" fill="#a3e635" stroke="#0f172a" stroke-width="2.5"/>
       <path d="M34 92 L46 30 C50 14 70 14 74 30 L86 92 Z" fill="#f472b6" stroke="#831843" stroke-width="2.5"/>
@@ -53,7 +53,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Сквидвард",
     role: "Ценитель искусства",
     emoji: "🎷",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#164e63" stroke="#5eead4" stroke-width="4"/>
       <path d="M34 112 L42 78 L78 78 L86 112 Z" fill="#b45309" stroke="#0f172a" stroke-width="2.5"/>
       <ellipse cx="60" cy="36" rx="24" ry="18" fill="#5eead4" stroke="#115e59" stroke-width="2.5"/>
@@ -69,7 +69,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Мистер Крабс",
     role: "Босс «Красти Краб»",
     emoji: "🦀",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#450a0a" stroke="#ef4444" stroke-width="4"/>
       <path d="M28 112 C32 86 44 82 60 82 C76 82 88 86 92 112 Z" fill="#bae6fd" stroke="#0f172a" stroke-width="2.5"/>
       <ellipse cx="60" cy="62" rx="26" ry="20" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
@@ -84,7 +84,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Сэнди",
     role: "Каратэ-белка",
     emoji: "🐿️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1e3a8a" stroke="#38bdf8" stroke-width="4"/>
       <circle cx="60" cy="54" r="32" fill="rgba(186,230,253,0.35)" stroke="#ffffff" stroke-width="3"/>
       <path d="M32 112 C36 86 46 82 60 82 C74 82 84 86 88 112 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
@@ -100,7 +100,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Гэри",
     role: "Улитка-талисман",
     emoji: "🐌",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#083344" stroke="#f472b6" stroke-width="4"/>
       <circle cx="66" cy="68" r="24" fill="#f472b6" stroke="#831843" stroke-width="3"/>
       <path d="M66 68 m-12 0 a12 12 0 1 0 24 0 a8 8 0 1 0 -16 0" fill="none" stroke="#9333ea" stroke-width="3"/>
@@ -117,7 +117,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Планктон",
     role: "Охотник за формулой",
     emoji: "🦠",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#052e16" stroke="#4ade80" stroke-width="4"/>
       <path d="M48 32 L38 14 M72 32 L82 14" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
       <rect x="44" y="32" width="32" height="58" rx="16" fill="#16a34a" stroke="#052e16" stroke-width="2.5"/>
@@ -130,7 +130,7 @@ export const SPONGEBOB_CAST: Record<string, { name: string; role: string; emoji:
     name: "Летучий Голландец",
     role: "Призрак морей",
     emoji: "👻",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#022c22" stroke="#34d399" stroke-width="4"/>
       <path d="M32 98 C34 40 86 40 88 98 Q74 88 60 98 Q46 88 32 98 Z" fill="#34d399" stroke="#064e3b" stroke-width="2.5"/>
       <path d="M34 42 L60 22 L86 42 Z" fill="#065f46" stroke="#34d399" stroke-width="2"/>

@@ -14,7 +14,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Кибер-Самурай",
     role: "Мастер клинка",
     emoji: "⚔️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#050818" stroke="#22d3ee" stroke-width="4"/>
       <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
       <path d="M32 50 L60 20 L88 50 Z" fill="#0891b2" stroke="#cffafe" stroke-width="2"/>
@@ -26,7 +26,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Нетраннер Нова",
     role: "Взломщица траекторий",
     emoji: "👩‍💻",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#140724" stroke="#d946ef" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#a21caf" stroke="#f0abfc" stroke-width="2"/>
       <path d="M36 68 C36 26 84 26 84 68 Z" fill="#22d3ee"/>
@@ -39,7 +39,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Дроид Арес-9",
     role: "Тактический ИИ",
     emoji: "🤖",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#081230" stroke="#38bdf8" stroke-width="4"/>
       <rect x="38" y="32" width="44" height="46" rx="12" fill="#334155" stroke="#22d3ee" stroke-width="3"/>
       <rect x="44" y="46" width="32" height="12" rx="4" fill="#050818"/>
@@ -53,7 +53,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Голо-Дива",
     role: "Голос кибер-арены",
     emoji: "🎤",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#2e1065" stroke="#e879f9" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#0891b2" stroke="#cffafe" stroke-width="2"/>
       <path d="M36 68 C36 26 84 26 84 68 Z" fill="#e879f9"/>
@@ -67,7 +67,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Кибер-Инженер",
     role: "Калибровка прицела",
     emoji: "🔧",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#0f172a" stroke="#22d3ee" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#1e293b" stroke="#22d3ee" stroke-width="2"/>
       <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
@@ -80,7 +80,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Неон-Снайпер",
     role: "Точность 100%",
     emoji: "🎯",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#050818" stroke="#facc15" stroke-width="4"/>
       <circle cx="60" cy="60" r="32" fill="none" stroke="#22d3ee" stroke-width="3"/>
       <circle cx="60" cy="60" r="16" fill="none" stroke="#d946ef" stroke-width="3"/>
@@ -93,7 +93,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Хакер Глитч",
     role: "Вирус сбоев",
     emoji: "👾",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#d946ef" stroke-width="4"/>
       <rect x="34" y="38" width="52" height="36" rx="8" fill="#d946ef" stroke="#cffafe" stroke-width="2.5"/>
       <rect x="44" y="48" width="10" height="10" fill="#050818"/>
@@ -105,7 +105,7 @@ export const CYBER_NEON_CAST: Record<string, { name: string; role: string; emoji
     name: "Ядро Реактора",
     role: "Энергия форсажа",
     emoji: "💠",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#081230" stroke="#22d3ee" stroke-width="4"/>
       <polygon points="60,20 94,60 60,100 26,60" fill="#06b6d4" stroke="#ffffff" stroke-width="3"/>
       <polygon points="60,36 78,60 60,84 42,60" fill="#e879f9"/>

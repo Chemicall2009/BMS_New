@@ -14,7 +14,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Король Дрифта",
     role: "Легенда тогэ",
     emoji: "👑",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#090d16" stroke="#ef4444" stroke-width="4"/>
       <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#dc2626" stroke="#0f172a" stroke-width="2.5"/>
       <circle cx="60" cy="52" r="28" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
@@ -27,7 +27,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Токийский Гонщик",
     role: "Мастер апекса",
     emoji: "🏎️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#171923" stroke="#38bdf8" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
       <rect x="44" y="34" width="32" height="44" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
@@ -42,7 +42,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Тюнинг-Механик",
     role: "Настройщик турбин",
     emoji: "🔧",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#f97316" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#0f172a" stroke="#f97316" stroke-width="2"/>
       <rect x="44" y="34" width="32" height="44" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
@@ -56,7 +56,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Дрифт-Королева",
     role: "Пилот ночного Сибуя",
     emoji: "⚡",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#240b36" stroke="#a855f7" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#a855f7" stroke="#0f172a" stroke-width="2.5"/>
       <path d="M36 68 C36 26 84 26 84 68 Z" fill="#0f172a"/>
@@ -69,7 +69,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Инженер Нитро",
     role: "Повелитель N2O",
     emoji: "🔥",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#450a0a" stroke="#f97316" stroke-width="4"/>
       <rect x="44" y="28" width="32" height="66" rx="14" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5"/>
       <rect x="52" y="18" width="16" height="10" rx="3" fill="#ef4444"/>
@@ -80,7 +80,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Самурай Тогэ",
     role: "Призрак серпантинов",
     emoji: "⚔️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#090d16" stroke="#ef4444" stroke-width="4"/>
       <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#18181b" stroke="#ef4444" stroke-width="2"/>
       <path d="M32 52 L60 22 L88 52 Z" fill="#dc2626" stroke="#0f172a" stroke-width="2.5"/>
@@ -92,7 +92,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Стартер-Маршал",
     role: "Флагман заезда",
     emoji: "🏁",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#0f172a" stroke="#facc15" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
       <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
@@ -104,7 +104,7 @@ export const JDM_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "DJ Токио",
     role: "Ритм ночной трассы",
     emoji: "🎧",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1e1b4b" stroke="#38bdf8" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#0284c7" stroke="#0f172a" stroke-width="2.5"/>
       <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>

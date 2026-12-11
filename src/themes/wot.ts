@@ -12,7 +12,7 @@ export const WOT_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Командир Ас",
     role: "Командир танка · Тактик боя",
     emoji: "🪖",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1a2216" stroke="#f97316" stroke-width="4.5"/>
       <path d="M24 114 L34 80 H86 L96 114 Z" fill="#3f6212" stroke="#bef264" stroke-width="2"/>
       <polygon points="44,86 46,91 51,91 47,94 48,99 44,96 40,99 41,94 37,91 42,91" fill="#fde047"/>
@@ -31,7 +31,7 @@ export const WOT_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Наводчик Снайпер",
     role: "Полное сведение · Точный залп",
     emoji: "🎯",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#141a11" stroke="#84cc16" stroke-width="4.5"/>
       <circle cx="60" cy="60" r="38" fill="none" stroke="#65a30d" stroke-width="2.5" stroke-dasharray="6 4"/>
       <circle cx="60" cy="60" r="20" fill="none" stroke="#f97316" stroke-width="2.5"/>
@@ -46,7 +46,7 @@ export const WOT_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Заряжающий ББ",
     role: "Бронебойный калибр 122 мм",
     emoji: "💥",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1f281a" stroke="#ea580c" stroke-width="4.5"/>
       <rect x="46" y="48" width="28" height="48" rx="4" fill="#b45309" stroke="#fde047" stroke-width="2.5"/>
       <path d="M46 48 L60 20 L74 48 Z" fill="#f97316" stroke="#ffffff" stroke-width="2"/>
@@ -59,7 +59,7 @@ export const WOT_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Мехвод Рычаг",
     role: "Мастер манёвра и тарана",
     emoji: "⚙️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1a2216" stroke="#bef264" stroke-width="4.5"/>
       <path d="M24 114 L34 80 H86 L96 114 Z" fill="#242e1e" stroke="#65a30d" stroke-width="2"/>
       <rect x="44" y="38" width="32" height="40" rx="14" fill="#fed7aa" stroke="#141a11" stroke-width="2"/>
@@ -76,7 +76,7 @@ export const WOT_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Тяжёлый Танк ИС-7",
     role: "Стальной кулак прорыва",
     emoji: "🛡️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#141a11" stroke="#f97316" stroke-width="4.5"/>
       <path d="M38 52 Q60 36 80 52 Z" fill="#4d7c0f" stroke="#bef264" stroke-width="2"/>
       <rect x="76" y="44" width="32" height="6" rx="2" fill="#65a30d" stroke="#141a11" stroke-width="1.5"/>
@@ -93,7 +93,7 @@ export const WOT_CAST: Record<string, { name: string; role: string; emoji: strin
     name: "Артиллерия САУ",
     role: "Огневая поддержка с фланга",
     emoji: "🔥",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#1f281a" stroke="#fde047" stroke-width="4.5"/>
       <line x1="62" y1="54" x2="98" y2="26" stroke="#84cc16" stroke-width="8" stroke-linecap="round"/>
       <circle cx="100" cy="24" r="9" fill="#f97316"/>

@@ -14,7 +14,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Нео",
     role: "Избранный",
     emoji: "🕶️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#010804" stroke="#34d399" stroke-width="4"/>
       <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#09090b" stroke="#10b981" stroke-width="2"/>
       <rect x="45" y="34" width="30" height="44" rx="14" fill="#fed7aa" stroke="#09090b" stroke-width="2"/>
@@ -29,7 +29,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Морфеус",
     role: "Капитан «Навуходоносора»",
     emoji: "💊",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#03170b" stroke="#10b981" stroke-width="4"/>
       <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#18181b" stroke="#34d399" stroke-width="2"/>
       <polygon points="52,80 68,80 60,104" fill="#059669"/>
@@ -43,7 +43,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Тринити",
     role: "Хакер-легенда",
     emoji: "🏍️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#022c22" stroke="#6ee7b7" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#09090b" stroke="#34d399" stroke-width="2"/>
       <path d="M40 52 C40 24 80 24 80 52 Z" fill="#09090b"/>
@@ -56,7 +56,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Агент Смит",
     role: "Программа-страж",
     emoji: "👔",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#042411" stroke="#34d399" stroke-width="4"/>
       <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#18181b" stroke="#09090b" stroke-width="2"/>
       <polygon points="52,80 68,80 60,104" fill="#ffffff"/>
@@ -71,7 +71,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Пифия",
     role: "Провидица Матрицы",
     emoji: "🍪",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#064e3b" stroke="#a7f3d0" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#047857" stroke="#ecfdf5" stroke-width="2"/>
       <rect x="45" y="36" width="30" height="42" rx="14" fill="#b45309" stroke="#09090b" stroke-width="2"/>
@@ -85,7 +85,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Ниобе",
     role: "Пилот Зиона",
     emoji: "🚀",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#03170b" stroke="#34d399" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#451a03" stroke="#34d399" stroke-width="2"/>
       <rect x="45" y="36" width="30" height="42" rx="14" fill="#92400e" stroke="#09090b" stroke-width="2"/>
@@ -99,7 +99,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Меровинген",
     role: "Архитектор кодов",
     emoji: "🍷",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#021208" stroke="#6ee7b7" stroke-width="4"/>
       <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#1e293b" stroke="#6ee7b7" stroke-width="2"/>
       <polygon points="54,80 66,80 60,104" fill="#9f1239"/>
@@ -114,7 +114,7 @@ export const MATRIX_GREEN_CAST: Record<string, { name: string; role: string; emo
     name: "Белый Кролик",
     role: "Сигнал пробуждения",
     emoji: "🐇",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://w3.org viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#010804" stroke="#34d399" stroke-width="4"/>
       <ellipse cx="48" cy="30" rx="6" ry="20" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
       <ellipse cx="72" cy="30" rx="6" ry="20" fill="#ffffff" stroke="#10b981" stroke-width="2"/>

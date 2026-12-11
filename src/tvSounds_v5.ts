@@ -538,7 +538,7 @@ function playThemeSignatureJingle(
         if (q >= 3 && b % 2 === 1 && noiseBuf) {
           const sSrc = ctx.createBufferSource();
           sSrc.buffer = noiseBuf;
-          const sFilter = ctx.createBiquadFilter();
+          const sFilter = ctx.createBiquadFilter(); sFilter.channelCount = 1; sFilter.channelCountMode = "explicit";
           sFilter.type = "bandpass";
           sFilter.frequency.setValueAtTime(1850, bt);
           sFilter.Q.setValueAtTime(1.1, bt);
@@ -556,7 +556,7 @@ function playThemeSignatureJingle(
             // [5] Snare High Snap
             const snapSrc = ctx.createBufferSource();
             snapSrc.buffer = noiseBuf;
-            const snapF = ctx.createBiquadFilter();
+            const snapF = ctx.createBiquadFilter(); snapF.channelCount = 1; snapF.channelCountMode = "explicit";
             snapF.type = "highpass";
             snapF.frequency.setValueAtTime(4200, bt);
             const snapG = ctx.createGain();
@@ -590,7 +590,7 @@ function playThemeSignatureJingle(
             if (ht > startT + totalSec) break;
             const hSrc = ctx.createBufferSource();
             hSrc.buffer = noiseBuf;
-            const hFilter = ctx.createBiquadFilter();
+            const hFilter = ctx.createBiquadFilter(); hFilter.channelCount = 1; hFilter.channelCountMode = "explicit";
             hFilter.type = "highpass";
             const isOpen = h === 2;
             hFilter.frequency.setValueAtTime(isOpen ? 6200 : (h % 2 === 0 ? 8400 : 9200), ht);
@@ -608,7 +608,7 @@ function playThemeSignatureJingle(
             if (h === 3) {
               const pSrc = ctx.createBufferSource();
               pSrc.buffer = noiseBuf;
-              const pF = ctx.createBiquadFilter();
+              const pF = ctx.createBiquadFilter(); pF.channelCount = 1; pF.channelCountMode = "explicit";
               pF.type = "bandpass";
               pF.frequency.setValueAtTime(1350, ht);
               pF.Q.setValueAtTime(3.0, ht);
@@ -632,7 +632,7 @@ function playThemeSignatureJingle(
       const dur = durs[idx] || 0.125;
 Используйте код с осторожностью.
 const isLast = idx === notes.length - 1;
-const filter = ctx.createBiquadFilter();
+const filter = ctx.createBiquadFilter(); filter.channelCount = 1; filter.channelCountMode = "explicit";
 filter.type = "lowpass";
 filter.Q.setValueAtTime(q === 1 ? 0.7 : isMk ? 5.0 : 2.5, t);
 filter.frequency.setValueAtTime(q === 1 ? 4200 : q === 4 ? 4100 : 2500, t);

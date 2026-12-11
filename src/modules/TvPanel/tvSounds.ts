@@ -416,7 +416,7 @@ class TVSoundEngine {
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const flt = ctx.createBiquadFilter(); flt.type = filterType; flt.Q.value = 1.2;
+    const flt = ctx.createBiquadFilter(); flt.channelCount = 1; flt.channelCountMode = "explicit"; flt.type = filterType; flt.Q.value = 1.2;
     flt.frequency.setValueAtTime(Math.max(30, f1), now);
     flt.frequency.exponentialRampToValueAtTime(Math.max(30, f2), now + dur);
     const g = ctx.createGain();

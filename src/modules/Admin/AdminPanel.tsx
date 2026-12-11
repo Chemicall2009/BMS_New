@@ -2072,7 +2072,7 @@ export const AdminPanel = ({
               {adminSubTab === "tv-messages" && "Сообщения на ТВ-панели"}
 
               {/* RELEASE_V520_ADMIN_V1 */}
-              <span className="ml-auto px-2.5 py-1 rounded-lg bg-slate-100 text-[10px] font-black text-slate-500 border border-slate-200">v5.33</span>
+              <span className="ml-auto px-2.5 py-1 rounded-lg bg-slate-100 text-[10px] font-black text-slate-500 border border-slate-200">v5.4</span>
               <button
                 onClick={() => { setAdminSubTab("staff"); onSubTabChange?.("staff"); }}
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 text-xs font-bold text-slate-700 transition-all"

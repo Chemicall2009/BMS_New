@@ -1,5 +1,5 @@
 /**
- * ═══ ТЕМА BoWSys v5.33+ · «LEGO» (Master Builder ULTRA+) ═══
+ * ═══ ТЕМА BoWSys v5.4+ · «LEGO» (Master Builder ULTRA+) ═══
  * Все 11 компонентов самодостаточны внутри этого файла.
  */
 import type { ThemePlugin } from "./types";

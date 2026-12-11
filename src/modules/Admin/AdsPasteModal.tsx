@@ -14,7 +14,7 @@ type Ad = {
 
 };
 
-const QR_API = "https://api.qrserver.com/v1/create-qr-code/?size=340x340&data=";
+const QR_API = "/api/qr?size=340x340&data=";
 
 const BUILDER_THEMES = [
 

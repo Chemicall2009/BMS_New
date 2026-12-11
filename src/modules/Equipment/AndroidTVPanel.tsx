@@ -27,7 +27,7 @@ const APK_BENCHMARK_PROFILES: Record<number, {
 };
 
 const API_BASE = "/api/android-tv";
-const QR_API = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=";
+const QR_API = "/api/qr?size=280x280&data=";
 
 function fmtUptime(sec: number): string {
   if (!sec) return "—";

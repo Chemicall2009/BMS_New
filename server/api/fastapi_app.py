@@ -5497,6 +5497,39 @@ def create_app(
         return {"ok": True, "id": tid, "count": len(existing)}
 
 
+
+    # === 100% OFFLINE QR CODE GENERATOR ===
+    @app.get("/api/qr")
+    async def generate_offline_qr(data: str = "", size: str = "280x280"):
+        import io
+        from fastapi.responses import Response
+        try:
+            px = int(str(size).split("x")[0])
+        except Exception:
+            px = 280
+        try:
+            import qrcode
+            import qrcode.image.svg
+            qr = qrcode.QRCode(border=2, box_size=max(4, px // 35))
+            qr.add_data(data or "http://bowsys.local")
+            qr.make(fit=True)
+            img = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
+            buf = io.BytesIO()
+            img.save(buf)
+            return Response(content=buf.getvalue(), media_type="image/svg+xml")
+        except Exception:
+            safe_txt = (data or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            svg = (
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="0 0 240 240">'
+                f'<rect width="240" height="240" rx="16" fill="#ffffff"/>'
+                f'<rect x="14" y="14" width="212" height="212" rx="10" fill="none" stroke="#0f172a" stroke-width="6"/>'
+                f'<text x="120" y="108" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a" font-family="sans-serif">ОТКРОЙТЕ АДРЕС:</text>'
+                f'<text x="120" y="134" font-size="11" text-anchor="middle" fill="#0284c7" font-family="monospace">{safe_txt[:34]}</text>'
+                f'</svg>'
+            )
+            return Response(content=svg, media_type="image/svg+xml")
+
+
     return app
 
     # === ORDER_RATING_V1 ===

@@ -487,8 +487,7 @@ function playThemeSignatureJingle(
 
     // ─── УДАРНАЯ И ПЕРКУССИОННАЯ СЕКЦИЯ (q === 4 -> 10 инструментов) ───
     if (q >= 2 && (isMiniTrack || kind === "strike" || q === 4)) {
-      const themeBpm = Math.max(85, Math.min(165, Number(pluginAudio?.tempoBpm) || 120));
-      const beatStep = 60 / themeBpm;
+      const beatStep = 0.5;
       const beats = Math.max(2, Math.floor(totalSec / beatStep));
       for (let b = 0; b < beats; b++) {
         const bt = startT + b * beatStep;
@@ -587,7 +586,7 @@ function playThemeSignatureJingle(
         // [7,8,9,10] Stereo Closed Hats L/R + Open Hat + Percussive Rim/Clap (q === 4)
         if (q === 4 && noiseBuf) {
           for (let h = 0; h < 4; h++) {
-            const ht = bt + h * (beatStep / 4);
+            const ht = bt + h * 0.125;
             if (ht > startT + totalSec) break;
             const hSrc = ctx.createBufferSource();
             hSrc.buffer = noiseBuf;
@@ -631,111 +630,102 @@ function playThemeSignatureJingle(
     let t = startT;
     notes.forEach((freq, idx) => {
       const dur = durs[idx] || 0.125;
-      if (!freq || freq <= 0) { t += isMiniTrack ? dur : dur * 0.94; return; }
-      const isLast = idx === notes.length - 1;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.Q.setValueAtTime(q === 1 ? 0.7 : isMk ? 5.0 : 2.5, t);
-      filter.frequency.setValueAtTime(q === 1 ? 4200 : q === 4 ? 4100 : 2500, t);
-      filter.frequency.exponentialRampToValueAtTime(q === 1 ? 2600 : isMk ? 780 : 980, t + dur);
-
-      const masterGain = ctx.createGain();
-      const peakGain = q === 1 ? 0.12 : q === 2 ? 0.11 : q === 3 ? 0.095 : 0.075;
-      masterGain.gain.setValueAtTime(0.001, t);
-      masterGain.gain.exponentialRampToValueAtTime(peakGain, t + 0.01);
-      masterGain.gain.exponentialRampToValueAtTime(0.0008, t + dur * 0.95);
-      filter.connect(masterGain);
-      masterGain.connect(masterOut);
-
-      const addVoice = (
-        vWave: OscillatorType,
-        vFreq: number,
-        detuneCents: number,
-        vGain: number,
-        dest: AudioNode,
-        applySlide = false
-      ) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = vWave;
-        osc.frequency.setValueAtTime(vFreq, t);
-        if (detuneCents !== 0) osc.detune.setValueAtTime(detuneCents, t);
-        if (applySlide && slide && slide > 0) {
-          osc.frequency.exponentialRampToValueAtTime(vFreq * slide, t + dur * 0.85);
-        }
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.exponentialRampToValueAtTime(Math.max(0.002, vGain), t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.95);
-        osc.connect(g);
-        g.connect(dest);
-        osc.start(t);
-        osc.stop(t + dur + 0.012);
-      };
-
-      // [11] Главный лид (все режимы: q >= 1)
-      addVoice(baseWave, freq, q >= 2 ? (q === 4 ? -7 : -6) : 0, peakGain * 0.85, q >= 3 ? panL : filter, true);
-      // [12] Основной бас (-1 октава, все режимы: q >= 1)
-      addVoice(subWave, freq * 0.5, 0, peakGain * 0.90, filter, false);
-      // [13] Второй расстроенный лид (q >= 2: Ретро / Полифония / Ультра)
-      if (q >= 2) {
-        addVoice(baseWave, freq, q === 4 ? 7 : 6, peakGain * 0.85, q >= 3 ? panR : filter, true);
-      }
-      // [14] Силовая квинта (q >= 3: Полифония / Ультра)
-      if (q >= 3) {
-        addVoice("triangle", freq * 1.4983, q === 4 ? -5 : 0, peakGain * 0.55, q === 4 ? panMidL : filter, false);
-      }
-
-      // ─── ДОПОЛНИТЕЛЬНЫЕ 18 ГОЛОСОВ В РЕЖИМЕ УЛЬТРА (q === 4 -> итого 32 инструмента) ───
-      if (q === 4) {
-        // Басовая секция (ещё 4 инструмента: #15..#18)
-        addVoice("sine", freq * 0.25, 0, peakGain * 0.65, masterOut, false);           // #15 Infra Sub Sine (-2 oct)
-        addVoice("sawtooth", freq * 0.5, -9, peakGain * 0.45, panMidL, false);          // #16 Detuned Rave Bass L
-        addVoice("sawtooth", freq * 0.5, 9, peakGain * 0.45, panMidR, false);           // #17 Detuned Rave Bass R
-        addVoice("triangle", freq * 0.5, 0, peakGain * 0.50, masterOut, false);         // #18 Triangle Warmth Bass
-
-        // Секция SuperSaw-лидов и унисонов (ещё 5 инструментов: #19..#23)
-        addVoice(baseWave, freq, 0, peakGain * 0.65, filter, true);                     // #19 Lead Core Center
-        addVoice(baseWave, freq, -16, peakGain * 0.52, panWideL, true);                 // #20 SuperSaw Wide L2
-        addVoice(baseWave, freq, 16, peakGain * 0.52, panWideR, true);                  // #21 SuperSaw Wide R2
-        addVoice("square", freq, -4, peakGain * 0.28, panMidL, true);                   // #22 Square Bite Layer
-        addVoice("triangle", freq, 4, peakGain * 0.48, panMidR, true);                  // #23 Triangle Formant Lead
-
-        // Оркестровая и гармоническая секция (ещё 9 инструментов: #24..#32)
-        addVoice("triangle", freq * 0.7491, 0, peakGain * 0.42, filter, false);         // #24 Lower Fifth Power
-        addVoice("triangle", freq * 1.4983, 5, peakGain * 0.48, panMidR, false);        // #25 Upper Fifth Power R
-        addVoice("sine", freq * 1.1892, -4, peakGain * 0.36, panL, false);              // #26 Harmonic Third L
-        addVoice("sine", freq * 1.1892, 6, peakGain * 0.36, panR, false);               // #27 Harmonic Third R
-        addVoice("sine", freq, -8, peakGain * 0.40, panWideL, false);                   // #28 Warm Choir Pad L
-        addVoice("sine", freq, 8, peakGain * 0.40, panWideR, false);                    // #29 Warm Choir Pad R
-        addVoice("sine", freq * 2.0, -6, idx % 2 === 0 ? peakGain * 0.45 : peakGain * 0.25, panMidL, false); // #30 Octave Sparkle Arp L
-        addVoice("sine", freq * 2.0, 6, idx % 2 === 0 ? peakGain * 0.45 : peakGain * 0.25, panMidR, false);  // #31 Octave Sparkle Arp R
-        if (idx % 2 === 0 || isLast) {
-          addVoice("sine", freq * 3.0, 0, peakGain * 0.26, masterOut, false);           // #32 High Crystal Bell (+2 oct)
-        }
-      }
-
-      // Шаолиньский гонг в финале джинглов Mortal Kombat (q >= 3)
-      if (isMk && isLast && q >= 3) {
-        [146.83, 211.0, 298.5, 412.0, 587.33].forEach((gFreq, gIdx) => {
-          const gOsc = ctx.createOscillator();
-          const gGain = ctx.createGain();
-          gOsc.type = gIdx % 2 === 0 ? "sine" : "triangle";
-          gOsc.frequency.setValueAtTime(gFreq, t);
-          gOsc.frequency.exponentialRampToValueAtTime(gFreq * 0.96, t + 0.9);
-          gGain.gain.setValueAtTime(0.001, t);
-          gGain.gain.exponentialRampToValueAtTime(0.095 / (gIdx + 1), t + 0.015);
-          gGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.95);
-          gOsc.connect(gGain);
-          gGain.connect(masterOut);
-          gOsc.start(t);
-          gOsc.stop(t + 1.0);
-        });
-      }
-
-      t += isMiniTrack ? dur : dur * 0.94;
-    });
-  } catch {}
+Используйте код с осторожностью.
+const isLast = idx === notes.length - 1;
+const filter = ctx.createBiquadFilter();
+filter.type = "lowpass";
+filter.Q.setValueAtTime(q === 1 ? 0.7 : isMk ? 5.0 : 2.5, t);
+filter.frequency.setValueAtTime(q === 1 ? 4200 : q === 4 ? 4100 : 2500, t);
+filter.frequency.exponentialRampToValueAtTime(q === 1 ? 2600 : isMk ? 780 : 980, t + dur);
+const masterGain = ctx.createGain();
+const peakGain = q === 1 ? 0.12 : q === 2 ? 0.11 : q === 3 ? 0.095 : 0.075;
+masterGain.gain.setValueAtTime(0.001, t);
+masterGain.gain.exponentialRampToValueAtTime(peakGain, t + 0.01);
+masterGain.gain.exponentialRampToValueAtTime(0.0008, t + dur * 0.95);
+filter.connect(masterGain);
+masterGain.connect(masterOut);
+const addVoice = (
+vWave: OscillatorType,
+vFreq: number,
+detuneCents: number,
+vGain: number,
+dest: AudioNode,
+applySlide = false
+) => {
+const osc = ctx.createOscillator();
+const g = ctx.createGain();
+osc.type = vWave;
+osc.frequency.setValueAtTime(vFreq, t);
+if (detuneCents !== 0) osc.detune.setValueAtTime(detuneCents, t);
+if (applySlide && slide && slide > 0) {
+osc.frequency.exponentialRampToValueAtTime(vFreq * slide, t + dur * 0.85);
+}
+g.gain.setValueAtTime(0.001, t);
+g.gain.exponentialRampToValueAtTime(Math.max(0.002, vGain), t + 0.01);
+g.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.95);
+osc.connect(g);
+g.connect(dest);
+osc.start(t);
+osc.stop(t + dur + 0.012);
+};
+// [11] Главный лид (все режимы: q >= 1)
+addVoice(baseWave, freq, q >= 2 ? (q === 4 ? -7 : -6) : 0, peakGain * 0.85, q >= 3 ? panL : filter, true);
+// [12] Основной бас (-1 октава, все режимы: q >= 1)
+addVoice(subWave, freq * 0.5, 0, peakGain * 0.90, filter, false);
+// [13] Второй расстроенный лид (q >= 2: Ретро / Полифония / Ультра)
+if (q >= 2) {
+addVoice(baseWave, freq, q === 4 ? 7 : 6, peakGain * 0.85, q >= 3 ? panR : filter, true);
+}
+// [14] Силовая квинта (q >= 3: Полифония / Ультра)
+if (q >= 3) {
+addVoice("triangle", freq * 1.4983, q === 4 ? -5 : 0, peakGain * 0.55, q === 4 ? panMidL : filter, false);
+}
+// ─── ДОПОЛНИТЕЛЬНЫЕ 18 ГОЛОСОВ В РЕЖИМЕ УЛЬТРА (q === 4 -> итого 32 инструмента) ───
+if (q === 4) {
+// Басовая секция (ещё 4 инструмента: #15..#18)
+addVoice("sine", freq * 0.25, 0, peakGain * 0.65, masterOut, false);           // #15 Infra Sub Sine (-2 oct)
+addVoice("sawtooth", freq * 0.5, -9, peakGain * 0.45, panMidL, false);          // #16 Detuned Rave Bass L
+addVoice("sawtooth", freq * 0.5, 9, peakGain * 0.45, panMidR, false);           // #17 Detuned Rave Bass R
+addVoice("triangle", freq * 0.5, 0, peakGain * 0.50, masterOut, false);         // #18 Triangle Warmth Bass
+// Секция SuperSaw-лидов и унисонов (ещё 5 инструментов: #19..#23)
+addVoice(baseWave, freq, 0, peakGain * 0.65, filter, true);                     // #19 Lead Core Center
+addVoice(baseWave, freq, -16, peakGain * 0.52, panWideL, true);                 // #20 SuperSaw Wide L2
+addVoice(baseWave, freq, 16, peakGain * 0.52, panWideR, true);                  // #21 SuperSaw Wide R2
+addVoice("square", freq, -4, peakGain * 0.28, panMidL, true);                   // #22 Square Bite Layer
+addVoice("triangle", freq, 4, peakGain * 0.48, panMidR, true);                  // #23 Triangle Formant Lead
+// Оркестровая и гармоническая секция (ещё 9 инструментов: #24..#32)
+addVoice("triangle", freq * 0.7491, 0, peakGain * 0.42, filter, false);         // #24 Lower Fifth Power
+addVoice("triangle", freq * 1.4983, 5, peakGain * 0.48, panMidR, false);        // #25 Upper Fifth Power R
+addVoice("sine", freq * 1.1892, -4, peakGain * 0.36, panL, false);              // #26 Harmonic Third L
+addVoice("sine", freq * 1.1892, 6, peakGain * 0.36, panR, false);               // #27 Harmonic Third R
+addVoice("sine", freq, -8, peakGain * 0.40, panWideL, false);                   // #28 Warm Choir Pad L
+addVoice("sine", freq, 8, peakGain * 0.40, panWideR, false);                    // #29 Warm Choir Pad R
+addVoice("sine", freq * 2.0, -6, idx % 2 === 0 ? peakGain * 0.45 : peakGain * 0.25, panMidL, false); // #30 Octave Sparkle Arp L
+addVoice("sine", freq * 2.0, 6, idx % 2 === 0 ? peakGain * 0.45 : peakGain * 0.25, panMidR, false);  // #31 Octave Sparkle Arp R
+if (idx % 2 === 0 || isLast) {
+addVoice("sine", freq * 3.0, 0, peakGain * 0.26, masterOut, false);           // #32 High Crystal Bell (+2 oct)
+}
+}
+// Шаолиньский гонг в финале джинглов Mortal Kombat (q >= 3)
+if (isMk && isLast && q >= 3) {
+[146.83, 211.0, 298.5, 412.0, 587.33].forEach((gFreq, gIdx) => {
+const gOsc = ctx.createOscillator();
+const gGain = ctx.createGain();
+gOsc.type = gIdx % 2 === 0 ? "sine" : "triangle";
+gOsc.frequency.setValueAtTime(gFreq, t);
+gOsc.frequency.exponentialRampToValueAtTime(gFreq * 0.96, t + 0.9);
+gGain.gain.setValueAtTime(0.001, t);
+gGain.gain.exponentialRampToValueAtTime(0.095 / (gIdx + 1), t + 0.015);
+gGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.95);
+gOsc.connect(gGain);
+gGain.connect(masterOut);
+gOsc.start(t);
+gOsc.stop(t + 1.0);
+});
+}
+t += isMiniTrack ? dur : dur * 0.94;
+});
+} catch {}
 }
 
 export const tvSounds=new TVSoundEngine();

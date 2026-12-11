@@ -4607,6 +4607,90 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
           ? "🎳 Отличный бросок!"
           : `Пауза ${idleSec} с · ${(lane && lane.status === "free") ? "дорожка свободна" : "ждём бросок"}`}
       </div>
+    
+      <style>{`
+        @keyframes bowsysFloatNextGame {
+          0%   { transform: translate3d(-18vw, 18vh, 0) scale(0.98); }
+          25%  { transform: translate3d(16vw, 6vh, 0) scale(1.02); }
+          50%  { transform: translate3d(18vw, -16vh, 0) scale(0.99); }
+          75%  { transform: translate3d(-16vw, -6vh, 0) scale(1.02); }
+          100% { transform: translate3d(-18vw, 18vh, 0) scale(0.98); }
+        }
+        .bowsys-float-next-game {
+          animation: bowsysFloatNextGame 16s ease-in-out infinite;
+          will-change: transform;
+        }
+      `}</style>
+
+      {/* ═══ ПЛАВАЮЩАЯ ПОДСКАЗКА СТАРТА НОВОЙ ПАРТИИ ПОСЛЕ ТАЙМАУТА ОКНА ИТОГОВ ═══ */}
+      {(() => {
+        const playersList = Array.isArray((laneState as any)?.players)
+          ? (laneState as any).players
+          : Array.isArray((data as any)?.players)
+          ? (data as any).players
+          : [];
+        const isFinished = Boolean(
+          (laneState as any)?.gameOver ||
+          (laneState as any)?.isGameOver ||
+          (laneState as any)?.finished ||
+          (data as any)?.gameOver ||
+          (data as any)?.isGameOver
+        );
+        const modalVisible = Boolean(
+          typeof showPostGame !== "undefined" ? showPostGame :
+          typeof postGameOpen !== "undefined" ? postGameOpen :
+          typeof showSummary !== "undefined" ? showSummary : false
+        );
+        const firstPlayer = playersList.find((p: any) => p && !p.eliminated) || playersList[0];
+        const firstPlayerName = String(firstPlayer?.name || firstPlayer?.playerName || "1-Й ИГРОК").trim();
+        if (!isFinished || modalVisible || playersList.length === 0) return null;
+
+        const themeBoard = (activeTheme as any)?.board || {};
+        const themeIdle = (activeTheme as any)?.idle || {};
+        const badgeEmoji = themeIdle.emoji || "🎳";
+        const borderCol = (activeTheme as any)?.welcome?.borderColor || "#facc15";
+        const glowCol = themeBoard.glowColor || "rgba(250,204,21,0.55)";
+
+        return (
+          <div className="fixed inset-0 z-40 pointer-events-none flex items-center justify-center overflow-hidden">
+            <div
+              className={`bowsys-float-next-game px-7 py-5 rounded-3xl border-4 shadow-2xl backdrop-blur-md text-center max-w-2xl mx-4 ${
+                themeBoard.cardBg || "bg-slate-950/90"
+              } ${themeBoard.textPrimary || "text-white"}`}
+              style={{
+                borderColor: borderCol,
+                boxShadow: `0 0 36px ${glowCol}, 0 18px 40px rgba(0,0,0,0.65)`,
+              }}
+            >
+              <div className="flex items-center justify-center gap-3 mb-1.5">
+                <span className="text-3xl sm:text-4xl animate-bounce">{badgeEmoji}</span>
+                <span
+                  className={`text-xs sm:text-sm font-black uppercase tracking-widest px-3 py-1 rounded-full ${
+                    themeBoard.accent || "bg-amber-400 text-slate-950"
+                  }`}
+                >
+                  ПАРТИЯ ЗАВЕРШЕНА · СЛЕДУЮЩАЯ ИГРА
+                </span>
+                <span className="text-3xl sm:text-4xl animate-bounce">🎳</span>
+              </div>
+              <div className="text-xl sm:text-3xl font-black tracking-wide leading-snug drop-shadow">
+                ДЛЯ НАЧАЛА НОВОЙ ПАРТИИ
+              </div>
+              <div
+                className={`mt-1 text-2xl sm:text-4xl font-black uppercase tracking-wider ${
+                  themeBoard.accentText || "text-amber-300"
+                }`}
+              >
+                {firstPlayerName}
+              </div>
+              <div className="mt-1 text-lg sm:text-2xl font-extrabold opacity-95">
+                ДОЛЖЕН КАТИТЬ ШАР!
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
     </div>
   );
 

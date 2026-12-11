@@ -1716,6 +1716,7 @@ export const AdminPanel = ({
                   { key: "showLeader", label: "Подсвечивать лидера партии" },
                   { key: "showTicker", label: "Показывать бегущую строку" },
                   { key: "showThemeBadge", label: "Бейдж активной темы в шапке ТВ" },
+                  { key: "showPlayerAvatars", label: "Показывать аватарки игроков на ТВ" },
                   { key: "showPinDeck", label: "Схема кеглей (Пиндек) внизу экрана" },
                   { key: "kidsCoopGoalEnabled", label: "Командная цель и сказка в детском режиме" },
                   { key: "birthdayCrownEnabled", label: "Корона и выделение именинников (🎂)" },

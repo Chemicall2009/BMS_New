@@ -1387,8 +1387,8 @@ function OrderRatingOverlay({ data, onClose, themeId }: { data: any; onClose: ()
 // WELCOME_SCREEN_V1 — New game welcome overlay
 // ═══════════════════════════════════════════════════════════════════
 function NewGameWelcomeOverlay({
-  data, themeId, durationSec, onClose, tone = "standard",
-}: { data: any; themeId: string; durationSec: number; onClose: () => void; tone?: string }) {
+  data, themeId, durationSec, onClose, tone = "standard", showAvatars = true,
+}: { data: any; themeId: string; durationSec: number; onClose: () => void; tone?: string; showAvatars?: boolean }) {
   const players: string[] = Array.isArray(data?.players)
     ? data.players.map((p: any) => typeof p === "string" ? p : (p?.name || "Игрок"))
     : [];
@@ -1525,7 +1525,7 @@ function NewGameWelcomeOverlay({
               <div className="text-lg text-slate-300 font-bold">Ждём игроков…</div>
             ) : players.map((name, i) => {
               const rawP = Array.isArray(data?.players) ? data.players[i] : null;
-              const pAv = getThemePlayerAvatar(themeId, i, typeof rawP === "object" ? rawP : undefined);
+              const pAv = showAvatars ? getThemePlayerAvatar(themeId, i, typeof rawP === "object" ? rawP : undefined) : { avatar: "", emoji: "" };
               const pEmoji = pAv.emoji || emojiPool[i % emojiPool.length] || "🎳";
               return (
                 <div key={i} className="flex flex-col items-center gap-2 min-w-[110px]">
@@ -3801,6 +3801,7 @@ React.useEffect(() => {
           themeId={activeThemeId}
           tone={(activeLane as any)?.tone || "standard"}
           durationSec={Number((settings as any)?.tvSettings?.welcomeScreenDurationSec ?? 12)}
+          showAvatars={(settings as any)?.tvSettings?.showPlayerAvatars !== false}
           onClose={() => setWelcomeData(null)}
         />
       )}
@@ -3950,7 +3951,7 @@ React.useEffect(() => {
                       <td className="py-4 px-6 tv-player-cell">
                         <div className="flex items-center gap-4">
                           {(() => {
-                            const themeAv = getThemePlayerAvatar(activeThemeId, idx, player);
+                            const themeAv = (settings?.tvSettings as any)?.showPlayerAvatars !== false ? getThemePlayerAvatar(activeThemeId, idx, player) : { avatar: "", emoji: "" };
                             const hasSvgAvatar = Boolean(themeAv.avatar);
                             return (
                               <div className={cn(
@@ -4247,7 +4248,7 @@ React.useEffect(() => {
           <div className={cn("col-span-2 border rounded-2xl p-3 flex items-center justify-between gap-4 min-w-0", theme.cardBg, theme.cardBorder)}>
             <div className="flex items-center gap-4 min-w-0 flex-1">
               {(() => {
-                const curAv = getThemePlayerAvatar(activeThemeId, currentPlayerIdx, currentPlayer);
+                const curAv = (settings?.tvSettings as any)?.showPlayerAvatars !== false ? getThemePlayerAvatar(activeThemeId, currentPlayerIdx, currentPlayer) : { avatar: "", emoji: "" };
                 return (
                   <div className={cn("size-12 shrink-0 rounded-full border-2 flex items-center justify-center overflow-hidden bg-black/25", theme.accent.replace("bg-", "border-") + "/60")}>
                     {curAv.avatar ? (

@@ -287,7 +287,7 @@ const LANE_THEMES = [
   "fixies", "military", "kolobok", "avatar",
   "football", "kuban",
   "gta6", "kill-bill", "jdm", "japan", "wot",
-  "prince-of-persia", "mario", "mortal-kombat", "pacman", "zohan", "grazovik"
+  "prince-of-persia", "mario", "mortal-kombat", "pacman", "zohan", ...Object.keys(PLUGIN_THEMES), "grazovik"
 ] as const;
 
 // ─── Превью для миниатюрок тем (CSS-градиенты + эмодзи) ───
@@ -1945,8 +1945,117 @@ export const AdminPanel = ({
     );
   };
 
+
+  // ─── Автозагрузка и регистрация пользовательских тем через Админку ───
+  const [customThemeOpen, setCustomThemeOpen] = React.useState(false);
+  const [customThemeRaw, setCustomThemeRaw] = React.useState("");
+  const [customThemeMsg, setCustomThemeMsg] = React.useState<string | null>(null);
+  const [, setThemesRevision] = React.useState(0);
+
+  React.useEffect(() => {
+    fetch("/api/themes/custom")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.themes)) {
+          for (const t of d.themes) {
+            if (t && t.id) (PLUGIN_THEMES as any)[t.id] = t;
+          }
+          setThemesRevision((x) => x + 1);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleInstallCustomTheme = async () => {
+    setCustomThemeMsg(null);
+    const raw = customThemeRaw.trim();
+    if (!raw) {
+      setCustomThemeMsg("Вставьте JSON или содержимое .ts файла темы");
+      return;
+    }
+    try {
+      let parsed: any = null;
+      if (raw.startsWith("{")) {
+        parsed = JSON.parse(raw);
+      } else {
+        const m = raw.match(/ThemePlugin\s*=\s*(\{[\s\S]*\})\s*;?\s*export\s+default/);
+        const objStr = m ? m[1] : raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+        parsed = new Function(`return (${objStr});`)();
+      }
+      if (!parsed || !parsed.id || !parsed.name || !parsed.board) {
+        setCustomThemeMsg("Ошибка: объект темы должен содержать id, name и board");
+        return;
+      }
+      const res = await fetch("/api/themes/custom", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: parsed, raw_ts: raw.startsWith("{") ? "" : raw }),
+      });
+      const j = await res.json();
+      if (!res.ok || !j.ok) {
+        setCustomThemeMsg(j.detail || j.error || "Ошибка сохранения темы");
+        return;
+      }
+      (PLUGIN_THEMES as any)[parsed.id] = parsed;
+      setThemesRevision((x) => x + 1);
+      setCustomThemeRaw("");
+      setCustomThemeMsg(`✅ Тема «${parsed.name}» (${parsed.id}) зарегистрирована и доступна для выбора!`);
+    } catch (e: any) {
+      setCustomThemeMsg(`Ошибка разбора темы: ${e?.message || e}`);
+    }
+  };
+
   return (
     <div className="flex flex-col h-full">
+
+      <div className="my-2 px-2">
+        <button
+          type="button"
+          onClick={() => setCustomThemeOpen((v) => !v)}
+          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow"
+        >
+          {customThemeOpen ? "✖ Закрыть импорт темы" : "➕ Добавить / зарегистрировать тему (.ts / .json)"}
+        </button>
+        {customThemeOpen && (
+          <div className="mt-2 p-3 rounded-xl bg-slate-900/95 border border-emerald-500/40 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-emerald-300">
+                Загрузите файл темы (.ts или .json) или вставьте код ниже:
+              </span>
+              <input
+                type="file"
+                accept=".ts,.json,.txt"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setCustomThemeRaw(String(reader.result || ""));
+                  reader.readAsText(file);
+                }}
+                className="text-xs text-slate-300"
+              />
+            </div>
+            <textarea
+              rows={5}
+              value={customThemeRaw}
+              onChange={(e) => setCustomThemeRaw(e.target.value)}
+              placeholder="Вставьте содержимое файла темы (например, src/themes/my-theme.ts) или JSON..."
+              className="w-full p-2 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100"
+            />
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleInstallCustomTheme}
+                className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black uppercase"
+              >
+                Зарегистрировать тему
+              </button>
+              {customThemeMsg && <span className="text-xs font-bold text-amber-300">{customThemeMsg}</span>}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Header */}
       <header className="admin-header px-3 sm:px-8 py-2.5 bg-white border-b border-slate-200 sticky top-0 z-10 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-4">

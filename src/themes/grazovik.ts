@@ -14,7 +14,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Грузовичка Лева",
     role: "Водитель грузовика",
     emoji: "🚚",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <rect width="120" height="120" fill="#d946ef" />
       <circle cx="60" cy="60" r="50" fill="#ffffff" stroke="#000000" stroke-width="4"/>
       <path d="M20 70 L30 90 L80 90 L90 70 Z" fill="#000000" stroke="#facc15" stroke-width="2"/>
@@ -27,7 +27,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Шеф Саша",
     role: "Повар грузинских блюд",
     emoji: "🍲",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#831843" stroke="#fde047" stroke-width="4"/>
       <path d="M26 112 L36 80 L84 80 L94 112 Z" fill="#ec4899" stroke="#082f49" stroke-width="2.5"/>
       <polygon points="50,80 60,96 70,80" fill="#facc15"/>
@@ -40,7 +40,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Виноградарь Нино",
     role: "Собирает гроздья",
     emoji: "🍇",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#0284c7" stroke="#facc15" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ec4899" stroke="#082f49" stroke-width="2"/>
       <rect x="45" y="34" width="30" height="58" rx="14" fill="#fde047" stroke="#082f49" stroke-width="2"/>
@@ -53,7 +53,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Кипелик Мамука",
     role: "Кипятильный борщевик",
     emoji: "🔥",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#ec4899" stroke="#facc15" stroke-width="4"/>
       <path d="M26 112 L34 80 L86 80 L94 112 Z" fill="#18181b" stroke="#ffffff" stroke-width="2"/>
       <ellipse cx="60" cy="36" rx="28" ry="20" fill="#facc15"/>
@@ -67,7 +67,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Танцор Квирвела",
     role: "Диско-танцующий",
     emoji: "💃",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#facc15" stroke="#ec4899" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#fde047" stroke="#ffffff" stroke-width="2"/>
       <rect x="45" y="36" width="30" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
@@ -81,7 +81,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Гоблин-Грузин",
     role: "Сервант-костюмщик",
     emoji: "🎭",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#0c4a6e" stroke="#38bdf8" stroke-width="4"/>
       <rect x="42" y="34" width="36" height="58" rx="8" fill="#ec4899" stroke="#fde047" stroke-width="3"/>
       <text x="60" y="66" text-anchor="middle" font-size="11" font-weight="900" fill="#fde047" font-family="sans-serif">BORCH</text>
@@ -93,7 +93,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Грузинский гость",
     role: "Борщевый стиль",
     emoji: "💅",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#9d174d" stroke="#fde047" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#f472b6" stroke="#ffffff" stroke-width="2"/>
       <ellipse cx="60" cy="36" rx="28" ry="20" fill="#fde047"/>
@@ -108,7 +108,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Пандури-Муза",
     role: "Грузинский музыкант",
     emoji: "🎶",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#0284c7" stroke="#facc15" stroke-width="4"/>
       <rect x="45" y="38" width="30" height="42" rx="14" fill="#fde047" stroke="#082f49" stroke-width="2"/>
       <path d="M40 50 L80 50 L75 85 L45 85 Z" fill="#18181b"/>
@@ -121,7 +121,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Вино-Баба",
     role: "Продавец грузинского вина",
     emoji: "🍷",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#831843" stroke="#fde047" stroke-width="4"/>
       <path d="M28 112 L36 82 L84 82 L92 112 Z" fill="#ec4899" stroke="#082f49" stroke-width="2"/>
       <rect x="45" y="34" width="30" height="58" rx="14" fill="#fde047" stroke="#082f49" stroke-width="2"/>
@@ -134,7 +134,7 @@ export const GRAZOVICHKA_CAST: Record<string, { name: string; role: string; emoj
     name: "Помощник Гирго",
     role: "Помощник водителя",
     emoji: "🛠️",
-    avatar: svgUri(`<svg xmlns="http://w3.org" viewBox="0 0 120 120">
+    avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#d946ef" stroke="#facc15" stroke-width="4"/>
       <rect x="40" y="36" width="40" height="42" rx="14" fill="#fed7aa" stroke="#082f49" stroke-width="2"/>
       <path d="M50 30 L70 30 L70 50 L50 50 Z" fill="#18181b"/>

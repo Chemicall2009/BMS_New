@@ -5452,6 +5452,51 @@ def create_app(
         logger.info("REST: Cleared beam_blocked on lane %d", lane_id)
         return {"ok": True, "lane_id": lane_id}
 
+
+    # === CUSTOM THEMES AUTO-REGISTRATION ENDPOINTS ===
+    @app.get("/api/themes/custom")
+    async def list_custom_themes():
+        p = Path("data/custom_themes.json")
+        if not p.exists():
+            return {"ok": True, "themes": []}
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return {"ok": True, "themes": data if isinstance(data, list) else []}
+        except Exception as e:
+            return {"ok": False, "themes": [], "error": str(e)}
+
+    @app.post("/api/themes/custom")
+    async def save_custom_theme(payload: Dict[str, Any] = Body(...)):
+        theme_obj = payload.get("theme")
+        raw_ts = str(payload.get("raw_ts") or "").strip()
+        if not isinstance(theme_obj, dict) or not theme_obj.get("id"):
+            raise HTTPException(status_code=400, detail="Invalid theme object (id required)")
+        tid = re.sub(r"[^a-z0-9_-]", "", str(theme_obj["id"]).lower())
+        if not tid:
+            raise HTTPException(status_code=400, detail="Invalid theme id")
+        theme_obj["id"] = tid
+
+        p = Path("data/custom_themes.json")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        existing = []
+        if p.exists():
+            try:
+                existing = json.loads(p.read_text(encoding="utf-8"))
+                if not isinstance(existing, list):
+                    existing = []
+            except Exception:
+                existing = []
+        existing = [t for t in existing if isinstance(t, dict) and t.get("id") != tid]
+        existing.append(theme_obj)
+        p.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        themes_dir = Path("src/themes")
+        if raw_ts and themes_dir.is_dir():
+            (themes_dir / f"{tid}.ts").write_text(raw_ts + "\n", encoding="utf-8")
+
+        return {"ok": True, "id": tid, "count": len(existing)}
+
+
     return app
 
     # === ORDER_RATING_V1 ===

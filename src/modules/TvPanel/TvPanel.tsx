@@ -2354,6 +2354,19 @@ export const TvPanel = ({ lane, settings }: { lane: Lane | undefined, settings: 
   }, [lane?.id, _laQ, _laVol, _laMuted]);
 
 
+    React.useEffect(() => {
+    fetch("/api/themes/custom")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.themes)) {
+          for (const t of d.themes) {
+            if (t && t.id) (PLUGIN_THEMES as any)[t.id] = t;
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const [audioBlocked, setAudioBlocked] = React.useState(false);
 
   // v4.4: разблокировка AudioContext по жесту пользователя без ошибок autoplay при загрузке

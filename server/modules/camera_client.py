@@ -447,19 +447,15 @@ class CameraClient:
             "fallen": float(pp.get("fallen_threshold", calibration.get("fallen_threshold", 0.2))),
         }
 
-    def _detect_pins(self, frame: np.ndarray, calibration: Dict[str, Any]) -> Optional[List[int]]:
-        """Recognizes standing pins using classic computer vision:
-        1. Homography perspective warp (if calibrated)
-        2. HSV/Luminance segmentation of white pin crowns
-        3. Circular ROI pin visibility ratio calculation
-        4. Strict confidence boundaries (>0.6 standing, <0.2 fallen, [0.2..0.6] uncertain -> None)
+    def _evaluate_classic_cv_rois(self, frame: np.ndarray, calibration: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Единый классический CV-анализ белых меток кеглей в ROI на тёмном фоне.
+        Используется ОДИНАКОВО и в боевой игре (_detect_pins), и в тесте админки (detect_pins_detailed).
         """
         if frame is None or frame.size == 0:
             logger.error("[Camera] Cannot detect pins on empty frame")
             return None
 
         key = str(calibration.get("lane_id", "1")).lower().replace("lane", "")
-        # Apply homography if available
         H = self._homographies.get(key)
         target_res = calibration.get("resolution", [1280, 800])
         res_w, res_h = int(target_res[0]), int(target_res[1])
@@ -474,9 +470,6 @@ class CameraClient:
             processed_frame = frame
 
         h, w = processed_frame.shape[:2]
-
-        # Color & Luminance Segmentation
-        # Pins are bright white/off-white (high V, low/moderate S, high Gray intensity)
         hsv = cv2.cvtColor(processed_frame, cv2.COLOR_BGR2HSV)
         gray = cv2.cvtColor(processed_frame, cv2.COLOR_BGR2GRAY)
 
@@ -486,16 +479,17 @@ class CameraClient:
         _bp = self._brightness_params(calibration)
         stand_th, fall_th = _bp["standing"], _bp["fallen"]
 
-        # White pin mask: bright value and low saturation, or strong grayscale brightness
-        white_mask = ((v_channel > _bp["v_min"]) & (s_channel < _bp["s_max"])) | (gray > _bp["gray_min"])
+        # Классическая маска белой кегли на тёмном фоне + морфологическое закрытие разрывов от полосок
+        raw_mask = (((v_channel > _bp["v_min"]) & (s_channel < _bp["s_max"])) | (gray > _bp["gray_min"])).astype(np.uint8) * 255
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        white_mask = cv2.morphologyEx(raw_mask, cv2.MORPH_CLOSE, kernel) > 0
 
         pin_positions = calibration.get("pin_positions", {})
         if len(pin_positions) != 10:
             logger.error("[Camera] Detector error: pin_positions count is %d, expected 10", len(pin_positions))
             return None
 
-        pin_radius = int(calibration.get("pin_radius_px", 25))
-        pin_radius = max(5, pin_radius)
+        pin_radius = max(5, int(calibration.get("pin_radius_px", 25)))
         pin_shape = str(calibration.get("pin_shape", "circle")).lower()
         _ry = calibration.get("pin_radius_ry_px")
         try:
@@ -504,9 +498,16 @@ class CameraClient:
             pin_radius_ry = pin_radius
         pin_radius_ry = max(5, pin_radius_ry)
 
+        # Допуск на микровибрацию камеры/пиндека при ударе шара (±3 px по X, ±2 px по Y)
+        jitter_x = int(calibration.get("roi_jitter_x_px", 3))
+        jitter_y = int(calibration.get("roi_jitter_y_px", 2))
+
         standing_pins: List[int] = []
+        fallen_pins: List[int] = []
+        ratios: Dict[int, float] = {}
+        statuses: Dict[int, str] = {}
+        best_centers: Dict[int, Tuple[int, int]] = {}
         uncertain = False
-        ratios_debug: Dict[int, float] = {}
 
         for pin_str_id, coords in pin_positions.items():
             try:
@@ -514,73 +515,101 @@ class CameraClient:
             except ValueError:
                 continue
 
-            cx, cy = int(coords[0]), int(coords[1])
-
-            # Ensure coordinates are within image boundaries
-            if cx < 0 or cy < 0 or cx >= w or cy >= h:
-                logger.error("[Camera] Pin %d coordinate [%d, %d] outside frame %dx%d", pin_id, cx, cy, w, h)
+            cx0, cy0 = int(coords[0]), int(coords[1])
+            if cx0 < 0 or cy0 < 0 or cx0 >= w or cy0 >= h:
+                logger.error("[Camera] Pin %d coordinate [%d, %d] outside frame %dx%d", pin_id, cx0, cy0, w, h)
                 return None
 
-            # Bounding box for ROI (ellipse-aware)
-            x1 = max(0, cx - pin_radius)
-            x2 = min(w, cx + pin_radius + 1)
-            y1 = max(0, cy - pin_radius_ry)
-            y2 = min(h, cy + pin_radius_ry + 1)
+            best_ratio = -1.0
+            best_cx, best_cy = cx0, cy0
 
-            roi_mask = white_mask[y1:y2, x1:x2]
+            # Проверяем центральное положение и микросдвиги (0, ±jitter)
+            dx_list = [0] if jitter_x <= 0 else [0, -jitter_x, jitter_x]
+            dy_list = [0] if jitter_y <= 0 else [0, -jitter_y, jitter_y]
+            for dy_off in dy_list:
+                for dx_off in dx_list:
+                    cx = max(0, min(w - 1, cx0 + dx_off))
+                    cy = max(0, min(h - 1, cy0 + dy_off))
+                    x1 = max(0, cx - pin_radius)
+                    x2 = min(w, cx + pin_radius + 1)
+                    y1 = max(0, cy - pin_radius_ry)
+                    y2 = min(h, cy + pin_radius_ry + 1)
 
-            # Construct pin submask (circle or ellipse)
-            y_indices, x_indices = np.ogrid[: (y2 - y1), : (x2 - x1)]
-            dx = x_indices - (cx - x1)
-            dy = y_indices - (cy - y1)
-            if pin_shape == "ellipse":
-                dist = (dx / float(pin_radius)) ** 2 + (dy / float(pin_radius_ry)) ** 2
-                pin_submask = dist <= 1.0
-            else:
-                pin_submask = (dx ** 2 + dy ** 2) <= (pin_radius ** 2)
+                    roi_mask = white_mask[y1:y2, x1:x2]
+                    y_indices, x_indices = np.ogrid[: (y2 - y1), : (x2 - x1)]
+                    dx = x_indices - (cx - x1)
+                    dy = y_indices - (cy - y1)
+                    if pin_shape == "ellipse":
+                        dist = (dx / float(pin_radius)) ** 2 + (dy / float(pin_radius_ry)) ** 2
+                        pin_submask = dist <= 1.0
+                    else:
+                        pin_submask = (dx ** 2 + dy ** 2) <= (pin_radius ** 2)
 
-            total_circle_pixels = int(np.sum(pin_submask))
-            if total_circle_pixels == 0:
-                continue
+                    total_px = int(np.sum(pin_submask))
+                    if total_px <= 0:
+                        continue
+                    white_px = int(np.sum(roi_mask & pin_submask))
+                    r_val = white_px / float(total_px)
+                    if r_val > best_ratio:
+                        best_ratio = r_val
+                        best_cx, best_cy = cx, cy
 
-            white_circle_pixels = int(np.sum(roi_mask & pin_submask))
-            ratio = white_circle_pixels / float(total_circle_pixels)
-            ratios_debug[pin_id] = round(ratio, 3)
+            ratio = max(0.0, best_ratio)
+            ratio_round = round(ratio, 3)
+            ratios[pin_id] = ratio_round
+            best_centers[pin_id] = (best_cx, best_cy)
 
-            # FAR_PIN_ADAPTIVE_THRESHOLD_V1:
-            # Дальние кегли (7, 4, 8, 2) из-за перспективы занимают меньшую площадь в ROI и хуже освещены.
-            # Мягко снижаем порог стоящей кегли для дальнего левого края (7, 4), чтобы избежать ложных пропусков.
+            # Единый адаптивный порог для дальних угловых кегль (7, 10, 4, 6) и в тесте, и в бою
             eff_stand_th = stand_th
             eff_fall_th = fall_th
-            if pin_id in (7, 4):
-                eff_stand_th = max(0.38, stand_th - 0.16)
-                eff_fall_th = max(0.12, fall_th - 0.04)
-            elif pin_id in (8, 2, 6):
-                eff_stand_th = max(0.45, stand_th - 0.10)
+            if pin_id in (7, 10, 4, 6):
+                eff_stand_th = max(0.42, stand_th - 0.12)
+                eff_fall_th = max(0.14, fall_th - 0.03)
 
             if ratio > eff_stand_th:
                 standing_pins.append(pin_id)
+                statuses[pin_id] = "standing"
             elif ratio < eff_fall_th:
-                # Pin is knocked down / absent
-                pass
+                fallen_pins.append(pin_id)
+                statuses[pin_id] = "fallen"
             else:
                 uncertain = True
-
-        if uncertain:
-            logger.warning(
-                "[Camera] Detector uncertain for pin positions (ratios in [0.2..0.6]): %s",
-                ratios_debug,
-            )
-            return None
-
-        # Sanity check: pin count must never exceed 10
-        if len(standing_pins) > 10:
-            logger.error("[Camera] Detector returned > 10 pins (%d): %s", len(standing_pins), standing_pins)
-            return None
+                statuses[pin_id] = "uncertain"
 
         standing_pins.sort()
-        logger.debug("[Camera] Pin visibility ratios: %s -> standing: %s", ratios_debug, standing_pins)
-        return standing_pins
+        fallen_pins.sort()
+        return {
+            "processed_frame": processed_frame,
+            "standing_pins": standing_pins,
+            "fallen_pins": fallen_pins,
+            "uncertain": uncertain,
+            "ratios": ratios,
+            "statuses": statuses,
+            "best_centers": best_centers,
+            "standing_threshold": stand_th,
+            "fallen_threshold": fall_th,
+            "pin_radius": pin_radius,
+            "pin_radius_ry": pin_radius_ry,
+            "pin_shape": pin_shape,
+        }
+
+    def _detect_pins(self, frame: np.ndarray, calibration: Dict[str, Any]) -> Optional[List[int]]:
+        """Боевая детекция стоящих кеглей — строго на базе единого классического CV (_evaluate_classic_cv_rois)."""
+        ev = self._evaluate_classic_cv_rois(frame, calibration)
+        if ev is None:
+            return None
+        if ev["uncertain"]:
+            logger.warning(
+                "[Camera] Detector uncertain for pin positions (ratios=%s, statuses=%s)",
+                ev["ratios"],
+                ev["statuses"],
+            )
+            return None
+        if len(ev["standing_pins"]) > 10:
+            logger.error("[Camera] Detector returned > 10 pins (%d): %s", len(ev["standing_pins"]), ev["standing_pins"])
+            return None
+        logger.debug("[Camera] Pin visibility ratios: %s -> standing: %s", ev["ratios"], ev["standing_pins"])
+        return ev["standing_pins"]
 
     async def get_standing_pins(self, lane_id: Any) -> Optional[List[int]]:
         """Main method to obtain list of currently standing pins for a lane.
@@ -652,7 +681,15 @@ class CameraClient:
                         return det2
                     frame = frame2
                 detailed = await asyncio.to_thread(self.detect_pins_detailed, frame, calib)
-                best = detailed.get("standing_pins")
+                best = list(detailed.get("standing_pins") or [])
+                _ratios = detailed.get("ratios") or {}
+                _statuses = detailed.get("statuses") or {}
+                _st_base = float(detailed.get("standing_threshold", 0.6))
+                for _pid, _st_str in _statuses.items():
+                    if _st_str == "uncertain" and float(_ratios.get(_pid, 0.0)) >= max(0.38, _st_base - 0.14):
+                        if int(_pid) not in best:
+                            best.append(int(_pid))
+                best.sort()
                 if isinstance(best, list):
                     logger.warning(
                         "[Camera] Lane %s: uncertain result -> best-effort standing=%s (ratios=%s)",
@@ -874,461 +911,65 @@ class CameraClient:
             return frame
 
     def detect_pins_detailed(self, frame: np.ndarray, calibration: Dict[str, Any]) -> Dict[str, Any]:
-        """Runs pin detection and returns comprehensive debug/visualization metrics."""
+        """Runs pin detection using the EXACT same classic CV ROI engine as live gameplay."""
         t0 = time.perf_counter()
-        pin_positions = calibration.get("pin_positions", {})
-        pin_radius = int(calibration.get("pin_radius_px", 25))
-        pin_shape_det = str(calibration.get("pin_shape", "circle")).lower()
-        _ry2 = calibration.get("pin_radius_ry_px")
-        try:
-            pin_radius_ry_det = int(_ry2) if (_ry2 is not None and pin_shape_det == "ellipse") else pin_radius
-        except Exception:
-            pin_radius_ry_det = pin_radius
-        pin_radius = max(5, pin_radius)
-        pin_radius_ry_det = max(5, pin_radius_ry_det)
-        _bp = self._brightness_params(calibration)
-        stand_th, fall_th = _bp["standing"], _bp["fallen"]
+        ev = self._evaluate_classic_cv_rois(frame, calibration)
+        if ev is None:
+            return {
+                "standing_pins": [],
+                "fallen_pins": [],
+                "uncertain": True,
+                "ratios": {},
+                "statuses": {},
+                "standing_threshold": float(calibration.get("standing_threshold", 0.6)),
+                "fallen_threshold": float(calibration.get("fallen_threshold", 0.2)),
+                "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "annotated_image": "",
+                "pin_count": 0,
+            }
 
-        standing_pins: List[int] = []
-        fallen_pins: List[int] = []
-        ratios: Dict[int, float] = {}
-        statuses: Dict[int, str] = {}
-        uncertain = False
+        vis = ev["processed_frame"].copy()
+        pin_radius = ev["pin_radius"]
+        pin_radius_ry_det = ev["pin_radius_ry"]
+        pin_shape_det = ev["pin_shape"]
+        ratios = ev["ratios"]
+        statuses = ev["statuses"]
+        best_centers = ev["best_centers"]
 
-        # Apply homography if present
-        key = self._canonical_lane_key(calibration.get("lane_id", "1"))
-        processed_frame = frame
-        if key in self._homographies:
-            H = self._homographies[key]
-            processed_frame = cv2.warpPerspective(frame, H, (1280, 800))
-
-        h, w = processed_frame.shape[:2]
-        hsv = cv2.cvtColor(processed_frame, cv2.COLOR_BGR2HSV)
-        gray = cv2.cvtColor(processed_frame, cv2.COLOR_BGR2GRAY)
-        v_channel = hsv[:, :, 2]
-        s_channel = hsv[:, :, 1]
-        white_mask = ((v_channel > _bp["v_min"]) & (s_channel < _bp["s_max"])) | (gray > _bp["gray_min"])
-
-        # Annotated image for UI preview
-        vis = processed_frame.copy()
-
-        for pin_str_id, coords in pin_positions.items():
-            try:
-                pin_id = int(pin_str_id)
-            except ValueError:
-                continue
-
-            cx, cy = int(coords[0]), int(coords[1])
-            x1 = max(0, cx - pin_radius)
-            x2 = min(w, cx + pin_radius + 1)
-            y1 = max(0, cy - pin_radius_ry_det)
-            y2 = min(h, cy + pin_radius_ry_det + 1)
-
-            roi_mask = white_mask[y1:y2, x1:x2]
-            y_indices, x_indices = np.ogrid[: (y2 - y1), : (x2 - x1)]
-            dx = x_indices - (cx - x1)
-            dy = y_indices - (cy - y1)
-            if pin_shape_det == "ellipse":
-                dist = (dx / float(pin_radius)) ** 2 + (dy / float(pin_radius_ry_det)) ** 2
-                pin_submask = dist <= 1.0
+        for pin_id, (cx, cy) in best_centers.items():
+            st = statuses.get(pin_id, "uncertain")
+            ratio_round = ratios.get(pin_id, 0.0)
+            if st == "standing":
+                color = (0, 220, 50)
+            elif st == "fallen":
+                color = (70, 70, 220)
             else:
-                pin_submask = (dx ** 2 + dy ** 2) <= (pin_radius ** 2)
+                color = (0, 180, 240)
 
-            total_circle_pixels = int(np.sum(pin_submask))
-            ratio = 0.0
-            if total_circle_pixels > 0:
-                white_circle_pixels = int(np.sum(roi_mask & pin_submask))
-                ratio = white_circle_pixels / float(total_circle_pixels)
-
-            ratio_round = round(ratio, 3)
-            ratios[pin_id] = ratio_round
-
-            if ratio > stand_th:
-                standing_pins.append(pin_id)
-                statuses[pin_id] = "standing"
-                color = (0, 220, 50)  # Green
-            elif ratio < fall_th:
-                fallen_pins.append(pin_id)
-                statuses[pin_id] = "fallen"
-                color = (70, 70, 220)  # Red
-            else:
-                uncertain = True
-                statuses[pin_id] = "uncertain"
-                color = (0, 180, 240)  # Amber
-
-            # Draw pin shape and number on preview
             if pin_shape_det == "ellipse":
                 cv2.ellipse(vis, (cx, cy), (pin_radius, pin_radius_ry_det), 0, 0, 360, color, 2, cv2.LINE_AA)
             else:
                 cv2.circle(vis, (cx, cy), pin_radius, color, 2, cv2.LINE_AA)
+            
             cv2.circle(vis, (cx, cy), 2, (0, 0, 255), -1, cv2.LINE_AA)
             label = f"{pin_id} ({int(ratio_round*100)}%)"
             _lbl_y = cy - (pin_radius_ry_det if pin_shape_det == "ellipse" else pin_radius) - 4
             cv2.putText(vis, label, (cx - pin_radius, _lbl_y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 2, cv2.LINE_AA)
             cv2.putText(vis, label, (cx - pin_radius, _lbl_y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
 
-        standing_pins.sort()
-        fallen_pins.sort()
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-
-        # Encode preview to base64 jpeg
         ret, buf = cv2.imencode(".jpg", vis, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
         img_b64 = f"data:image/jpeg;base64,{base64.b64encode(buf.tobytes()).decode('ascii')}" if ret else ""
-
+        
         return {
-            "standing_pins": standing_pins,
-            "fallen_pins": fallen_pins,
-            "uncertain": uncertain,
+            "standing_pins": ev["standing_pins"],
+            "fallen_pins": ev["fallen_pins"],
+            "uncertain": ev["uncertain"],
             "ratios": ratios,
             "statuses": statuses,
-            "standing_threshold": stand_th,
-            "fallen_threshold": fall_th,
+            "standing_threshold": ev["standing_threshold"],
+            "fallen_threshold": ev["fallen_threshold"],
             "elapsed_ms": elapsed_ms,
             "annotated_image": img_b64,
-            "pin_count": len(standing_pins)
+            "pin_count": len(ev["standing_pins"]),
         }
-
-    async def test_recognition(self, lane_id: Any, frame: Optional[np.ndarray] = None) -> Dict[str, Any]:
-        """Performs test recognition on a lane, returning structured metrics and visual overlay."""
-        calib = self._load_calibration(lane_id)
-        if calib is None:
-            # Create default calibration if missing
-            default_positions = {
-                "1": [640, 720], "2": [560, 680], "3": [720, 680],
-                "4": [480, 640], "5": [640, 640], "6": [800, 640],
-                "7": [400, 600], "8": [560, 600], "9": [720, 600], "10": [880, 600]
-            }
-            calib = self.save_calibration(lane_id, default_positions, pin_radius_px=25)
-
-        if frame is None:
-            frame = await self.get_snapshot_image(lane_id)
-
-        if frame is None:
-            return {
-                "success": False,
-                "error": "Failed to acquire frame from camera or local fallback",
-                "standing_pins": [],
-                "fallen_pins": [],
-                "elapsed_ms": 0
-            }
-
-        res = await asyncio.to_thread(self.detect_pins_detailed, frame, calib)
-        res["success"] = True
-        res["lane_id"] = str(lane_id)
-        return res
-
-
-# ═══════════════════════════════════════════════════════════════════════════
-# ==== REFERENCE_DETECTION_PATCH_V2 (MULTI-SIGNAL) ====
-# Метод детекции кеглей по 4 независимым метрикам в каждом ROI:
-#   1. NCC (Normalized Cross-Correlation)   — форма
-#   2. Histogram similarity (Bhattacharyya) — распределение яркостей
-#   3. Edge density ratio                  — «сколько контуров»
-#   4. Pixel variance ratio                — «насколько разнородный»
-# Каждая метрика сравнивает текущий ROI с двумя эталонами (empty/full).
-# Итоговые standing_score / fallen_score сравниваются с margin.
-# Если разница мала → "uncertain" (сервер сам решит).
-#
-# ВАЖНО: в v5.12.x этот патч НЕ ПОДКЛЮЧЁН (строки ниже закомментированы).
-# Игра использует классический threshold detection (как в test_recognition).
-# Чтобы включить обратно — раскомментировать `CameraClient._detect_pins = _patched_detect_pins`
-# и `CameraClient.get_standing_pins = _patched_get_standing_pins`.
-# ═══════════════════════════════════════════════════════════════════════════
-import os as _ref_os
-import time as _ref_time
-import logging as _ref_logging
-
-_ref_log = _ref_logging.getLogger("BoWSys.Camera.Reference")
-
-
-# ── Утилиты для метрик ─────────────────────────────────────────────────────
-def _ref_ncc(a, b):
-    """Normalized Cross-Correlation двух grayscale массивов одинакового размера. -1..1"""
-    a = a.astype(np.float32).ravel()
-    b = b.astype(np.float32).ravel()
-    a = a - a.mean()
-    b = b - b.mean()
-    da = float(np.linalg.norm(a))
-    db = float(np.linalg.norm(b))
-    if da < 1e-6 or db < 1e-6:
-        return 0.0
-    return float(np.dot(a, b) / (da * db))
-
-
-def _ref_hist_sim(a, b, bins=32):
-    """Histogram similarity 0..1 через Bhattacharyya distance."""
-    ha = cv2.calcHist([a], [0], None, [bins], [0, 256])
-    hb = cv2.calcHist([b], [0], None, [bins], [0, 256])
-    cv2.normalize(ha, ha)
-    cv2.normalize(hb, hb)
-    dist = cv2.compareHist(ha, hb, cv2.HISTCMP_BHATTACHARYYA)
-    return max(0.0, 1.0 - float(dist))
-
-
-def _ref_edge_density(a):
-    """Кол-во пикселей на границах / размер ROI. 0..1"""
-    e = cv2.Canny(a, 40, 120)
-    return float(e.sum()) / (255.0 * max(1, a.size))
-
-
-def _ref_edge_sim(a, b):
-    """Сравнение edge density двух ROI → 0..1."""
-    da = _ref_edge_density(a)
-    db = _ref_edge_density(b)
-    if da < 1e-6 and db < 1e-6:
-        return 1.0
-    return min(da, db) / max(da, db, 1e-6)
-
-
-def _ref_variance(a):
-    """Дисперсия пикселей ROI."""
-    return float(np.var(a.astype(np.float32)))
-
-
-def _ref_var_sim(a, b):
-    """Сравнение дисперсий двух ROI → 0..1."""
-    va = _ref_variance(a)
-    vb = _ref_variance(b)
-    if va < 1e-3 and vb < 1e-3:
-        return 1.0
-    return min(va, vb) / max(va, vb, 1e-3)
-
-
-# ── Сам метод детекции ─────────────────────────────────────────────────────
-def _ref_reference_path(self, lane_id, ref_type):
-    key = self._canonical_lane_key(lane_id)
-    return f"data/lane{key}_ref_{ref_type}.jpg"
-
-
-async def _ref_save_reference(self, lane_id, ref_type):
-    if ref_type not in ("empty", "full"):
-        return {"ok": False, "error": "ref_type must be 'empty' or 'full'"}
-    frame, is_live, err = await self.capture_frame_with_meta(lane_id)
-    if frame is None:
-        return {"ok": False, "error": err or "no frame captured", "is_live": is_live}
-    path = _ref_reference_path(self, lane_id, ref_type)
-    _ref_os.makedirs(_ref_os.path.dirname(path) or ".", exist_ok=True)
-    cv2.imwrite(path, frame)
-    st = _ref_os.stat(path)
-    return {
-        "ok": True, "path": path, "ref_type": ref_type,
-        "ts": _ref_time.time(), "is_live": is_live,
-        "resolution": f"{frame.shape[1]}x{frame.shape[0]}",
-        "size": st.st_size,
-    }
-
-
-def _ref_get_status(self, lane_id):
-    out = {}
-    for rt in ("empty", "full"):
-        path = _ref_reference_path(self, lane_id, rt)
-        if _ref_os.path.exists(path):
-            st = _ref_os.stat(path)
-            out[rt] = {"exists": True, "ts": st.st_mtime, "size": st.st_size}
-        else:
-            out[rt] = {"exists": False}
-    return out
-
-
-def _ref_load_image(self, lane_id, ref_type):
-    path = _ref_reference_path(self, lane_id, ref_type)
-    if not _ref_os.path.exists(path):
-        return None
-    return cv2.imread(path)
-
-
-def _ref_detect_via_reference(self, frame, calibration):
-    """Multi-signal detection per ROI. Возвращает {available, pins, statuses, scores}."""
-    lane_key = calibration.get("_lane_id")
-    if not lane_key:
-        return {"available": False, "reason": "no lane id"}
-
-    ref_empty = _ref_load_image(self, lane_key, "empty")
-    ref_full = _ref_load_image(self, lane_key, "full")
-    if ref_empty is None or ref_full is None:
-        return {"available": False, "reason": "references not saved"}
-
-    h, w = frame.shape[:2]
-    if ref_empty.shape[:2] != (h, w):
-        ref_empty = cv2.resize(ref_empty, (w, h), interpolation=cv2.INTER_AREA)
-    if ref_full.shape[:2] != (h, w):
-        ref_full = cv2.resize(ref_full, (w, h), interpolation=cv2.INTER_AREA)
-
-    gray_cur = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    gray_empty = cv2.cvtColor(ref_empty, cv2.COLOR_BGR2GRAY)
-    gray_full = cv2.cvtColor(ref_full, cv2.COLOR_BGR2GRAY)
-
-    pin_positions = calibration.get("pin_positions") or {}
-    pin_r = int(calibration.get("pin_radius_px", 25))
-    pin_shape = calibration.get("pin_shape", "circle")
-    ry = int(calibration.get("pin_radius_ry_px") or pin_r)
-
-    # Настройки весов (можно переопределять через calibration JSON)
-    W_NCC  = float(calibration.get("ms_w_ncc",  0.40))
-    W_HIST = float(calibration.get("ms_w_hist", 0.25))
-    W_EDGE = float(calibration.get("ms_w_edge", 0.20))
-    W_VAR  = float(calibration.get("ms_w_var",  0.15))
-    W_SUM = W_NCC + W_HIST + W_EDGE + W_VAR
-    if W_SUM <= 0:
-        W_NCC, W_HIST, W_EDGE, W_VAR, W_SUM = 0.40, 0.25, 0.20, 0.15, 1.0
-
-    MIN_SCORE = float(calibration.get("ms_min_score", 0.55))   # ниже этого — uncertain
-    MARGIN    = float(calibration.get("ms_margin",    0.10))   # разница между "стоит" и "сбита"
-
-    statuses = {}
-    scores_dbg = {}
-
-    for pin_id_str, xy in pin_positions.items():
-        try:
-            pin_id = int(pin_id_str)
-            x, y = int(xy[0]), int(xy[1])
-        except (ValueError, IndexError, TypeError):
-            continue
-
-        y0, y1 = max(0, y - ry), min(h, y + ry)
-        x0, x1 = max(0, x - pin_r), min(w, x + pin_r)
-        if y0 >= y1 or x0 >= x1:
-            statuses[pin_id] = "uncertain"
-            continue
-
-        roi_cur = gray_cur[y0:y1, x0:x1]
-        roi_empty = gray_empty[y0:y1, x0:x1]
-        roi_full = gray_full[y0:y1, x0:x1]
-
-        # Маска (круг или эллипс) — чтобы не учитывать края ROI (там может быть фон)
-        cy, cx = (y1 - y0) // 2, (x1 - x0) // 2
-        yy, xx = np.ogrid[:y1 - y0, :x1 - x0]
-        if pin_shape == "ellipse":
-            mask = ((xx - cx)**2 / max(1, pin_r*pin_r)) + ((yy - cy)**2 / max(1, ry*ry)) <= 1
-        else:
-            mask = (xx - cx)**2 + (yy - cy)**2 <= pin_r * pin_r
-        if not mask.any():
-            statuses[pin_id] = "uncertain"
-            continue
-
-        # Применяем маску: заменяем «за пределами» на средний цвет ROI,
-        # чтобы NCC/hist/variance не учитывали фон вокруг кегли.
-        fill_cur = int(np.mean(roi_cur[mask]))
-        fill_empty = int(np.mean(roi_empty[mask]))
-        fill_full = int(np.mean(roi_full[mask]))
-        roi_cur_m   = roi_cur.copy();   roi_cur_m[~mask]   = fill_cur
-        roi_empty_m = roi_empty.copy(); roi_empty_m[~mask] = fill_empty
-        roi_full_m  = roi_full.copy();  roi_full_m[~mask]  = fill_full
-
-        # ── 4 метрики: сравнение с full (кегля стоит) ──
-        ncc_full  = _ref_ncc(roi_cur_m, roi_full_m)
-        hist_full = _ref_hist_sim(roi_cur_m, roi_full_m)
-        edge_full = _ref_edge_sim(roi_cur_m, roi_full_m)
-        var_full  = _ref_var_sim(roi_cur_m, roi_full_m)
-        # ── 4 метрики: сравнение с empty (кегля сбита) ──
-        ncc_empty  = _ref_ncc(roi_cur_m, roi_empty_m)
-        hist_empty = _ref_hist_sim(roi_cur_m, roi_empty_m)
-        edge_empty = _ref_edge_sim(roi_cur_m, roi_empty_m)
-        var_empty  = _ref_var_sim(roi_cur_m, roi_empty_m)
-
-        # NCC в диапазоне -1..1, отображаем в 0..1 (отрицательные = 0)
-        ncc_full01  = max(0.0, ncc_full)
-        ncc_empty01 = max(0.0, ncc_empty)
-
-        standing_score = (
-            (W_NCC  * ncc_full01
-             + W_HIST * hist_full
-             + W_EDGE * edge_full
-             + W_VAR  * var_full) / W_SUM
-        )
-        fallen_score = (
-            (W_NCC  * ncc_empty01
-             + W_HIST * hist_empty
-             + W_EDGE * edge_empty
-             + W_VAR  * var_empty) / W_SUM
-        )
-
-        scores_dbg[pin_id] = {
-            "standing": round(standing_score, 3),
-            "fallen":   round(fallen_score, 3),
-            "ncc_full":   round(ncc_full01, 3),
-            "ncc_empty":  round(ncc_empty01, 3),
-            "hist_full":  round(hist_full, 3),
-            "hist_empty": round(hist_empty, 3),
-            "edge_full":  round(edge_full, 3),
-            "edge_empty": round(edge_empty, 3),
-            "var_full":   round(var_full, 3),
-            "var_empty":  round(var_empty, 3),
-        }
-
-        # ── Решение с margin ──
-        if (standing_score > fallen_score + MARGIN) and (standing_score >= MIN_SCORE):
-            statuses[pin_id] = "standing"
-        elif (fallen_score > standing_score + MARGIN) and (fallen_score >= MIN_SCORE):
-            statuses[pin_id] = "fallen"
-        else:
-            statuses[pin_id] = "uncertain"
-
-    standing_pins = sorted([pid for pid, s in statuses.items() if s == "standing"])
-    total_conf = sum(scores_dbg[pid]["standing"] for pid in standing_pins)
-    avg_conf = round(total_conf / max(1, len(standing_pins)), 3)
-
-    return {
-        "available": True,
-        "pins": standing_pins,
-        "statuses": statuses,
-        "confidence": avg_conf,
-        "scores": scores_dbg,   # для отладки /api/camera/{lane}/test
-    }
-
-
-# ── Прикрепляем методы к классу (безопасно, не пересекается с основным кодом) ──
-CameraClient._reference_path = _ref_reference_path
-CameraClient.save_reference = _ref_save_reference
-CameraClient.get_reference_status = _ref_get_status
-CameraClient._load_reference_image = _ref_load_image
-CameraClient._detect_pins_via_reference = _ref_detect_via_reference
-
-
-# ── Готовим патчи _detect_pins / get_standing_pins (НЕ активируем) ─────────
-_orig_detect_pins = CameraClient._detect_pins
-
-
-def _patched_detect_pins(self, frame, calibration):
-    lane_id = getattr(self, "_current_lane_id_for_detection", None)
-    if lane_id is not None:
-        try:
-            cal = dict(calibration or {})
-            cal["_lane_id"] = lane_id
-            res = _ref_detect_via_reference(self, frame, cal)
-            if res.get("available"):
-                _ref_log.info(
-                    "[MultiSignal] lane=%s pins=%s uncertain=%d confidence=%s",
-                    lane_id, res.get("pins", []),
-                    sum(1 for s in res.get("statuses", {}).values() if s == "uncertain"),
-                    res.get("confidence"),
-                )
-                return res.get("pins")
-        except Exception as _e:
-            _ref_log.warning("[MultiSignal] detect failed: %s", _e)
-    return _orig_detect_pins(self, frame, calibration)
-
-
-# DISABLED (v5.12.x) — игра использует threshold detection (= как в тесте).
-# Reference detection оставлен в _ref_detect_via_reference, но НЕ подключён.
-# Чтобы вернуть: раскомментировать строку ниже.
-#CameraClient._detect_pins = _patched_detect_pins
-
-
-_orig_get_standing_pins = CameraClient.get_standing_pins
-
-
-async def _patched_get_standing_pins(self, lane_id):
-    self._current_lane_id_for_detection = lane_id
-    try:
-        return await _orig_get_standing_pins(self, lane_id)
-    finally:
-        self._current_lane_id_for_detection = None
-
-
-# DISABLED (v5.12.x) — не нужен без reference detection.
-#CameraClient.get_standing_pins = _patched_get_standing_pins
-
-_ref_log.info("Reference detection v2 (multi-signal) available but DISABLED in v5.12.x "
-              "(classic threshold detector in use)")
-# ==== /REFERENCE_DETECTION_PATCH_V2 (MULTI-SIGNAL) ====

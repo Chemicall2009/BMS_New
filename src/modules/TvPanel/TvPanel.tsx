@@ -3745,7 +3745,7 @@ React.useEffect(() => {
                 return;
               }
               tvSounds.setEnabled(!tvSounds.isEnabled);
-              (e.currentTarget as HTMLElement).textContent = tvSounds.isEnabled ? "🔊" : "🔇";
+              const _btn = (e.currentTarget ?? e.target) as HTMLElement | null; if (_btn) _btn.textContent = tvSounds.isEnabled ? "🔊" : "🔇";
             }}
             className={cn(
               "transition-all flex items-center gap-1.5 rounded-full",

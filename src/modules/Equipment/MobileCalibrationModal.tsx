@@ -229,7 +229,7 @@ export function MobileCalibrationModal({
     e.stopPropagation();
     setSelectedPin(pinId);
     setDraggingPin(pinId);
-    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
+    try { ((e.currentTarget ?? e.target) as HTMLElement).setPointerCapture(e.pointerId); } catch {}
   };
 
   const handleFramePointerMove = (e: React.PointerEvent) => {
@@ -246,7 +246,7 @@ export function MobileCalibrationModal({
   const handleFramePointerUp = (e: React.PointerEvent) => {
     if (draggingPin) {
       setDraggingPin(null);
-      try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+      try { ((e.currentTarget ?? e.target) as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
     }
   };
 

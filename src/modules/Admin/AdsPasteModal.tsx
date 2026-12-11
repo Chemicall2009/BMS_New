@@ -1,6 +1,7 @@
 // AD_BUILDER_FX_V2: logo branding, expanded transitions and effects, live preview 16:9
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+const LOGO_STORAGE_KEY = "bowsys:ad_builder_logo_v1";
 
 type Ad = {
 
@@ -179,6 +180,25 @@ p{font-size:clamp(24px,3.5vw,52px);margin-top:2vh;color:#fde047}
 
 ];
 
+
+function encodeBuilderState(state: any): string {
+  try {
+    const bytes = new TextEncoder().encode(JSON.stringify(state));
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return `<!-- BOWSYS_BUILDER_STATE:${btoa(bin)} -->`;
+  } catch { return ""; }
+}
+function extractBuilderState(rawHtml: string): any | null {
+  const m = rawHtml.match(/<!--\s*BOWSYS_BUILDER_STATE:([A-Za-z0-9+/=]+)\s*-->/);
+  if (!m) return null;
+  try {
+    const bin = atob(m[1]);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch { return null; }
+}
+
 function buildBannerHtml(opts: {
 
   badge: string; title: string; subtitle: string; footer: string;
@@ -214,7 +234,7 @@ function buildBannerHtml(opts: {
 
     : "";
 
-  const logoPos: Record<string, string> = { "top-left": "top:3.5%;left:4%", "top-right": "top:3.5%;right:4%", "bottom-left": "bottom:3.5%;left:4%", "bottom-right": "bottom:3.5%;right:4%" };
+  const logoPos: Record<string, string> = { "top-left": "top:3.5%;left:4%", "top-right": "top:10.5%;right:4%", "bottom-left": "bottom:3.5%;left:4%", "bottom-right": "bottom:3.5%;right:4%" };
   const logoHtml = opts.logoData ? `<div class="brand-logo" style="${logoPos[opts.logoPosition] || logoPos["top-right"]};width:${Math.max(6,Math.min(24,opts.logoScale))}vw"><img src="${opts.logoData}" alt="Logo"/></div>` : "";
 
   let fxHtml = "";
@@ -279,7 +299,7 @@ function buildBannerHtml(opts: {
 
   } else if (opts.fx === "aurora") {
     fxHtml = `<div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>`;
-    fxCss = `.aurora{position:absolute;width:75vw;height:65vh;filter:blur(70px);opacity:.28;border-radius:50%;mix-blend-mode:screen;animation:auroraDrift 12s ease-in-out infinite alternate}.a1{background:#22d3ee;left:-15%;top:-20%}.a2{background:#a855f7;right:-15%;top:5%;animation-delay:-4s}.a3{background:${th.accent};left:20%;bottom:-30%;animation-delay:-8s}@keyframes auroraDrift{from{transform:translate3d(-4%,0,0) rotate(-8deg) scale(.9)}to{transform:translate3d(8%,7%,0) rotate(12deg) scale(1.2)}}`;
+    fxCss = `.aurora{position:absolute;width:85vw;height:75vh;border-radius:50%;pointer-events:none;will-change:transform,opacity;animation:auroraDrift 12s ease-in-out infinite alternate}.a1{background:radial-gradient(circle,rgba(34,211,238,.28) 0%,transparent 68%);left:-15%;top:-20%}.a2{background:radial-gradient(circle,rgba(168,85,247,.26) 0%,transparent 68%);right:-15%;top:5%;animation-delay:-4s}.a3{background:radial-gradient(circle,${th.accent}33 0%,transparent 68%);left:20%;bottom:-30%;animation-delay:-8s}@keyframes auroraDrift{from{transform:translate3d(-4%,0,0) rotate(-8deg) scale(.9)}to{transform:translate3d(8%,7%,0) rotate(12deg) scale(1.2)}}`;
   } else if (opts.fx === "scanlines") {
     fxHtml = `<div class="scanlines"></div>`;
     fxCss = `.scanlines{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.13) 4px 5px);opacity:.32;animation:scan 8s linear infinite;pointer-events:none}@keyframes scan{to{background-position:0 20px}}`;
@@ -289,7 +309,7 @@ function buildBannerHtml(opts: {
   } else if (opts.fx === "meteor") {
     const meteors = Array.from({length:8}).map((_,i)=>`<i class="meteor" style="left:${8+i*12}%;top:${(i*17)%65}%;animation-delay:${i*.65}s"></i>`).join("");
     fxHtml = `<div class="fx-layer">${meteors}</div>`;
-    fxCss = `.meteor{position:absolute;width:100px;height:2px;background:linear-gradient(90deg,${th.accent},transparent);transform:rotate(-25deg);filter:drop-shadow(0 0 6px ${th.accent});animation:meteorMove 3.5s linear infinite;opacity:0}@keyframes meteorMove{0%{transform:translate(-120px,-30px) rotate(-25deg);opacity:0}10%{opacity:.85}85%{opacity:.65}100%{transform:translate(65vw,30vh) rotate(-25deg);opacity:0}}`;
+    fxCss = `.meteor{position:absolute;width:100px;height:2px;background:linear-gradient(90deg,${th.accent},transparent);transform:rotate(-25deg);animation:meteorMove 3.5s linear infinite;opacity:0}@keyframes meteorMove{0%{transform:translate(-120px,-30px) rotate(-25deg);opacity:0}10%{opacity:.85}85%{opacity:.65}100%{transform:translate(65vw,30vh) rotate(-25deg);opacity:0}}`;
   }
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
@@ -333,7 +353,7 @@ h1{font-size:clamp(54px,8.2vw,144px);font-weight:900;line-height:0.98;letter-spa
 @keyframes tr-bounceIn{0%{opacity:0;transform:scale(0.5)}65%{opacity:1;transform:scale(1.05)}100%{transform:scale(1)}}
 
 @keyframes tr-fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes tr-blurIn{from{opacity:0;filter:blur(18px);transform:scale(1.04)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes tr-blurIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
 @keyframes tr-elasticIn{0%{opacity:0;transform:scale(.5)}65%{opacity:1;transform:scale(1.08)}85%{transform:scale(.96)}100%{transform:scale(1)}}
 @keyframes tr-dropIn{from{opacity:0;transform:translateY(-70px)}70%{transform:translateY(12px)}to{opacity:1;transform:none}}
 
@@ -353,7 +373,7 @@ ${opts.subtitle.trim() ? `<div class="sub">${esc(opts.subtitle)}</div>` : ""}
 ${opts.footer.trim() ? `<div class="foot">${esc(opts.footer)}</div>` : ""}
 
 </div>${qrImg}</div>
-
+${encodeBuilderState(opts)}
 </body></html>`;
 
 }
@@ -409,6 +429,10 @@ export function AdsPasteModal({
 
   const [target, setTarget] = useState<"idle" | "sleep" | "both">("both");
 
+  const savedLogo = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem(LOGO_STORAGE_KEY) || "null"); } catch { return null; }
+  }, []);
+  const [laneCount, setLaneCount] = useState(8);
   const [bBadge, setBBadge] = useState("Акция клуба");
 
   const [bTitle, setBTitle] = useState("2-й ЧАС ИГРЫ В ПОДАРОК!");
@@ -424,9 +448,9 @@ export function AdsPasteModal({
   const [bTransition, setBTransition] = useState("zoomIn");
 
   const [bFx, setBFx] = useState("particles");
-  const [bLogoData, setBLogoData] = useState("");
-  const [bLogoPosition, setBLogoPosition] = useState("top-right");
-  const [bLogoScale, setBLogoScale] = useState(14);
+  const [bLogoData, setBLogoData] = useState(savedLogo?.logoData || "");
+  const [bLogoPosition, setBLogoPosition] = useState(savedLogo?.logoPosition || "top-right");
+  const [bLogoScale, setBLogoScale] = useState(savedLogo?.logoScale || 14);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -458,6 +482,20 @@ export function AdsPasteModal({
   }, []);
 
   useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    try {
+      if (bLogoData) localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify({ logoData: bLogoData, logoPosition: bLogoPosition, logoScale: bLogoScale }));
+      else localStorage.removeItem(LOGO_STORAGE_KEY);
+    } catch {}
+  }, [bLogoData, bLogoPosition, bLogoScale]);
+
+  useEffect(() => {
+    fetch("/api/state").then((r) => r.ok ? r.json() : null).then((st) => {
+      const n = Array.isArray(st?.lanes) ? st.lanes.length : Number(st?.laneCount || 0);
+      if (n > 0) setLaneCount(Math.min(48, n));
+    }).catch(() => {});
+  }, []);
+
 
   function resetForm() {
 
@@ -567,13 +605,24 @@ export function AdsPasteModal({
     setEditingId(ad.id); setName(ad.name); setDuration(ad.duration_sec); setTarget(ad.target);
 
     try {
-
       const r = await fetch(ad.raw_url || `/api/ads/${ad.id}/raw`);
-
-      setHtml(r.ok ? await r.text() : "");
-
+      const rawText = r.ok ? await r.text() : "";
+      setHtml(rawText);
+      const st = extractBuilderState(rawText);
+      if (st) {
+        setBBadge(st.badge ?? ""); setBTitle(st.title ?? ad.name);
+        setBSub(st.subtitle ?? ""); setBFooter(st.footer ?? "");
+        setBQr(st.qrUrl ?? ""); setBTheme(st.themeId || "neon");
+        setBTransition(st.transition || "zoomIn"); setBFx(st.fx || "particles");
+        if (st.logoData !== undefined) setBLogoData(st.logoData);
+        if (st.logoPosition) setBLogoPosition(st.logoPosition);
+        if (st.logoScale) setBLogoScale(st.logoScale);
+        setPreviewReplayKey((k) => k + 1);
+        setTab("builder");
+        setMsg(`✏️ Слайд «${ad.name}» открыт в Конструкторе`);
+        return;
+      }
     } catch { setHtml(""); }
-
     setTab("paste");
 
   }
@@ -1412,7 +1461,7 @@ export function AdsPasteModal({
 
                       <option value="">Все ТВ</option>
 
-                      {[1, 2, 3, 4].map((n) => (<option key={n} value={n}>Дор. {n}</option>))}
+                      {Array.from({ length: laneCount }, (_, i) => i + 1).map((n) => (<option key={n} value={n}>Дор. {n}</option>))}
 
                     </select>
 

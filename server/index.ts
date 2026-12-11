@@ -629,7 +629,34 @@ async function startServer() {
   });
 
   // BoWSys REST API
-  app.get("/api/messages", (req, res) => {
+  // Custom themes storage (prevents 404 on /api/themes/custom and persists AdminPanel custom themes)
+app.get("/api/themes/custom", async (_req, res) => {
+  try {
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const file = path.resolve("data/custom-themes.json");
+    const raw = await fs.readFile(file, "utf-8");
+    res.json(JSON.parse(raw));
+  } catch {
+    res.json([]);
+  }
+});
+
+app.post("/api/themes/custom", async (req, res) => {
+  try {
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const file = path.resolve("data/custom-themes.json");
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    const list = Array.isArray(req.body) ? req.body : (req.body?.themes ?? []);
+    await fs.writeFile(file, JSON.stringify(list, null, 2), "utf-8");
+    res.json({ ok: true, themes: list });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
+app.get("/api/messages", (req, res) => {
     const now = Date.now() / 1000;
     res.json({ messages: _messages.filter(m => m.expires_at > now) });
   });

@@ -29,7 +29,7 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
       <circle cx="69" cy="56" r="2" fill="#451a03"/>
       <polygon points="57,62 63,62 60,66" fill="#f43f5e"/>
       <path d="M53 68 Q60 74 67 68" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
   korzhik: {
     name: "Коржик",
@@ -50,7 +50,7 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
       <circle cx="69" cy="58" r="2" fill="#451a03"/>
       <polygon points="57,64 63,64 60,68" fill="#f97316"/>
       <path d="M52 70 Q60 76 68 70" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
   kompot: {
     name: "Компот",
@@ -70,7 +70,7 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
       <circle cx="69" cy="58" r="2" fill="#451a03"/>
       <polygon points="57,64 63,64 60,68" fill="#ec4899"/>
       <path d="M53 71 Q60 76 67 71" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
   papa: {
     name: "Папа Кот",
@@ -79,14 +79,14 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
     avatar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="56" fill="#fef3c7" stroke="#d97706" stroke-width="4"/>
       <path d="M28 112 C32 86 44 82 60 82 C76 82 88 86 92 112 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>
-      <ellipse cx="60" cy="62" rx="28" ry="22" fill="#fb923c" stroke="#451a03" stroke-width="2.5"/>
+      <polygon points="35,50 38,28 50,42" fill="#fb923c" stroke="#451a03" stroke-width="2.5"/><polygon points="85,50 82,28 70,42" fill="#fb923c" stroke="#451a03" stroke-width="2.5"/><ellipse cx="60" cy="62" rx="28" ry="22" fill="#fb923c" stroke="#451a03" stroke-width="2.5"/>
       <path d="M42 40 C38 24 50 18 60 22 C70 18 82 24 78 40 Z" fill="#ffffff" stroke="#451a03" stroke-width="2"/>
       <circle cx="50" cy="58" r="5" fill="#ffffff" stroke="#451a03" stroke-width="2"/>
       <circle cx="70" cy="58" r="5" fill="#ffffff" stroke="#451a03" stroke-width="2"/>
       <circle cx="51" cy="58" r="2" fill="#451a03"/>
       <circle cx="69" cy="58" r="2" fill="#451a03"/>
       <path d="M50 70 Q60 76 70 70" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
   mama: {
     name: "Мама Кисуля",
@@ -103,7 +103,7 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
       <circle cx="51" cy="56" r="2" fill="#451a03"/>
       <circle cx="69" cy="56" r="2" fill="#451a03"/>
       <path d="M52 69 Q60 75 68 69" fill="none" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
   lapochka: {
     name: "Лапочка",
@@ -121,7 +121,7 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
       <circle cx="51" cy="56" r="2" fill="#451a03"/>
       <circle cx="69" cy="56" r="2" fill="#451a03"/>
       <path d="M53 69 Q60 74 67 69" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
   gonya: {
     name: "Гоня",
@@ -138,7 +138,7 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
       <circle cx="51" cy="56" r="2" fill="#1e293b"/>
       <circle cx="69" cy="56" r="2" fill="#1e293b"/>
       <path d="M52 69 Q60 74 68 69" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
   sazhik: {
     name: "Сажик",
@@ -155,7 +155,7 @@ export const TRI_KOTA_CAST: Record<string, { name: string; role: string; emoji: 
       <circle cx="51" cy="56" r="2" fill="#0f172a"/>
       <circle cx="69" cy="56" r="2" fill="#0f172a"/>
       <path d="M53 69 Q60 74 67 69" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`),
+    <line x1="25" y1="62" x2="40" y2="64" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="25" y1="69" x2="40" y2="68" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="64" x2="95" y2="62" stroke="#451a03" stroke-width="2" stroke-linecap="round"/><line x1="80" y1="68" x2="95" y2="69" stroke="#451a03" stroke-width="2" stroke-linecap="round"/></svg>`),
   },
 };
 

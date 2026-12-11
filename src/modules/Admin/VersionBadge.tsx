@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { APP_VERSION } from "../../version";
 
 function normVer(v?: string): string {
   if (!v) return "";
@@ -9,8 +10,9 @@ function normVer(v?: string): string {
 }
 
 export const VersionBadge: React.FC<{ onOpenSystem?: () => void }> = ({ onOpenSystem }) => {
+  const clientVer = normVer(APP_VERSION || "5.4.0");
   const [serverVer, setServerVer] = useState<string>("");
-  const [adminVer, setAdminVer] = useState<string>("5.33.0");
+  const [adminVer, setAdminVer] = useState<string>(clientVer);
   const [behindCount, setBehindCount] = useState<number>(0);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export const VersionBadge: React.FC<{ onOpenSystem?: () => void }> = ({ onOpenSy
         if (r.ok && alive) {
           const d = await r.json();
           const sv = normVer(d?.server || d?.version || "");
-          const av = normVer(d?.admin || "5.33.0");
+          const av = normVer(d?.admin || clientVer);
           if (sv) setServerVer(sv);
           if (av) setAdminVer(av);
         }
@@ -43,17 +45,20 @@ export const VersionBadge: React.FC<{ onOpenSystem?: () => void }> = ({ onOpenSy
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [clientVer]);
 
-  const isMismatch = Boolean(serverVer && adminVer && serverVer !== adminVer);
+  const isMismatch = Boolean(
+    (serverVer && clientVer && serverVer !== clientVer) ||
+    (serverVer && adminVer && serverVer !== adminVer)
+  );
   const hasGitUpdate = behindCount > 0;
   const isAlert = isMismatch || hasGitUpdate;
 
+  if (!isAlert) return null;
+
   const badgeText = isMismatch
-    ? `server v${serverVer} · admin v${adminVer} · MISMATCH`
-    : hasGitUpdate
-      ? `v${serverVer || adminVer} · ДОСТУПНО ОБНОВЛЕНИЕ (+${behindCount})`
-      : `server v${serverVer || adminVer} · admin v${adminVer}`;
+    ? `server v${serverVer} · client v${clientVer} · MISMATCH`
+    : `v${serverVer || clientVer} · ДОСТУПНО ОБНОВЛЕНИЕ (+${behindCount})`;
 
   return (
     <button
@@ -62,21 +67,11 @@ export const VersionBadge: React.FC<{ onOpenSystem?: () => void }> = ({ onOpenSy
       title={
         isMismatch
           ? "Версии сервера и интерфейса не совпадают — обновите страницу или перезапустите сервер"
-          : hasGitUpdate
-            ? `На GitHub доступно обновлений: ${behindCount}. Нажмите, чтобы перейти в Сервер и БД`
-            : "Версии сервера и интерфейса совпадают, обновлений на GitHub нет"
+          : `На GitHub доступно обновлений: ${behindCount}. Нажмите, чтобы перейти в Сервер и БД`
       }
-      className={`fixed bottom-3 right-4 z-50 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-xs font-bold shadow-lg border transition-all ${
-        isAlert
-          ? "bg-rose-900/95 border-rose-400 text-white animate-pulse cursor-pointer"
-          : "bg-slate-900/90 border-slate-700 text-slate-200 hover:border-slate-500"
-      }`}
+      className="fixed bottom-3 right-4 z-50 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-xs font-bold shadow-lg border transition-all bg-rose-900/95 border-rose-400 text-white animate-pulse cursor-pointer"
     >
-      <span
-        className={`size-2 rounded-full ${
-          isAlert ? "bg-amber-400" : "bg-emerald-400"
-        }`}
-      />
+      <span className="size-2 rounded-full bg-amber-400" />
       <span>{badgeText}</span>
     </button>
   );

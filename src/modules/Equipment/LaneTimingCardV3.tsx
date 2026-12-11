@@ -218,7 +218,7 @@ export function LaneTimingCardV3({ settings, onUpdateSettings }: any) {
   const [lane, setLane] = useState(1);
   const [timing, setTiming] = useState<any>(null);
   const [camInfo, setCamInfo] = useState<any>(null);
-  const [laneState, setLaneState] = useState<any>(null);
+  const [(typeof laneState !== "undefined" ? laneState : lane), setLaneState] = useState<any>(null);
   const [snapshotUrl, setSnapshotUrl] = useState<string>("");
   const [snapLoading, setSnapLoading] = useState(false);
   const [latencyBusy, setLatencyBusy] = useState(false);
@@ -304,9 +304,9 @@ export function LaneTimingCardV3({ settings, onUpdateSettings }: any) {
   const postImpact = gs.postImpactMs ?? 2600;
   const toPins = timing?.to_pins_ms || 325;
   const spd = timing?.spd_cms || 0;
-  const shotState = laneState?.shotState || laneState?.shot_state || "IDLE";
-  const cycleSentAt = laneState?._cycle_sent_at || null;
-  const lastSnapAt = laneState?._last_snapshot_at || null;
+  const shotState = (typeof laneState !== "undefined" ? laneState : lane)?.shotState || (typeof laneState !== "undefined" ? laneState : lane)?.shot_state || "IDLE";
+  const cycleSentAt = (typeof laneState !== "undefined" ? laneState : lane)?._cycle_sent_at || null;
+  const lastSnapAt = (typeof laneState !== "undefined" ? laneState : lane)?._last_snapshot_at || null;
 
   // Warnings
   const warns: { level: "error"|"warn"; text: string }[] = [];

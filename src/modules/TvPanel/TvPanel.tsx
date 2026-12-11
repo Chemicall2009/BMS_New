@@ -4687,15 +4687,15 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
 
       {/* ═══ ПЛАВАЮЩАЯ ПОДСКАЗКА СТАРТА НОВОЙ ПАРТИИ ПОСЛЕ ТАЙМАУТА ОКНА ИТОГОВ ═══ */}
       {(() => {
-        const playersList = Array.isArray((laneState as any)?.players)
-          ? (laneState as any).players
+        const playersList = Array.isArray(((typeof laneState !== "undefined" ? laneState : state) as any)?.players)
+          ? ((typeof laneState !== "undefined" ? laneState : state) as any).players
           : Array.isArray((data as any)?.players)
           ? (data as any).players
           : [];
         const isFinished = Boolean(
-          (laneState as any)?.gameOver ||
-          (laneState as any)?.isGameOver ||
-          (laneState as any)?.finished ||
+          ((typeof laneState !== "undefined" ? laneState : state) as any)?.gameOver ||
+          ((typeof laneState !== "undefined" ? laneState : state) as any)?.isGameOver ||
+          ((typeof laneState !== "undefined" ? laneState : state) as any)?.finished ||
           (data as any)?.gameOver ||
           (data as any)?.isGameOver
         );

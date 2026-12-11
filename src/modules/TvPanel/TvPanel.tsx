@@ -3849,7 +3849,7 @@ React.useEffect(() => {
             </colgroup>
             <thead>
               <tr className={cn("text-xs font-black tracking-[0.2em] uppercase", theme.tableHeaderBg, theme.textSecondary)}>
-                <th className="py-6 px-10 text-left border-b border-white/5 tv-player-head">Игрок</th>
+                <th className="py-0.5 px-10 text-left border-b border-white/5 tv-player-head">Игрок</th>
                 {Array.from({ length: 10 }).map((_, i) => (
                   <th key={i} className="border-l border-b border-white/5 text-center">{i + 1}</th>
                 ))}
@@ -4386,11 +4386,11 @@ React.useEffect(() => {
                       className="bg-white/10 border-b-2 border-amber-400/40 text-amber-200 uppercase font-black tracking-wider"
                       style={{ fontSize: "clamp(17px, 1.65vw, 26px)" }}
                     >
-                      <th className="py-3.5 px-4 w-[10%] text-center">#</th>
-                      <th className="py-3.5 px-4 w-[42%]">Игрок</th>
-                      <th className="py-3.5 px-5 w-[18%] text-right">Счёт</th>
-                      <th className="py-3.5 px-4 w-[15%] text-center">Страйки</th>
-                      <th className="py-3.5 px-4 w-[15%] text-center">Спэры</th>
+                      <th className="py-0.5.5 px-4 w-[10%] text-center">#</th>
+                      <th className="py-0.5.5 px-4 w-[42%]">Игрок</th>
+                      <th className="py-0.5.5 px-5 w-[18%] text-right">Счёт</th>
+                      <th className="py-0.5.5 px-4 w-[15%] text-center">Страйки</th>
+                      <th className="py-0.5.5 px-4 w-[15%] text-center">Спэры</th>
                     </tr>
                   </thead>
                   <tbody>

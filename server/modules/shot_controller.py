@@ -714,6 +714,7 @@ class ShotController:
         elif event.name == EVT_PWR_TIMEOUT:
             await self._handle_pwr_timeout(lane, lane_id, event, fbox_ip)
         elif event.name in (EVT_CYC_PULSE, EVT_HALF_CYCLE_PULSE):
+            lane["_cycle_acked_at"] = time.time()
             logger.info("Lane %d: Relay pulse acknowledged: %s", lane_id, event.name)
 
     # ---------- Handlers ----------
@@ -931,6 +932,8 @@ class ShotController:
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
             return
 
+        # Отменяем жесткий таймер wake_from_sleep_bd1 (2200ms), т.к. BD2 успешно сработал
+        self._cancel_single_beam_timer(lane_id)
         lane["shot_state"] = ShotStatus.BD2_WAIT
         lane["t12_ms"] = dt
         lane["spd_cms"] = spd
@@ -1163,8 +1166,9 @@ class ShotController:
             return
 
         # ═══ STAGE 2: Дополнительная проверка стоящих кеглей после 2-го броска ═══
+        # Отключено по умолчанию на 2-м броске, т.к. пинсеттер уже начинает сгребать/выставлять новую пирамиду
         if (
-            ball_in_frame_before == 2
+            False and ball_in_frame_before == 2
             and _sim_override is None
             and not camera_cfg.get("mock_showcase", False)
             and (len(standing_pins) == 10 or len(standing_pins) > len(prev_standing))
@@ -1259,7 +1263,7 @@ class ShotController:
         # BoWSys v2: wait to modifier window (2500-3000ms after CYCLE), then send STR or MOD_1_2
         if action in ("strike_pulse", "mod_1_2", "half_cycle") and fbox_ip:
             window_ms = int(_gs.get("strikeModifierWindowMs") or 2600)
-            cycle_sent_at = lane.get("_cycle_sent_at", time.time())
+            cycle_sent_at = lane.get("_cycle_acked_at") or lane.get("_cycle_sent_at", time.time())
             elapsed_ms = (time.time() - cycle_sent_at) * 1000
             wait_ms = max(0, window_ms - elapsed_ms)
             if wait_ms > 0:
@@ -1423,7 +1427,7 @@ class ShotController:
             st = lane.get("shot_state")
             if st in (ShotStatus.BD1_WAIT, ShotStatus.BD2_WAIT, ShotStatus.GUARD_DOWN):
                 started = float(lane.get("_last_bd1_at") or lane.get("_shot_now_started_at") or 0)
-                if started > 0 and (now - started) > 12.0 and not lane.get("_shot_now_processing"):
+                if started > 0 and (now - started) > 15.0:
                     logger.warning("Lane %d: watchdog reset stuck shot_state=%s after %.1fs", lid, st, now - started)
                     self._cancel_single_beam_timer(lid)
                     lane["shot_state"] = ShotStatus.IDLE

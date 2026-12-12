@@ -780,6 +780,8 @@ class CameraClient:
         with open(calib_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
+        if homography is None:
+            self._homographies.pop(key, None)
         self._calibrations[key] = data
         logger.info("[Camera] Successfully saved calibration for lane %s to %s", lane_id, calib_path)
         return data
@@ -973,3 +975,17 @@ class CameraClient:
             "annotated_image": img_b64,
             "pin_count": len(ev["standing_pins"]),
         }
+
+    def get_reference_status(self, lane_id: Any) -> Dict[str, Any]:
+        """Возвращает статус эталонного снимка для страницы калибровки."""
+        import os
+        key = self._canonical_lane_key(lane_id)
+        ref_candidates = [
+            os.path.join(self.data_dir, f"lane{key}_reference.jpg"),
+            os.path.join("data", f"lane{key}_reference.jpg"),
+            os.path.join("server", "data", f"lane{key}_reference.jpg"),
+        ]
+        for c in ref_candidates:
+            if os.path.exists(c):
+                return {"exists": True, "path": c, "lane_id": str(lane_id)}
+        return {"exists": False, "path": None, "lane_id": str(lane_id)}

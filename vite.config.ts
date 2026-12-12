@@ -8,6 +8,17 @@ export default defineConfig(({mode}) => {
   return {
       build: {
         sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('framer-motion')) return 'vendor-motion';
+            return 'vendor';
+          }
+          if (id.includes('/src/themes/')) return 'themes';
+        }
+      }
+    },
         chunkSizeWarningLimit: 1500,
       },
     plugins: [react(), tailwindcss()],

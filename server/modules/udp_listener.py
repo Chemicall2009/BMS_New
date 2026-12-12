@@ -80,11 +80,12 @@ def handle_udp_packet(
                     lane_str, source_ip, up, r, ver,
                     mac=mac, inputs=inputs, rssi=rssi,
                 )
-            # Синхронизация флага 2ND в lane state
+            # Синхронизация флага 2ND в lane state (только когда питание PWR включено!)
             try:
+                _pwr_on = len(str(r)) >= 1 and str(r)[0] == "1"
                 _ln = int(str(lane_str).replace("lane", ""))
                 _lane = shot_controller.state_mgr.lanes.get(_ln)
-                if _lane is not None:
+                if _lane is not None and _pwr_on:
                     import time as _t
                     _lane["pinsetter_2nd"] = bool(inputs.get("2ND"))
                     _lane["pinsetter_2nd_updated_at"] = _t.time()

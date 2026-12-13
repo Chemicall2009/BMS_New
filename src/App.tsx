@@ -318,7 +318,7 @@ export default function App() {
     fetch("/api/lanes").then(r => r.json()).then(d => {
       if (Array.isArray(d?.lanes)) {
         const map: Record<number, Lane> = {};
-        d.lanes.forEach((l: any) => { map[l.id] = l; });
+        d.lanes.forEach((l: any) => { map[l.id] = normalizeLane(l); });
         setLanes(map);
       }
     }).catch(() => {});
@@ -382,7 +382,7 @@ export default function App() {
           if (type === "INIT_STATE") {
             if (Array.isArray(data?.lanes)) {
               const map: Record<number, Lane> = {};
-              data.lanes.forEach((l: any) => { map[l.id] = l; });
+              data.lanes.forEach((l: any) => { map[l.id] = normalizeLane(l); });
               setLanes(map);
             }
             if (data?.registry) updateEquipmentFromRegistry(data.registry);
@@ -625,15 +625,7 @@ export default function App() {
             return (
               <button key={item.id}
                 onClick={() => {
-                  if (item.id === "server") {
-                    if (window.location.pathname !== "/server") history.pushState({}, "", "/server");
-                    setActiveTab("server");
-                    if (isMobile) setSidebarMobileOpen(false);
-                    return;
-                  }
-                  if (window.location.pathname !== path) history.pushState({}, "", path);
-                  setActiveTab("admin");
-                  setAdminSection(item.id as AdminSection);
+                  navigate(path);
                   if (isMobile) setSidebarMobileOpen(false);
                 }}
                 title={!(!sidebarCollapsed || isMobile) ? item.label : undefined}

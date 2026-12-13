@@ -353,7 +353,7 @@ class RegistryManager:
         if existing is not None:
             existing["last_seen"] = int(time.time())
             existing["status"] = "ok"
-            self._save()
+            self.save_registry()
         if existing and existing.get("lane_id"):
             entry["bound_lane"] = existing["lane_id"]
             entry["state"] = "already_bound"

@@ -421,12 +421,8 @@ class ShotController:
         lane["foul_pending"] = None
         lane["foul_confirmed_at"] = time.time()
 
-        # Проверка на сплит
         standing_pins = lane.get("standing_pins") or []
-        if _is_split(standing_pins):
-            event_type = "SPLIT"
-        else:
-            event_type = "FOUL"
+        event_type = "FOUL"
 
         lane["event_banner"] = {
             "type": event_type,

@@ -40,6 +40,18 @@ class AndroidTVManager:
         self._tvs: Dict[str, Dict[str, Any]] = {}
         self._load()
 
+    @staticmethod
+    def _detect_local_ip_for(target_ip: str = "8.8.8.8") -> str:
+        import socket
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect((target_ip or "8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            s.close()
+            return ip
+        except Exception:
+            return "192.168.2.99"
+
     def _load(self) -> None:
         if self.registry_path.exists():
             try:

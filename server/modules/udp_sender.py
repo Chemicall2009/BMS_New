@@ -96,6 +96,8 @@ class UDPSender:
             d = int(duration_ms) if duration_ms else 0
         except Exception:
             d = 0
+        if not self._allow_mod_pulse(ip, "MOD_1_2"):
+            return False
         cmd = f"MOD_1_2:{d}" if d > 0 else "MOD_1_2"
         return self.send_raw(ip, cmd)
 
@@ -109,6 +111,8 @@ class UDPSender:
             d = int(duration_ms) if duration_ms else 0
         except Exception:
             d = 0
+        if not self._allow_mod_pulse(ip, "STRIKE_PULSE"):
+            return False
         cmd = f"STRIKE_PULSE:{d}" if d > 0 else "STRIKE_PULSE"
         return self.send_raw(ip, cmd)
 

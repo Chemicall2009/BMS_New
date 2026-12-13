@@ -191,7 +191,8 @@ class FirmwareManager:
         return {}
 
     def _save_state(self, state: dict):
-        STATE_FILE.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+        from .persistence import atomic_write_json
+        atomic_write_json(STATE_FILE, state, fsync=True)
 
     # --- Status ---
     def lane_status(self) -> list:

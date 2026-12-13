@@ -1,3 +1,4 @@
+import time
 """BoWSys UDP Command Sender.
 Sends commands to FBox32 on port 8890.
 """
@@ -74,6 +75,17 @@ class UDPSender:
         """
         cmd = format_command(CMD_HALF_CYCLE, duration_ms)
         return self.send_raw(ip, cmd)
+
+    def _allow_mod_pulse(self, ip: str, kind: str, min_interval_s: float = 7.0) -> bool:
+        if not hasattr(self, '_last_mod_pulse_by_ip'):
+            self._last_mod_pulse_by_ip = {}
+        now = time.time()
+        last = self._last_mod_pulse_by_ip.get(ip, 0.0)
+        if (now - last) < min_interval_s:
+            logger.warning('[UDP] Suppressed duplicate %s to %s (dt=%.2fs < %.1fs) — AMF guard protection', kind, ip, now - last, min_interval_s)
+            return False
+        self._last_mod_pulse_by_ip[ip] = now
+        return True
 
     def mod_1_2(self, ip: str, duration_ms: Optional[int] = None) -> bool:
         """Импульс 1/2 (реле 14) БЕЗ CYC — модификатор для уже отправленного CYCLE.

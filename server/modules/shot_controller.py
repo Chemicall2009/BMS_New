@@ -1118,6 +1118,8 @@ class ShotController:
                 self._send_half_cycle(fbox_ip)
             guard_sent = True
             lane["_cycle_sent_at"] = time.time()
+            lane["_cycle_seq"] = int(lane.get("_cycle_seq", 0)) + 1
+            lane["_modifier_sent_for_cycle"] = None
             logger.info("Lane %d: guard down sent (%s), wait %d ms before snapshot",
                         lane_id, guard_cmd, guard_delay_ms)
 
@@ -1268,7 +1270,20 @@ class ShotController:
             fbox_ip = None
 
         # BoWSys v2: wait to modifier window (2500-3000ms after CYCLE), then send STR or MOD_1_2
+        # AMF GUARD PROTECTION: строго максимум 1 модификатор за 1 цикл и не чаще 1 раза в 7.5 сек
         if action in ("strike_pulse", "mod_1_2", "half_cycle") and fbox_ip:
+            _cur_seq = lane.get("_cycle_seq")
+            _last_mod_at = float(lane.get("_last_modifier_sent_at") or 0)
+            if (_cur_seq is not None and lane.get("_modifier_sent_for_cycle") == _cur_seq) or (time.time() - _last_mod_at) < 7.5:
+                logger.warning(
+                    "Lane %d: BLOCKED duplicate modifier (%s) in cycle #%s (dt=%.2fs) to prevent AMF rake lock",
+                    lane_id, action, _cur_seq, time.time() - _last_mod_at
+                )
+                action = "standard"
+
+        if action in ("strike_pulse", "mod_1_2", "half_cycle") and fbox_ip:
+            lane["_modifier_sent_for_cycle"] = lane.get("_cycle_seq")
+            lane["_last_modifier_sent_at"] = time.time()
             window_ms = int(_gs.get("strikeModifierWindowMs") or 2600)
             cycle_sent_at = lane.get("_cycle_acked_at") or lane.get("_cycle_sent_at", time.time())
             elapsed_ms = (time.time() - cycle_sent_at) * 1000

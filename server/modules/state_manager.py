@@ -432,7 +432,7 @@ class StateManager:
                 lane["ball_in_frame"] = min(3, lane["ball_in_frame"])
                 if roll_value == 10 or len(lane.get("standing_pins", [])) == 0:
                     lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-                    lane["pinsetter_2nd"] = False [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                    lane["pinsetter_2nd"] = False
 
         # === ORDER_HISTORY_APPEND (v3, robust) ===
         # Добавляет завершённую партию в order_history текущего заказа.

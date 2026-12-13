@@ -30,9 +30,7 @@ class StatsManager:
         self._data = _default(); self._save()
     def _save(self):
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.path, "w", encoding="utf-8") as f:
-                json.dump(self._data, f, indent=2, ensure_ascii=False)
+            atomic_write_json(self.path, self._data, fsync=True)
         except Exception as e:
             logger.error("save failed: %s", e)
     def get(self): return dict(self._data)

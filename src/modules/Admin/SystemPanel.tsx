@@ -642,7 +642,7 @@ export const SystemPanel: React.FC = () => {
             className="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-400"
           />
           <input
-            type="password"
+            type="text" autoComplete="off" style={{ WebkitTextSecurity: "disc" } as any}
             value={wifiPass}
             onChange={(e) => setWifiPass(e.target.value)}
             placeholder="Пароль Wi-Fi (если есть)"

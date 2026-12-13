@@ -4697,11 +4697,16 @@ def create_app(
         """Принудительно показать ad на TV."""
         lane_raw = payload.get("lane_id")
         lane_target = int(lane_raw) if lane_raw else None
-        duration_sec = max(3, min(60, int(payload.get("duration_sec", 10) or 10)))
+        ad_obj = ads_mgr.get(ad_id) or {}
+        duration_sec = max(3, min(300, int(payload.get("duration_sec") or ad_obj.get("duration_sec") or 10)))
+        ad_type = ad_obj.get("ad_type", "html")
         content = json.dumps({
             "ad_id": ad_id,
-            "raw_url": f"/api/ads/{ad_id}/raw",
-            "name": str(payload.get("name") or ad_id),
+            "ad_type": ad_type,
+            "kind": ad_obj.get("kind", "html"),
+            "url": f"/api/ads/{ad_id}/file" if ad_obj.get("filename") else None,
+            "raw_url": f"/api/ads/{ad_id}/raw" if ad_type == "html" else None,
+            "name": str(payload.get("name") or ad_obj.get("name") or ad_id),
         }, ensure_ascii=False)
         try:
             from server.modules.tv_message_bus import tv_bus as _tvb2
@@ -4745,7 +4750,7 @@ def create_app(
             duration = float(form.get("duration_sec", 10) or 10)
         except Exception:
             duration = 10.0
-        duration = max(3.0, min(60.0, duration))
+        duration = max(3.0, min(300.0, duration))
         target = str(form.get("target", "both")).lower()
         if target not in ("idle", "sleep", "both"): target = "both"
         try:

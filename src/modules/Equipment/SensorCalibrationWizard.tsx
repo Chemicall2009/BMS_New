@@ -113,7 +113,11 @@ export function SensorCalibrationWizard({
     const tick = async () => {
       try {
         const r = await fetch(`/api/debug/lanes/${lane}/sensor-live?t=${Date.now()}`);
-        const d: SensorSample = await r.json();
+        const d: any = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          if (active) setLive({ ok: false, error: d?.detail || "FBox не привязан к этой дорожке" } as any);
+          return;
+        }
         if (!active) return;
         setLive(d);
         if (d.ok) {

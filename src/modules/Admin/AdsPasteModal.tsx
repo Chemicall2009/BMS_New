@@ -671,17 +671,50 @@ export function AdsPasteModal({
 
     const maxBytes = 2 * 1024 * 1024;
 
-    if (file.size > maxBytes) {
-
-      setFileError(`Файл слишком большой: ${(file.size / 1024 / 1024).toFixed(2)} MB > 2 MB`);
-
+    const isVideoFile = /\.(mp4|avi|webm)$/i.test(file.name);
+    const maxMb = isVideoFile ? 150 : 5;
+    if (file.size > maxMb * 1024 * 1024) {
+      setFileError(`Файл слишком большой: ${(file.size / 1024 / 1024).toFixed(2)} MB > ${maxMb} MB`);
       return;
-
     }
 
     const fname = file.name.toLowerCase();
 
-    const baseName = file.name.replace(/\.(html?|json|jpe?g|png|webp)$/i, "");
+    const baseName = file.name.replace(/\.(html?|json|jpe?g|png|webp|mp4|avi|webm)$/i, "");
+
+    if (/\.(mp4|avi|webm)$/i.test(fname)) {
+      if (file.size > 150 * 1024 * 1024) {
+        setFileError("Видеофайл больше 150 МБ");
+        return;
+      }
+      setBusy(true);
+      setFileError("");
+      setMsg(fname.endsWith(".avi")
+        ? "⏳ Загрузка и конвертация AVI в MP4 для ТВ (может занять 10–30 сек)..."
+        : "⏳ Загрузка видеоролика на сервер...");
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("name", (name.trim() && name !== "Реклама" ? name.trim() : baseName) || "Видеоролик");
+        fd.append("duration_sec", String(Math.min(300, Math.max(3, Number(duration) || 15))));
+        fd.append("target", target || "both");
+        const r = await fetch("/api/ads/upload", { method: "POST", body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) {
+          throw new Error(j?.detail || `Ошибка загрузки (HTTP ${r.status})`);
+        }
+        window.dispatchEvent(new Event("bowsys:ads_update"));
+        await reload();
+        setTab("list");
+        setMsg(`🎬 Видеоролик «${j.ad?.name || baseName}» добавлен в ротацию (${j.ad?.duration_sec || duration} сек)`);
+      } catch (e: any) {
+        setFileError(e?.message || "Ошибка загрузки видео");
+        setMsg("");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
 
     if (/\.(jpe?g|png|webp)$/i.test(fname)) {
 
@@ -707,7 +740,7 @@ export function AdsPasteModal({
 
     const isHtml = fname.endsWith(".html") || fname.endsWith(".htm");
 
-    if (!isJson && !isHtml) { setFileError("Поддерживаются .html, .json, .jpg, .png, .webp"); return; }
+    if (!isJson && !isHtml) { setFileError("Поддерживаются видео (.mp4, .avi, .webm), картинки (.jpg, .png, .webp), .html и .json"); return; }
 
     let text = "";
 
@@ -972,7 +1005,7 @@ export function AdsPasteModal({
 
             { id: "builder", label: "🎨 Конструктор" },
 
-            { id: "paste", label: editingId ? "✏️ Редактор HTML" : "📄 HTML / Фото" },
+            { id: "paste", label: editingId ? "✏️ Редактор HTML" : "🎬 Видео / Фото / HTML" },
 
             { id: "list", label: `📋 Список (${ads.length})` },
 
@@ -1301,7 +1334,7 @@ export function AdsPasteModal({
 
                 onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleAdFile(f); }}>
 
-                <input ref={fileInputRef} type="file" accept=".html,.htm,.json,.jpg,.jpeg,.png,.webp" className="hidden"
+                <input ref={fileInputRef} type="file" accept=".mp4,.avi,.webm,.html,.htm,.json,.jpg,.jpeg,.png,.webp" className="hidden"
 
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAdFile(f); e.target.value = ""; }} />
 
@@ -1309,9 +1342,9 @@ export function AdsPasteModal({
 
                   <div>
 
-                    <p className="text-xs font-bold text-slate-700">📎 Загрузить картинку (JPG/PNG/WebP), HTML или JSON</p>
+                    <p className="text-xs font-bold text-slate-700">🎬 Загрузить видеоролик (MP4 / AVI), картинку (JPG/PNG/WebP), HTML или JSON</p>
 
-                    <p className="text-[10px] text-slate-400 mt-0.5">Картинка автоматически оформляется в полноэкранный слайд с плавным движением (до 2 МБ)</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Видео MP4 и AVI (до 150 МБ) сразу добавляются в ротацию ТВ; AVI автоматически конвертируется в MP4</p>
 
                   </div>
 

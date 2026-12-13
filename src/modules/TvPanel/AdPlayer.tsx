@@ -115,14 +115,18 @@ export function AdPlayer({
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail || {};
       const rawUrl = detail.rawUrl as string | undefined;
-      if (!rawUrl) return;
+      const fileUrl = detail.url as string | undefined;
+      if (!rawUrl && !fileUrl) return;
       const durMs = Math.max(3000, Number(detail.durationMs || 10000));
       const forcedId = "__force__" + Date.now();
+      const isVid = detail.ad_type === "video" || detail.kind === "video" || (!rawUrl && Boolean(fileUrl));
       const forced: any = {
         id: forcedId,
         name: detail.name || "Ручной показ",
-        ad_type: "html",
-        raw_url: rawUrl,
+        ad_type: isVid ? "video" : "html",
+        kind: isVid ? (detail.kind || "video") : "html",
+        url: fileUrl || null,
+        raw_url: rawUrl || null,
         duration_sec: Math.round(durMs / 1000),
         target: "both",
         enabled: true,

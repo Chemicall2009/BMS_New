@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 ADS_DIR = Path("data/ads")
 ADS_INDEX = ADS_DIR / "ads.json"
-MAX_FILE_MB = 20
+MAX_FILE_MB = 150
 
 def detect_format(data: bytes) -> Optional[Dict[str, str]]:
     if len(data) < 12:
@@ -19,11 +19,48 @@ def detect_format(data: bytes) -> Optional[Dict[str, str]]:
         return {"ext": "jpg", "mime": "image/jpeg", "kind": "image"}
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return {"ext": "webp", "mime": "image/webp", "kind": "image"}
+    if data[:4] == b"RIFF" and data[8:12] == b"AVI ":
+        return {"ext": "avi", "mime": "video/x-msvideo", "kind": "video"}
     if data[:4] == b"\x1a\x45\xdf\xa3":
         return {"ext": "webm", "mime": "video/webm", "kind": "video"}
     if data[4:8] == b"ftyp":
         return {"ext": "mp4", "mime": "video/mp4", "kind": "video"}
     return None
+
+def _probe_video_duration(path: Path) -> Optional[float]:
+    import shutil, subprocess
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.check_output(
+            [ffprobe, "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+            timeout=15, stderr=subprocess.DEVNULL
+        ).decode("utf-8", errors="ignore").strip()
+        val = float(out)
+        if 1.0 <= val <= 600.0:
+            return round(val, 1)
+    except Exception:
+        pass
+    return None
+
+def _transcode_avi_to_mp4(src_avi: Path, dst_mp4: Path) -> bool:
+    import shutil, subprocess
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    try:
+        subprocess.run(
+            [ffmpeg, "-y", "-i", str(src_avi),
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(dst_mp4)],
+            check=True, timeout=180, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        return dst_mp4.is_file() and dst_mp4.stat().st_size > 1024
+    except Exception as e:
+        logger.warning("[Ads] ffmpeg AVI->MP4 failed: %s", e)
+        return False
 
 class AdsManager:
     def __init__(self):
@@ -72,14 +109,36 @@ class AdsManager:
             raise ValueError(f"Файл больше {MAX_FILE_MB} МБ")
         fmt = detect_format(data)
         if not fmt:
-            raise ValueError("Формат не поддерживается: MP4, WebM, GIF, PNG, JPEG, WebP")
+            raise ValueError("Формат не поддерживается: MP4, AVI, WebM, GIF, PNG, JPEG, WebP")
         ad_id = f"ad_{int(time.time())}_{uuid.uuid4().hex[:6]}"
         filename = f"{ad_id}.{fmt['ext']}"
-        (ADS_DIR / filename).write_bytes(data)
+        file_path = ADS_DIR / filename
+        file_path.write_bytes(data)
+
+        # Браузеры и ТВ-приставки не играют .avi напрямую — перекодируем AVI в H.264 MP4
+        if fmt["ext"] == "avi":
+            mp4_name = f"{ad_id}.mp4"
+            mp4_path = ADS_DIR / mp4_name
+            if _transcode_avi_to_mp4(file_path, mp4_path):
+                try: file_path.unlink()
+                except Exception: pass
+                filename = mp4_name
+                file_path = mp4_path
+                fmt = {"ext": "mp4", "mime": "video/mp4", "kind": "video"}
+            else:
+                try: file_path.unlink()
+                except Exception: pass
+                raise ValueError("Для загрузки AVI требуется ffmpeg на сервере (sudo pacman -S ffmpeg) или сконвертируйте файл в MP4")
+
+        if fmt["kind"] == "video":
+            probed = _probe_video_duration(file_path)
+            if probed:
+                duration_sec = probed
+        data_size = file_path.stat().st_size
         ad = {
             "id": ad_id, "name": name or "Реклама", "ad_type": "video",
             "filename": filename, "mime": fmt["mime"], "kind": fmt["kind"],
-            "size": len(data), "duration_sec": float(duration_sec),
+            "size": data_size, "duration_sec": float(duration_sec),
             "priority": len(self._data.get("ads", [])) + 1,
             "enabled": True, "target": target,
             "schedule": {"from": "00:00", "to": "23:59", "days": [1,2,3,4,5,6,7]},

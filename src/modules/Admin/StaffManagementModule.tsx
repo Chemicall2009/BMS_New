@@ -531,7 +531,7 @@ export function StaffManagementModule({
                     {editEmpId ? "Новый PIN-код (оставьте пустым, чтобы не менять)" : "PIN-код (4–8 цифр)"}
                   </label>
                   <input
-                    type="password"
+                    type="text" autoComplete="off" style={{ WebkitTextSecurity: "disc" } as any}
                     inputMode="numeric"
                     value={empPin}
                     onChange={(e) => setEmpPin(e.target.value)}

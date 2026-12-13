@@ -3715,6 +3715,7 @@ def create_app(
                 "password": "********" if raw_pass else None,
                 "auth_type": l_cfg["auth_type"],
                 "verify_ssl": l_cfg["verify_ssl"],
+                "ignore_pin_calibration": bool(l_cfg.get("ignore_pin_calibration")),
                 "is_calibrated": calib is not None and len(calib.get("pin_positions", {})) == 10,
                 "calibrated_at": calib.get("calibrated_at") if calib else None,
                 "pin_radius_px": calib.get("pin_radius_px", 25) if calib else 25,

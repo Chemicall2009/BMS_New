@@ -52,6 +52,7 @@ class CameraClient:
         # In-memory calibration caches: lane_key -> dict
         self._calibrations: Dict[str, Dict[str, Any]] = {}
         self._homographies: Dict[str, np.ndarray] = {}
+        self._ref_empty_cache: Dict[str, Optional[np.ndarray]] = {}
 
         # Mock mode standing pins override for tests / simulations
         self._mock_standing_pins: Dict[str, Optional[List[int]]] = {}
@@ -447,6 +448,20 @@ class CameraClient:
             "fallen": float(pp.get("fallen_threshold", calibration.get("fallen_threshold", 0.2))),
         }
 
+    def _load_ref_empty(self, key: str, target_shape: Tuple[int, int]) -> Optional[np.ndarray]:
+        if key in self._ref_empty_cache:
+            ref = self._ref_empty_cache[key]
+        else:
+            p = self._reference_path(key, "empty")
+            ref = cv2.imread(p) if os.path.exists(p) else None
+            self._ref_empty_cache[key] = ref
+        if ref is None:
+            return None
+        h, w = target_shape
+        if ref.shape[0] != h or ref.shape[1] != w:
+            ref = cv2.resize(ref, (w, h), interpolation=cv2.INTER_AREA)
+        return ref
+
     def _evaluate_classic_cv_rois(self, frame: np.ndarray, calibration: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Единый классический CV-анализ белых меток кеглей в ROI на тёмном фоне.
         Используется ОДИНАКОВО и в боевой игре (_detect_pins), и в тесте админки (detect_pins_detailed).
@@ -479,8 +494,18 @@ class CameraClient:
         _bp = self._brightness_params(calibration)
         stand_th, fall_th = _bp["standing"], _bp["fallen"]
 
-        # Классическая маска белой кегли на тёмном фоне + морфологическое закрытие разрывов от полосок
-        raw_mask = (((v_channel > _bp["v_min"]) & (s_channel < _bp["s_max"])) | (gray > _bp["gray_min"])).astype(np.uint8) * 255
+        # Классическая маска белой кегли на тёмном фоне + опциональное вычитание эталона пустого дека
+        base_cond = ((v_channel > _bp["v_min"]) & (s_channel < _bp["s_max"])) | (gray > _bp["gray_min"])
+        ref_empty = self._load_ref_empty(key, (h, w))
+        if ref_empty is not None:
+            ref_gray = cv2.cvtColor(ref_empty, cv2.COLOR_BGR2GRAY)
+            diff_gray = cv2.absdiff(gray, ref_gray)
+            # Если есть эталон пустого дека: либо яркая белая кегля с отличием от пола, либо явный контраст в UV/тени
+            diff_cond = (diff_gray > 32) & ((gray > max(55.0, _bp["gray_min"] * 0.55)) | (v_channel > max(65.0, _bp["v_min"] * 0.55)))
+            combined_cond = (base_cond & (diff_gray > 18)) | diff_cond
+        else:
+            combined_cond = base_cond
+        raw_mask = combined_cond.astype(np.uint8) * 255
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
         white_mask = cv2.morphologyEx(raw_mask, cv2.MORPH_CLOSE, kernel) > 0
 
@@ -996,6 +1021,7 @@ class CameraClient:
         data = buf.tobytes()
         with open(path, "wb") as f:
             f.write(data)
+        self._ref_empty_cache.pop(self._canonical_lane_key(lane_id), None)
         logger.info("[Camera] Saved %s reference for lane %s -> %s (%d bytes)", ref_type, lane_id, path, len(data))
         return {"ok": True, "lane_id": str(lane_id), "ref_type": ref_type, "path": path, "size": len(data)}
 

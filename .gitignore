@@ -113,3 +113,4 @@ fbox32/Fbox7/build/esp32.esp32.esp32/
 backup_patch/
 # Runtime, logs & auto-backups (keep out of git)
 *_AUDIT_REPORT*.md
+runtime/*.json

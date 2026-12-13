@@ -1617,7 +1617,8 @@ def create_app(
                 _local_ip = _s.getsockname()[0]
                 _s.close()
                 if _local_ip and not _local_ip.startswith("127.") and _local_ip != target_ip:
-                    srv_host = f"{_local_ip}:3000"
+                    _rport = int((settings_mgr.get().get("networkSettings") or {}).get("restWsPort") or 3000)
+                    srv_host = f"{_local_ip}:{_rport}"
             except Exception:
                 pass
             if not srv_host and request is not None:
@@ -1627,7 +1628,7 @@ def create_app(
                     srv_host = hdr_host
             if not srv_host:
                 canon = str((settings_mgr.get().get("networkSettings") or {}).get("canonicalIp") or "192.168.2.99").strip()
-                srv_host = f"{canon}:3000"
+                srv_host = f"{canon}:{_rport}"
 
             tv_url = f"http://{srv_host}/tv/{int(lane_num)}"
             bench = rec.get("bench_report") or {}
@@ -4086,7 +4087,10 @@ def create_app(
             raise HTTPException(status_code=500, detail="Could not acquire frame for auto-calibration")
 
         try:
-            from calibrate import auto_detect_pins
+            try:
+                from calibrate import auto_detect_pins
+            except ImportError:
+                from tools.calibrate import auto_detect_pins
             detected = auto_detect_pins(frame, expected_count=10)
             if not detected:
                 from calibrate import DEFAULT_POSITIONS_1280x800
@@ -4509,7 +4513,7 @@ def create_app(
         try:
             import sys as _sys, pathlib as _pp
             _root = _pp.Path(__file__).resolve().parent.parent.parent
-            _tv = _root / "src" / "modules" / "ReklamaGen"
+            _tv = _root / "tools" / "reklama_gen"
             if str(_tv) not in _sys.path:
                 _sys.path.insert(0, str(_tv))
             from tools.tv_safe import validate_ad_for_tv
@@ -4531,7 +4535,7 @@ def create_app(
         try:
             import sys as _sys, pathlib as _pp
             _root = _pp.Path(__file__).resolve().parent.parent.parent
-            _tv = _root / "src" / "modules" / "ReklamaGen"
+            _tv = _root / "tools" / "reklama_gen"
             if str(_tv) not in _sys.path:
                 _sys.path.insert(0, str(_tv))
             from tools.tv_safe import transform_for_tv, validate_ad_for_tv

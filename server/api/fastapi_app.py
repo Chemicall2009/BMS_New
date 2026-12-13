@@ -5008,6 +5008,82 @@ def create_app(
         path = BackupManager().create("manual")
         return {"success": bool(path), "path": path}
 
+
+    @app.post("/api/system/reset-data")
+    async def api_system_reset_data(payload: Dict[str, Any] = Body(default={}), request: Request = None):
+        """Безопасная очистка БД/статистики/дорожек с предварительным авто-бэкапом."""
+        user = _require_perm(request, "manageSystem")
+        confirm = str((payload or {}).get("confirm") or "").strip().upper()
+        if confirm not in ("ОЧИСТИТЬ", "RESET"):
+            raise HTTPException(status_code=400, detail="Для подтверждения введите слово ОЧИСТИТЬ")
+
+        scope = str((payload or {}).get("scope") or "stats_and_shifts").strip()
+        if scope not in ("stats_and_shifts", "games_and_lanes", "full_club_reset"):
+            raise HTTPException(status_code=400, detail="Неизвестный режим очистки")
+
+        from ..modules.backup_manager import BackupManager
+        from ..modules.persistence import atomic_write_json, lane_snapshot
+        backup_path = BackupManager().create(f"before-reset-{scope}")
+        cip = request.client.host if (request and request.client) else ""
+        actor_name = user.get("name", "Администратор")
+        cleared_items = []
+
+        if scope in ("stats_and_shifts", "full_club_reset"):
+            stats_mgr.reset_all()
+            auth_mgr.clear_shift_history(actor=actor_name, ip=cip)
+            cleared_items.extend(["Статистика и касса (stats.json)", "История смен"])
+
+            for rec_file, empty_val in [
+                ("data/club_records.json", {"records": []}),
+                ("data/tournament.json", {"active": False, "sessions": {}}),
+            ]:
+                p_rec = Path(rec_file)
+                if p_rec.exists():
+                    atomic_write_json(p_rec, empty_val, fsync=True)
+                    cleared_items.append(rec_file)
+
+        if scope in ("games_and_lanes", "full_club_reset"):
+            for lid, lane in list(state_mgr.lanes.items()):
+                if isinstance(lane, dict):
+                    lane["status"] = "free"
+                    lane["mode"] = "games"
+                    lane["players"] = []
+                    lane["current_player"] = 0
+                    lane["current_frame"] = 1
+                    lane["time_left_min"] = 0
+                    lane["paid"] = False
+                    lane["game_over"] = False
+                    lane["game_results"] = None
+                    lane.pop("session_id", None)
+                    try:
+                        await ws_hub.broadcast("GAME_UPDATE", _lane_payload(lid, lane))
+                    except Exception:
+                        pass
+            lane_snapshot.save(state_mgr.lanes)
+            cleared_items.append("Активные сессии и снапшот дорожек")
+
+        if scope == "full_club_reset":
+            messages_list.clear()
+            save_messages()
+            format_display_state._messages = messages_list
+            cleared_items.append("Объявления и бегущая строка (messages.json)")
+
+        auth_mgr.log_audit(
+            actor_name,
+            user.get("roleId", "owner"),
+            "DATABASE_RESET",
+            f"scope={scope}, backup={backup_path}",
+            ip=cip,
+        )
+        logger.warning("[SYSTEM] Database reset executed by %s (scope=%s, backup=%s)", actor_name, scope, backup_path)
+        return {
+            "ok": True,
+            "scope": scope,
+            "backup": backup_path,
+            "cleared": cleared_items,
+            "message": f"Очистка выполнена. Резервная копия сохранена: {backup_path or 'создана'}",
+        }
+
     @app.post("/api/backups/restore")
     async def restore_backup(payload: Dict[str, Any] = Body(default={})):
         from ..modules.backup_manager import BackupManager

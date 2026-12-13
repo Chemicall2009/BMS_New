@@ -306,6 +306,9 @@ export const SystemPanel: React.FC = () => {
   const [newTz, setNewTz] = useState<string>("");
   const [ntpOn, setNtpOn] = useState<boolean>(true);
   const [backups, setBackups] = useState<string[]>([]);
+  const [resetScope, setResetScope] = useState<"stats_and_shifts" | "games_and_lanes" | "full_club_reset">("stats_and_shifts");
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetConfirmWord, setResetConfirmWord] = useState("");
   const [wifiStatus, setWifiStatus] = useState<any>(null);
   const [wifiNets, setWifiNets] = useState<any[]>([]);
   const [wifiScanning, setWifiScanning] = useState(false);
@@ -815,6 +818,129 @@ export const SystemPanel: React.FC = () => {
           ))}
         </div>
       </section>
+
+      {/* Очистка базы данных и данных клуба */}
+      <section className="bg-rose-950/30 border-2 border-rose-500/40 rounded-2xl p-4 space-y-3 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black uppercase tracking-widest text-rose-300">🧹 Очистка базы данных и статистики</h3>
+            <p className="text-xs text-slate-300 mt-1">
+              Перед удалением данных сервер автоматически создаст резервную копию в разделе выше. Настройки FBox, ТВ, камер и PIN-коды сотрудников не затрагиваются.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => { setResetConfirmWord(""); setResetModalOpen(true); }}
+            disabled={!!busy}
+            className="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 rounded-xl text-xs font-black uppercase tracking-wider text-white shadow-sm disabled:opacity-50 shrink-0"
+          >
+            🗑 Очистить БД и данные...
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+          {[
+            {
+              id: "stats_and_shifts" as const,
+              title: "Касса, статистика и смены",
+              desc: "Обнуляет выручку, счётчики игр, историю смен, рекорды клуба и турниры.",
+            },
+            {
+              id: "games_and_lanes" as const,
+              title: "Сброс дорожек и игр",
+              desc: "Принудительно завершает все активные игры и очищает снапшот дорожек.",
+            },
+            {
+              id: "full_club_reset" as const,
+              title: "Полная очистка данных клуба",
+              desc: "Очищает кассу, смены, дорожки, рекорды, турниры и объявления (кроме настроек и персонала).",
+            },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setResetScope(opt.id)}
+              className={`p-3 rounded-xl border text-left transition ${
+                resetScope === opt.id
+                  ? "bg-rose-500/20 border-rose-400 text-white"
+                  : "bg-slate-900/70 border-slate-700 hover:border-slate-500 text-slate-300"
+              }`}
+            >
+              <div className="text-xs font-black">{opt.title}</div>
+              <div className="text-[11px] text-slate-400 mt-1 leading-snug">{opt.desc}</div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {resetModalOpen && (
+        <div className="fixed inset-0 z-[500] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border-2 border-rose-500/60 rounded-3xl p-6 text-white shadow-2xl space-y-4">
+            <div className="flex items-center gap-2 text-rose-400 font-black text-base uppercase">
+              <span>⚠️ Подтверждение очистки данных</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Вы выбрали режим:{" "}
+              <strong className="text-white">
+                {resetScope === "stats_and_shifts"
+                  ? "Касса, статистика и смены"
+                  : resetScope === "games_and_lanes"
+                  ? "Сброс дорожек и игр"
+                  : "Полная очистка данных клуба"}
+              </strong>.
+              <br />
+              Сервер автоматически сохранит резервную копию перед очисткой. Для подтверждения введите слово{" "}
+              <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono font-black">ОЧИСТИТЬ</span>:
+            </p>
+            <input
+              type="text"
+              value={resetConfirmWord}
+              onChange={(e) => setResetConfirmWord(e.target.value)}
+              placeholder="Введите ОЧИСТИТЬ"
+              autoFocus
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border-2 border-slate-600 focus:border-rose-400 text-sm font-mono font-black text-white outline-none uppercase"
+            />
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(false)}
+                className="flex-1 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                disabled={busy === "reset" || resetConfirmWord.trim().toUpperCase() !== "ОЧИСТИТЬ"}
+                onClick={async () => {
+                  setBusy("reset");
+                  try {
+                    const r = await fetch(`${API}/reset-data`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ scope: resetScope, confirm: resetConfirmWord.trim() }),
+                    });
+                    const j = await r.json();
+                    if (!r.ok || !j.ok) {
+                      setMsg(`✗ ${j.detail || "Ошибка очистки БД"}`);
+                    } else {
+                      setMsg(`✓ ${j.message}`);
+                      setResetModalOpen(false);
+                      loadBackups();
+                    }
+                  } catch (e: any) {
+                    setMsg(`✗ ${e.message}`);
+                  } finally {
+                    setBusy("");
+                  }
+                }}
+                className="flex-1 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-xs font-black uppercase text-white"
+              >
+                {busy === "reset" ? "⏳ Очистка..." : "Подтвердить очистку"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Питание */}
       <section className="bg-rose-950/40 border-2 border-rose-500/40 rounded-2xl p-4 space-y-3">

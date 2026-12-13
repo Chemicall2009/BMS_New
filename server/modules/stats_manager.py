@@ -95,3 +95,10 @@ class StatsManager:
         out["activeLanes"] = active_lanes
         out["centerLoad"] = int(round(100 * active_lanes / max(1, total_lanes)))
         return out
+
+    def reset_all(self):
+        """Полный сброс финансовой статистики, счётчиков игр и логов активности."""
+        self._data = _default()
+        self.add_log("База статистики и кассы очищена администратором", "system")
+        self._save()
+        return dict(self._data)

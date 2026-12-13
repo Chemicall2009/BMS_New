@@ -473,6 +473,12 @@ class AuthManager:
         return closed
 
 
+    def clear_shift_history(self, actor: str = "Администратор", ip: str = "") -> None:
+        self._data["activeShift"] = None
+        self._data["shiftHistory"] = []
+        self._save_staff()
+        self.log_audit(actor, "owner", "SHIFT_HISTORY_CLEARED", "История смен очищена", ip=ip)
+
 def sanitize_settings_for_client(settings: Dict[str, Any], can_view_secrets: bool = False) -> Dict[str, Any]:
     """Удаляет staffData и маскирует пароли при отдаче настроек клиентам."""
     out = deepcopy(settings or {})

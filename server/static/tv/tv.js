@@ -587,11 +587,11 @@
           var msg = JSON.parse(ev.data);
           if (!msg) return;
 
-          if (msg.type === 'DISPLAY_STATE' || msg.type === 'GAME_UPDATE') {
+          if (msg.type === 'DISPLAY_STATE') {
             if (!msg.data || !msg.data.lane_id || String(msg.data.lane_id) === String(lane)) {
-              render(msg.data.lane_id ? msg.data : (msg.data.lane || msg.data));
+              render(msg.data);
             }
-          } else if (msg.type === 'SHOT_EVENT' || msg.type === 'STATUS') {
+          } else if (msg.type === 'GAME_UPDATE' || msg.type === 'SHOT_EVENT' || msg.type === 'STATUS') {
             fetchDisplayState(lane);
           } else if (msg.type === 'THEME_CHANGE') {
             if (msg.data && msg.data.theme) applyTheme(msg.data.theme);

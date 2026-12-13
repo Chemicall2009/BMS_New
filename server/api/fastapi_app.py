@@ -2019,6 +2019,66 @@ def create_app(
         return {"ok": ok, "restarting": ok, "log": log}
 
 
+    @app.post("/api/system/logs/push-git")
+    async def system_logs_push_git(payload: Dict[str, Any] = Body(default={})):
+        """Сохраняет срез логов с комментарием в docs/logs_archive/ и отправляет в Git."""
+        import subprocess, asyncio, datetime as _dt
+        from pathlib import Path as _LP
+
+        repo_dir = _LP("/home/rog/BoWSys") if _LP("/home/rog/BoWSys").exists() else _LP(".")
+        comment = str((payload or {}).get("comment") or "").strip() or "Без комментария"
+        lines_data = (payload or {}).get("lines")
+
+        if not isinstance(lines_data, list) or not lines_data:
+            log_file = repo_dir / "runtime/logs/server.log"
+            if log_file.exists():
+                lines_data = [l.rstrip() for l in log_file.read_text(encoding="utf-8", errors="replace").splitlines()[-300:]]
+            else:
+                lines_data = [l.get("line") or l.get("message") or str(l) for l in ring_buffer_handler.get_logs()[-300:]]
+
+        now = _dt.datetime.now()
+        stamp = now.strftime("%Y%m%d_%H%M%S")
+        archive_dir = repo_dir / "docs/logs_archive"
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        out_file = archive_dir / f"log_{stamp}.log"
+
+        header = [
+            "=== BoWSys Diagnostic Log Snapshot ===",
+            f"Timestamp: {now.strftime('%Y-%m-%d %H:%M:%S')}",
+            f"Comment: {comment}",
+            f"Lines count: {len(lines_data)}",
+            "======================================",
+            "",
+        ]
+        out_file.write_text("\n".join(header + [str(x) for x in lines_data]) + "\n", encoding="utf-8")
+
+        safe_msg = f"logs({stamp}): {comment}".replace('"', "'").replace("`", "'").replace("$", "")[:140]
+        rel_path = f"docs/logs_archive/log_{stamp}.log"
+
+        def _git_push_log():
+            logs = []
+            def run_step(title, cmd, timeout=45):
+                pr = subprocess.run(cmd, shell=True, cwd=str(repo_dir), capture_output=True, text=True, timeout=timeout)
+                logs.append(f"[{title}] exit={pr.returncode}")
+                if pr.stdout.strip():
+                    logs.append(pr.stdout.strip())
+                if pr.stderr.strip():
+                    logs.append(pr.stderr.strip())
+                return pr.returncode == 0
+
+            if not (repo_dir / ".git").exists():
+                return {"ok": False, "error": "Git-репозиторий не инициализирован", "log": ""}
+
+            if not run_step("git add", f'git add -f "{rel_path}"'):
+                return {"ok": False, "error": "Ошибка git add", "log": "\n".join(logs)}
+            if not run_step("git commit", f'git commit -m "{safe_msg}"'):
+                return {"ok": False, "error": "Ошибка git commit", "log": "\n".join(logs)}
+            if not run_step("git push", "git push origin main"):
+                return {"ok": False, "error": "Ошибка git push origin main", "log": "\n".join(logs)}
+            return {"ok": True, "file": rel_path, "commit_msg": safe_msg, "log": "\n".join(logs)}
+
+        return await asyncio.to_thread(_git_push_log)
+
     @app.get("/api/system/logs")
     async def system_logs(lines: int = 30):
         from pathlib import Path as _P

@@ -202,6 +202,62 @@ export const ServerLogs = ({ logs }: { logs: string[] }) => {
       <div className="mt-2 pt-2 border-t border-white/10 text-[10px] text-slate-500">
         Автообновление каждые 3 сек • Максимум 2000 строк в буфере
       </div>
-    </div>
+    
+      {gitModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl text-slate-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base flex items-center gap-2">
+                <span className="material-symbols-outlined text-emerald-400">cloud_upload</span>
+                Отправка логов в Git
+              </h3>
+              <button
+                onClick={() => !gitSending && setGitModalOpen(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <p className="text-xs text-slate-400">
+              Отфильтрованные строки логов (до 500 последних) будут сохранены в <code className="text-slate-200">docs/logs_archive/</code> и отправлены в репозиторий.
+            </p>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Комментарий к логу
+              </label>
+              <textarea
+                rows={3}
+                value={gitComment}
+                onChange={(e) => setGitComment(e.target.value)}
+                placeholder="Например: Дорожка 4, проверка 7-й кегли и тайминга грабель..."
+                className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+            {gitStatus && (
+              <div className={`text-xs font-bold px-3 py-2 rounded-lg ${gitStatus.ok ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-rose-500/20 text-rose-300 border border-rose-500/40"}`}>
+                {gitStatus.text}
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                onClick={() => setGitModalOpen(false)}
+                disabled={gitSending}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 disabled:opacity-50"
+              >
+                Отмена
+              </button>
+              <button
+                onClick={handleSendLogsToGit}
+                disabled={gitSending}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-base">send</span>
+                <span>{gitSending ? "Отправка..." : "Отправить в Git"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+</div>
   );
 };

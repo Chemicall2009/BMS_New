@@ -2557,7 +2557,9 @@ const tvTimerRef = React.useRef<any>(null);
         const r = await fetch("/api/messages");
         if (r.ok) {
           const j = await r.json();
+          const nowSec = Date.now() / 1000;
           const valid = (j.messages || []).filter((m: any) => {
+            if (m.expires_at && Number(m.expires_at) <= nowSec) return false;
             if (m.lanes === "all" || m.lanes === undefined) return true;
             if (Array.isArray(m.lanes)) return m.lanes.includes(String(lane?.id)) || m.lanes.includes(Number(lane?.id));
             return false;
@@ -4290,6 +4292,7 @@ React.useEffect(() => {
           )}
 
           {/* Speed Widget */}
+          {(settings?.tvSettings as any)?.showSpeed !== false && (
           <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>
             <div className={cn("size-11 rounded-xl flex items-center justify-center", theme.accent, "bg-opacity-10", theme.accentText)}>
               <IconSpeed className="w-6 h-6" />
@@ -4307,6 +4310,7 @@ React.useEffect(() => {
               </div>
             </div>
           </div>
+          )}
 
           {/* Next Player Widget */}
           <div className={cn("col-span-2 border rounded-2xl p-3 flex items-center justify-between gap-4 min-w-0", theme.cardBg, theme.cardBorder)}>

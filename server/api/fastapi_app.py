@@ -1610,6 +1610,7 @@ def create_app(
         tv_url = ""
         if lane_num:
             srv_host = ""
+            _rport = int((settings_mgr.get().get("networkSettings") or {}).get("restWsPort") or 3000)
             import socket as _sk
             try:
                 _s = _sk.socket(_sk.AF_INET, _sk.SOCK_DGRAM)

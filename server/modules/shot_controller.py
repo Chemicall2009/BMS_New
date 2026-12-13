@@ -1188,6 +1188,13 @@ class ShotController:
             except Exception as _ve:
                 logger.warning("[2ND-PIN-CHECK] lane=%d: verify snapshot failed: %s", lane_id, _ve)
 
+        if ball_in_frame_before >= 2 and 0 < len(prev_standing) < 10 and 0 < len(standing_pins) < 10:
+            filtered = [p for p in standing_pins if p in prev_standing]
+            if len(filtered) != len(standing_pins):
+                logger.info("Lane %d: 2nd ball filtered ghost pins %s -> %s (prev=%s)",
+                            lane_id, standing_pins, filtered, prev_standing)
+                standing_pins = filtered
+
         if ball_in_frame_before == 2 and len(standing_pins) == 10 and len(prev_standing) < 10:
             logger.info(
                 "[2ND-PIN-CHECK] lane=%d: all 10 pins standing after 2nd ball (1st ball was false %d) -> no pin reset needed",

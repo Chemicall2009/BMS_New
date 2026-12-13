@@ -53,6 +53,7 @@ class CameraClient:
         self._calibrations: Dict[str, Dict[str, Any]] = {}
         self._homographies: Dict[str, np.ndarray] = {}
         self._ref_empty_cache: Dict[str, Optional[np.ndarray]] = {}
+        self._ref_full_cache: Dict[str, Optional[np.ndarray]] = {}
 
         # Mock mode standing pins override for tests / simulations
         self._mock_standing_pins: Dict[str, Optional[List[int]]] = {}
@@ -448,6 +449,21 @@ class CameraClient:
             "fallen": float(pp.get("fallen_threshold", calibration.get("fallen_threshold", 0.2))),
         }
 
+    def _load_ref_pair(self, key: str, target_shape: Tuple[int, int]) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+        h, w = target_shape
+        out = []
+        for rtype, cache in (("empty", self._ref_empty_cache), ("full", self._ref_full_cache)):
+            if key in cache:
+                img = cache[key]
+            else:
+                p = self._reference_path(key, rtype)
+                img = cv2.imread(p, cv2.IMREAD_GRAYSCALE) if os.path.exists(p) else None
+                cache[key] = img
+            if img is not None and (img.shape[0] != h or img.shape[1] != w):
+                img = cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
+            out.append(img)
+        return out[0], out[1]
+
     def _load_ref_empty(self, key: str, target_shape: Tuple[int, int]) -> Optional[np.ndarray]:
         if key in self._ref_empty_cache:
             ref = self._ref_empty_cache[key]
@@ -527,6 +543,13 @@ class CameraClient:
         jitter_x = int(calibration.get("roi_jitter_x_px", 3))
         jitter_y = int(calibration.get("roi_jitter_y_px", 2))
 
+        ref_empty_g, ref_full_g = self._load_ref_pair(key, (h, w))
+        use_dual_ref = (ref_empty_g is not None) and (ref_full_g is not None)
+        if use_dual_ref:
+            blur_cur = cv2.GaussianBlur(gray, (3, 3), 0)
+            blur_emp = cv2.GaussianBlur(ref_empty_g, (3, 3), 0)
+            blur_ful = cv2.GaussianBlur(ref_full_g, (3, 3), 0)
+
         standing_pins: List[int] = []
         fallen_pins: List[int] = []
         ratios: Dict[int, float] = {}
@@ -572,6 +595,18 @@ class CameraClient:
 
                     total_px = int(np.sum(pin_submask))
                     if total_px <= 0:
+                        continue
+                    if use_dual_ref:
+                        p_cur = blur_cur[y1:y2, x1:x2][pin_submask].astype(np.float32)
+                        p_emp = blur_emp[y1:y2, x1:x2][pin_submask].astype(np.float32)
+                        p_ful = blur_ful[y1:y2, x1:x2][pin_submask].astype(np.float32)
+                        d_emp = float(np.mean(np.abs(p_cur - p_emp)))
+                        d_ful = float(np.mean(np.abs(p_cur - p_ful)))
+                        denom = d_emp + d_ful
+                        ratio = (d_emp / denom) if denom > 6.0 else 0.0
+                        if ratio > best_ratio:
+                            best_ratio = ratio
+                            best_cx, best_cy = cx, cy
                         continue
                     white_px = int(np.sum(roi_mask & pin_submask))
                     r_val = white_px / float(total_px)
@@ -1021,7 +1056,7 @@ class CameraClient:
         data = buf.tobytes()
         with open(path, "wb") as f:
             f.write(data)
-        self._ref_empty_cache.pop(self._canonical_lane_key(lane_id), None)
+        _ck = self._canonical_lane_key(lane_id); self._ref_empty_cache.pop(_ck, None); self._ref_full_cache.pop(_ck, None)
         logger.info("[Camera] Saved %s reference for lane %s -> %s (%d bytes)", ref_type, lane_id, path, len(data))
         return {"ok": True, "lane_id": str(lane_id), "ref_type": ref_type, "path": path, "size": len(data)}
 

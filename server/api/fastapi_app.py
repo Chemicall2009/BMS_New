@@ -4206,6 +4206,12 @@ def create_app(
                     temp["standing_threshold"] = float(payload["standing_threshold"])
                 if payload.get("fallen_threshold") is not None:
                     temp["fallen_threshold"] = float(payload["fallen_threshold"])
+                if payload.get("brightness_profile") in ("day", "uv"):
+                    temp["brightness_profile"] = payload["brightness_profile"]
+                if isinstance(payload.get("brightness_profiles"), dict):
+                    temp["brightness_profiles"] = payload["brightness_profiles"]
+                if isinstance(payload.get("pin_positions"), dict) and len(payload["pin_positions"]) == 10:
+                    temp["pin_positions"] = payload["pin_positions"]
             except Exception:
                 pass
             try:
@@ -4236,7 +4242,7 @@ def create_app(
                     ys = sorted(p[2] for p in pts)
                     rows = []
                     for y in ys:
-                        if not rows or abs(y - rows[-1][-1]) > pos_radius * 1.6:
+                        if not rows or abs(y - rows[-1][-1]) > max(12.0, pos_radius * 1.15):
                             rows.append([y])
                         else:
                             rows[-1].append(y)

@@ -32,6 +32,7 @@ from ..modules.stats_manager import StatsManager
 from ..modules.log_handler import ring_buffer_handler
 from ..modules.lane_utils import lane_to_camel, lane_payload, compute_tv_mode
 from ..modules.android_tv_manager import android_tv_mgr
+from ..modules.auth_manager import auth_mgr, sanitize_settings_for_client
 
 # BoWSys версии
 SERVER_VERSION = "5.5"
@@ -433,6 +434,13 @@ def create_app(
         return {"lane_id": lane_id, "lane": _lane_camel(lane)}
 
     app.state.settings_mgr = settings_mgr
+    app.state.auth_mgr = auth_mgr
+    try:
+        _legacy_staff = (settings_mgr.get() or {}).get("staffData")
+        if _legacy_staff:
+            auth_mgr.migrate_from_settings(_legacy_staff)
+    except Exception as _ae:
+        logger.warning("[Auth] Migration check failed: %s", _ae)
     app.state.tariffs_mgr = tariffs_mgr
     app.state.stats_mgr = stats_mgr
 
@@ -454,6 +462,77 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # === CENTRAL RBAC & AUDIT MIDDLEWARE ===
+    def _resolve_required_permission(method: str, path: str) -> Optional[str]:
+        m = method.upper()
+        if m in ("GET", "HEAD", "OPTIONS"):
+            if path.startswith("/api/staff/audit") or path.startswith("/api/backups"):
+                return "manageSystem"
+            return None
+        # Публичные и сервисные POST-маршруты (вход по PIN и телеметрия приставок)
+        if path in ("/api/auth/login", "/api/auth/logout", "/api/android-tv/heartbeat"):
+            return None
+        if path.startswith("/api/tariffs"):
+            return "managePrices"
+        if (
+            path.startswith("/api/settings/ads")
+            or path.startswith("/api/ads")
+            or path.startswith("/api/messages")
+            or path == "/api/system/tv/message"
+            or path.startswith("/api/themes/custom")
+        ):
+            return "manageTvAds"
+        if (
+            path.startswith("/api/settings")
+            or path.startswith("/api/backups")
+            or path.startswith("/api/firmware")
+            or path.startswith("/api/system")
+            or path.startswith("/api/registry")
+            or path.startswith("/api/discovery")
+            or path.startswith("/api/android-tv")
+            or path.startswith("/api/staff")
+        ):
+            if path.startswith("/api/staff/shift/"):
+                return "manageShifts"
+            return "manageSystem"
+        return None
+
+    @app.middleware("http")
+    async def rbac_and_audit_middleware(request: Request, call_next):
+        path = request.url.path
+        method = request.method.upper()
+        req_perm = _resolve_required_permission(method, path)
+        user = None
+        if path.startswith("/api/"):
+            auth_hdr = (request.headers.get("authorization") or "").strip()
+            tok = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else (request.headers.get("x-auth-token") or "").strip()
+            user = auth_mgr.validate_token(tok or None)
+            if req_perm and auth_mgr.is_auth_enabled():
+                if not user:
+                    return JSONResponse(status_code=401, content={"detail": "Требуется авторизация по PIN-коду"})
+                if not (user.get("permissions") or {}).get(req_perm):
+                    cip = request.client.host if request.client else ""
+                    auth_mgr.log_audit(
+                        user.get("name", "Сотрудник"),
+                        user.get("roleId", ""),
+                        "ACCESS_DENIED",
+                        f"{method} {path} (need {req_perm})",
+                        ip=cip,
+                    )
+                    return JSONResponse(status_code=403, content={"detail": f"Недостаточно прав для операции ({req_perm})"})
+
+        response = await call_next(request)
+
+        # Пишем аудит-лог при успешном изменении критических настроек/тарифов/системы
+        if req_perm and method not in ("GET", "HEAD", "OPTIONS") and 200 <= response.status_code < 300:
+            if not path.startswith("/api/staff/"):
+                cip = request.client.host if request.client else ""
+                actor_name = (user or {}).get("name") or ("Локальный оператор" if not auth_mgr.is_auth_enabled() else "Система")
+                actor_role = (user or {}).get("roleId") or "local"
+                auth_mgr.log_audit(actor_name, actor_role, f"{method} {path}", f"perm={req_perm}", ip=cip)
+
+        return response
 
     messages_file_path = Path("data/messages.json")
     messages_list = []
@@ -4735,13 +4814,15 @@ def create_app(
         current = (settings_mgr.get() or {}).get("adsSettings", {}) or {}
         merged = {**current, **(payload or {})}
         settings_mgr.update({"adsSettings": merged})
-        try: await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": settings_mgr.get()})
+        try: await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": sanitize_settings_for_client(settings_mgr.get(), False)})
         except Exception: pass
         return {"ok": True, "adsSettings": merged}
 
     @app.get("/api/settings")
-    async def get_settings():
-        return {"settings": settings_mgr.get()}
+    async def get_settings(request: Request = None):
+        user = _current_user(request)
+        can_sec = bool((user or {}).get("permissions", {}).get("manageSystem")) if auth_mgr.is_auth_enabled() else False
+        return {"settings": sanitize_settings_for_client(settings_mgr.get(), can_view_secrets=can_sec)}
 
 
     # ══════ Club Logo (upload/serve/delete) ══════
@@ -4819,7 +4900,7 @@ def create_app(
         }
         settings_mgr.update({"clubLogo": meta})
         try:
-            await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": settings_mgr.get()})
+            await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": sanitize_settings_for_client(settings_mgr.get(), False)})
         except Exception:
             pass
         return {"ok": True, "clubLogo": meta}
@@ -4833,7 +4914,7 @@ def create_app(
             except Exception: pass
         settings_mgr.update({"clubLogo": None})
         try:
-            await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": settings_mgr.get()})
+            await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": sanitize_settings_for_client(settings_mgr.get(), False)})
         except Exception:
             pass
         return {"ok": True}
@@ -4846,7 +4927,21 @@ def create_app(
         registry_mgr: RegistryManager = Depends(get_registry_mgr),
     ):
         old = settings_mgr.get()
-        updated = settings_mgr.update(payload or {})
+        clean_payload = dict(payload or {})
+        clean_payload.pop("staffData", None)
+        if isinstance(clean_payload.get("gameSettings"), dict):
+            gs_in = dict(clean_payload["gameSettings"])
+            gs_in.pop("hasAdultPassword", None)
+            if gs_in.get("adultPassword") in ("********", None) or (gs_in.get("adultPassword") == "" and not gs_in.pop("clearAdultPassword", False)):
+                gs_in.pop("adultPassword", None)
+            clean_payload["gameSettings"] = gs_in
+        if isinstance(clean_payload.get("firmwareSettings"), dict):
+            fw_in = dict(clean_payload["firmwareSettings"])
+            fw_in.pop("hasOtaPassword", None)
+            if fw_in.get("otaPassword") in ("********", None) or (fw_in.get("otaPassword") == "" and not fw_in.pop("clearOtaPassword", False)):
+                fw_in.pop("otaPassword", None)
+            clean_payload["firmwareSettings"] = fw_in
+        updated = settings_mgr.update(clean_payload)
         old_gs = old.get("gameSettings") or {}
         new_gs = updated.get("gameSettings") or {}
         # SET_IDLE_TIMEOUT — только при реальном изменении
@@ -4898,7 +4993,7 @@ def create_app(
                     logger.info("[NOISE] applied SET_NOISE to %d device(s)", _nn)
             except Exception as e:
                 logger.warning("put_settings: apply_fbox_noise failed: %s", e)
-        await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": updated})
+        await ws_hub.broadcast("SETTINGS_UPDATE", {"settings": sanitize_settings_for_client(updated, False)})
         return {"success": True, "settings": updated}
 
     # ==================== BACKUPS ====================
@@ -5583,6 +5678,143 @@ def create_app(
                 f'</svg>'
             )
             return Response(content=svg, media_type="image/svg+xml")
+
+
+
+    # === RBAC AUTHENTICATION, STAFF & AUDIT ENDPOINTS ===
+    def _extract_bearer(request: Optional[Request]) -> Optional[str]:
+        if request is None:
+            return None
+        auth_hdr = (request.headers.get("authorization") or "").strip()
+        if auth_hdr.lower().startswith("bearer "):
+            return auth_hdr[7:].strip()
+        return (request.headers.get("x-auth-token") or "").strip() or None
+
+    def _current_user(request: Optional[Request]) -> Optional[Dict[str, Any]]:
+        tok = _extract_bearer(request)
+        return auth_mgr.validate_token(tok)
+
+    def _require_perm(request: Optional[Request], perm: str) -> Dict[str, Any]:
+        user = _current_user(request)
+        if not auth_mgr.is_auth_enabled():
+            return user or {"id": "local-bypass", "name": "Локальный оператор", "roleId": "owner", "permissions": {perm: True}}
+        if not user:
+            raise HTTPException(status_code=401, detail="Требуется авторизация по PIN-коду")
+        if not (user.get("permissions") or {}).get(perm):
+            raise HTTPException(status_code=403, detail=f"Недостаточно прав ({perm})")
+        return user
+
+    @app.get("/api/auth/status")
+    async def api_auth_status(request: Request):
+        user = _current_user(request)
+        st = auth_mgr.get_public_state()
+        return {
+            "ok": True,
+            "authEnabled": st["authEnabled"],
+            "authenticated": bool(user),
+            "user": user,
+            "members": [
+                {"id": m["id"], "name": m["name"], "roleName": m["roleName"], "roleColor": m["roleColor"], "active": m["active"]}
+                for m in st["members"] if m.get("active")
+            ],
+        }
+
+    @app.post("/api/auth/login")
+    async def api_auth_login(payload: Dict[str, Any] = Body(...), request: Request = None):
+        pin = str((payload or {}).get("pin") or "").strip()
+        staff_id = (payload or {}).get("staffId")
+        cip = request.client.host if (request and request.client) else ""
+        ok, res = auth_mgr.login_with_pin(pin=pin, staff_id=staff_id, client_ip=cip)
+        if not ok:
+            raise HTTPException(status_code=401, detail=res.get("error") or "Ошибка авторизации")
+        return {"ok": True, **res}
+
+    @app.post("/api/auth/logout")
+    async def api_auth_logout(request: Request):
+        tok = _extract_bearer(request)
+        cip = request.client.host if (request and request.client) else ""
+        auth_mgr.logout(tok, client_ip=cip)
+        return {"ok": True}
+
+    @app.get("/api/staff")
+    async def api_staff_state(request: Request):
+        _current_user(request)
+        return {"ok": True, **auth_mgr.get_public_state()}
+
+    @app.post("/api/staff/auth-mode")
+    async def api_staff_auth_mode(payload: Dict[str, Any] = Body(...), request: Request = None):
+        user = _require_perm(request, "manageSystem")
+        enabled = bool((payload or {}).get("authEnabled", False))
+        cip = request.client.host if (request and request.client) else ""
+        res = auth_mgr.set_auth_enabled(enabled, actor=user.get("name", "Администратор"), ip=cip)
+        return {"ok": True, "authEnabled": res}
+
+    @app.post("/api/staff/members")
+    async def api_staff_upsert_member(payload: Dict[str, Any] = Body(...), request: Request = None):
+        user = _require_perm(request, "manageSystem")
+        cip = request.client.host if (request and request.client) else ""
+        try:
+            member = auth_mgr.upsert_member(payload or {}, actor=user.get("name", "Администратор"), ip=cip)
+            return {"ok": True, "member": member, **auth_mgr.get_public_state()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.delete("/api/staff/members/{member_id}")
+    async def api_staff_delete_member(member_id: str, request: Request = None):
+        user = _require_perm(request, "manageSystem")
+        cip = request.client.host if (request and request.client) else ""
+        try:
+            ok = auth_mgr.delete_member(member_id, actor=user.get("name", "Администратор"), ip=cip)
+            if not ok:
+                raise HTTPException(status_code=404, detail="Сотрудник не найден")
+            return {"ok": True, **auth_mgr.get_public_state()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.put("/api/staff/roles")
+    async def api_staff_update_roles(payload: Dict[str, Any] = Body(...), request: Request = None):
+        user = _require_perm(request, "manageSystem")
+        cip = request.client.host if (request and request.client) else ""
+        try:
+            roles = auth_mgr.update_roles((payload or {}).get("roles") or [], actor=user.get("name", "Администратор"), ip=cip)
+            return {"ok": True, "roles": roles, **auth_mgr.get_public_state()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.post("/api/staff/shift/open")
+    async def api_staff_open_shift(payload: Dict[str, Any] = Body(...), request: Request = None):
+        user = _require_perm(request, "manageShifts")
+        cip = request.client.host if (request and request.client) else ""
+        try:
+            shift = auth_mgr.open_shift(
+                staff_id=str((payload or {}).get("staffId") or user.get("id") or ""),
+                note=str((payload or {}).get("note") or ""),
+                actor=user.get("name", ""),
+                ip=cip,
+            )
+            return {"ok": True, "activeShift": shift, **auth_mgr.get_public_state()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.post("/api/staff/shift/close")
+    async def api_staff_close_shift(payload: Dict[str, Any] = Body(default={}), request: Request = None):
+        user = _require_perm(request, "manageShifts")
+        cip = request.client.host if (request and request.client) else ""
+        try:
+            closed = auth_mgr.close_shift(
+                revenue=float((payload or {}).get("revenue") or 0),
+                note=str((payload or {}).get("note") or ""),
+                actor=user.get("name", ""),
+                ip=cip,
+            )
+            return {"ok": True, "closedShift": closed, **auth_mgr.get_public_state()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.get("/api/staff/audit")
+    async def api_staff_audit(limit: int = 100, request: Request = None):
+        _require_perm(request, "manageSystem")
+        return {"ok": True, "entries": auth_mgr.get_audit_log(limit)}
 
 
     return app

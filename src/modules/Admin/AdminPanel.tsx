@@ -1,3 +1,4 @@
+import { hasPerm } from "../../utils/authClient";
 import { PLUGIN_THEMES, PLUGIN_THEME_LIST } from "../../themes";
 import { useRef } from "react";
 import React, { useState } from "react";
@@ -2618,10 +2619,18 @@ export const AdminPanel = ({
               <StaffManagementModule settings={settings} onUpdateSettings={onUpdateSettings} />
             </motion.div>
           )}
-          {adminSubTab === "prices" && <motion.div key="prices" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderPricesView()}</motion.div>}
-          {adminSubTab === "settings" && <motion.div key="settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderSettingsView()}</motion.div>}
-          {adminSubTab === "messages" && <motion.div key="messages" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderMessagesView()}</motion.div>}
-          {adminSubTab === "system" && <motion.div key="system" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><SystemPanel /></motion.div>}
+          {adminSubTab === "prices" && (hasPerm("managePrices")
+            ? <motion.div key="prices" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderPricesView()}</motion.div>
+            : <div className="p-8 text-center text-slate-500 font-bold">🔒 Раздел «Тарифы и цены» недоступен для вашей роли</div>)}
+          {adminSubTab === "settings" && (hasPerm("manageSystem")
+            ? <motion.div key="settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderSettingsView()}</motion.div>
+            : <div className="p-8 text-center text-slate-500 font-bold">🔒 Раздел «Настройки системы» недоступен для вашей роли</div>)}
+          {adminSubTab === "messages" && (hasPerm("manageTvAds")
+            ? <motion.div key="messages" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{renderMessagesView()}</motion.div>
+            : <div className="p-8 text-center text-slate-500 font-bold">🔒 Раздел «Объявления и рекорды» недоступен для вашей роли</div>)}
+          {adminSubTab === "system" && (hasPerm("manageSystem")
+            ? <motion.div key="system" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><SystemPanel /></motion.div>
+            : <div className="p-8 text-center text-slate-500 font-bold">🔒 Раздел «Система, логи и бэкапы» недоступен для вашей роли</div>)}
           {adminSubTab === "tv-messages" && <motion.div key="tvmsg" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><TVMessages /></motion.div>}
         </AnimatePresence>
       </div>

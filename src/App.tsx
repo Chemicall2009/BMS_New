@@ -14,6 +14,9 @@ import { FBoxMonitor } from "./modules/Debug/FBoxMonitor";
 import { CameraLiveView } from "./modules/Equipment/CameraLiveView";
 import { TimeSyncBadge } from "./components/TimeSyncBadge";
 import { SystemPanel } from "./modules/Admin/SystemPanel";
+import { installAuthFetchInterceptor, refreshAuthStatus, subscribeAuth, logoutAuth, hasPerm, type AuthState } from "./utils/authClient";
+import { PinLockModal } from "./components/PinLockModal";
+installAuthFetchInterceptor();
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -207,6 +210,14 @@ export default function App() {
     networkSettings: { canonicalIp: "192.168.2.20", subnetMask: "255.255.255.0", gateway: "192.168.2.1", broadcastIp: "192.168.2.255", udpEventsPort: 8888, udpCommandsPort: 8890, restWsPort: 3000, autoDiscoveryEnabled: true, discoveryIntervalSec: 30, mdnsPrefix: "bowsys-lane" },
   } as any);
   const [wsOnline, setWsOnline] = useState(false);
+  const [authState, setAuthState] = useState<AuthState>({ loaded: false, authEnabled: false, authenticated: false, user: null, members: [] });
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+
+  useEffect(() => {
+    const unsub = subscribeAuth(setAuthState);
+    refreshAuthStatus();
+    return unsub;
+  }, []);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
   const [stats, setStats] = useState<Stats>({
     totalRevenue: 0, gamesToday: 0, activeLanes: 0, hourlyRevenue: [],
@@ -541,6 +552,14 @@ export default function App() {
   return (
     <div className="flex min-h-screen overflow-hidden bg-slate-50 text-slate-900">
       <TimeSyncBadge />
+      {(pinModalOpen || (authState.loaded && authState.authEnabled && !authState.authenticated)) && (
+        <PinLockModal
+          authState={authState}
+          clubName={settings.clubName}
+          forced={Boolean(authState.authEnabled && !authState.authenticated)}
+          onClose={() => setPinModalOpen(false)}
+        />
+      )}
       <VersionBadge />
       <div className="fixed bottom-4 right-4 z-[300] space-y-2 w-80">
         {toasts.map(t => (
@@ -615,11 +634,11 @@ export default function App() {
         <nav className="flex-1 px-2.5 space-y-1 mt-2 overflow-y-auto pb-4">
           <p className={cn("px-3 pt-2 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>Управление клубом</p>
           {[
-            { id: "lanes",     icon: "sports_score", label: "Панель дорожек" },
-            { id: "dashboard", icon: "analytics",    label: "Аналитика и касса" },
-            { id: "staff",     icon: "badge",        label: "Сотрудники и смены" },
-            { id: "prices",    icon: "payments",     label: "Тарифы и цены" },
-          ].map(item => {
+            { id: "lanes",     icon: "sports_score", label: "Панель дорожек",    perm: "manageLanes" as const },
+            { id: "dashboard", icon: "analytics",    label: "Аналитика и касса", perm: "manageShifts" as const },
+            { id: "staff",     icon: "badge",        label: "Сотрудники и смены",perm: "manageLanes" as const },
+            { id: "prices",    icon: "payments",     label: "Тарифы и цены",     perm: "managePrices" as const },
+          ].filter(item => hasPerm(item.perm)).map(item => {
             const path = item.id === "lanes" ? "/admin" : `/admin/${item.id}`;
             const isActive = item.id === "server" ? activeTab === "server" : (activeTab === "admin" && adminSection === item.id);
             return (
@@ -710,7 +729,7 @@ export default function App() {
             { id: "settings",    icon: "settings", label: "Настройки клуба" },
             { id: "system",      icon: "dns",      label: "Сервер и БД" },
             { id: "server-logs", icon: "terminal", label: "Логи сервера и выгрузка" },
-          ].map(item => {
+          ].filter(() => hasPerm("manageSystem")).map(item => {
             const isLogs = item.id === "server-logs";
             const path = isLogs ? "/server" : `/admin/${item.id}`;
             const isActive = isLogs ? activeTab === "server" : (activeTab === "admin" && adminSection === item.id);
@@ -751,6 +770,33 @@ export default function App() {
               <p className="text-[10px] text-slate-400 font-mono break-all mt-1">
                 {typeof window !== "undefined" ? window.location.host : ""}
               </p>
+              <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-black text-slate-800 truncate">
+                    {authState.user ? authState.user.name : "Свободный режим"}
+                  </div>
+                  <div className="text-[9px] font-bold text-slate-400 truncate">
+                    {authState.user ? authState.user.roleName : "Вход по PIN не активен"}
+                  </div>
+                </div>
+                {authState.user ? (
+                  <button
+                    onClick={() => logoutAuth()}
+                    className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-black shrink-0"
+                    title="Выйти из смены"
+                  >
+                    Выйти
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setPinModalOpen(true)}
+                    className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 text-[10px] font-black shrink-0"
+                    title="Войти по личному PIN"
+                  >
+                    PIN
+                  </button>
+                )}
+              </div>
             </>
           ) : (
             <div className="flex justify-center py-1">

@@ -35,7 +35,7 @@ function formatUptime(sec: number): string {
 }
 
 
-function RakeCalibrationCard() {
+function RakeCalibrationCard({ laneList = [1, 2, 3, 4] }: { laneList?: number[] }) {
   const [lane, setLane] = React.useState(1);
   const [img, setImg] = React.useState<string | null>(null);
   const [natural, setNatural] = React.useState({ w: 1280, h: 800 });
@@ -106,7 +106,7 @@ function RakeCalibrationCard() {
         <div className="flex items-center gap-2">
           <select value={lane} onChange={e => setLane(Number(e.target.value))}
                   className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">
-            {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+            {laneList.map(n => <option key={n} value={n}>Дорожка {n}</option>)}
           </select>
           <button onClick={load} disabled={busy} className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold disabled:opacity-50">
             Обновить кадр
@@ -586,7 +586,7 @@ function LaneTimingCard({ settings, onUpdateSettings }: any) {
             onChange={(e) => setSelectedLane(Number(e.target.value))}
             className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold outline-none"
           >
-            {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+            {laneList.map(n => <option key={n} value={n}>Дорожка {n}</option>)}
           </select>
         </div>
       </div>
@@ -1819,6 +1819,7 @@ export const EquipmentPanel = ({
   const [manualCamMsg, setManualCamMsg] = React.useState<string>("");
   const [manualCamBusy, setManualCamBusy] = React.useState<string>("");
   const [camScanning, setCamScanning] = React.useState(false);
+  const [camToolPanel, setCamToolPanel] = React.useState<"none" | "discover" | "rake" | "settings">("none");
   const [camTargetLane, setCamTargetLane] = React.useState(1);
   const [bindingInitialUrl, setBindingInitialUrl] = React.useState<string>("");
   const [calibratingCamId, setCalibratingCamId] = useState<string | null>(null);
@@ -2656,156 +2657,134 @@ export const EquipmentPanel = ({
           </motion.div>
         )}
           {activeSubTab === "cameras" && (
-            <motion.div 
+            <motion.div
               key="cameras"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="space-y-8"
+              className="space-y-6"
             >
-
-              <RakeCalibrationCard />
-
-              {/* Поиск камер в сети */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <MaterialIcon name="photo_camera" className="text-xl" />
+                  </div>
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
-                      <MaterialIcon name="videocam" className="text-blue-600" /> Поиск камер в сети
-                    </h3>
-                    <p className="text-[11px] text-slate-400 mt-1">Универсальный поиск: Axis, Hikvision, Dahua, ONVIF, RTSP и любые HTTP-камеры (порты 80/8080/8000/81/554/8554).</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input value={camCidr} onChange={(e) => setCamCidr(e.target.value)}
-                           placeholder={`${localNet.canonicalIp.split(".").slice(0,3).join(".")}.0/24`}
-                           className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono w-44" />
-                    <select value={camTargetLane} onChange={(e) => setCamTargetLane(Number(e.target.value))}
-                            className="px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold">
-                      {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
-                    </select>
-                    <button
-                      onClick={async () => {
-                        setCamScanning(true);
-                        try {
-                          const r = await fetch("/api/camera/discover", {
-                            method: "POST", headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ cidr: camCidr.trim() || undefined }),
-                          });
-                          const j = await r.json();
-                          setCamFound(Array.isArray(j?.found) ? j.found : []);
-                        } catch { setCamFound([]); }
-                        finally { setCamScanning(false); }
-                      }}
-                      className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase"
-                    >{camScanning ? "Сканирую…" : "Найти камеры"}</button>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 uppercase">Камеры дорожек</h3>
+                      <span className={cn(
+                        "px-2 py-0.5 rounded-full text-[10px] font-black uppercase border",
+                        cameraConfig.enabled ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-slate-100 border-slate-200 text-slate-500"
+                      )}>
+                        {cameraConfig.enabled ? "● CV Активен" : "○ CV Выкл"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Привязано: {(Object.values(cameraConfig.lanes) as Array<{ url?: string }>).filter(l => Boolean(l.url)).length} из {laneList.length} · Таймаут {cameraConfig.timeout_ms} мс
+                    </p>
                   </div>
                 </div>
-                {camFound.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {camFound.map((c) => (
-                      <div key={c.ip} className="flex items-center gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50">
-                        <span className="material-symbols-outlined text-emerald-600">videocam</span>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-mono text-xs font-bold text-slate-800">{c.ip}</p>
-                          <p className="text-[10px] text-slate-500 truncate">
-                            {c.vendor || c.kind || "камера"} · HTTP {c.status ?? "—"}
-                            {Array.isArray(c.rtsp_ports) && c.rtsp_ports.length > 0 && ` · RTSP ${c.rtsp_ports.join(",")}`}
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => { setBindingInitialUrl(c.snapshot_url || `http://${c.ip}/`); setActiveBindingLane(camTargetLane); }}
-                          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-black uppercase shrink-0"
-                        >Привязать</button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-400">{camScanning ? "Идёт сканирование подсети…" : "Камеры не найдены. Укажите CIDR и запустите поиск."}</p>
-                )}
-              </div>
-              {/* Ручное добавление камеры */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <h3 className="text-sm font-black uppercase tracking-widest text-slate-700 flex items-center gap-2">
-                  <MaterialIcon name="add_a_photo" className="text-blue-600" /> Добавить камеру вручную
-                </h3>
-                <p className="text-[11px] text-slate-400">Любая IP-камера: HTTP JPEG-снимок или RTSP-поток. Можно указать логин/пароль.</p>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                  <input value={manualCamUrl} onChange={(e) => setManualCamUrl(e.target.value)}
-                         placeholder="http://192.168.1.10/snapshot.jpg или rtsp://..."
-                         className="md:col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono" />
-                  <input value={manualCamUser} onChange={(e) => setManualCamUser(e.target.value)} placeholder="Логин"
-                         className="px-3 py-2 rounded-lg border border-slate-200 text-xs" />
-                  <input value={manualCamPass} onChange={(e) => setManualCamPass(e.target.value)} placeholder="Пароль" type="password"
-                         className="px-3 py-2 rounded-lg border border-slate-200 text-xs" />
-                </div>
+
                 <div className="flex flex-wrap items-center gap-2">
-                  <select value={camTargetLane} onChange={(e) => setCamTargetLane(Number(e.target.value))}
-                          className="px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold">
-                    {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
-                  </select>
-                  <button onClick={async () => {
-                      setManualCamBusy("probe"); setManualCamMsg("");
-                      try {
-                        const r = await fetch("/api/camera/probe", { method: "POST", headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ url: manualCamUrl.trim() }) });
-                        const j = await r.json();
-                        setManualCamMsg(j.ok ? `Кадр получен: ${j.width}×${j.height}` : `Ошибка: ${j.error || "нет кадра"}`);
-                      } catch { setManualCamMsg("Нет связи с сервером"); }
-                      finally { setManualCamBusy(""); }
-                    }} disabled={!manualCamUrl.trim() || !!manualCamBusy}
-                    className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-black uppercase disabled:opacity-40">
-                    {manualCamBusy === "probe" ? "Проверяю…" : "Проверить кадр"}
+                  <button
+                    type="button"
+                    onClick={() => setCamToolPanel(p => p === "discover" ? "none" : "discover")}
+                    className={cn(
+                      "px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all",
+                      camToolPanel === "discover" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                    )}
+                  >
+                    <MaterialIcon name="search" className="text-sm" /> Поиск камер
                   </button>
-                  <button onClick={async () => {
-                      setManualCamBusy("bind"); setManualCamMsg("");
-                      try {
-                        const r = await fetch("/api/camera/bind", { method: "POST", headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ laneId: camTargetLane, url: manualCamUrl.trim(),
-                                                 username: manualCamUser.trim() || undefined,
-                                                 password: manualCamPass || undefined, auth_type: "digest" }) });
-                        const j = await r.json();
-                        if (r.ok) { setManualCamMsg(`Привязано к дорожке ${camTargetLane}`); refreshCameraConfig(); }
-                        else setManualCamMsg(j?.detail || "Ошибка привязки");
-                      } catch { setManualCamMsg("Нет связи с сервером"); }
-                      finally { setManualCamBusy(""); }
-                    }} disabled={!manualCamUrl.trim() || !!manualCamBusy}
-                    className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-black uppercase disabled:opacity-40">
-                    {manualCamBusy === "bind" ? "Привязываю…" : "Привязать"}
+                  <button
+                    type="button"
+                    onClick={() => setCamToolPanel(p => p === "rake" ? "none" : "rake")}
+                    className={cn(
+                      "px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all",
+                      camToolPanel === "rake" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                    )}
+                  >
+                    <MaterialIcon name="auto_awesome_motion" className="text-sm" /> Калибровка грабель
                   </button>
-                  {manualCamMsg && <span className="text-[11px] font-bold text-slate-500">{manualCamMsg}</span>}
+                  <button
+                    type="button"
+                    onClick={() => setCamToolPanel(p => p === "settings" ? "none" : "settings")}
+                    className={cn(
+                      "px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all",
+                      camToolPanel === "settings" ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                    )}
+                  >
+                    <MaterialIcon name="settings" className="text-sm" /> Параметры CV
+                  </button>
                 </div>
               </div>
 
-              {/* Camera Subsystem Control Banner */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="size-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                      <MaterialIcon name="photo_camera" className="text-2xl" />
-                    </div>
+              {camToolPanel === "discover" && (
+                <div className="bg-white p-5 rounded-2xl border-2 border-blue-200 shadow-sm space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-lg font-black text-slate-900 uppercase">
-                        IP-камеры распознавания кеглей (AXIS P3304)
-                      </h3>
-                      <p className="text-xs text-slate-500 font-medium">
-                        VAPIX HTTP Snapshot API • Компьютерное зрение (OpenCV) • Время отклика ≤ 500 мс
-                      </p>
+                      <h4 className="text-xs font-black uppercase tracking-widest text-blue-700 flex items-center gap-1.5">
+                        <MaterialIcon name="radar" className="text-base" /> Сканер IP-камер в подсети
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Axis, Hikvision, Dahua, ONVIF и RTSP</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input value={camCidr} onChange={(e) => setCamCidr(e.target.value)}
+                             placeholder={`${localNet.canonicalIp.split(".").slice(0,3).join(".")}.0/24`}
+                             className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono w-40" />
+                      <select value={camTargetLane} onChange={(e) => setCamTargetLane(Number(e.target.value))}
+                              className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+                        {laneList.map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setCamScanning(true);
+                          try {
+                            const r = await fetch("/api/camera/discover", {
+                              method: "POST", headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ cidr: camCidr.trim() || undefined }),
+                            });
+                            const j = await r.json();
+                            setCamFound(Array.isArray(j?.found) ? j.found : []);
+                          } catch { setCamFound([]); }
+                          finally { setCamScanning(false); }
+                        }}
+                        className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase"
+                      >{camScanning ? "Сканирую…" : "Сканировать"}</button>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-3">
-                    {/* Status Pill */}
-                    <div className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border",
-                      cameraConfig.enabled 
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
-                        : "bg-slate-100 border-slate-200 text-slate-500"
-                    )}>
-                      <div className={cn("size-2 rounded-full", cameraConfig.enabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400")} />
-                      {cameraConfig.enabled ? "Детектор активен" : "Детектор отключен"}
+                  {camFound.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {camFound.map((c) => (
+                        <div key={c.ip} className="flex items-center gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50">
+                          <MaterialIcon name="videocam" className="text-emerald-600" />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-mono text-xs font-bold text-slate-800">{c.ip}</p>
+                            <p className="text-[10px] text-slate-500 truncate">{c.vendor || c.kind || "Камера"} · HTTP {c.status ?? "—"}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => { setBindingInitialUrl(c.snapshot_url || `http://${c.ip}/`); setActiveBindingLane(camTargetLane); }}
+                            className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-[10px] font-black uppercase shrink-0"
+                          >Привязать</button>
+                        </div>
+                      ))}
                     </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-400">{camScanning ? "Идёт поиск устройств в сети…" : "Нажмите «Сканировать» для автоматического обнаружения камер."}</p>
+                  )}
+                </div>
+              )}
 
+              {camToolPanel === "rake" && <RakeCalibrationCard laneList={laneList} />}
+
+              {camToolPanel === "settings" && (
+                <div className="bg-white p-5 rounded-2xl border-2 border-slate-300 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-black uppercase tracking-widest text-slate-800">Глобальные настройки подсистемы распознавания</h4>
                     <button
+                      type="button"
                       onClick={() => handleSaveCameraSettings({
                         enabled: !cameraConfig.enabled,
                         mode: cameraConfig.mode,
@@ -2813,79 +2792,44 @@ export const EquipmentPanel = ({
                         axis_url: cameraConfig.axis_url
                       })}
                       className={cn(
-                        "px-4 py-2 rounded-xl text-xs font-bold transition-all border",
-                        cameraConfig.enabled
-                          ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
-                          : "bg-blue-600 hover:bg-blue-700 text-white border-transparent"
+                        "px-3.5 py-1.5 rounded-xl text-xs font-bold border",
+                        cameraConfig.enabled ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-emerald-600 text-white border-transparent"
                       )}
                     >
                       {cameraConfig.enabled ? "Отключить детектор" : "Включить детектор"}
                     </button>
                   </div>
-                </div>
-
-                {/* Subsystem settings grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 border-t border-slate-100">
-                  {/* Mode selector */}
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                      Алгоритм распознавания
-                    </label>
-                    <div className="flex bg-slate-100 p-1 rounded-xl">
-                      {(["classic", "mock"] as const).map(mode => (
-                        <button
-                          key={mode}
-                          onClick={() => handleSaveCameraSettings({ ...cameraConfig, mode })}
-                          className={cn(
-                            "flex-1 py-1.5 rounded-lg text-xs font-bold capitalize transition-all",
-                            cameraConfig.mode === mode
-                              ? "bg-white text-blue-600 shadow-sm"
-                              : "text-slate-500 hover:text-slate-900"
-                          )}
-                        >
-                          {mode === "classic" ? "Classic CV" : "Mock (Тест)"}
-                        </button>
-                      ))}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Алгоритм</label>
+                      <div className="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        {(["classic", "mock"] as const).map(mode => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => handleSaveCameraSettings({ ...cameraConfig, mode })}
+                            className={cn(
+                              "flex-1 py-1.5 rounded-lg text-xs font-bold transition-all",
+                              cameraConfig.mode === mode ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"
+                            )}
+                          >
+                            {mode === "classic" ? "Classic CV" : "Mock (Тест)"}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <p className="text-[10px] text-slate-400">
-                      {cameraConfig.mode === "classic"
-                        ? "Офлайн-детекция: порог яркости в круговых зонах-мишенях (без нейросетей)"
-                        : "Эмуляция для тестирования и отладки (без камеры)"}
-                    </p>
-                  </div>
-
-                  {/* Timeout */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                        Таймаут снимка (Timeout)
-                      </label>
-                      <span className="text-xs font-mono font-bold text-blue-600">{cameraConfig.timeout_ms} мс</span>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Таймаут снимка: {cameraConfig.timeout_ms} мс</label>
+                      <input
+                        type="range" min="200" max="2000" step="50"
+                        value={cameraConfig.timeout_ms ?? 800}
+                        onChange={(e) => setCameraConfig(prev => ({ ...prev, timeout_ms: parseInt(e.target.value) || 800 }))}
+                        onMouseUp={() => handleSaveCameraSettings(cameraConfig)}
+                        className="w-full accent-blue-600 cursor-pointer"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min="200"
-                      max="2000"
-                      step="50"
-                      value={cameraConfig.timeout_ms ?? 800}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value) || 800;
-                        setCameraConfig(prev => ({ ...prev, timeout_ms: val }));
-                      }}
-                      onMouseUp={() => handleSaveCameraSettings(cameraConfig)}
-                      className="w-full accent-blue-600 cursor-pointer"
-                    />
-                    <p className="text-[10px] text-slate-400">
-                      Целевое время ответа: ≤ 500 мс (макс 800–1200 мс при загрузке сети)
-                    </p>
-                  </div>
-
-                  {/* Default URL pattern */}
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                      URL по умолчанию (AXIS VAPIX)
-                    </label>
-                    <div className="flex gap-2">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Шаблон URL по умолчанию</label>
                       <input
                         type="text"
                         value={cameraConfig.axis_url ?? ""}
@@ -2894,143 +2838,112 @@ export const EquipmentPanel = ({
                         className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs text-slate-700 outline-none focus:border-blue-500"
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400">
-                      HTTP эндпоинт JPEG снимка: http://&lt;ip&gt;/axis-cgi/jpg/image.cgi
-                    </p>
                   </div>
                 </div>
-              </div>
+              )}
 
-              {/* Lane Cameras Section */}
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                    <MaterialIcon name="videocam" className="text-base text-blue-600" />
-                    Камеры дорожек ({laneList.length})
-                  </h4>
-                  <span className="text-xs text-slate-500 font-medium">
-                    Привязано: {(Object.values(cameraConfig.lanes) as Array<{ url?: string }>).filter(l => Boolean(l.url)).length} / {laneList.length}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {laneList.map(laneNum => {
-                    const laneKey = String(laneNum);
-                    const laneCam = cameraConfig.lanes[laneKey] || {
-                      lane_id: laneNum,
-                      url: `http://192.168.2.${150 + laneNum}/axis-cgi/jpg/image.cgi`,
-                      is_calibrated: false,
-                      pin_radius_px: 25
-                    };
-                    const testRes = laneTestResults[laneNum];
-                    const isTestingThis = laneTesting[laneNum];
-
-                    return (
-                      <div key={laneNum} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
-                        <div className="space-y-4">
-                          <div className="flex justify-between items-start">
-                            <div className="flex items-center gap-3">
-                              <div className="size-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-black text-sm">
-                                #{laneNum}
-                              </div>
-                              <div>
-                                <h4 className="text-sm font-bold text-slate-900">Дорожка {laneNum}</h4>
-                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">AXIS P3304</p>
-                              </div>
-                            </div>
-
-                            <div className="flex flex-col items-end gap-1">
-                              <span className={cn(
-                                "px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider flex items-center gap-1",
-                                laneCam.is_calibrated 
-                                  ? "bg-emerald-50 text-emerald-600 border border-emerald-200" 
-                                  : "bg-amber-50 text-amber-600 border border-amber-200"
-                              )}>
-                                <div className={cn("size-1.5 rounded-full", laneCam.is_calibrated ? "bg-emerald-500" : "bg-amber-500")} />
-                                {laneCam.is_calibrated ? "Откалибрована" : "Не откалибрована"}
-                              </span>
-                            </div>
+              {/* ГЛАВНЫЙ БЛОК: Карточки камер дорожек */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {laneList.map(laneNum => {
+                  const laneKey = String(laneNum);
+                  const laneCam = cameraConfig.lanes[laneKey] || {
+                    lane_id: laneNum,
+                    url: `http://192.168.2.${150 + laneNum}/axis-cgi/jpg/image.cgi`,
+                    is_calibrated: false,
+                    pin_radius_px: 25
+                  };
+                  const testRes = laneTestResults[laneNum];
+                  const isTestingThis = laneTesting[laneNum];
+                  return (
+                    <div key={laneNum} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                      <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="size-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 font-black text-xs">
+                            {laneNum}
                           </div>
-
-                          {/* Image preview box */}
-                          <div className="aspect-[16/10] bg-slate-900 rounded-xl overflow-hidden relative border border-slate-800 flex items-center justify-center">
-                            {testRes?.annotated_image ? (
-                              <img src={testRes.annotated_image} alt={`Lane ${laneNum} detection`} className="w-full h-full object-cover" />
-                            ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 p-4 text-center">
-                                <MaterialIcon name="videocam" className="text-3xl text-slate-600 mb-1" />
-                                <span className="text-[10px] font-mono text-slate-400 truncate max-w-full px-2">
-                                  {laneCam.url || "URL не задан"}
-                                </span>
-                              </div>
-                            )}
-
-                            <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/60 backdrop-blur-md rounded text-[9px] font-mono text-white uppercase tracking-wider">
-                              1280×800 • R={laneCam.pin_radius_px || 25}px
-                            </div>
-
-                            {testRes?.elapsed_ms && (
-                              <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/70 backdrop-blur-md rounded text-[9px] font-mono font-bold text-emerald-400">
-                                {testRes.elapsed_ms} мс
-                              </div>
-                            )}
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-900">Дорожка {laneNum}</h4>
+                            <p className="text-[10px] text-slate-500 font-mono truncate max-w-[150px]">
+                              {laneCam.url ? String(laneCam.url).replace(/^https?:\/\//, "").split("/") : "Не задан IP"}
+                            </p>
                           </div>
-
-                          {/* Test results banner if available */}
-                          {testRes && (
-                            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 text-xs space-y-1">
-                              <div className="flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase">
-                                <span>Стоящие кегли:</span>
-                                <span className="text-emerald-600 font-mono font-black">
-                                  {testRes.standing_pins?.length ? testRes.standing_pins.join(", ") : "0 (Страйк)"}
-                                </span>
-                              </div>
-                              <div className="flex justify-between items-center text-[10px] text-slate-400">
-                                <span>Сбиты:</span>
-                                <span>{testRes.fallen_pins?.length ? testRes.fallen_pins.join(", ") : "—"}</span>
-                              </div>
-                            </div>
-                          )}
                         </div>
-
-                        {/* Action buttons */}
-                        <div className="pt-4 border-t border-slate-100 space-y-2 mt-4">
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              onClick={() => setActiveCalibLane(laneNum)}
-                              className="w-full py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
-                            >
-                              <MaterialIcon name="tune" className="text-sm" />
-                              Калибровка
-                            </button>
-
-                            <button
-                              onClick={() => handleTestLaneRecognition(laneNum)}
-                              disabled={isTestingThis}
-                              className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
-                            >
-                              <MaterialIcon name={isTestingThis ? "sync" : "play_arrow"} className={cn("text-sm", isTestingThis && "animate-spin")} />
-                              {isTestingThis ? "Тест..." : "Тест"}
-                            </button>
-                          </div>
-
-                          <button
-                            onClick={() => setActiveBindingLane(laneNum)}
-                            className="w-full py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-colors"
-                          >
-                            <MaterialIcon name="link" className="text-sm" />
-                            Привязать камеру / Изменить URL
-                          </button>
-                        </div>
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0",
+                          laneCam.is_calibrated
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-amber-50 text-amber-700 border border-amber-200"
+                        )}>
+                          <span className={cn("size-1.5 rounded-full", laneCam.is_calibrated ? "bg-emerald-500" : "bg-amber-500")} />
+                          {laneCam.is_calibrated ? "Готова" : "Нет калибр."}
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
+                      
+                      <div className="relative aspect-video bg-slate-900 group">
+                        {testRes?.annotated_image ? (
+                          <img src={testRes.annotated_image} alt={`Дорожка ${laneNum}`} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="absolute inset-0 flex items-center justify-center text-slate-600 text-xs">
+                            Нажмите «Тест» для проверки кадра
+                          </div>
+                        )}
+                        <div className="absolute bottom-2 left-2 px-2 py-1 bg-black/60 backdrop-blur-sm rounded text-[9px] font-mono text-white">
+                          R={laneCam.pin_radius_px || 25}px
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => window.open(`/admin/camera-live?lane=${laneNum}`, "_blank")}
+                          title="Открыть Live-поток камеры"
+                          className="absolute top-2 right-2 px-2 py-0.5 bg-rose-600/90 hover:bg-rose-600 text-white rounded text-[9px] font-black uppercase flex items-center gap-1 shadow opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <MaterialIcon name="live_tv" className="text-[10px]" /> LIVE
+                        </button>
+                        {testRes?.elapsed_ms && (
+                          <div className="absolute top-2 left-2 px-2 py-0.5 bg-blue-600/90 text-white rounded text-[9px] font-mono">
+                            {testRes.elapsed_ms} мс
+                          </div>
+                        )}
+                        {testRes && (
+                          <div className="absolute bottom-2 right-2 px-2 py-1 bg-black/60 backdrop-blur-sm rounded text-[9px] text-white font-mono">
+                            Стоят: {testRes.standing_pins?.length ? `${testRes.standing_pins.length} шт. [${testRes.standing_pins.join(",")}]` : "0 (Страйк)"}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="p-3 grid grid-cols-3 gap-2 bg-slate-50">
+                        <button
+                          type="button"
+                          onClick={() => setActiveCalibLane(laneNum)}
+                          className="py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 shadow-sm transition-colors"
+                        >
+                          <MaterialIcon name="tune" className="text-xs" /> Калибровка
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleTestLaneRecognition(laneNum)}
+                          disabled={isTestingThis}
+                          className="py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1 transition-colors disabled:opacity-50"
+                          title="Проверить распознавание"
+                        >
+                          <MaterialIcon name={isTestingThis ? "sync" : "play_arrow"} className={cn("text-xs", isTestingThis && "animate-spin")} />
+                          {isTestingThis ? "..." : "Тест"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveBindingLane(laneNum)}
+                          className="p-2 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl flex items-center justify-center transition-colors"
+                          title="Настройки подключения и URL камеры"
+                        >
+                          <MaterialIcon name="link" className="text-sm" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </motion.div>
           )}
-
-          {activeSubTab === "bcms" && (
+{activeSubTab === "bcms" && (
             <motion.div 
               key="bcms"
               initial={{ opacity: 0, x: 20 }}
@@ -3101,7 +3014,7 @@ export const EquipmentPanel = ({
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Дорожка</label>
                     <select value={manualLane} onChange={(e) => setManualLane(Number(e.target.value))}
                             className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">
-                      {[1,2,3,4].map(n => <option key={n} value={n}>Дорожка {n}</option>)}
+                      {laneList.map(n => <option key={n} value={n}>Дорожка {n}</option>)}
                     </select>
                   </div>
                   <div className="flex-1 min-w-[180px]">

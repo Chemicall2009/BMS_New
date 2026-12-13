@@ -43,9 +43,9 @@ class SessionManager:
 
         # 2. Transfer state
         # Fields to copy
-        fields = ["mode", "players", "current_player_idx", "current_frame", "ball_in_frame", 
-                  "time_left_min", "duration_min", "game_count_left", "game_count_played", 
-                  "owed_minutes", "tariff", "payment_type", "is_paid"]
+        fields = ["mode", "tone", "players", "current_player_idx", "current_frame", "ball_in_frame",
+                  "standing_pins", "time_left_min", "duration_min", "game_count_left", "game_count_played",
+                  "owed_minutes", "tariff", "payment_type", "is_paid", "started_at", "order_id", "order_history"]
         
         for field in fields:
             to_lane[field] = copy.deepcopy(from_lane[field])
@@ -57,8 +57,9 @@ class SessionManager:
         if from_ip:
             self.udp_sender.power_off(from_ip)
 
-        # 4. Reset old lane
+        # 4. Reset old lane & persist
         self.state_mgr.init_lane(from_id)
+        self.state_mgr._persist()
 
         if self.broadcast_callback:
             await self.broadcast_callback("LANE_TRANSFERRED", {"from": from_id, "to": to_id})

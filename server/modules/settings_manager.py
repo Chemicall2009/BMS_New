@@ -84,7 +84,8 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     },
     "tvSettings": {
         "welcomeScreenEnabled": True,      # WELCOME_SCREEN_V1
-        "welcomeScreenDurationSec": 12,    # WELCOME_SCREEN_V1"themeId": "modern-dark", "resolution": "1920x1080", "scale": 100, "scoreFontScale": 100,
+        "welcomeScreenDurationSec": 12,    # WELCOME_SCREEN_V1
+        "themeId": "modern-dark", "resolution": "1920x1080", "scale": 100, "scoreFontScale": 100,
         "idleCharactersEnabled": True,
         "idleCharactersDelaySec": 30,
         "idleCharactersIntensity": "normal",

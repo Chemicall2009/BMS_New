@@ -19,6 +19,40 @@ function levelOf(line: string): Level {
 export const ServerLogs = ({ logs }: { logs: string[] }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [level, setLevel] = useState<Level>("ALL");
+
+  const [gitModalOpen, setGitModalOpen] = useState(false);
+  const [gitComment, setGitComment] = useState("");
+  const [gitSending, setGitSending] = useState(false);
+  const [gitStatus, setGitStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const handleSendLogsToGit = async () => {
+    if (gitSending) return;
+    setGitSending(true);
+    setGitStatus(null);
+    try {
+      const payloadLines = (typeof filtered !== "undefined" ? filtered : allLogs).slice(-500);
+      const res = await fetch("/api/system/logs/push-git", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          comment: gitComment.trim() || "Отправка логов из админ-панели",
+          lines: payloadLines,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        setGitStatus({ ok: true, text: `Логи отправлены в Git (${data.file || "OK"})` });
+        setGitComment("");
+        setTimeout(() => { setGitModalOpen(false); setGitStatus(null); }, 1800);
+      } else {
+        setGitStatus({ ok: false, text: data?.error || data?.detail || "Не удалось отправить логи в Git" });
+      }
+    } catch (e: any) {
+      setGitStatus({ ok: false, text: e?.message || "Ошибка сети" });
+    } finally {
+      setGitSending(false);
+    }
+  };
   const [query, setQuery] = useState("");
   const [autoScroll, setAutoScroll] = useState(true);
   const [newestFirst, setNewestFirst] = useState(true);

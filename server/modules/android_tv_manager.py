@@ -69,27 +69,18 @@ class AndroidTVManager:
 
 
     async def probe_online(self) -> List[Dict[str, Any]]:
-        """Проверяет доступность привязанных приставок по HTTP :3000/api/state и обновляет last_seen."""
-        import urllib.request
-        for tid, tv in list(self._tvs.items()):
+        """Параллельно проверяет доступность приставок по ADB и статус процесса ru.bowsys.kiosk."""
+        async def _probe_one(tv: Dict[str, Any]):
             ip = (tv.get("ip") or "").strip()
             if not ip:
-                continue
-            try:
-                def _check(target=ip):
-                    with urllib.request.urlopen(f"http://{target}:3000/api/state", timeout=1.2) as r:
-                        return json.loads(r.read().decode("utf-8")) if r.status == 200 else None
-                st = await asyncio.to_thread(_check)
-                if st:
-                    tv["last_seen"] = time.time()
-                    if st.get("deviceRole"):
-                        tv["role"] = str(st["deviceRole"]).upper()
-                    if st.get("currentFps"):
-                        tv["fps"] = int(st["currentFps"])
-                    if st.get("activeSlideTitle"):
-                        tv["active_slide"] = str(st["activeSlideTitle"])
-            except Exception:
-                pass
+                return
+            c = await self.adb_connect(ip)
+            if c.get("ok"):
+                tv["last_seen"] = time.time()
+                pid = await self.adb_shell(ip, "pidof", "ru.bowsys.kiosk", timeout=4)
+                tv["kiosk_running"] = bool(pid.strip())
+
+        await asyncio.gather(*[_probe_one(tv) for tv in list(self._tvs.values())])
         self._save()
         return self.list()
 
@@ -248,7 +239,7 @@ class AndroidTVManager:
         out = (r["out"].decode(errors="replace") + " " + r["err"].decode(errors="replace")).strip()
         if not r["ok"] or "Success" not in out:
             return {"ok": False, "error": out or f"adb install exit {r['rc']}"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         await self.adb_shell(ip, "appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow", timeout=8)
         await self.adb_shell(ip, "dumpsys", "deviceidle", "whitelist", f"+{pkg}", timeout=8)
         await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
@@ -259,7 +250,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         cmds = [
             ("appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow"),
             ("appops", "set", pkg, "RUN_IN_BACKGROUND", "allow"),
@@ -267,8 +258,8 @@ class AndroidTVManager:
             ("dumpsys", "deviceidle", "whitelist", f"+{pkg}"),
             ("am", "set-inactive", pkg, "false"),
             ("pm", "enable", f"{pkg}/.BootReceiver"),
-            ("cmd", "package", "set-home-activity", f"{pkg}/com.example.MainActivity"),
-            ("pm", "set-home-activity", f"{pkg}/com.example.MainActivity"),
+            ("cmd", "package", "set-home-activity", f"{pkg}/ru.bowsys.kiosk.MainActivity"),
+            ("pm", "set-home-activity", f"{pkg}/ru.bowsys.kiosk.MainActivity"),
             ("monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"),
         ]
         results = []
@@ -282,7 +273,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         cmds = [
             # 1. Отключаем системные анимации для мгновенного отклика WebView
             ("settings", "put", "global", "window_animation_scale", "0"),
@@ -308,19 +299,11 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         await self.adb_shell(ip, "appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow", timeout=8)
         await self.adb_shell(ip, "dumpsys", "deviceidle", "whitelist", f"+{pkg}", timeout=8)
         out = await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
         return {"ok": True, "msg": "Киоск запущен", "out": out}
-
-    async def reboot(self, ip: str) -> Dict[str, Any]:
-        """Перезагрузка приставки через ADB."""
-        c = await self.adb_connect(ip)
-        if not c.get("ok"):
-            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        r = await self._run(ADB, "-s", f"{ip}:5555", "reboot", timeout=10)
-        return {"ok": r["ok"], "msg": "reboot sent" if r["ok"] else "reboot failed"}
 
     async def _run(self, *args, timeout: int = 15) -> Dict[str, Any]:
         try:
@@ -407,8 +390,8 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": http_ok, "out": "http_ok" if http_ok else (c.get("out") or c.get("err") or "adb fail")}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
-        out = await self.adb_shell(ip, "am", "start", "-n", f"{pkg}/com.example.MainActivity", "-a", "android.intent.action.VIEW", "-d", url, "--es", "url", url, "--es", "title", slide_title, "--ez", "useProxy", "false", timeout=10)
+        pkg = "ru.bowsys.kiosk"
+        out = await self.adb_shell(ip, "am", "start", "-n", f"{pkg}/ru.bowsys.kiosk.MainActivity", "-a", "android.intent.action.VIEW", "-d", url, "--es", "url", url, "--es", "title", slide_title, "--ez", "useProxy", "false", timeout=10)
         return {"ok": http_ok or (bool(out) and "Error" not in out), "out": out}
 
     async def keyevent(self, ip: str, key: str) -> Dict[str, Any]:
@@ -556,7 +539,7 @@ class AndroidTVManager:
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
 
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=8)
         await asyncio.sleep(1.0)
 
@@ -641,7 +624,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         raw_ds = await self.adb_shell(ip, f"run-as {pkg} cat files/datastore/kiosk_player_pro_prefs.preferences_pb 2>/dev/null | strings || true", timeout=10)
         raw_log = await self.adb_shell(ip, "logcat -d -t 400 | grep -iE 'benchmark|recommended|fps|kiosk' | tail -n 60 || true", timeout=8)
         model = await self.getprop(ip, "ro.product.model")
@@ -700,7 +683,7 @@ class AndroidTVManager:
         """Остановить киоск (am force-stop)."""
         c = await self.adb_connect(ip)
         if not c.get("ok"): return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        await self.adb_shell(ip, "am", "force-stop", "com.aistudio.kioskplayerpro.vxqrmk", timeout=8)
+        await self.adb_shell(ip, "am", "force-stop", "ru.bowsys.kiosk", timeout=8)
         return {"ok": True, "msg": "Киоск остановлен"}
 
 
@@ -712,7 +695,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         model = await self.getprop(ip, "ro.product.model")
         android_ver = await self.getprop(ip, "ro.build.version.release")
         sdk = await self.getprop(ip, "ro.build.version.sdk")
@@ -771,7 +754,7 @@ class AndroidTVManager:
         """6-уровневый стресс-тест на приставке + диагностика."""
         diag = await self.run_diagnostics(ip, server_ip=server_ip)
         if not diag.get("ok"): return diag
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = "ru.bowsys.kiosk"
         await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=8)
         await asyncio.sleep(0.8)
         import urllib.request

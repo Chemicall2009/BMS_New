@@ -126,7 +126,11 @@ class MainActivity : Activity() {
             showCrashOverlay(previousCrashLog)
         }
 
-        if (!Config.isConfigured(this)) {
+        val incomingUrl = intent?.dataString ?: intent?.getStringExtra("url")
+        if (!incomingUrl.isNullOrBlank()) {
+            handleIncomingIntent(intent)
+            startHeartbeat()
+        } else if (!Config.isConfigured(this)) {
             showSettings(firstRun = true)
         } else {
             setupOverlay.visibility = View.GONE
@@ -606,7 +610,8 @@ class MainActivity : Activity() {
             } catch (_: Throwable) {
             }
         }
-        settings.cacheMode = WebSettings.LOAD_DEFAULT
+        settings.cacheMode = WebSettings.LOAD_NO_CACHE
+        wv.setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
         wv.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -936,6 +941,36 @@ class MainActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemUI()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        try {
+            val rawUrl = intent?.dataString?.trim()
+                ?: intent?.getStringExtra("url")?.trim()
+                ?: return
+            if (rawUrl.isEmpty()) return
+            val laneMatch = Regex("/tv/(\\d+)").find(rawUrl)
+            val laneNum = laneMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+            if (laneNum != null) {
+                Config.updateLane(this, laneNum)
+            }
+            val uri = Uri.parse(rawUrl)
+            if (uri.scheme != null && uri.host != null) {
+                val base = "${uri.scheme}://${uri.host}${if (uri.port != -1) ":${uri.port}" else ""}"
+                val cfg = Config.load(this)
+                Config.save(this, base, laneNum ?: cfg.laneId, cfg.tvId, cfg.autoStart)
+            }
+            setupOverlay.visibility = View.GONE
+            hideErrorOverlay()
+            loadUrlInWebView(rawUrl)
+        } catch (_: Throwable) {
         }
     }
 

@@ -60,7 +60,7 @@ object HttpClient {
             val heartbeatUrl = "$baseUrl/api/android-tv/heartbeat"
             val androidRelease = Build.VERSION.RELEASE ?: "unknown"
             val deviceModel = Build.MODEL ?: "AndroidTV"
-            val userAgent = "BoWSysKiosk/1.4 (Android $androidRelease; $deviceModel)"
+            val userAgent = "BoWSysKiosk/${BuildConfig.VERSION_NAME} (Android $androidRelease; $deviceModel)"
 
             val payload = JSONObject().apply {
                 put("tv_id", config.tvId)
@@ -69,6 +69,7 @@ object HttpClient {
                 put("ua", userAgent)
                 put("model", deviceModel)
                 put("android", androidRelease)
+                put("role", "SLAVE")
             }
 
             val body = payload.toString().toRequestBody(JSON_MEDIA_TYPE)

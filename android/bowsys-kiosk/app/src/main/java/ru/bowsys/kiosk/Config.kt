@@ -20,7 +20,7 @@ object Config {
     const val KEY_AUTO_START = "auto_start"
     const val KEY_LAST_CRASH_LOG = "last_crash_log"
 
-    const val DEFAULT_SERVER_URL = "http://192.168.2.134:3000"
+    const val DEFAULT_SERVER_URL = "http://192.168.2.20:3000"
     const val DEFAULT_LANE_ID = 1
     const val MIN_LANE_ID = 1
     const val MAX_LANE_ID = 12

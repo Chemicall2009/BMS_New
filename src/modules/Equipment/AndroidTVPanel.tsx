@@ -256,17 +256,19 @@ export function AndroidTVPanel() {
     const lvl = Math.max(1, Math.min(6, overrideLevel ?? report.recommended_quality ?? 3));
     const q = Math.max(1, Math.min(6, lvl));
     const res = q <= 2 ? "1280x720" : (report.recommended_resolution || "1920x1080");
-    const targetUrl = `${serverOrigin}/tv/${lane}?kiosk=1&quality=${q}&res=${res}`;
+    const url = `${serverOrigin}/tv/${lane}?kiosk=1&quality=${q}&res=${res}`;
     try {
-      await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/bind`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lane, name: tv.name, ip: tv.ip, gpu_level: q }),
-      }).catch(() => {});
+      if (tv.ip) {
+        await fetch(`http://${tv.ip}:3000/api/command`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "applyBenchmarkLevel", level: lvl }),
+        }).catch(() => {});
+      }
       await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/command`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cmd: "open_url", ip: tv.ip, url: targetUrl }),
+        body: JSON.stringify({ cmd: "open_url", ip: tv.ip, url }),
       });
-      setMsg(`✅ ${tv.name}: Уровень ${lvl} (GPU ${q}, ${res}) применён к Дорожке ${lane}`);
+      setMsg(`✅ ${tv.name}: Уровень ${lvl} (GPU ${q}, ${res}) → Дорожка ${lane}`);
       setBenchReport(null);
       load();
     } catch (e: any) { setMsg(`❌ Применение: ${e.message}`); }

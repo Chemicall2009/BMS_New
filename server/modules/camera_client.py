@@ -976,16 +976,39 @@ class CameraClient:
             "pin_count": len(ev["standing_pins"]),
         }
 
-    def get_reference_status(self, lane_id: Any) -> Dict[str, Any]:
-        """Возвращает статус эталонного снимка для страницы калибровки."""
-        import os
+    def _reference_path(self, lane_id: Any, ref_type: str) -> str:
         key = self._canonical_lane_key(lane_id)
-        ref_candidates = [
-            os.path.join(self.data_dir, f"lane{key}_reference.jpg"),
-            os.path.join("data", f"lane{key}_reference.jpg"),
-            os.path.join("server", "data", f"lane{key}_reference.jpg"),
-        ]
-        for c in ref_candidates:
-            if os.path.exists(c):
-                return {"exists": True, "path": c, "lane_id": str(lane_id)}
-        return {"exists": False, "path": None, "lane_id": str(lane_id)}
+        safe_type = "empty" if ref_type == "empty" else "full"
+        return os.path.join(self.data_dir, f"lane{key}_ref_{safe_type}.jpg")
+
+    async def save_reference(self, lane_id: Any, ref_type: str) -> Dict[str, Any]:
+        if ref_type not in ("empty", "full"):
+            return {"ok": False, "error": "ref_type must be 'empty' or 'full'"}
+        url = self.get_lane_url(lane_id)
+        frame, err = await self._fetch_frame_with_error(url, lane_id=lane_id, use_cache=False)
+        if frame is None:
+            return {"ok": False, "error": err or "Не удалось получить живой кадр с камеры"}
+        path = self._reference_path(lane_id, ref_type)
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        ok, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+        if not ok:
+            return {"ok": False, "error": "Ошибка кодирования JPEG"}
+        data = buf.tobytes()
+        with open(path, "wb") as f:
+            f.write(data)
+        logger.info("[Camera] Saved %s reference for lane %s -> %s (%d bytes)", ref_type, lane_id, path, len(data))
+        return {"ok": True, "lane_id": str(lane_id), "ref_type": ref_type, "path": path, "size": len(data)}
+
+    def get_reference_status(self, lane_id: Any) -> Dict[str, Any]:
+        """Возвращает статус эталонов empty (0 кеглей) и full (10 кеглей)."""
+        p_empty = self._reference_path(lane_id, "empty")
+        p_full = self._reference_path(lane_id, "full")
+        ex_empty = os.path.exists(p_empty)
+        ex_full = os.path.exists(p_full)
+        return {
+            "lane_id": str(lane_id),
+            "exists": ex_empty or ex_full,
+            "empty": {"exists": ex_empty, "path": p_empty if ex_empty else None},
+            "full": {"exists": ex_full, "path": p_full if ex_full else None},
+        }
+

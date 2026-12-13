@@ -4984,23 +4984,6 @@ def create_app(
         await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
         return {"success": True, "lane": _lane_camel(lane)}
 
-    @app.post("/api/lanes/{lane_id}/split")
-    async def lane_split_roster(lane_id: int, payload: Dict[str, Any] = Body(default={})):
-        """Перенос выбранных игроков на свободную или занятую дорожку."""
-        to_id = int(payload.get("to_lane_id", 0))
-        indices = payload.get("player_indices") or []
-        if not to_id or not indices:
-            raise HTTPException(400, "to_lane_id and player_indices required")
-        sm = globals().get("session_mgr") or locals().get("session_mgr")
-        if sm is None:
-            raise HTTPException(500, "session_mgr not available")
-        ok = await sm.split_roster(lane_id, to_id, [int(i) for i in indices])
-        if not ok:
-            raise HTTPException(400, "Split failed (source empty onto busy target, or invalid lanes)")
-        for lid in (lane_id, to_id):
-            ln = state_mgr.lanes.get(lid)
-            if ln: await ws_hub.broadcast("STATUS", _lane_payload(lid, ln))
-        return {"success": True, "moved": len(indices), "from": lane_id, "to": to_id}
     # === /ROSTER_API_V2 ===
 
     @app.delete("/api/lanes/{lane_id}/players/{player_idx}")
@@ -5289,7 +5272,7 @@ def create_app(
     @app.post("/api/firmware/compile")
     async def api_firmware_compile():
         """Сборка прошивки FBox7 из исходников на сервере."""
-        fm = globals().get("firmware_mgr")
+        fm = getattr(app.state, "fw_mgr", None)
         if fm is None:
             raise HTTPException(500, "firmware_mgr not available")
         res = await fm.compile_from_source()

@@ -293,7 +293,8 @@ export const CameraBindingModal: React.FC<CameraBindingModalProps> = ({
               >
                 <option value="auto">Auto (Рекомендуется)</option>
                 <option value="digest">Digest Auth</option>
-                <option value="basic">Basic Auth</option>              </select>
+                <option value="basic">Basic Auth</option>
+                <option value="none">Без пароля (None)</option>              </select>
             </div>
           </div>
 

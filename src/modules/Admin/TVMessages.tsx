@@ -65,7 +65,7 @@ export const TVMessages: React.FC = () => {
   };
   useEffect(() => { loadHistory(); const t = setInterval(loadHistory, 5000); return () => clearInterval(t); }, []);
 
-  const preset = kind === "text" ? TEXT_PRESETS : kind === "animation" ? ANIM_PRESETS : EMOJI_PRESETS;
+  const preset = kind === "text" ? TEXT_PRESETS : kind === "sticker" ? STICKER_PRESETS : kind === "animation" ? ANIM_PRESETS : EMOJI_PRESETS;
 
   return (
     <div className="p-6 space-y-4 text-slate-200">
@@ -87,7 +87,7 @@ export const TVMessages: React.FC = () => {
           <h3 className="text-lg font-bold uppercase tracking-widest text-violet-300">Тип / Стиль</h3>
           <div className="flex flex-wrap gap-2">
             {KINDS.map(k => (
-              <button key={k} onClick={() => { setKind(k); setContent(k === "text" ? TEXT_PRESETS[0] : k === "animation" ? ANIM_PRESETS[0] : EMOJI_PRESETS[0]); }}
+              <button key={k} onClick={() => { setKind(k); setContent(k === "text" ? TEXT_PRESETS[0] : k === "sticker" ? STICKER_PRESETS[0] : k === "animation" ? ANIM_PRESETS[0] : EMOJI_PRESETS[0]); }}
                 className={`px-3 py-1.5 rounded font-bold uppercase text-sm ${kind === k ? "bg-violet-600" : "bg-slate-700 hover:bg-slate-600"}`}>{k}</button>
             ))}
           </div>

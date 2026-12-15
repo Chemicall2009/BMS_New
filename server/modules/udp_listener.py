@@ -240,5 +240,6 @@ async def start_udp_listener(
     transport, protocol = await loop.create_datagram_endpoint(
         lambda: BoWSysUDPProtocol(registry_mgr, shot_controller, loop),
         local_addr=(host, port),
+        allow_broadcast=True,
     )
     return transport, protocol

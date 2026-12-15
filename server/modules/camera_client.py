@@ -600,7 +600,9 @@ class CameraClient:
                         p_cur = blur_cur[y1:y2, x1:x2][pin_submask].astype(np.float32)
                         p_emp = blur_emp[y1:y2, x1:x2][pin_submask].astype(np.float32)
                         p_ful = blur_ful[y1:y2, x1:x2][pin_submask].astype(np.float32)
-                        d_emp = float(np.mean(np.abs(p_cur - p_emp)))
+                        if p_cur.ndim == 1 and p_emp.ndim == 2: p_emp = np.mean(p_emp, axis=1)
+                        elif p_cur.ndim == 2 and p_emp.ndim == 1: p_cur = np.mean(p_cur, axis=1)
+                        d_emp = 0.0 if p_cur.shape != p_emp.shape else float(np.mean(np.abs(p_cur.astype(np.float32) - p_emp.astype(np.float32))))
                         d_ful = float(np.mean(np.abs(p_cur - p_ful)))
                         denom = d_emp + d_ful
                         ratio = (d_emp / denom) if denom > 6.0 else 0.0

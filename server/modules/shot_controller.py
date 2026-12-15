@@ -1153,7 +1153,7 @@ class ShotController:
             standing_pins = await self.camera_client.get_standing_pins(lane_id)
 
         if standing_pins is None:
-            logger.warning("Lane %d: Camera detection returned None — guard stays down", lane_id)
+            logger.warning("Lane %d: Camera detection returned None — releasing guard safely to protect AMF chassis", lane_id)
             await self._notify("CAMERA_FAILED", {"lane_id": lane_id, "message": "Camera detection failed, enter pins manually"})
             lane["_shot_now_processing"] = False
             lane["_shot_processing"] = False

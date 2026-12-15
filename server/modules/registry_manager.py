@@ -163,6 +163,16 @@ class RegistryManager:
         except Exception as e:
             logger.error("Failed to save registry.json to %s: %s", path, e)
 
+    def unblacklist(self, ip: str = '', mac: str = ''):
+        bl = getattr(self, 'blacklist', None)
+        if isinstance(bl, (list, set)):
+            clean_mac = (mac or '').replace(':', '').upper()
+            new_bl = [x for x in bl if (not ip or ip not in str(x)) and (not clean_mac or clean_mac not in str(x).replace(':', '').upper())]
+            if isinstance(bl, set):
+                bl.clear(); bl.update(new_bl)
+            else:
+                self.blacklist[:] = new_bl
+
     def update_device(self, device_key: str, **kwargs):
         """Manually update or create a device entry (e.g. for binding)."""
         normalized_key = device_key

@@ -7,7 +7,7 @@
 // ИДЕНТИФИКАЦИЯ УСТРОЙСТВА
 // =============================================================================
 #define LANE_ID_DEFAULT     "unbound"   
-#define FW_VERSION          "6.5.11"    
+#define FW_VERSION          "7.0.0"    
 #define OTA_HOST            "amf-fbox-04"
 #define AP_SSID             "AMF-FBox-04"
 #define AP_PASS             "bowling123"

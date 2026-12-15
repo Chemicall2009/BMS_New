@@ -669,8 +669,6 @@ export function AdsPasteModal({
 
     setFileError(""); setBulkAds([]);
 
-    const maxBytes = 2 * 1024 * 1024;
-
     const isVideoFile = /\.(mp4|avi|webm)$/i.test(file.name);
     const maxMb = isVideoFile ? 150 : 5;
     if (file.size > maxMb * 1024 * 1024) {

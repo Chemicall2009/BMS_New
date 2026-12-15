@@ -238,7 +238,7 @@ async def fbox_reconcile_loop(
                     synced_fingerprints.pop(key, None)
                     continue
 
-                uptime = int(dev.get("uptimeSec") or dev.get("up") or 0)
+                uptime = int(dev.get("uptime_s") or dev.get("uptimeSec") or dev.get("up") or 0)
                 prev_fp = synced_fingerprints.get(key)
 
                 # Если устройство новое, изменилась конфигурация или FBox перезагрузился (uptime < 45s после предыдущего синка)

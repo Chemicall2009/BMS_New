@@ -560,7 +560,7 @@ export default function App() {
           onClose={() => setPinModalOpen(false)}
         />
       )}
-      <VersionBadge />
+      <VersionBadge onOpenSystem={() => navigate("/admin/system")} />
       <div className="fixed bottom-4 right-4 z-[300] space-y-2 w-80">
         {toasts.map(t => (
           <div key={t.id} className={cn("rounded-xl px-4 py-3 text-sm font-bold shadow-lg border",
@@ -660,6 +660,7 @@ export default function App() {
           })}
 
           <p className={cn("px-3 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400", !(!sidebarCollapsed || isMobile) && "hidden")}>ТВ, Реклама и Медиа</p>
+          {hasPerm("manageTvAds") && (
           <button
             onClick={() => {
               if (window.location.pathname !== "/admin") history.pushState({}, "", "/admin");
@@ -676,7 +677,8 @@ export default function App() {
             <MaterialIcon name="auto_awesome" className="text-[19px] shrink-0" />
             {(!sidebarCollapsed || isMobile) && <span className="font-bold text-[13px] truncate">Конструктор рекламы</span>}
           </button>
-          {[
+          )}
+          {hasPerm("manageTvAds") && [
             { id: "tv-messages", icon: "live_tv",  label: "Сообщения на ТВ" },
             { id: "messages",    icon: "campaign", label: "Объявления и рекорды" },
           ].map(item => {

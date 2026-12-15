@@ -443,21 +443,25 @@ bool startHalfCycle(uint32_t halfMs) {
     return startSequence(PIN_CYC, HALF_CYC_CYC_MS, HALF_CYC_GAP_MS, PIN_1_2, durHalf);
 }
 uint32_t _lampOffAt = 0, _mod12OffAt = 0;
+uint32_t _lastCycleAt = 0;
+bool _modSentThisCycle = false;
 bool startStrikePulse(uint32_t lampMs) {
     if (_seq.active) return false;
+    if (_modSentThisCycle && (millis() - _lastCycleAt) < 9000) { queueUdp("MOD_DUP_BLOCKED"); return false; }
     if (isRelayOn(PIN_CYC)) { relaySet(1, false, 0); broadcastRelayState(1); }
     if (!pinWrite(PIN_LAMP, true)) return false;
     uint32_t dur = lampMs ? lampMs : STRIKE_LAMP_MS;
     if (dur < 50) dur = 50; if (dur > RELAY_MAX_PULSE_MS) dur = RELAY_MAX_PULSE_MS;
-    _lampOffAt = millis() + dur; return true;
+    _lampOffAt = millis() + dur; _modSentThisCycle = true; return true;
 }
 bool startMod12(uint32_t durMs) {
     if (_seq.active) return false;
+    if (_modSentThisCycle && (millis() - _lastCycleAt) < 9000) { queueUdp("MOD_DUP_BLOCKED"); return false; }
     if (isRelayOn(PIN_CYC)) { relaySet(1, false, 0); broadcastRelayState(1); }
     if (!pinWrite(PIN_1_2, true)) return false;
     uint32_t dur = durMs ? durMs : HALF_CYC_HALF_MS;
     if (dur < 100) dur = 100; if (dur > RELAY_MAX_PULSE_MS) dur = RELAY_MAX_PULSE_MS;
-    _mod12OffAt = millis() + dur; return true;
+    _mod12OffAt = millis() + dur; _modSentThisCycle = true; return true;
 }
 
 // ---------- Broadcasts ----------
@@ -684,7 +688,7 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
         if (_foulCycAt != 0 && (millis() - _foulCycAt) < _foulLockMs) return;
         if (_seq.active) return;
         uint32_t dur = (param > 0 && param <= (long)RELAY_MAX_PULSE_MS) ? (uint32_t)param : DEF_CYC_MS;
-        if (relaySet(1, true, dur)) { broadcastRelayState(1); queueUdp("CYC_PULSE"); markActivity(); if (shotState == SHOT_READY) { shotState = SHOT_IDLE; broadcastShot(); } }
+        if (relaySet(1, true, dur)) { _lastCycleAt = millis(); _modSentThisCycle = false; broadcastRelayState(1); queueUdp("CYC_PULSE"); markActivity(); if (shotState == SHOT_READY) { shotState = SHOT_IDLE; broadcastShot(); } }
     }
     else if (strcmp(buf, "HALF_CYCLE") == 0) {
         if (_foulCycAt != 0 && (millis() - _foulCycAt) < _foulLockMs) return;
@@ -863,7 +867,7 @@ String htmlEscape(const String & s) { String r = s; r.replace("&", "&amp;"); r.r
 const char CONFIG_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMF F-Box Setup</title><style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;margin:20px}h2{color:#569cd6}h3{color:#4ec9b0;margin-top:24px}label{display:block;margin:10px 0 4px}input{width:280px;padding:8px;background:#2d2d2d;color:#fff;border:1px solid #444;border-radius:3px}button{background:#0e639c;color:#fff;border:none;padding:8px 18px;margin-top:12px;cursor:pointer;font-family:inherit;border-radius:3px}.msg{margin-top:12px;color:#4ec9b0}.warn{color:#ce9178;font-size:12px}code{color:#ce9178}table{border-collapse:collapse}td{padding:3px 10px;font-size:12px}</style></head><body>
-<h2>AMF F-Box v6.5.11 - Configuration</h2>
+<h2>AMF F-Box v7.0.0 - Configuration</h2>
 <h3>Lane</h3><form action="/save_lane" method="POST"><label>Lane ID:</label><input type="text" name="lane_id" value="%LANE_ID%" placeholder="lane1" required maxlength="23"><button type="submit">Save &amp; Reboot</button></form>
 <h3>Server</h3><form action="/save" method="POST"><label>Server IP:</label><input type="text" name="ip" value="%SERVER_IP%" placeholder="192.168.1.100" required><button type="submit">Save &amp; Reboot</button></form>
 <h3>Static IP (optional)</h3><form action="/save_static" method="POST"><label>Board IP:</label> <input type="text" name="static_ip" value="%STATIC_IP%" placeholder="192.168.1.101"><label>Gateway:</label> <input type="text" name="gateway" value="%GATEWAY%" placeholder="192.168.1.1"><label>Subnet:</label> <input type="text" name="subnet" value="%SUBNET%" placeholder="255.255.255.0"><button type="submit">Save &amp; Reboot</button></form>

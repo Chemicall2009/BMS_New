@@ -174,6 +174,7 @@ class RegistryManager:
                 self.blacklist[:] = new_bl
 
     def update_device(self, device_key: str, **kwargs):
+        self.unblacklist(str(kwargs.get('ip') or kwargs.get('ip_address') or ''), str(kwargs.get('mac') or ''))
         """Manually update or create a device entry (e.g. for binding)."""
         normalized_key = device_key
         if not device_key.startswith("fbox_"):

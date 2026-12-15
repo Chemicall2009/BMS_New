@@ -303,9 +303,9 @@ const THEME_PREVIEWS: Record<string, { bg: string; emoji: string }> = {
   "cosmic":         { bg: "linear-gradient(135deg, #020617 0%, #4c1d95 100%)", emoji: "🚀" },
   "ocean":          { bg: "linear-gradient(135deg, #083344 0%, #22d3ee 100%)", emoji: "🌊" },
   "cyber-neon":     { bg: "linear-gradient(135deg, #050818 0%, #22d3ee 100%)", emoji: "🤖" },
-  "diamond-bloom":{cat:"classic",genre:"Гламур",style:"Бриллианты"},
+  "diamond-bloom":  { bg: "linear-gradient(135deg, #1e1b4b 0%, #ec4899 55%, #f472b6 100%)", emoji: "💎" },
   "royal-gold":     { bg: "linear-gradient(135deg, #0b0805 0%, #fbbf24 100%)", emoji: "👑" },
-  "kids-pop-ultra-v2": { cat: "kids", genre: "Поп-арт / Единороги v2", style: "Конфетти ULTRA" },
+  "kids-pop-ultra-v2": { bg: "linear-gradient(135deg, #f472b6 0%, #fde047 55%, #38bdf8 100%)", emoji: "🦄" },
   "kids-pop":       { bg: "linear-gradient(135deg, #f9a8d4 0%, #fde047 100%)", emoji: "🦄" },
   "matrix-green":   { bg: "linear-gradient(135deg, #000 0%, #16a34a 100%)", emoji: "💊" },
   "cartoon-modern": { bg: "linear-gradient(135deg, #fb923c 0%, #f43f5e 100%)", emoji: "🎭" },
@@ -3661,7 +3661,7 @@ export const AdminPanel = ({
             <h3 className="text-lg font-black uppercase italic text-slate-900">Режим 18+</h3>
             <p className="text-xs text-slate-500 mt-1">Включает нецензурную лексику и грубые шутки на ТВ-панели. Для включения введите пароль.</p>
             <input
-              type="password"
+              type="text" autoComplete="off" style={{ WebkitTextSecurity: "disc" } as any}
               value={adultPwd}
               onChange={(e) => setAdultPwd(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") confirmAdultGate(); }}

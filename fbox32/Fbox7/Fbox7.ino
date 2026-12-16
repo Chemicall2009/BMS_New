@@ -781,7 +781,7 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
         uint32_t dur = (param > 0 && param <= (long)RELAY_MAX_PULSE_MS) ? (uint32_t)param : 0;
         if (startMod12(dur)) { queueUdp("MOD_1_2_SENT"); markActivity(); }
     }
-    else if (strcmp(buf, "SHOT_ACK") == 0) { if (shotState == SHOT_READY) { shotState = SHOT_IDLE; broadcastShot(); queueUdp("SHOT_ACKED"); } }
+    else if (strcmp(buf, "SHOT_ACK") == 0) { markActivity(); if (shotState == SHOT_READY) { shotState = SHOT_IDLE; broadcastShot(); queueUdp("SHOT_ACKED"); } }
     else if (strcmp(buf, "RESET") == 0) {
         for (int i = 0; i < 3; i++) { relaySet(i, false, 0); broadcastRelayState(i); }
         pinWrite(PIN_LAMP, false); _lampOffAt = 0; _mod12OffAt = 0;
@@ -867,7 +867,7 @@ String htmlEscape(const String & s) { String r = s; r.replace("&", "&amp;"); r.r
 const char CONFIG_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMF F-Box Setup</title><style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;margin:20px}h2{color:#569cd6}h3{color:#4ec9b0;margin-top:24px}label{display:block;margin:10px 0 4px}input{width:280px;padding:8px;background:#2d2d2d;color:#fff;border:1px solid #444;border-radius:3px}button{background:#0e639c;color:#fff;border:none;padding:8px 18px;margin-top:12px;cursor:pointer;font-family:inherit;border-radius:3px}.msg{margin-top:12px;color:#4ec9b0}.warn{color:#ce9178;font-size:12px}code{color:#ce9178}table{border-collapse:collapse}td{padding:3px 10px;font-size:12px}</style></head><body>
-<h2>AMF F-Box v7.0.0 - Configuration</h2>
+<h2>AMF F-Box v7.0.1 - Configuration</h2>
 <h3>Lane</h3><form action="/save_lane" method="POST"><label>Lane ID:</label><input type="text" name="lane_id" value="%LANE_ID%" placeholder="lane1" required maxlength="23"><button type="submit">Save &amp; Reboot</button></form>
 <h3>Server</h3><form action="/save" method="POST"><label>Server IP:</label><input type="text" name="ip" value="%SERVER_IP%" placeholder="192.168.1.100" required><button type="submit">Save &amp; Reboot</button></form>
 <h3>Static IP (optional)</h3><form action="/save_static" method="POST"><label>Board IP:</label> <input type="text" name="static_ip" value="%STATIC_IP%" placeholder="192.168.1.101"><label>Gateway:</label> <input type="text" name="gateway" value="%GATEWAY%" placeholder="192.168.1.1"><label>Subnet:</label> <input type="text" name="subnet" value="%SUBNET%" placeholder="255.255.255.0"><button type="submit">Save &amp; Reboot</button></form>
@@ -1081,7 +1081,11 @@ void loop() {
     if (_mod12OffAt && (int32_t)(now - _mod12OffAt) >= 0) { pinWrite(PIN_1_2, false); _mod12OffAt = 0; }
     tickSeq();
 
-    if (relays[0].on && (now - lastActivityMs > _idleTimeoutMs)) {
+    bool _busyCycle = (shotState != SHOT_IDLE) || _seq.active || relays[1].on || relays[2].on || _lampOffAt != 0 || _mod12OffAt != 0;
+    if (_busyCycle && relays[0].on) {
+        lastActivityMs = now;
+    }
+    if (relays[0].on && !_busyCycle && (now - lastActivityMs > _idleTimeoutMs)) {
         relaySet(0, false, 0); broadcastRelayState(0);
         char _evt[48]; snprintf(_evt, sizeof(_evt), "PWR_TIMEOUT:timeout_s=%lu", (unsigned long)(_idleTimeoutMs / 1000UL));
         queueUdp(_evt); _wasSleeping = true;

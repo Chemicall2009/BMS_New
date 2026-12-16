@@ -3025,7 +3025,10 @@ React.useEffect(() => {
       {
         const resolvedTone = eb?.payload?.tone || (lane as any)?.tone || "standard";
         const plList = Array.isArray(lane?.players) ? lane.players : [];
-        let throwerName = String(eb?.payload?.player_name || eb?.payload?.playerName || eb?.player_name || "").trim();
+        const _lsObj = (lane as any)?.lastShot || (lane as any)?.last_shot || {};
+        let throwerName = String(
+          eb?.payload?.player_name || eb?.payload?.playerName || eb?.player_name || _lsObj?.player_name || _lsObj?.playerName || ""
+        ).trim();
         if (!throwerName && plList.length > 0) {
           const payloadIdx = eb?.payload?.player_index ?? eb?.payload?.playerIndex;
           if (typeof payloadIdx === "number" && plList[payloadIdx]) {
@@ -3049,7 +3052,20 @@ React.useEffect(() => {
             try { (tvSounds as any).welcome?.(activeThemeId); } catch {}
           }
         }
-        setActiveBanner({ type: eb.type, key: bannerKey, tone: resolvedTone, playerName: throwerName });
+        const _bBall = Number(eb?.ball ?? eb?.payload?.ball ?? _lsObj?.ball ?? 0);
+        const _bKnocked = Number(eb?.knocked ?? eb?.payload?.knocked ?? _lsObj?.knocked ?? -1);
+        const _bPrev = Number(eb?.prev_count ?? eb?.payload?.prev_count ?? _lsObj?.prev_count ?? 10);
+        const _bRem = Number(eb?.remaining ?? eb?.payload?.remaining ?? _lsObj?.remaining ?? -1);
+        setActiveBanner({
+          type: eb.type,
+          key: bannerKey,
+          tone: resolvedTone,
+          playerName: throwerName,
+          ball: _bBall,
+          knocked: _bKnocked,
+          prevCount: _bPrev,
+          remaining: _bRem,
+        } as any);
         
         const hold = (() => { try { return new URLSearchParams(window.location.search).has("hold"); } catch { return false; } })();
         const cfgBannerMs = Math.round(Number((settings?.tvSettings as any)?.bannerDurationSec || 3.6) * 1000);
@@ -3683,6 +3699,16 @@ React.useEffect(() => {
         <>
           {isShatterType(activeBanner.type) && tvQuality >= 2 && <Shatter />}
           <EventBanner type={activeBanner.type} laneKey={activeBanner.key} tone={activeBanner.tone || (activeLane as any)?.tone || "standard"} quality={tvQuality} themeId={activeThemeId} playerName={activeBanner.playerName} />
+          {(activeBanner as any)?.knocked >= 0 && (activeBanner as any)?.ball >= 2 && (
+            <div className="mt-2 px-4 py-1.5 rounded-full bg-slate-800/90 border border-slate-600 text-white text-xs font-bold flex items-center gap-2 shadow-lg backdrop-blur-md">
+              <span className="text-blue-400">{(activeBanner as any).ball === 3 ? "3-й бонусный бросок" : "2-й бросок"}</span>
+              <span className="text-slate-300">
+                {(activeBanner as any).remaining === 0 
+                  ? `Добил все ${(activeBanner as any).prevCount} кеглей!` 
+                  : `Сбито ${(activeBanner as any).knocked} из ${(activeBanner as any).prevCount} (осталось ${(activeBanner as any).remaining})`}
+              </span>
+            </div>
+          )}
         </>,
         document.body
       )}
@@ -4215,6 +4241,11 @@ React.useEffect(() => {
                 : "tv-pin-fall-anim opacity-30 scale-75";
               const isStanding = (p: number) => standing.includes(p);
               const remainingCount = (standing || []).length;
+              const _lsFoot = (activeLane as any)?.lastShot || (activeLane as any)?.last_shot || {};
+              const _lsBall = Number(_lsFoot?.ball || 0);
+              const _lsKnocked = typeof _lsFoot?.knocked === "number" ? _lsFoot.knocked : -1;
+              const _lsPrev = Number(_lsFoot?.prev_count || 10);
+              const _lsRem = typeof _lsFoot?.remaining === "number" ? _lsFoot.remaining : remainingCount;
               return (
                 <>
                   <div className="relative w-32 h-24 flex flex-col items-center justify-center py-1 select-none shrink-0">
@@ -4291,6 +4322,18 @@ React.useEffect(() => {
           </div>
           )}
 
+          {_lsBall >= 2 && _lsKnocked >= 0 && (
+            <div className={cn("border rounded-2xl px-3.5 py-2 flex flex-col justify-center", theme.cardBg, theme.cardBorder)}>
+              <div className="text-[10px] font-black uppercase tracking-wider opacity-70">
+                {_lsBall === 3 ? "Бонусный бросок" : "2-й бросок"}
+              </div>
+              <div className={cn("text-sm font-black leading-tight mt-0.5", theme.accentText)}>
+                {_lsRem === 0
+                  ? `Добил все ${_lsPrev} (${_lsKnocked})`
+                  : `Сбито ${_lsKnocked} из ${_lsPrev} · ост. ${_lsRem}`}
+              </div>
+            </div>
+          )}
           {/* Speed Widget */}
           {(settings?.tvSettings as any)?.showSpeed !== false && (
           <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>

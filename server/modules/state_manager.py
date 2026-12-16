@@ -345,7 +345,13 @@ class StateManager:
         # _STANDING_AFTER_FIX_V1: снимок ДО сброса standing_pins
         _standing_after_roll = list(lane.get("standing_pins") or [])
         lane["last_activity_at"] = time.time()
-        player = lane["players"][lane["current_player_idx"]]
+        cur_p_idx = int(lane.get("current_player_idx") or 0)
+        if cur_p_idx < 0 or cur_p_idx >= len(lane["players"]):
+            cur_p_idx = 0
+            lane["current_player_idx"] = 0
+        player = lane["players"][cur_p_idx]
+        lane["last_thrower_name"] = player.get("name", f"Игрок {cur_p_idx + 1}")
+        lane["last_thrower_idx"] = cur_p_idx
         roll_value = 0 if is_foul else min(10, max(0, pins_knocked))
         player["rolls"].append(roll_value)
         if is_foul:
@@ -427,12 +433,23 @@ class StateManager:
                             "rolls preserved until next throw",
                             lane_id, lane.get("mode"), lane.get("time_left_min"))
             else:
-                lane["ball_in_frame"] += 1
-                # FIX: защита от выхода за пределы (10-й фрейм, максимум 3 броска)
-                lane["ball_in_frame"] = min(3, lane["ball_in_frame"])
-                if roll_value == 10 or len(lane.get("standing_pins", [])) == 0:
+                # 10-й фрейм продолжается (переход на 2-й или 3-й бонусный бросок этого же игрока)
+                prev_ball = int(lane.get("ball_in_frame") or 1)
+                lane["ball_in_frame"] = min(3, prev_ball + 1)
+                last_f_rolls = (frames[-1].get("rolls") or []) if frames else []
+                
+                # Сбрасываем пирамиду на 10 свежих кегль только если:
+                # 1) выбит страйк (roll_value == 10)
+                # 2) или на 2-м броске закрыт спэр (сумма 1-го и 2-го броска == 10)
+                # 3) или все 10 кегль сбиты (len(standing_pins) == 0)
+                is_10th_spare = (prev_ball == 2 and len(last_f_rolls) >= 2 and (last_f_rolls[0] + last_f_rolls[1]) == 10)
+                
+                if roll_value == 10 or is_10th_spare or len(lane.get("standing_pins") or []) == 0:
                     lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
                     lane["pinsetter_2nd"] = False
+                else:
+                    # Например: в 10-м фрейме 1-й бросок Страйк (10), 2-й бросок сбил 6 -> на 3-й бросок остаются 4 кегли!
+                    lane["pinsetter_2nd"] = True
 
         # === ORDER_HISTORY_APPEND (v3, robust) ===
         # Добавляет завершённую партию в order_history текущего заказа.

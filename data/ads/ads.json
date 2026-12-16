@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "ads": [
+    {
+      "id": "ad_1796380052_1d7fe2",
+      "name": "ТВОЙ ЛИЧНЫЙ РЕКОРД — НАЧИНАЕТСЯ ",
+      "ad_type": "html",
+      "filename": "ad_1796380052_1d7fe2.html",
+      "mime": "text/html",
+      "kind": "html",
+      "size": 3562,
+      "duration_sec": 10.0,
+      "priority": 2,
+      "enabled": false,
+      "target": "both",
+      "schedule": {
+        "from": "00:00",
+        "to": "23:59",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "css_template": null,
+      "created_at": 1796380052.636258,
+      "updated_at": 1796643888.605771
+    },
+    {
+      "id": "ad_1797183007_5dd0b4",
+      "name": "gemini-omni-1.2-flash_b_Cinematic_3D_animate",
+      "ad_type": "video",
+      "filename": "ad_1797183007_5dd0b4.mp4",
+      "mime": "video/mp4",
+      "kind": "video",
+      "size": 6496871,
+      "duration_sec": 10.0,
+      "priority": 2,
+      "enabled": true,
+      "target": "both",
+      "schedule": {
+        "from": "00:00",
+        "to": "23:59",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "css_template": null,
+      "created_at": 1797183007.3881812,
+      "updated_at": 1797183007.3881814
+    }
+  ]
+}

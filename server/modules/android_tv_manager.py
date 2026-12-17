@@ -802,6 +802,15 @@ class AndroidTVManager:
         }
 
 
+    async def _resolve_pkg(self, ip: str) -> str:
+        out = await self.adb_shell(ip, "pm path ru.bowsys.kiosk 2>/dev/null", timeout=4)
+        if "package:" in out:
+            return "ru.bowsys.kiosk"
+        out2 = await self.adb_shell(ip, "pm path com.aistudio.kioskplayerpro.vxqrmk 2>/dev/null", timeout=4)
+        if "package:" in out2:
+            return "com.aistudio.kioskplayerpro.vxqrmk"
+        return "ru.bowsys.kiosk"
+
     async def run_device_benchmark(self, ip: str, tv_id: str = "") -> Dict[str, Any]:
         """Реальный 6-уровневый графический стресс-тест (q1..q6) + аппаратная диагностика Android TV."""
         c = await self.adb_connect(ip)

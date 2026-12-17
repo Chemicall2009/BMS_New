@@ -3400,6 +3400,14 @@ React.useEffect(() => {
   const speedDisplay = isNaN(speedKmh) ? "24.5" : speedKmh.toFixed(1);
   const speedBarWidth = isNaN(rawSpdCms) ? 50 : Math.min(100, Math.max(10, (rawSpdCms / 1200) * 100));
 
+  const _lsFoot = (activeLane as any)?.lastShot || (activeLane as any)?.last_shot || {};
+  const _lsBall = Number(_lsFoot?.ball || 0);
+  const _lsKnocked = typeof _lsFoot?.knocked === "number" ? _lsFoot.knocked : -1;
+  const _lsPrev = Number(_lsFoot?.prev_count || 10);
+  const _lsRem = typeof _lsFoot?.remaining === "number"
+    ? _lsFoot.remaining
+    : (Array.isArray(activeLane.standingPins) ? activeLane.standingPins.length : 10);
+
   const tvScale = typeof tvSettings?.scale === 'number' && !isNaN(tvSettings.scale) ? tvSettings.scale : 100;
 
   return (
@@ -4241,11 +4249,7 @@ React.useEffect(() => {
                 : "tv-pin-fall-anim opacity-30 scale-75";
               const isStanding = (p: number) => standing.includes(p);
               const remainingCount = (standing || []).length;
-              const _lsFoot = (activeLane as any)?.lastShot || (activeLane as any)?.last_shot || {};
-              const _lsBall = Number(_lsFoot?.ball || 0);
-              const _lsKnocked = typeof _lsFoot?.knocked === "number" ? _lsFoot.knocked : -1;
-              const _lsPrev = Number(_lsFoot?.prev_count || 10);
-              const _lsRem = typeof _lsFoot?.remaining === "number" ? _lsFoot.remaining : remainingCount;
+
               return (
                 <>
                   <div className="relative w-32 h-24 flex flex-col items-center justify-center py-1 select-none shrink-0">

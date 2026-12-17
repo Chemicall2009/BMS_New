@@ -269,7 +269,7 @@ export function AdPlayer({
         key={playing.id}
         src={playing.url || ""}
         autoPlay
-        muted={vol === 0}
+        muted={((adsSettings as any)?.videoSoundEnabled !== undefined ? !(adsSettings as any).videoSoundEnabled : vol === 0)}
         playsInline
         onEnded={finish}
         onError={finish}

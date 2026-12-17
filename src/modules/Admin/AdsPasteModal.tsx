@@ -991,7 +991,36 @@ export function AdsPasteModal({
 
           </div>
 
-          <button onClick={onClose} className="size-9 rounded-xl hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+                        <button
+                type="button"
+                onClick={async () => {
+                  const curOn = (adsSettings as any)?.videoSoundEnabled !== undefined
+                    ? Boolean((adsSettings as any)?.videoSoundEnabled)
+                    : Number((adsSettings as any)?.volume ?? 0) > 0;
+                  const nextOn = !curOn;
+                  const nextVol = nextOn ? (Number((adsSettings as any)?.volume || 0) > 0 ? Number((adsSettings as any)?.volume) : 75) : 0;
+                  const nextSettings = { ...(adsSettings || {}), videoSoundEnabled: nextOn, volume: nextVol };
+                  setAdsSettings(nextSettings);
+                  try {
+                    await fetch("/api/settings/ads", {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(nextSettings),
+                    });
+                  } catch {}
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider border transition flex items-center gap-1.5 ${
+                  ((adsSettings as any)?.videoSoundEnabled !== undefined ? Boolean((adsSettings as any)?.videoSoundEnabled) : Number((adsSettings as any)?.volume ?? 0) > 0)
+                    ? "bg-emerald-600 text-white border-emerald-500 shadow-sm"
+                    : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
+                }`}
+                title="Включить или отключить звук у видеороликов на ТВ-панелях"
+              >
+                {((adsSettings as any)?.videoSoundEnabled !== undefined ? Boolean((adsSettings as any)?.videoSoundEnabled) : Number((adsSettings as any)?.volume ?? 0) > 0)
+                  ? "🔊 Звук видео: ВКЛ"
+                  : "🔇 Звук видео: ВЫКЛ"}
+              </button>
+              <button onClick={onClose} className="size-9 rounded-xl hover:bg-slate-100 text-slate-500 font-bold">✕</button>
 
         </div>
 

@@ -2465,9 +2465,9 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
 
   // Автоочистка кэша WebView и браузера во время простоя (когда дорожка свободна > 10 мин)
   const lastIdleCacheCleanRef = React.useRef<number>(0);
+  const _laneStatusForCache = String((lane as any)?.status || "free");
   React.useEffect(() => {
-    const st = String((lane as any)?.status || "free");
-    const isIdle = st === "free" || st === "finished" || st === "time_expired" || tvMode === "sleep";
+    const isIdle = _laneStatusForCache === "free" || _laneStatusForCache === "finished" || _laneStatusForCache === "time_expired";
     if (!isIdle) return;
     const t = window.setTimeout(() => {
       const now = Date.now();
@@ -2482,7 +2482,7 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
       } catch {}
     }, 10 * 60 * 1000);
     return () => window.clearTimeout(t);
-  }, [(lane as any)?.status, tvMode]);
+  }, [_laneStatusForCache]);
 
 
   const orderRatingSnapshotRef = React.useRef<{ rollsSig: string; bannerKey: string; playerIdx: number } | null>(null);

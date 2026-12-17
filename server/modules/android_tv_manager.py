@@ -575,7 +575,7 @@ class AndroidTVManager:
     async def get_installed_apk_version(self, ip: str) -> str:
         try:
             pkg = await self._resolve_pkg(ip)
-            out = await self.adb_shell(ip, f"dumpsys package {pkg} | grep -m1 versionName=", timeout=5)
+            out = await self.adb_shell(ip, f"dumpsys package {pkg} | grep versionName", timeout=5)
             m = re.search(r"versionName=([^\s]+)", out)
             return m.group(1).strip() if m else ""
         except Exception:

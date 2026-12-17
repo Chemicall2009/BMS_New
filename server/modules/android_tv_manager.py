@@ -581,6 +581,88 @@ class AndroidTVManager:
         except Exception:
             return ""
 
+    async def run_adb_tool(self, ip: str, tool: str, custom_cmd: str = "") -> Dict[str, Any]:
+        """Инженерные ADB-инструменты для управления приставкой из админ-панели."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        pkg = await self._resolve_pkg(ip)
+
+        if tool == "adb_persist":
+            out = await self.adb_shell(
+                ip,
+                "settings put global adb_allowed_connection_time 0; "
+                "settings put global stay_on_while_plugged_in 7; "
+                "settings put global wifi_sleep_policy 2; "
+                "su -c 'setprop persist.adb.tcp.port 5555; setprop persist.adb.notify 0' 2>/dev/null || true; "
+                "echo 'adb_allowed_connection_time='$(settings get global adb_allowed_connection_time)",
+                timeout=8
+            )
+            return {"ok": True, "tool": tool, "output": out.strip() or "ADB доступ зафиксирован навсегда"}
+
+        if tool == "set_kiosk_home":
+            out = await self.adb_shell(
+                ip,
+                f"cmd package set-home-activity {pkg}/com.example.MainActivity 2>&1; "
+                "cmd shortcut get-default-launcher 2>&1",
+                timeout=8
+            )
+            return {"ok": True, "tool": tool, "output": out.strip()}
+
+        if tool == "restore_stock_home":
+            out = await self.adb_shell(
+                ip,
+                "pm enable com.google.android.tvlauncher 2>/dev/null || true; "
+                "cmd package set-home-activity com.google.android.tvlauncher/.MainActivity 2>/dev/null || true; "
+                "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
+                timeout=8
+            )
+            return {"ok": True, "tool": tool, "output": out.strip() or "Открыт стандартный рабочий стол Android"}
+
+        if tool == "open_android_settings":
+            out = await self.adb_shell(ip, "am start -a android.settings.SETTINGS", timeout=6)
+            return {"ok": True, "tool": tool, "output": out.strip() or "Открыты системные настройки Android"}
+
+        if tool == "clear_kiosk_cache":
+            out = await self.adb_shell(
+                ip,
+                f"rm -rf /sdcard/Android/data/{pkg}/cache/* 2>/dev/null || true; "
+                f"am force-stop {pkg}; sleep 1; "
+                f"am start -n {pkg}/com.example.MainActivity",
+                timeout=10
+            )
+            return {"ok": True, "tool": tool, "output": out.strip() or f"Кэш очищен, {pkg} перезапущен"}
+
+        if tool == "deep_inspect":
+            av = await self.get_installed_apk_version(ip)
+            if av:
+                for _tid, _tdev in self._tvs.items():
+                    if _tdev.get("ip") == ip:
+                        _tdev["app_version"] = av
+                self._save()
+            raw = await self.adb_shell(
+                ip,
+                f"echo 'PKG={pkg}'; "
+                f"echo 'APK_VERSION={av or "unknown"}'; "
+                "echo 'ROOT='$(which su 2>/dev/null || echo 'no_root'); "
+                "echo 'ADB_TIMEOUT='$(settings get global adb_allowed_connection_time); "
+                "echo 'LAUNCHER='$(cmd shortcut get-default-launcher 2>/dev/null | tr '\n' ' '); "
+                "echo 'DISPLAY='$(wm size 2>/dev/null | tr '\n' ' '); "
+                "echo 'IP='$(ip -4 addr show | grep 'inet ' | grep -v '127.0.0.1' | awk '{print $2}' | tr '\n' ' '); "
+                "echo 'MEM='$(grep -E 'MemTotal|MemAvailable' /proc/meminfo | tr '\n' ' ')",
+                timeout=8
+            )
+            return {"ok": True, "tool": tool, "app_version": av, "output": raw.strip()}
+
+        if tool == "custom_shell":
+            cmd_clean = (custom_cmd or "").strip()
+            if not cmd_clean:
+                return {"ok": False, "error": "Пустая команда"}
+            out = await self.adb_shell(ip, cmd_clean, timeout=12)
+            return {"ok": True, "tool": tool, "output": out.strip() or "(пустой вывод)"}
+
+        return {"ok": False, "error": f"Неизвестный инструмент: {tool}"}
+
     async def _resolve_pkg(self, ip: str) -> str:
         out = await self.adb_shell(ip, "pm path ru.bowsys.kiosk 2>/dev/null", timeout=4)
         if "package:" in out:

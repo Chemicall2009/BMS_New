@@ -51,6 +51,32 @@ export function AndroidTVPanel() {
   const [msg, setMsg] = useState("");
   const [apkInfo, setApkInfo] = useState<{ exists: boolean; version?: string; notes?: string; size_mb?: number; mtime?: number; versions?: { id: string; version: string; label: string; size_mb: number; url: string }[] } | null>(null);
   const [selectedApkVer, setSelectedApkVer] = useState<string>("v5");
+  const [adbToolsFor, setAdbToolsFor] = useState<any | null>(null);
+  const [adbToolBusy, setAdbToolBusy] = useState<boolean>(false);
+  const [adbToolOutput, setAdbToolOutput] = useState<string>("");
+  const [adbCustomCmd, setAdbCustomCmd] = useState<string>("dumpsys package ru.bowsys.kiosk | grep versionName");
+
+  const runAdbTool = async (tv: any, tool: string, customCmd = "") => {
+    setAdbToolBusy(true);
+    try {
+      const r = await fetch(`/api/android-tv/${tv.id}/adb-tool`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ip: tv.ip, tool, custom_cmd: customCmd }),
+      });
+      const j = await r.json();
+      if (j.ok) {
+        setAdbToolOutput(j.output || "Выполнено успешно");
+        if (j.app_version) load();
+      } else {
+        setAdbToolOutput(`❌ Ошибка: ${j.error || "не удалось выполнить"}`);
+      }
+    } catch (e: any) {
+      setAdbToolOutput(`❌ Сетевая ошибка: ${e?.message || e}`);
+    } finally {
+      setAdbToolBusy(false);
+    }
+  };
   const [showQr, setShowQr] = useState(false);
   const [screenshotFor, setScreenshotFor] = useState<string | null>(null);
   const [openUrlFor, setOpenUrlFor] = useState<TV | null>(null);
@@ -815,6 +841,106 @@ export function AndroidTVPanel() {
     </div>
   );
 
+
+
+      {/* Модальное окно инженерных ADB-инструментов */}
+      {adbToolsFor && (
+        <div className="fixed inset-0 z-[150] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setAdbToolsFor(null)}>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div>
+                <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
+                  🛠 ADB-инструменты: {adbToolsFor.name}
+                </h3>
+                <p className="text-xs text-slate-500 font-mono">{adbToolsFor.ip}:5555</p>
+              </div>
+              <button type="button" onClick={() => setAdbToolsFor(null)} className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕</button>
+            </div>
+            
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              {/* Быстрые инженерные операции */}
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                <button type="button" disabled={adbToolBusy} onClick={() => runAdbTool(adbToolsFor, "deep_inspect")}
+                  className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-left border border-slate-200 disabled:opacity-50 transition">
+                  <div className="font-bold text-xs text-slate-800">🔍 Инспекция системы</div>
+                  <div className="text-[10px] text-slate-500">Версия APK, Root, IP, RAM</div>
+                </button>
+                <button type="button" disabled={adbToolBusy} onClick={() => runAdbTool(adbToolsFor, "adb_persist")}
+                  className="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-left border border-emerald-200 disabled:opacity-50 transition">
+                  <div className="font-bold text-xs text-emerald-900">🔑 Закрепить ADB</div>
+                  <div className="text-[10px] text-emerald-700">Отключить 7-дн. сброс ключа</div>
+                </button>
+                <button type="button" disabled={adbToolBusy} onClick={() => runAdbTool(adbToolsFor, "clear_kiosk_cache")}
+                  className="p-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-left border border-indigo-200 disabled:opacity-50 transition">
+                  <div className="font-bold text-xs text-indigo-900">🧹 Очистить кэш</div>
+                  <div className="text-[10px] text-indigo-700">Сброс кэша + рестарт киоска</div>
+                </button>
+                <button type="button" disabled={adbToolBusy} onClick={() => runAdbTool(adbToolsFor, "set_kiosk_home")}
+                  className="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-left border border-sky-200 disabled:opacity-50 transition">
+                  <div className="font-bold text-xs text-sky-900">🔒 Киоск по умолчанию</div>
+                  <div className="text-[10px] text-sky-700">Назначить Home Launcher</div>
+                </button>
+                <button type="button" disabled={adbToolBusy} onClick={() => runAdbTool(adbToolsFor, "restore_stock_home")}
+                  className="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-left border border-amber-200 disabled:opacity-50 transition">
+                  <div className="font-bold text-xs text-amber-900">🏠 Рабочий стол ТВ</div>
+                  <div className="text-[10px] text-amber-700">Выйти из киоска на лаунчер</div>
+                </button>
+                <button type="button" disabled={adbToolBusy} onClick={() => runAdbTool(adbToolsFor, "open_android_settings")}
+                  className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-left border border-slate-200 disabled:opacity-50 transition">
+                  <div className="font-bold text-xs text-slate-900">⚙️ Настройки Android</div>
+                  <div className="text-[10px] text-slate-700">Открыть Wi-Fi / Дисплей</div>
+                </button>
+              </div>
+
+              {/* Консоль произвольной команды adb shell */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-700 uppercase">Консоль ADB Shell</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={adbCustomCmd}
+                    onChange={(e) => setAdbCustomCmd(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") runAdbTool(adbToolsFor, "custom_shell", adbCustomCmd); }}
+                    placeholder="Например: wm size или getprop ro.product.model"
+                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50 text-slate-900 focus:border-amber-400 outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={adbToolBusy || !adbCustomCmd.trim()}
+                    onClick={() => runAdbTool(adbToolsFor, "custom_shell", adbCustomCmd)}
+                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-black uppercase transition"
+                  >
+                    {adbToolBusy ? "⏳..." : "▶ Выполнить"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: "Версия APK", cmd: "dumpsys package ru.bowsys.kiosk | grep versionName" },
+                    { label: "Разрешение", cmd: "wm size; wm density" },
+                    { label: "Температура", cmd: "cat /sys/class/thermal/thermal_zone0/temp" },
+                    { label: "Память RAM", cmd: "free -m" },
+                    { label: "Сеть IP", cmd: "ip -4 addr show" },
+                  ].map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => { setAdbCustomCmd(p.cmd); runAdbTool(adbToolsFor, "custom_shell", p.cmd); }}
+                      className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold border border-slate-200 transition"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Вывод терминала */}
+              <div className="bg-slate-950 rounded-xl p-3 font-mono text-xs text-emerald-400 min-h-[100px] max-h-[200px] overflow-y-auto whitespace-pre-wrap border border-slate-800">
+                {adbToolBusy ? "⏳ Выполнение команды на приставке..." : (adbToolOutput || "Выберите инструмент или выполните команду...")}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
 
 }

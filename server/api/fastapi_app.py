@@ -5558,6 +5558,18 @@ def create_app(
         from fastapi.responses import FileResponse
         return FileResponse(path=str(target), filename=filename, media_type="application/vnd.android.package-archive")
 
+    @app.post("/api/android-tv/{tv_id}/adb-tool")
+    async def api_android_tv_adb_tool(tv_id: str, payload: Dict[str, Any] = Body(default={})):
+        """Выполнение инженерного ADB-инструмента или shell-команды на приставке из админки."""
+        tv = android_tv_mgr._tvs.get(tv_id) or {}
+        ip = str((payload or {}).get("ip") or tv.get("ip") or "").strip()
+        if not ip:
+            raise HTTPException(400, "Не указан IP приставки")
+        tool = str((payload or {}).get("tool") or "").strip()
+        custom_cmd = str((payload or {}).get("custom_cmd") or "")
+        res = await android_tv_mgr.run_adb_tool(ip, tool, custom_cmd=custom_cmd)
+        return res
+
     @app.get("/api/android-tv/apk-info")
     async def api_android_tv_apk_info():
         apk = Path("dist/downloads/bowsys-kiosk.apk")

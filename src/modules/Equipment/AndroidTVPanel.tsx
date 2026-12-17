@@ -418,75 +418,96 @@ export function AndroidTVPanel() {
           const inf = info[tv.id] || {};
           const isInst = installingId === tv.id || installingId === "ALL";
           return (
-            <div key={tv.id} className={`p-4 rounded-2xl border-2 transition-all ${tv.online ? "border-emerald-200 bg-white shadow-sm" : "border-slate-200 bg-slate-50 opacity-75"}`}>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`size-2.5 rounded-full shrink-0 ${tv.online ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
-                  <span className="text-sm font-black text-slate-900 truncate">{tv.name}</span>
-                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${tv.role === "MASTER" ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}>
-                    {tv.role || "SLAVE"}
-                  </span>
+            <div key={tv.id} className="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition p-4 flex flex-col justify-between gap-3">
+              {/* Верхняя шапка: статус, имя, бейдж APK, дорожка и удаление */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`inline-block size-2.5 rounded-full shrink-0 ${tv.online ? "bg-emerald-500 shadow-[0_0_8px_#10b981]" : "bg-amber-500"}`} />
+                    <h4 className="font-black text-base text-slate-900 truncate">{tv.name}</h4>
+                    <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-black uppercase">
+                      {tv.role || "SLAVE"}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                      ((tv as any).app_version || (inf as any).app_version)
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                        : "bg-slate-100 text-slate-500 border border-slate-200"
+                    }`}>
+                      {((tv as any).app_version || (inf as any).app_version)
+                        ? `APK v${(tv as any).app_version || (inf as any).app_version}`
+                        : "APK: нажмите ℹ"}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-2 text-[11px] font-mono text-slate-500">
+                    <span>{tv.ip}</span>
+                    <span>•</span>
+                    <span className={tv.online ? "text-emerald-600 font-bold" : "text-amber-600 font-bold"}>
+                      {tv.online ? (tv.last_seen_ago != null ? `онлайн (${Math.round(tv.last_seen_ago)}с)` : "онлайн") : "ADB / ожидание"}
+                    </span>
+                  </div>
                 </div>
-                <button onClick={() => unbindLane(tv)} className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold mr-1" title="Отвязать от дорожки">⛓️‍💥</button>
-                  <button onClick={() => unbind(tv)} className="text-slate-300 hover:text-rose-500 text-xs" title="Удалить">🗑</button>
-              </div>
-              <div className="space-y-0.5 text-[11px] text-slate-500 font-mono mb-3">
-                <p>IP: {tv.ip || "—"}</p>
-                <div className="flex items-center gap-2 py-0.5">
-                  <span>Дорожка:</span>
+
+                <div className="flex items-center gap-1.5 shrink-0">
                   <select
-                    value={tv.lane ?? 0}
-                    onChange={(e) => { const v = parseInt(e.target.value, 10); if (v === 0) unbindLane(tv); else changeLane(tv, v); }}
+                    value={tv.lane || 1}
+                    onChange={(e) => changeLane(tv, Number(e.target.value))}
                     disabled={busy}
-                    className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 font-bold text-[11px]"
+                    className="px-2 py-1 rounded-lg border border-slate-300 bg-slate-50 text-xs font-black text-slate-800"
+                    title="Привязанная дорожка"
                   >
-                    <option value={0}>— Не привязана —</option>
-                    {lanesList.map((n) => (
-                      <option key={n} value={n}>№ {n}</option>
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                      <option key={n} value={n}>Дор. №{n}</option>
                     ))}
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => removeTv(tv.id, tv.name)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                    title="Удалить приставку"
+                  >
+                    🗑
+                  </button>
                 </div>
-                {(tv.fps != null || tv.gpu_level != null || tv.ram_mb != null) && (
-                  <p className="text-indigo-700 font-bold">
-                    {tv.fps != null ? `FPS: ${tv.fps} · ` : ""}
-                    {tv.gpu_level != null ? `GPU: Ур.${tv.gpu_level} · ` : ""}
-                    {tv.ram_mb != null ? `RAM: ${tv.ram_mb} МБ` : ""}
-                  </p>
-                )}
-                {(tv.model || inf.model) && <p>Модель: {tv.model || inf.model}</p>}
-                {(tv.android || inf.android) && <p>Android: {tv.android || inf.android}</p>}
-                {((tv as any).app_version || (inf as any).app_version) && (
-                  <p className="text-emerald-700 font-bold">
-                    APK Киоск: v{(tv as any).app_version || (inf as any).app_version}
-                  </p>
-                )}
-                {tv.online && tv.last_seen_ago != null && <p>Был: {Math.round(tv.last_seen_ago)} с назад</p>}
-                {!tv.online && <p className="text-rose-500 font-bold">offline</p>}
-                {inf.uptime_sec ? <p>Uptime: {fmtUptime(inf.uptime_sec)}</p> : null}
-                {inf.mac ? <p>MAC: {inf.mac}</p> : null}
-                {tv.last_url && <p className="truncate">URL: {tv.last_url.split("/").slice(-2).join("/")}</p>}
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 mb-2">
+              {/* Компактная сводка железа и URL */}
+              <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 text-[11px] space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 truncate">
+                    Модель: <strong className="text-slate-800">{tv.model || inf.model || "Android TV"}</strong>
+                    {(tv.android || inf.android) ? ` (Android ${tv.android || inf.android})` : ""}
+                  </span>
+                  {(tv.fps != null || tv.gpu_level != null) && (
+                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-black text-[10px] shrink-0">
+                      {tv.fps != null ? `${tv.fps} FPS` : ""}{tv.gpu_level != null ? ` · GPU ${tv.gpu_level}` : ""}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-slate-500 font-mono text-[10px]">
+                  <span className="truncate">{tv.last_url ? tv.last_url.replace(/^https?:\/\/[^/]+/, "") : `/tv/${tv.lane || 1}`}</span>
+                  {tv.ram_mb != null && <span className="shrink-0">RAM {tv.ram_mb} МБ</span>}
+                </div>
+              </div>
+
+              {/* Основные действия: 2 аккуратных ряда */}
+              <div className="grid grid-cols-3 gap-1.5">
                 <button type="button" onClick={() => installApkToDevice(tv.id, tv.ip, tv.name)}
                   disabled={isInst || !tv.ip}
-                  className="col-span-2 py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1">
-                  {isInst ? "⏳ Установка..." : "📲 Обновить APK"}
+                  className="col-span-2 py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1 shadow-xs">
+                  {isInst ? "⏳ Установка..." : `📲 Установить ${selectedApkVer === "v6" ? "v6 Edge" : "APK"}`}
                 </button>
                 <button type="button" onClick={() => cmd(tv, "launch_kiosk")}
                   disabled={busy || !tv.ip}
-                  className="py-2 px-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
-                  title="Запустить BoWSys Kiosk и выдать права автостарта">
+                  className="py-2 px-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1 shadow-xs">
                   🚀 Киоск
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 mb-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 <button type="button" onClick={() => runDeviceStressBenchmark(tv)}
                   disabled={testingId === tv.id || !tv.ip}
-                  className="col-span-2 py-2 px-2 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
-                  title="Запустить 6-уровневый тест производительности на приставке и диагностику">
-                  {testingId === tv.id ? "⏳ Тест ТВ (~15с)..." : "🧪 Тест ТВ + Диагностика"}
+                  className="col-span-2 py-2 px-2 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1 shadow-xs">
+                  {testingId === tv.id ? "⏳ Тест (~15с)..." : "🧪 Тест ТВ + Диагностика"}
                 </button>
                 <button type="button"
                   onClick={() => tv.bench_report ? setBenchReport({ tv, report: tv.bench_report }) : runDeviceStressBenchmark(tv)}
@@ -496,40 +517,47 @@ export function AndroidTVPanel() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5 mb-1.5">
+              {/* Сервис и пульт: 3 кнопки */}
+              <div className="grid grid-cols-3 gap-1.5">
                 <button type="button" onClick={() => cmd(tv, "optimize_box")}
                   disabled={busy || !tv.ip}
-                  className="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-40 text-emerald-800 text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
-                  title="Отключить системные анимации, запретить сон экрана/Wi-Fi и очистить кэш">
-                  ⚡ Оптимизация ТВ
+                  className="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-40 text-emerald-800 text-[10px] font-black uppercase transition flex items-center justify-center gap-1">
+                  ⚡ Оптимиз.
                 </button>
                 <button type="button" onClick={() => cmd(tv, "setup_autostart")}
                   disabled={busy || !tv.ip}
-                  className="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 disabled:opacity-40 text-sky-800 text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1"
-                  title="Добавить BoWSys Kiosk в автозапуск, отключить энергосбережение и назначить Home-экраном">
-                  🔒 Автозапуск
+                  className="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 disabled:opacity-40 text-sky-800 text-[10px] font-black uppercase transition flex items-center justify-center gap-1">
+                  🔒 Автостарт
+                </button>
+                <button type="button" onClick={() => setRemoteFor(tv)}
+                  disabled={!tv.ip}
+                  className="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-40 text-slate-800 text-[10px] font-black uppercase transition flex items-center justify-center gap-1">
+                  🎛 Пульт
                 </button>
               </div>
 
-              <button type="button" onClick={() => setRemoteFor(tv)}
-                disabled={!tv.ip}
-                className="w-full mb-2 py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-40 text-slate-800 text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1">
-                🎛 Пульт D-Pad, звук и питание
-              </button>
-
-              <div className="grid grid-cols-6 gap-1">
+              {/* Нижняя панель утилит без дублей */}
+              <div className="grid grid-cols-5 gap-1.5 pt-1 border-t border-slate-100">
                 <button onClick={() => cmd(tv, "info")} disabled={busy || !tv.ip}
-                  className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40" title="Информация ADB">ℹ Инфо</button>
-                <button onClick={() => cmd(tv, "reload")} disabled={busy || !tv.online}
-                  className="px-1 py-1.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold disabled:opacity-40" title="Перезагрузить экран">🔁 Экран</button>
-                <button onClick={() => { setOpenUrlFor(tv); setUrl(`${serverOrigin}/tv/${tv.lane || 1}`); }} disabled={!tv.ip && !tv.online}
-                  className="px-1 py-1.5 rounded bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-bold disabled:opacity-40" title="Сменить URL">🌐 URL</button>
+                  className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold disabled:opacity-40" title="Прочитать версию APK и инфо ADB">
+                  ℹ Инфо
+                </button>
+                <button onClick={() => cmd(tv, "reload")} disabled={busy || !tv.ip}
+                  className="py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold disabled:opacity-40" title="Перезагрузить табло">
+                  🔁 Табло
+                </button>
+                <button onClick={() => { setOpenUrlFor(tv); setUrl(tv.last_url || `${serverOrigin}/tv/${tv.lane || 1}`); }} disabled={busy || !tv.ip}
+                  className="py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[10px] font-bold disabled:opacity-40" title="Открыть произвольный URL">
+                  🌐 URL
+                </button>
                 <button onClick={() => setScreenshotFor(tv.id)} disabled={!tv.ip}
-                  className="px-1 py-1.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold disabled:opacity-40" title="Скриншот">📷 Экран</button>
-                <button onClick={() => cmd(tv, "wake")} disabled={busy || !tv.ip}
-                  className="px-1 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold disabled:opacity-40" title="Разбудить">💡 Wake</button>
+                  className="py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold disabled:opacity-40" title="Снять скриншот экрана ТВ">
+                  📷 Фото
+                </button>
                 <button onClick={() => cmd(tv, "reboot")} disabled={busy || !tv.ip}
-                  className="px-1 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold disabled:opacity-40" title="Перезагрузить">🔄 Reboot</button>
+                  className="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold disabled:opacity-40" title="Перезагрузить приставку">
+                  🔄 Ребут
+                </button>
               </div>
             </div>
           );

@@ -4693,30 +4693,48 @@ def create_app(
 
 
     @app.post("/api/ads/{ad_id}/play-now")
-    async def ads_play_now(ad_id: str, payload: Dict[str, Any] = Body(default={})):
-        """Принудительно показать ad на TV."""
-        lane_raw = payload.get("lane_id")
-        lane_target = int(lane_raw) if lane_raw else None
-        ad_obj = ads_mgr.get(ad_id) or {}
-        duration_sec = max(3, min(300, int(payload.get("duration_sec") or ad_obj.get("duration_sec") or 10)))
-        ad_type = ad_obj.get("ad_type", "html")
-        content = json.dumps({
+    async def ads_play_now(ad_id: str, payload: Optional[Dict[str, Any]] = Body(default=None)):
+        """Принудительно показать ad на TV (поддержка конкретной дорожки и режима 'Все ТВ')."""
+        body = payload if isinstance(payload, dict) else {}
+        lane_raw = body.get("lane_id")
+        lane_target = int(lane_raw) if (lane_raw is not None and str(lane_raw).strip() not in ("", "0", "all", "None")) else None
+
+        ad_obj: Dict[str, Any] = {}
+        try:
+            if hasattr(ads_mgr, "get"):
+                ad_obj = ads_mgr.get(ad_id) or {}
+            elif hasattr(ads_mgr, "get_ad"):
+                ad_obj = ads_mgr.get_ad(ad_id) or {}
+        except Exception:
+            ad_obj = {}
+
+        duration_sec = max(3, min(300, int(body.get("duration_sec") or ad_obj.get("duration_sec") or 10)))
+        ad_type = str(ad_obj.get("ad_type") or body.get("ad_type") or "html")
+        ad_payload = {
             "ad_id": ad_id,
             "ad_type": ad_type,
-            "kind": ad_obj.get("kind", "html"),
-            "url": f"/api/ads/{ad_id}/file" if ad_obj.get("filename") else None,
+            "kind": ad_obj.get("kind", ad_type),
+            "url": f"/api/ads/{ad_id}/file" if (ad_obj.get("filename") or ad_type in ("video", "image")) else None,
             "raw_url": f"/api/ads/{ad_id}/raw" if ad_type == "html" else None,
-            "name": str(payload.get("name") or ad_obj.get("name") or ad_id),
-        }, ensure_ascii=False)
+            "name": str(body.get("name") or ad_obj.get("name") or ad_id),
+            "duration_sec": duration_sec,
+        }
+        content = json.dumps(ad_payload, ensure_ascii=False)
         try:
             from server.modules.tv_message_bus import tv_bus as _tvb2
         except ImportError:
             from modules.tv_message_bus import tv_bus as _tvb2
+
         try:
-            _tvb2.send(lane_target, "ad_test", content,
-                       duration_ms=duration_sec * 1000, style="celebration")
-            logger.info("ADS_EXTRAS_V1: play-now ad=%s lane=%s", ad_id, lane_target)
-            return {"ok": True, "ad_id": ad_id, "lane_id": lane_target, "duration_sec": duration_sec}
+            targets = [lane_target] if lane_target is not None else sorted(list(state_mgr.lanes.keys()) or list(range(1, 5)))
+            for lid in targets:
+                _tvb2.send(int(lid), "ad_test", content, duration_ms=duration_sec * 1000, style="celebration")
+            try:
+                await ws_hub.broadcast("FORCE_AD", {"lane_id": lane_target, "ad": ad_payload})
+            except Exception:
+                pass
+            logger.info("ADS_EXTRAS_V1: play-now ad=%s targets=%s", ad_id, targets)
+            return {"ok": True, "ad_id": ad_id, "lane_id": lane_target, "targets": targets, "duration_sec": duration_sec}
         except Exception as e:
             logger.exception("ads_play_now failed")
             raise HTTPException(500, f"play-now error: {e}")

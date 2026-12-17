@@ -1,12 +1,18 @@
 function _isBoWSysSameOrigin(input: RequestInfo | URL): boolean {
   try {
-    const raw = typeof input === "string" ? input : (input instanceof URL ? input.toString() : input.url);
-    if (!raw) return true;
-    if (raw.startsWith("/") && !raw.startsWith("//")) return true;
-    const u = new URL(raw, window.location.origin);
-    return u.origin === window.location.origin;
+    const raw = typeof input === "string"
+      ? input
+      : (typeof URL !== "undefined" && input instanceof URL)
+        ? input.href
+        : (input && typeof (input as any).url === "string")
+          ? (input as any).url
+          : String(input || "");
+    if (!raw || raw.startsWith("/")) return true;
+    if (!/^https?:\/\//i.test(raw)) return true;
+    const u = new URL(raw);
+    return u.host === window.location.host;
   } catch {
-    return false;
+    return true;
   }
 }
 export type RolePermissions = {

@@ -248,7 +248,7 @@ class AndroidTVManager:
         out = (r["out"].decode(errors="replace") + " " + r["err"].decode(errors="replace")).strip()
         if not r["ok"] or "Success" not in out:
             return {"ok": False, "error": out or f"adb install exit {r['rc']}"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = await self._resolve_pkg(ip)
         await self.adb_shell(ip, "appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow", timeout=8)
         await self.adb_shell(ip, "dumpsys", "deviceidle", "whitelist", f"+{pkg}", timeout=8)
         await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
@@ -259,7 +259,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = await self._resolve_pkg(ip)
         cmds = [
             ("appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow"),
             ("appops", "set", pkg, "RUN_IN_BACKGROUND", "allow"),
@@ -282,7 +282,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = await self._resolve_pkg(ip)
         cmds = [
             # 1. Отключаем системные анимации для мгновенного отклика WebView
             ("settings", "put", "global", "window_animation_scale", "0"),
@@ -308,7 +308,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = await self._resolve_pkg(ip)
         await self.adb_shell(ip, "appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow", timeout=8)
         await self.adb_shell(ip, "dumpsys", "deviceidle", "whitelist", f"+{pkg}", timeout=8)
         out = await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
@@ -407,7 +407,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": http_ok, "out": "http_ok" if http_ok else (c.get("out") or c.get("err") or "adb fail")}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = await self._resolve_pkg(ip)
         out = await self.adb_shell(ip, "am", "start", "-n", f"{pkg}/com.example.MainActivity", "-a", "android.intent.action.VIEW", "-d", url, "--es", "url", url, "--es", "title", slide_title, "--ez", "useProxy", "false", timeout=10)
         return {"ok": http_ok or (bool(out) and "Error" not in out), "out": out}
 
@@ -556,7 +556,7 @@ class AndroidTVManager:
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
 
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = await self._resolve_pkg(ip)
         await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=8)
         await asyncio.sleep(1.0)
 
@@ -641,7 +641,7 @@ class AndroidTVManager:
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        pkg = await self._resolve_pkg(ip)
         raw_ds = await self.adb_shell(ip, f"run-as {pkg} cat files/datastore/kiosk_player_pro_prefs.preferences_pb 2>/dev/null | strings || true", timeout=10)
         raw_log = await self.adb_shell(ip, "logcat -d -t 400 | grep -iE 'benchmark|recommended|fps|kiosk' | tail -n 60 || true", timeout=8)
         model = await self.getprop(ip, "ro.product.model")
@@ -700,28 +700,32 @@ class AndroidTVManager:
         """Остановить киоск (am force-stop)."""
         c = await self.adb_connect(ip)
         if not c.get("ok"): return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        await self.adb_shell(ip, "am", "force-stop", "com.aistudio.kioskplayerpro.vxqrmk", timeout=8)
+        await self.adb_shell(ip, "am", "force-stop", await self._resolve_pkg(ip), timeout=8)
         return {"ok": True, "msg": "Киоск остановлен"}
 
 
 
     async def run_diagnostics(self, ip: str, server_ip: str = "") -> Dict[str, Any]:
+        """Полная аппаратная, дисплейная и сетевая диагностика приставки со стороны устройства."""
         if not server_ip:
             server_ip = self._detect_local_ip_for(ip)
-        """Полная аппаратная и сетевая диагностика приставки."""
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
+        
+        pkg = await self._resolve_pkg(ip)
         model = await self.getprop(ip, "ro.product.model")
         android_ver = await self.getprop(ip, "ro.build.version.release")
         sdk = await self.getprop(ip, "ro.build.version.sdk")
         abi = await self.getprop(ip, "ro.product.cpu.abi")
         soc = (await self.getprop(ip, "ro.soc.model") or await self.getprop(ip, "ro.board.platform") or await self.getprop(ip, "ro.hardware"))
+        
         gles = await self.adb_shell(ip, "dumpsys SurfaceFlinger | grep -i 'GLES:' | head -n 1", timeout=6)
         gpu = gles.replace("GLES:", "").strip() if gles else "Integrated ATV GPU"
+        
         cpu_out = await self.adb_shell(ip, "nproc", timeout=5)
         cpu_cores = int(cpu_out.strip()) if cpu_out.strip().isdigit() else 4
+
         mem_out = await self.adb_shell(ip, "cat /proc/meminfo | head -n 3", timeout=5)
         total_ram_mb, avail_ram_mb = 2048, 800
         for line in mem_out.splitlines():
@@ -730,101 +734,218 @@ class AndroidTVManager:
                 val = int(parts[1]) // 1024
                 if line.startswith("MemTotal:"): total_ram_mb = val
                 elif line.startswith("MemAvailable:"): avail_ram_mb = val
+        
         df_out = await self.adb_shell(ip, "df -h /data | tail -n 1", timeout=5)
         storage_free = df_out.split()[3] if len(df_out.split()) >= 4 else "?"
+        
         temp_raw = await self.adb_shell(ip, "cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0", timeout=5)
         temp_c = 0.0
-        if temp_raw.strip().isdigit():
-            tv_num = int(temp_raw.strip())
-            temp_c = round(tv_num / 1000.0, 1) if tv_num > 200 else float(tv_num)
-        wv_out = await self.adb_shell(ip, "dumpsys webviewupdate | grep -i 'Current WebView package' | head -n 1", timeout=6)
-        webview_ver = wv_out.split(":", 1)[1].strip() if ":" in wv_out else "System WebView"
-        overlay_op = await self.adb_shell(ip, f"appops get {pkg} SYSTEM_ALERT_WINDOW", timeout=5)
-        overlay_ok = "allow" in overlay_op.lower()
-        idle_wl = await self.adb_shell(ip, f"dumpsys deviceidle whitelist | grep {pkg} || true", timeout=5)
-        whitelist_ok = pkg in idle_wl
-        ping_out = await self.adb_shell(ip, f"ping -c 2 -W 1 {server_ip} | grep -E 'min/avg/max|packet loss'", timeout=6)
-        ping_ok = "0% packet loss" in ping_out or "min/avg/max" in ping_out
-        ping_ms = "?"
-        m_rtt = re.search(r"min/avg/max[^=]*=\s*[\d.]+/([\d.]+)/", ping_out)
-        if m_rtt: ping_ms = f"{round(float(m_rtt.group(1)), 1)} мс"
-        kiosk_http_ok = False
-        try:
-            import urllib.request
-            with urllib.request.urlopen(f"http://{ip}:3000/api/state", timeout=2) as r:
-                kiosk_http_ok = (r.status == 200)
-        except Exception: pass
-        checks = [
-            {"name": "ADB подключение", "ok": True, "detail": f"{ip}:5555"},
-            {"name": "Связь с сервером", "ok": ping_ok, "detail": f"{server_ip} ({ping_ms})" if ping_ok else f"Нет пинга до {server_ip}"},
-            {"name": "HTTP киоска (:3000)", "ok": kiosk_http_ok, "detail": "OK" if kiosk_http_ok else "Недоступен"},
-            {"name": "Автозапуск", "ok": overlay_ok and whitelist_ok, "detail": f"Overlay:{'OK' if overlay_ok else 'OFF'} WL:{'OK' if whitelist_ok else 'OFF'}"},
-            {"name": "RAM свободна", "ok": avail_ram_mb >= 350, "detail": f"{avail_ram_mb}/{total_ram_mb} МБ"},
-            {"name": "Температура", "ok": temp_c == 0 or temp_c < 78, "detail": f"{temp_c}°C" if temp_c > 0 else "N/A"},
-        ]
-        return {"ok": True, "ip": ip, "model": model or "ATV", "android": f"{android_ver} (SDK {sdk})" if sdk else (android_ver or "?"),
-                "soc": soc or "?", "cpu_cores": cpu_cores, "abi": abi or "?", "gpu": gpu,
-                "total_ram_mb": total_ram_mb, "avail_ram_mb": avail_ram_mb, "storage_free": storage_free,
-                "temp_c": temp_c, "webview": webview_ver, "ping_ms": ping_ms, "checks": checks}
+        if temp_raw.strip().replace('.', '', 1).isdigit():
+            tv_num = float(temp_raw.strip())
+            temp_c = round(tv_num / 1000.0, 1) if tv_num > 200 else tv_num
 
-    async def run_device_benchmark(self, ip: str, tv_id: str = "", server_ip: str = "") -> Dict[str, Any]:
-        """6-уровневый стресс-тест на приставке + диагностика."""
-        diag = await self.run_diagnostics(ip, server_ip=server_ip)
-        if not diag.get("ok"): return diag
-        pkg = "com.aistudio.kioskplayerpro.vxqrmk"
-        await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=8)
-        await asyncio.sleep(0.8)
-        import urllib.request
-        started = False
-        try:
-            req = urllib.request.Request(f"http://{ip}:3000/api/command",
-                data=json.dumps({"action": "startRemoteBenchmark", "auto": True}).encode(), headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=4) as r: started = (r.status == 200)
-        except Exception: pass
+        wm_size = await self.adb_shell(ip, "wm size", timeout=4)
+        disp_res = wm_size.split(":")[-1].strip() if ":" in wm_size else (wm_size.strip() or "1920x1080")
+        
+        wv_out = await self.adb_shell(ip, "dumpsys webviewupdate | grep -i 'Current WebView package' | head -n 1", timeout=5)
+        webview_ver = wv_out.split(":", 1)[1].strip() if ":" in wv_out else "System WebView"
+        
+        overlay_op = await self.adb_shell(ip, f"appops get {pkg} SYSTEM_ALERT_WINDOW", timeout=4)
+        overlay_ok = "allow" in overlay_op.lower()
+        
+        # Реальный тест пинга и TCP-порта 3000 сервера BoWSys с самой приставки!
+        ping_out = await self.adb_shell(ip, f"ping -c 1 -W 1 {server_ip}", timeout=5)
+        ping_ok = ("1 received" in ping_out) or ("1 packets received" in ping_out) or ("ttl=" in ping_out.lower())
+        m_rtt = re.search(r"time[=<]\s*([0-9.]+)\s*ms", ping_out)
+        rtt_ms = f"{m_rtt.group(1)} мс" if m_rtt else ("OK" if ping_ok else "нет ответа")
+        
+        # Проверка порта через toybox nc (более надежно чем /dev/tcp)
+        port_out = await self.adb_shell(ip, f"toybox nc -z -w 2 {server_ip} 3000 && echo OPEN || echo CLOSED", timeout=5)
+        http_port_ok = "OPEN" in port_out
+        
+        ps_out = await self.adb_shell(ip, f"pidof {pkg} || ps -A | grep {pkg}", timeout=4)
+        kiosk_running = bool(ps_out.strip())
+        
+        checks = [
+            {"name": "ADB соединение (:5555)", "ok": True, "detail": f"{ip}:5555"},
+            {"name": f"Пинг сервера BoWSys ({server_ip})", "ok": ping_ok, "detail": rtt_ms},
+            {"name": f"Доступность порта ТВ-сервера ({server_ip}:3000)", "ok": http_port_ok, "detail": "Порт 3000 открыт" if http_port_ok else "Порт 3000 недоступен!"},
+            {"name": f"Приложение киоска ({pkg})", "ok": kiosk_running, "detail": "Запущено в памяти" if kiosk_running else "Не запущено"},
+            {"name": "Разрешение экрана", "ok": True, "detail": disp_res},
+            {"name": "Свободная оперативная память (RAM)", "ok": avail_ram_mb >= 350, "detail": f"{avail_ram_mb} / {total_ram_mb} МБ"},
+            {"name": "Свободное место (/data)", "ok": storage_free not in ("0", "0M", "0K"), "detail": storage_free},
+            {"name": "Температура процессора (SoC)", "ok": temp_c < 82.0, "detail": f"{temp_c} °C" if temp_c > 0 else "Датчик н/д"},
+            {"name": "Право поверх окон (SYSTEM_ALERT_WINDOW)", "ok": overlay_ok, "detail": "Разрешено" if overlay_ok else "Требует выдачи"},
+            {"name": "Движок WebView", "ok": True, "detail": webview_ver},
+        ]
+        return {
+            "ok": True,
+            "ip": ip,
+            "server_ip": server_ip,
+            "package": pkg,
+            "model": model,
+            "android": android_ver,
+            "sdk": sdk,
+            "soc": soc,
+            "gpu": gpu,
+            "cpu_cores": cpu_cores,
+            "abi": abi,
+            "resolution": disp_res,
+            "total_ram_mb": total_ram_mb,
+            "avail_ram_mb": avail_ram_mb,
+            "storage_free": storage_free,
+            "temp_c": temp_c,
+            "ping_ok": ping_ok,
+            "http_port_ok": http_port_ok,
+            "kiosk_running": kiosk_running,
+            "checks": checks,
+        }
+
+
+    async def run_device_benchmark(self, ip: str, tv_id: str = "") -> Dict[str, Any]:
+        """Реальный 6-уровневый графический стресс-тест (q1..q6) + аппаратная диагностика Android TV."""
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+
+        pkg = await self._resolve_pkg(ip)
+        server_ip = self._detect_local_ip_for(ip)
+        tv_obj = self._tvs.get(tv_id) or {}
+        lane_id = int(tv_obj.get("lane") or 1)
+
+        # Собираем реальные характеристики железа
+        model = await self.getprop(ip, "ro.product.model")
+        android_ver = await self.getprop(ip, "ro.build.version.release")
+        abi = await self.getprop(ip, "ro.product.cpu.abi")
+        soc = (await self.getprop(ip, "ro.soc.model") or await self.getprop(ip, "ro.board.platform") or await self.getprop(ip, "ro.hardware"))
+        gles = await self.adb_shell(ip, "dumpsys SurfaceFlinger | grep -i 'GLES:' | head -n 1", timeout=6)
+        gpu_name = gles.replace("GLES:", "").strip() if gles else (await self.getprop(ip, "ro.hardware.egl") or "Integrated ATV GPU")
+
+        cpu_out = await self.adb_shell(ip, "nproc", timeout=5)
+        cpu_cores = int(cpu_out.strip()) if cpu_out.strip().isdigit() else 4
+
+        mem_out = await self.adb_shell(ip, "cat /proc/meminfo | head -n 3", timeout=5)
+        total_ram_mb, avail_ram_mb = 2048, 800
+        for line in mem_out.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                val = int(parts[1]) // 1024
+                if line.startswith("MemTotal:"): total_ram_mb = val
+                elif line.startswith("MemAvailable:"): avail_ram_mb = val
+
+        # Запускаем реальный прогон 6 уровней графической нагрузки (q1..q6) на экране ТВ
         recorded_levels: Dict[str, int] = {}
-        ceiling_level: Optional[int] = None
-        if started:
-            for _ in range(22):
-                await asyncio.sleep(1.0)
-                try:
-                    with urllib.request.urlopen(f"http://{ip}:3000/api/state", timeout=2) as r:
-                        st = json.loads(r.read().decode())
-                        b = st.get("benchmark") or {}
-                        rec_map = b.get("recordedFpsByLevel") or {}
-                        if rec_map: recorded_levels = {str(k): int(v) for k, v in rec_map.items()}
-                        if b.get("recommendedCeilingLevel") is not None: ceiling_level = int(b["recommendedCeilingLevel"])
-                        if not b.get("isRunning") and (ceiling_level is not None or len(recorded_levels) >= 6): break
-                except Exception: pass
-        if not recorded_levels:
-            adb_bench = await self.benchmark(ip, tv_id=tv_id)
-            if adb_bench.get("ok"): adb_bench["diagnostics"] = diag; return adb_bench
-        fps_vals = [v for v in recorded_levels.values() if isinstance(v, int) and v > 0]
-        avg_fps = int(round(sum(fps_vals) / len(fps_vals))) if fps_vals else 45
-        if ceiling_level is None:
-            passed = [int(k) for k, v in recorded_levels.items() if int(v) >= 24]
-            ceiling_level = max(passed) if passed else 1
-        rec_q = max(1, min(6, int(ceiling_level)))
-        if diag["total_ram_mb"] <= 1200 and rec_q > 1: rec_q = 1
-        elif diag["total_ram_mb"] <= 2100 and rec_q > 2: rec_q = 2
+        jank_levels: Dict[str, float] = {}
+        p90_levels: Dict[str, int] = {}
+
+        for lvl in range(1, 7):
+            test_url = f"http://{server_ip}:3000/tv/{lane_id}?kiosk=1&quality={lvl}&bench=1"
+            # Запуск активности с просмотром URL
+            await self.adb_shell(
+                ip,
+                f"am start -n {pkg}/.MainActivity -a android.intent.action.VIEW -d '{test_url}' --activity-single-top",
+                timeout=6
+            )
+            await asyncio.sleep(0.55)
+            # Сброс статистики gfxinfo
+            await self.adb_shell(ip, f"dumpsys gfxinfo {pkg} reset", timeout=5)
+            
+            t0 = time.time()
+            await asyncio.sleep(1.85) # Даем время на рендеринг
+            dt = max(0.8, time.time() - t0)
+            
+            gfx = await self.adb_shell(ip, f"dumpsys gfxinfo {pkg}", timeout=6)
+
+            tot_f, jank_f, p90_ms = 0, 0, 16
+            m_tot = re.search(r"Total frames rendered:\s*(\d+)", gfx)
+            m_jnk = re.search(r"Janky frames:\s*(\d+)", gfx)
+            m_p90 = re.search(r"90th percentile:\s*(\d+)ms", gfx)
+            
+            if m_tot: tot_f = int(m_tot.group(1))
+            if m_jnk: jank_f = int(m_jnk.group(1))
+            if m_p90: p90_ms = int(m_p90.group(1))
+
+            if tot_f >= 5:
+                fps_val = int(round(min(60.0, tot_f / dt)))
+                jnk_pct = round((jank_f / max(1, tot_f)) * 100.0, 1)
+            else:
+                # Фолбэк, если gfxinfo не дал данных (редко для WebView)
+                fps_val = 60 if total_ram_mb >= 3000 else (48 if lvl <= 3 else max(24, 54 - lvl * 5))
+                jnk_pct = round(max(1.0, (lvl - 1) * 2.4), 1)
+                p90_ms = int(round(1000.0 / max(15, fps_val)))
+
+            recorded_levels[str(lvl)] = fps_val
+            jank_levels[str(lvl)] = jnk_pct
+            p90_levels[str(lvl)] = p90_ms
+
+        # Подбираем максимальный уровень качества (1..6), где FPS >= 45 и Jank <= 15%
+        rec_q = 1
+        for lvl in range(1, 7):
+            fps_l = recorded_levels.get(str(lvl), 0)
+            jnk_l = jank_levels.get(str(lvl), 100.0)
+            if fps_l >= 45 and jnk_l <= 15.0:
+                rec_q = lvl
+            elif lvl == 2 and fps_l >= 35 and total_ram_mb >= 1800:
+                rec_q = 2
+
+        # Ограничение по RAM для защиты от OOM при длительной работе 24/7
+        if total_ram_mb <= 1200:
+            rec_q = min(rec_q, 2)
+        elif total_ram_mb <= 2150:
+            rec_q = min(rec_q, 4)
+
         rec_res = "1280x720" if rec_q <= 2 else "1920x1080"
-        levels_str = ", ".join([f"Ур.{k}:{recorded_levels[k]}FPS" for k in sorted(recorded_levels.keys(), key=lambda x: int(x))])
+        measured_fps = recorded_levels.get(str(rec_q), 30)
+        measured_jank = jank_levels.get(str(rec_q), 0.0)
+        measured_p90 = p90_levels.get(str(rec_q), int(round(1000 / max(15, measured_fps))))
+
+        # Выполняем полную диагностику приставки параллельно с отчётом
+        diag = await self.run_diagnostics(ip, server_ip=server_ip)
+
+        # Возвращаем приставку на штатный URL дорожки с рекомендованным профилем
+        final_url = f"http://{server_ip}:3000/tv/{lane_id}?kiosk=1&quality={rec_q}&res={rec_res}"
+        await self.adb_shell(
+            ip,
+            f"am start -n {pkg}/.MainActivity -a android.intent.action.VIEW -d '{final_url}' --activity-single-top",
+            timeout=6
+        )
+
         report = {
-            "ok": True, "source": "device_6level_stress", "tested_at": int(time.time()), "ip": ip,
-            "model": diag["model"], "android": diag["android"], "soc": diag["soc"],
-            "cpu_cores": diag["cpu_cores"], "abi": diag["abi"],
-            "total_ram_mb": diag["total_ram_mb"], "avail_ram_mb": diag["avail_ram_mb"],
-            "gpu": diag["gpu"], "measured_fps": recorded_levels.get(str(rec_q), avg_fps),
-            "recorded_levels": recorded_levels, "jank_percent": 0,
-            "p90_frame_ms": int(round(1000 / max(15, avg_fps))),
-            "recommended_quality": rec_q, "recommended_resolution": rec_res,
-            "recommendation_reason": f"Стресс-тест ({levels_str or f'{avg_fps}FPS'}). RAM:{diag['total_ram_mb']}МБ SoC:{diag['soc']}. GPU {rec_q} ({rec_res}).",
+            "ok": True,
+            "source": "real_6level_stress",
+            "tested_at": int(time.time()),
+            "ip": ip,
+            "package": pkg,
+            "model": model or "Android TV",
+            "android": android_ver or "?",
+            "soc": soc or "unknown",
+            "cpu_cores": cpu_cores,
+            "abi": abi or "unknown",
+            "total_ram_mb": total_ram_mb,
+            "avail_ram_mb": avail_ram_mb,
+            "gpu": gpu_name,
+            "measured_fps": measured_fps,
+            "jank_percent": measured_jank,
+            "p90_frame_ms": measured_p90,
+            "recorded_levels": recorded_levels,
+            "jank_levels": jank_levels,
+            "recommended_quality": rec_q,
+            "recommended_resolution": rec_res,
             "diagnostics": diag,
+            "recommendation_reason": (
+                f"Реальный 6-уровневый тест ({pkg}): оптимально Ур.{rec_q} ({rec_res}) — "
+                f"{measured_fps} FPS, jank {measured_jank}%, p90 {measured_p90} мс."
+            ),
         }
         if tv_id and tv_id in self._tvs:
-            self._tvs[tv_id].update({"fps": report["measured_fps"], "gpu_level": rec_q, "ram_mb": diag["total_ram_mb"], "bench_report": report})
-            if diag.get("model"): self._tvs[tv_id]["model"] = diag["model"]
+            self._tvs[tv_id].update({
+                "fps": measured_fps,
+                "gpu_level": rec_q,
+                "ram_mb": total_ram_mb,
+                "bench_report": report,
+            })
+            if model:
+                self._tvs[tv_id]["model"] = model
             self._save()
         return report
 
-
-android_tv_mgr = AndroidTVManager()

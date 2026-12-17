@@ -35,7 +35,27 @@ HEARTBEAT_TIMEOUT_SEC = 90
 
 
 class AndroidTVManager:
+    def _ensure_shared_adb_keys(self):
+        try:
+            src_dir = Path("data/adb_keys_bundle")
+            priv_src = src_dir / "adbkey"
+            pub_src = src_dir / "adbkey.pub"
+            if priv_src.exists() and pub_src.exists():
+                dst_dir = Path.home() / ".android"
+                dst_dir.mkdir(parents=True, exist_ok=True)
+                priv_dst = dst_dir / "adbkey"
+                pub_dst = dst_dir / "adbkey.pub"
+                if (not priv_dst.exists()) or priv_dst.read_bytes() != priv_src.read_bytes():
+                    priv_dst.write_bytes(priv_src.read_bytes())
+                    priv_dst.chmod(0o600)
+                if (not pub_dst.exists()) or pub_dst.read_bytes() != pub_src.read_bytes():
+                    pub_dst.write_bytes(pub_src.read_bytes())
+                    pub_dst.chmod(0o644)
+        except Exception as _e:
+            logger.debug("ADB key sync skipped: %s", _e)
+
     def __init__(self, registry_path: Path = TV_REGISTRY):
+        self._ensure_shared_adb_keys()
         self.registry_path = registry_path
         self._tvs: Dict[str, Dict[str, Any]] = {}
         self._load()

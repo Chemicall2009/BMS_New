@@ -262,17 +262,41 @@ export function AdPlayer({
       </>
     ) : null;
   } else if (playing.kind === "video") {
-    const vol = Math.max(0, Math.min(100, Number(adsSettings.volume || 0))) / 100;
+    const soundOn = (adsSettings as any)?.videoSoundEnabled !== undefined
+      ? Boolean((adsSettings as any).videoSoundEnabled)
+      : Number(adsSettings.volume || 0) > 0;
+    const vol = soundOn ? Math.max(0.05, Math.min(1, Number(adsSettings.volume || 75) / 100)) : 0;
     content = (
       <video
-        ref={videoRef}
+        ref={(el) => {
+          videoRef.current = el;
+          if (el) {
+            el.volume = vol;
+            el.muted = !soundOn;
+            const pr = el.play();
+            if (pr && typeof pr.catch === "function") {
+              pr.catch(() => {
+                el.muted = true;
+                el.play().catch(() => {});
+              });
+            }
+          }
+        }}
         key={playing.id}
         src={playing.url || ""}
+        poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        preload="auto"
         autoPlay
-        muted={((adsSettings as any)?.videoSoundEnabled !== undefined ? !(adsSettings as any).videoSoundEnabled : vol === 0)}
+        muted={!soundOn}
         playsInline
+        disablePictureInPicture
+        controlsList="nodownload nofullscreen noremoteplayback"
+        onPlaying={(e) => {
+          e.currentTarget.style.opacity = "1";
+        }}
         onEnded={finish}
         onError={finish}
+        style={{ opacity: 0, transition: "opacity 0.28s ease-out" }}
         className="tv-ad-video"
       />
     );

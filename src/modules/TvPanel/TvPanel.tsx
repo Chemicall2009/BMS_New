@@ -3408,6 +3408,27 @@ React.useEffect(() => {
     ? _lsFoot.remaining
     : (Array.isArray(activeLane.standingPins) ? activeLane.standingPins.length : 10);
 
+  // Автоочистка кэша WebView и браузера во время простоя (когда дорожка свободна > 10 мин)
+  const lastIdleCacheCleanRef = React.useRef<number>(0);
+  React.useEffect(() => {
+    const st = String((activeLane as any)?.status || "free");
+    const isIdle = st === "free" || st === "finished" || st === "time_expired" || tvMode === "sleep";
+    if (!isIdle) return;
+    const t = window.setTimeout(() => {
+      const now = Date.now();
+      if (now - lastIdleCacheCleanRef.current < 30 * 60 * 1000) return;
+      lastIdleCacheCleanRef.current = now;
+      try {
+        (window as any).KioskBridge?.clearWebCache?.();
+        if ("caches" in window) {
+          caches.keys().then((names) => names.forEach((n) => caches.delete(n))).catch(() => {});
+        }
+        console.log("[TvPanel] Idle cache cleanup executed");
+      } catch {}
+    }, 10 * 60 * 1000);
+    return () => window.clearTimeout(t);
+  }, [(activeLane as any)?.status, tvMode]);
+
   const tvScale = typeof tvSettings?.scale === 'number' && !isNaN(tvSettings.scale) ? tvSettings.scale : 100;
 
   return (

@@ -60,8 +60,13 @@ def load_config(config_path: Optional[Path] = None) -> Dict[str, Any]:
     """Load YAML configuration with fail-fast validation on syntax errors."""
     path = config_path or Path(os.environ.get("BOWSYS_CONFIG", BASE_DIR / "server" / "config.yaml"))
     if not path.exists():
-        logger.warning("Config %s missing — starting with built-in defaults", path)
-        return {}
+        ex = path.with_name("config.example.yaml")
+        if ex.exists():
+            path.write_text(ex.read_text(encoding="utf-8"), encoding="utf-8")
+            logger.info("Initialized %s from %s", path, ex)
+        else:
+            logger.warning("Config %s missing — starting with built-in defaults", path)
+            return {}
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as e:

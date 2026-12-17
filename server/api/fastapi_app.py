@@ -2084,7 +2084,7 @@ def create_app(
                 return p.returncode == 0
             if not _UP(repo_dir, ".git").exists():
                 step("Init Git", "git init && git remote add origin https://github.com/Chemicall2009/BMS_New.git")
-            if not step("Fetch & Reset", "git fetch origin main && git checkout -B main && git reset --hard origin/main", 45):
+            if not step("Fetch & Reset", "mkdir -p /tmp/bowsys_state_keep && cp -a data /tmp/bowsys_state_keep/ 2>/dev/null || true; cp -a registry /tmp/bowsys_state_keep/ 2>/dev/null || true; [ -f server/config.yaml ] && cp -a server/config.yaml /tmp/bowsys_state_keep/config.yaml || true; git fetch origin main && git checkout -B main && git reset --hard origin/main && (cp -rn /tmp/bowsys_state_keep/data/* data/ 2>/dev/null || cp -ru /tmp/bowsys_state_keep/data/* data/ 2>/dev/null || true); (cp -ru /tmp/bowsys_state_keep/registry/* registry/ 2>/dev/null || true); [ -f /tmp/bowsys_state_keep/config.yaml ] && cp -f /tmp/bowsys_state_keep/config.yaml server/config.yaml || true", 45):
                 return False, "\n".join(logs)
             if not step("Build", "npm run build", 120):
                 return False, "\n".join(logs)

@@ -114,3 +114,14 @@ backup_patch/
 # Runtime, logs & auto-backups (keep out of git)
 *_AUDIT_REPORT*.md
 runtime/*.json
+# Local club bindings, calibrations & runtime state (never overwrite on git pull)
+registry/lanes.json
+server/config.yaml
+data/settings.json
+data/android_tvs.json
+data/staff.json
+data/auth_sessions.json
+data/audit_log.json
+data/tournament.json
+data/lane*_calibration.json
+data/lane*_ref_*.jpg

@@ -5580,6 +5580,17 @@ def create_app(
         dst = Path("dist/downloads/bowsys-kiosk.apk")
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(data)
+        kiosk_dir = Path("data/kiosk")
+        kiosk_dir.mkdir(parents=True, exist_ok=True)
+        (kiosk_dir / "bowsys-kiosk.apk").write_bytes(data)
+        meta_p = kiosk_dir / "apk_meta.json"
+        old_m = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
+        meta_p.write_text(json.dumps({
+            "filename": file.filename or "bowsys-kiosk.apk",
+            "version": str(old_m.get("version") or "5.5.1"),
+            "size_mb": round(len(data) / (1024 * 1024), 2),
+            "uploaded_at": time.time(),
+        }, indent=2, ensure_ascii=False), encoding="utf-8")
         return {"ok": True, "size_mb": round(len(data) / (1024 * 1024), 2), "url": "/downloads/bowsys-kiosk.apk"}
 
 

@@ -49,7 +49,7 @@ export function AndroidTVPanel() {
   const [benchReport, setBenchReport] = useState<{ tv: TV; report: any } | null>(null);
   const [remoteFor, setRemoteFor] = useState<TV | null>(null);
   const [msg, setMsg] = useState("");
-  const [apkInfo, setApkInfo] = useState<{ exists: boolean; size_mb?: number; mtime?: number } | null>(null);
+  const [apkInfo, setApkInfo] = useState<{ exists: boolean; version?: string; notes?: string; size_mb?: number; mtime?: number } | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [screenshotFor, setScreenshotFor] = useState<string | null>(null);
   const [openUrlFor, setOpenUrlFor] = useState<TV | null>(null);
@@ -317,7 +317,7 @@ export function AndroidTVPanel() {
           <div className="flex items-center gap-2">
             <span className="text-xl">📦</span>
             <div>
-              <h3 className="text-sm font-black uppercase text-slate-800">Киоск-приложение BoWSysKiosk (APK)</h3>
+              <h3 className="text-sm font-black uppercase text-slate-800">Киоск-приложение BoWSysKiosk (APK) {apkInfo?.version ? `• v${apkInfo.version}` : ''}</h3>
               <p className="text-[11px] text-slate-400">
                 {apkInfo?.exists ? `Готов · ${apkInfo.size_mb} МБ` : "APK не загружен"}
               </p>

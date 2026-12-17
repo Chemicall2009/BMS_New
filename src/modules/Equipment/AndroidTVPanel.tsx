@@ -330,7 +330,7 @@ export function AndroidTVPanel() {
                     <option key={v.id} value={v.id}>{v.label} ({v.size_mb} МБ)</option>
                   ))}
                 </select>
-              )} {apkInfo?.version ? `• v${apkInfo.version}` : ''}</h3>
+              )}</h3>
               <p className="text-[11px] text-slate-400">
                 {apkInfo?.exists ? `Готов · ${apkInfo.size_mb} МБ` : "APK не загружен"}
               </p>

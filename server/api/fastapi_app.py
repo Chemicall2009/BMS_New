@@ -5558,6 +5558,63 @@ def create_app(
         from fastapi.responses import FileResponse
         return FileResponse(path=str(target), filename=filename, media_type="application/vnd.android.package-archive")
 
+
+@app.get("/api/lanes/{lane_id}/edge-bundle")
+async def api_lane_edge_bundle(lane_id: int):
+    """Выдача приставке Android TV v6.0 полного контекста дорожки для автономной работы."""
+    lane = state_mgr.lanes.get(lane_id)
+    if not lane:
+        return {"ok": False, "error": "lane not found"}
+    
+    dev = registry_mgr.devices.get(f"fbox_lane{lane_id}") or {}
+    fbox_ip = str(dev.get("ip") or "")
+    
+    cam_url = ""
+    try:
+        cam_cfg = (camera_client.config or {}).get("lanes") or {}
+        c_info = cam_cfg.get(str(lane_id)) or cam_cfg.get(lane_id) or {}
+        cam_url = str(c_info.get("url") or "")
+    except Exception:
+        pass
+        
+    cal = {}
+    try:
+        cal = camera_client.get_calibration_data(lane_id) or {}
+    except Exception:
+        pass
+        
+    return {
+        "ok": True,
+        "lane_id": lane_id,
+        "fbox_ip": fbox_ip,
+        "camera_url": cam_url,
+        "calibration": cal,
+        "lane": lane,
+    }
+
+@app.post("/api/lanes/{lane_id}/edge-sync")
+async def api_lane_edge_sync(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+    """Синхронизация бросков, сыгранных в автономном режиме Edge Failover v6.0."""
+    lane = state_mgr.lanes.get(lane_id)
+    edge_lane = (payload or {}).get("lane")
+    
+    if not lane or not isinstance(edge_lane, dict):
+        return {"ok": False, "error": "invalid payload"}
+        
+    if isinstance(edge_lane.get("players"), list) and len(edge_lane["players"]) == len(lane.get("players") or []):
+        lane["players"] = edge_lane["players"]
+        lane["current_player_idx"] = int(edge_lane.get("current_player_idx", lane.get("current_player_idx", 0)))
+        lane["current_frame"] = int(edge_lane.get("current_frame", lane.get("current_frame", 1)))
+        lane["ball_in_frame"] = int(edge_lane.get("ball_in_frame", lane.get("ball_in_frame", 1)))
+        if isinstance(edge_lane.get("standing_pins"), list):
+            lane["standing_pins"] = edge_lane["standing_pins"]
+            
+        state_mgr._persist()
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+        logger.info("[EDGE-SYNC] Lane %d synced autonomous rolls from Android TV v6.0", lane_id)
+        
+    return {"ok": True, "lane_id": lane_id}
+
     @app.get("/api/android-tv/apk-info")
     async def api_android_tv_apk_info():
         apk = Path("dist/downloads/bowsys-kiosk.apk")

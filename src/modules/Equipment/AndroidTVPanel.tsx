@@ -544,7 +544,7 @@ export function AndroidTVPanel() {
               </div>
 
               {/* Сервис и пульт: 3 кнопки */}
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 <button type="button" onClick={() => cmd(tv, "optimize_box")}
                   disabled={busy || !tv.ip}
                   className="py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-40 text-emerald-800 text-[10px] font-black uppercase transition flex items-center justify-center gap-1">
@@ -559,6 +559,12 @@ export function AndroidTVPanel() {
                   disabled={!tv.ip}
                   className="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-40 text-slate-800 text-[10px] font-black uppercase transition flex items-center justify-center gap-1">
                   🎛 Пульт
+                </button>
+                <button type="button" onClick={() => { setAdbToolsFor(tv); setAdbToolOutput(""); runAdbTool(tv, "deep_inspect"); }}
+                  disabled={!tv.ip}
+                  className="py-1.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 disabled:opacity-40 text-amber-900 text-[10px] font-black uppercase transition flex items-center justify-center gap-1"
+                  title="Инженерные ADB-инструменты и консоль приставки">
+                  🛠 ADB
                 </button>
               </div>
 

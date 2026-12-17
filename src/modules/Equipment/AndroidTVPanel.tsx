@@ -49,7 +49,8 @@ export function AndroidTVPanel() {
   const [benchReport, setBenchReport] = useState<{ tv: TV; report: any } | null>(null);
   const [remoteFor, setRemoteFor] = useState<TV | null>(null);
   const [msg, setMsg] = useState("");
-  const [apkInfo, setApkInfo] = useState<{ exists: boolean; version?: string; notes?: string; size_mb?: number; mtime?: number } | null>(null);
+  const [apkInfo, setApkInfo] = useState<{ exists: boolean; version?: string; notes?: string; size_mb?: number; mtime?: number; versions?: { id: string; version: string; label: string; size_mb: number; url: string }[] } | null>(null);
+  const [selectedApkVer, setSelectedApkVer] = useState<string>("v5");
   const [showQr, setShowQr] = useState(false);
   const [screenshotFor, setScreenshotFor] = useState<string | null>(null);
   const [openUrlFor, setOpenUrlFor] = useState<TV | null>(null);
@@ -91,7 +92,7 @@ export function AndroidTVPanel() {
     setMsg(`📲 Установка bowsys-kiosk.apk на ${label} (${ip})...`);
     try {
       const r = await fetch(`${API_BASE}/${encodeURIComponent(tvId)}/install-apk`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ip }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ip, version_id: selectedApkVer }),
       });
       const j = await r.json();
       if (!r.ok || !j.ok) setMsg(`❌ ${label}: ${j.detail || j.error || "Ошибка установки APK"}`);
@@ -317,7 +318,19 @@ export function AndroidTVPanel() {
           <div className="flex items-center gap-2">
             <span className="text-xl">📦</span>
             <div>
-              <h3 className="text-sm font-black uppercase text-slate-800">Киоск-приложение BoWSysKiosk (APK) {apkInfo?.version ? `• v${apkInfo.version}` : ''} {apkInfo?.version ? `• v${apkInfo.version}` : ''}</h3>
+              <h3 className="text-sm font-black uppercase text-slate-800">Киоск-приложение BoWSysKiosk (APK) {apkInfo?.version ? `• v${apkInfo.version}` : ''}
+              {Array.isArray(apkInfo?.versions) && apkInfo.versions.length > 1 && (
+                <select
+                  value={selectedApkVer}
+                  onChange={(e) => setSelectedApkVer(e.target.value)}
+                  className="ml-2 px-2 py-0.5 rounded-lg bg-slate-900 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold"
+                  title="Выберите версию APK для установки на приставки"
+                >
+                  {apkInfo.versions.map((v) => (
+                    <option key={v.id} value={v.id}>{v.label} ({v.size_mb} МБ)</option>
+                  ))}
+                </select>
+              )} {apkInfo?.version ? `• v${apkInfo.version}` : ''}</h3>
               <p className="text-[11px] text-slate-400">
                 {apkInfo?.exists ? `Готов · ${apkInfo.size_mb} МБ` : "APK не загружен"}
               </p>

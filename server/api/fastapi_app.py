@@ -5561,13 +5561,46 @@ def create_app(
     @app.get("/api/android-tv/apk-info")
     async def api_android_tv_apk_info():
         apk = Path("dist/downloads/bowsys-kiosk.apk")
-        if not apk.exists():
-            return {"exists": False, "url": "/downloads/bowsys-kiosk.apk"}
-        st = apk.stat()
+        backup_apk = Path("data/kiosk/bowsys-kiosk.apk")
+        if not apk.exists() and backup_apk.exists():
+            apk.parent.mkdir(parents=True, exist_ok=True)
+            apk.write_bytes(backup_apk.read_bytes())
+        v6_apk = Path("dist/downloads/bowsys-kiosk-v6.0.0.apk")
+        v6_bak = Path("data/kiosk/bowsys-kiosk-v6.0.0.apk")
+        if not v6_apk.exists() and v6_bak.exists():
+            v6_apk.parent.mkdir(parents=True, exist_ok=True)
+            v6_apk.write_bytes(v6_bak.read_bytes())
+        if not apk.exists() and not v6_apk.exists():
+            return {"exists": False}
+        st = apk.stat() if apk.exists() else v6_apk.stat()
+        meta_p = Path("data/kiosk/apk_meta.json")
+        meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
+        versions = []
+        if apk.exists():
+            versions.append({
+                "id": "v5",
+                "version": str(meta.get("version") or "5.5.1"),
+                "label": f"v{meta.get('version') or '5.5.1'} (Стабильная)",
+                "size_mb": round(apk.stat().st_size / (1024 * 1024), 2),
+                "url": "/downloads/bowsys-kiosk.apk",
+            })
+        if v6_apk.exists():
+            versions.append({
+                "id": "v6",
+                "version": "6.0.0-edge",
+                "label": "v6.0.0 (Edge Failover • Автономный режим)",
+                "size_mb": round(v6_apk.stat().st_size / (1024 * 1024), 2),
+                "url": "/downloads/bowsys-kiosk-v6.0.0.apk",
+            })
         return {
-            "exists": True, "filename": apk.name, "version": "5.5.0",
+            "exists": True,
+            "filename": apk.name if apk.exists() else v6_apk.name,
+            "version": str(meta.get("version") or "5.5.1"),
+            "notes": str(meta.get("notes") or ""),
             "size_mb": round(st.st_size / (1024 * 1024), 2),
-            "mtime": st.st_mtime, "url": "/downloads/bowsys-kiosk.apk",
+            "mtime": st.st_mtime,
+            "url": "/downloads/bowsys-kiosk.apk",
+            "versions": versions,
         }
 
     @app.post("/api/android-tv/upload-apk")
@@ -5641,7 +5674,10 @@ def create_app(
         ip = str((payload or {}).get("ip") or tv.get("ip") or "").strip()
         if not ip:
             raise HTTPException(status_code=400, detail="Не указан IP-адрес приставки")
-        apk = Path("dist/downloads/bowsys-kiosk.apk")
+        ver_id = str((payload or {}).get("version_id") or "v5")
+        apk = Path("dist/downloads/bowsys-kiosk-v6.0.0.apk") if ver_id == "v6" else Path("dist/downloads/bowsys-kiosk.apk")
+        if not apk.exists() and ver_id == "v6":
+            apk = Path("data/kiosk/bowsys-kiosk-v6.0.0.apk")
         res = await android_tv_mgr.install_apk(ip, apk)
         if not res.get("ok"):
             raise HTTPException(status_code=400, detail=res.get("error") or "Ошибка установки APK")

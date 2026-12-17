@@ -255,24 +255,64 @@ class AndroidTVManager:
 
     # ─── ADB helpers ────────────────────────────────────────
 
-    async def install_apk(self, ip: str, apk_path: Path) -> Dict[str, Any]:
-        """Установка APK на приставку через ADB + автозапуск киоска."""
-        if not ip:
-            return {"ok": False, "error": "Не указан IP приставки"}
-        if not apk_path.exists():
-            return {"ok": False, "error": f"Файл APK не найден: {apk_path}"}
+    async def uninstall_apk(self, ip: str) -> Dict[str, Any]:
+        """Полное удаление киоск-приложения с приставки без пульта через ADB."""
         c = await self.adb_connect(ip)
         if not c.get("ok"):
-            return {"ok": False, "error": f"ADB недоступен на {ip}:5555 ({c.get('err') or c.get('out') or 'offline'})"}
-        r = await self._run(ADB, "-s", f"{ip}:5555", "install", "-r", "-d", "-g", str(apk_path), timeout=90)
-        out = (r["out"].decode(errors="replace") + " " + r["err"].decode(errors="replace")).strip()
-        if not r["ok"] or "Success" not in out:
-            return {"ok": False, "error": out or f"adb install exit {r['rc']}"}
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+        for candidate in ("ru.bowsys.kiosk", "com.aistudio.kioskplayerpro.vxqrmk"):
+            await self.adb_shell(ip, f"pm uninstall {candidate} 2>/dev/null || true", timeout=10)
+        for _tid, _tdev in self._tvs.items():
+            if _tdev.get("ip") == ip:
+                _tdev["app_version"] = ""
+        self._save()
+        return {"ok": True, "msg": f"Старый APK удалён с {ip}"}
+
+    async def install_apk(self, ip: str, apk_path: Path) -> Dict[str, Any]:
+        if not apk_path.exists():
+            return {"ok": False, "error": f"APK не найден: {apk_path}"}
+        c = await self.adb_connect(ip)
+        if not c.get("ok"):
+            return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
+
+        # Запоминаем URL и дорожку до удаления старого APK
+        saved_url = ""
+        saved_lane = 1
+        for _tid, _tdev in self._tvs.items():
+            if _tdev.get("ip") == ip:
+                saved_url = str(_tdev.get("last_url") or "")
+                saved_lane = int(_tdev.get("lane") or 1)
+                break
+
+        # Удаляем старую версию APK перед установкой
+        for candidate in ("ru.bowsys.kiosk", "com.aistudio.kioskplayerpro.vxqrmk"):
+            await self.adb_shell(ip, f"pm uninstall {candidate} 2>/dev/null || true", timeout=10)
+
+        res = await self._run(["adb", "-s", f"{ip}:5555", "install", "-r", "-g", str(apk_path)], timeout=60)
+        if res["rc"] != 0:
+            return {"ok": False, "error": (res["err"] or res["out"] or "adb install failed").strip()}
+
         pkg = await self._resolve_pkg(ip)
-        await self.adb_shell(ip, "appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "allow", timeout=8)
-        await self.adb_shell(ip, "dumpsys", "deviceidle", "whitelist", f"+{pkg}", timeout=8)
-        await self.adb_shell(ip, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1", timeout=10)
-        return {"ok": True, "msg": "BoWSys Kiosk установлен, права автостарта выданы и запущен", "out": out}
+        await self.adb_shell(ip, f"appops set {pkg} SYSTEM_ALERT_WINDOW allow 2>/dev/null || true", timeout=5)
+        await self.adb_shell(ip, f"cmd package set-home-activity {pkg}/com.example.MainActivity 2>/dev/null || true", timeout=5)
+
+        server_ip = self._detect_local_ip_for(ip)
+        target_url = saved_url or f"http://{server_ip}:3000/tv/{saved_lane}?kiosk=1"
+        await self.adb_shell(
+            ip,
+            f"am start -n {pkg}/com.example.MainActivity -a android.intent.action.VIEW -d '{target_url}'",
+            timeout=8
+        )
+
+        av = await self.get_installed_apk_version(ip)
+        for _tid, _tdev in self._tvs.items():
+            if _tdev.get("ip") == ip:
+                if av:
+                    _tdev["app_version"] = av
+                _tdev["last_url"] = target_url
+        self._save()
+        return {"ok": True, "app_version": av, "msg": f"APK {av or ''} установлен и запущен на {ip}".strip()}
+
 
     async def setup_autostart(self, ip: str) -> Dict[str, Any]:
         """Полная настройка автозапуска BoWSys Kiosk (права, белый список сна, Home Launcher, старт)."""

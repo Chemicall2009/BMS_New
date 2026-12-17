@@ -389,6 +389,19 @@ export function AdsPasteModal({
   initialTab?: "builder" | "paste" | "list" | "validate" | "settings";
 
 }) {
+  const [videoSoundOn, setVideoSoundOn] = React.useState<boolean>(false);
+  React.useEffect(() => {
+    fetch("/api/ads")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => {
+        if (!d) return;
+        const st = d.adsSettings || d.settings || {};
+        const isOn = st.videoSoundEnabled !== undefined ? Boolean(st.videoSoundEnabled) : Number(st.volume ?? 0) > 0;
+        setVideoSoundOn(isOn);
+      })
+      .catch(() => {});
+  }, []);
+
 
   const [tab, setTab] = useState<"builder" | "paste" | "list" | "validate" | "settings">(initialTab);
 
@@ -990,35 +1003,31 @@ export function AdsPasteModal({
             <p className="text-xs text-slate-500">Готовые шаблоны, спецэффекты, переходы и мгновенный показ на дорожках</p>
 
           </div>
-
-                        <button
+                            <button
                 type="button"
                 onClick={async () => {
-                  const curOn = (adsSettings as any)?.videoSoundEnabled !== undefined
-                    ? Boolean((adsSettings as any)?.videoSoundEnabled)
-                    : Number((adsSettings as any)?.volume ?? 0) > 0;
-                  const nextOn = !curOn;
-                  const nextVol = nextOn ? (Number((adsSettings as any)?.volume || 0) > 0 ? Number((adsSettings as any)?.volume) : 75) : 0;
-                  const nextSettings = { ...(adsSettings || {}), videoSoundEnabled: nextOn, volume: nextVol };
-                  setAdsSettings(nextSettings);
+                  const nextOn = !videoSoundOn;
+                  setVideoSoundOn(nextOn);
                   try {
+                    const curRes = await fetch("/api/ads");
+                    const curJson = curRes.ok ? await curRes.json() : {};
+                    const curSt = curJson?.adsSettings || curJson?.settings || {};
+                    const nextVol = nextOn ? (Number(curSt.volume || 0) > 0 ? Number(curSt.volume) : 75) : 0;
                     await fetch("/api/settings/ads", {
                       method: "PUT",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify(nextSettings),
+                      body: JSON.stringify({ ...curSt, videoSoundEnabled: nextOn, volume: nextVol }),
                     });
                   } catch {}
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider border transition flex items-center gap-1.5 ${
-                  ((adsSettings as any)?.videoSoundEnabled !== undefined ? Boolean((adsSettings as any)?.videoSoundEnabled) : Number((adsSettings as any)?.volume ?? 0) > 0)
+                  videoSoundOn
                     ? "bg-emerald-600 text-white border-emerald-500 shadow-sm"
                     : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
                 }`}
                 title="Включить или отключить звук у видеороликов на ТВ-панелях"
               >
-                {((adsSettings as any)?.videoSoundEnabled !== undefined ? Boolean((adsSettings as any)?.videoSoundEnabled) : Number((adsSettings as any)?.volume ?? 0) > 0)
-                  ? "🔊 Звук видео: ВКЛ"
-                  : "🔇 Звук видео: ВЫКЛ"}
+                {videoSoundOn ? "🔊 Звук видео: ВКЛ" : "🔇 Звук видео: ВЫКЛ"}
               </button>
               <button onClick={onClose} className="size-9 rounded-xl hover:bg-slate-100 text-slate-500 font-bold">✕</button>
 

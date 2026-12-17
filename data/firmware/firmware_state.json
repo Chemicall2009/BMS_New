@@ -1,6 +1,6 @@
 {
-  "latest": "fbox7-v7.1.0.bin",
-  "latest_version": "7.1.0",
+  "latest": "fbox7-v7.2.0.bin",
+  "latest_version": "7.2.0",
   "files": {
     "fbox7-v7.0.1.bin": {
       "version": "7.0.1",
@@ -22,6 +22,13 @@
       "sha256": "24f77587dba91fd6",
       "uploaded_at": 1797421924.8696032,
       "notes": "Single-beam failover (расчёт скорости и to_pins по 1 датчику) + фильтр обратного отскока от граблей"
+    },
+    "fbox7-v7.2.0.bin": {
+      "version": "7.2.0",
+      "size": 1107936,
+      "sha256": "4652d2dffe6d8d1d",
+      "uploaded_at": 1797507834.3786058,
+      "notes": "Поддержка Edge Failover v6.1 (SET_EDGE_SERVER + авто-возврат на основной сервер без перезаписи NVS), 1-beam failover и защита от отскока"
     }
   }
 }

@@ -613,6 +613,10 @@ void handleDiscovery() {
     udp.write((const uint8_t*)hello, strlen(hello)); udp.endPacket();
 }
 
+String _primaryServerIpStr = "";
+bool   _edgeTakeoverActive = false;
+uint32_t _edgeLastPingMs = 0;
+
 void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_port) {
     if (strncmp(cmd, "SET_IDLE_TIMEOUT:", 17) == 0) {
         long sec = atol(cmd + 17);
@@ -621,7 +625,31 @@ void handleServerCommand(const char* cmd, IPAddress remote_ip, uint16_t remote_p
             prefs.begin("config", false); prefs.putUInt("pwr_save_ms", _idleTimeoutMs); prefs.end();
         } return;
     }
+    if (strncmp(cmd, "SET_EDGE_SERVER:", 16) == 0) {
+        String edgeIpStr = String(cmd + 16); edgeIpStr.trim(); IPAddress edgeIp;
+        if (!edgeIp.fromString(edgeIpStr)) return;
+        String _rip = remote_ip.toString();
+        bool isLocalLan = _rip.startsWith("192.168.") || _rip.startsWith("10.") || _rip.startsWith("172.");
+        if (isLocalLan) {
+            if (!_edgeTakeoverActive && server_ip.length() > 0 && server_ip != edgeIpStr) {
+                _primaryServerIpStr = server_ip;
+            }
+            server_ip = edgeIpStr;
+            serverConfigured = true;
+            _edgeTakeoverActive = true;
+            _edgeLastPingMs = millis();
+            sendServerSetTo(remote_ip, remote_port);
+            Serial.printf("[EDGE] Switched live to Edge TV -> %s (primary=%s)\n", server_ip.c_str(), _primaryServerIpStr.c_str());
+        }
+        return;
+    }
     if (strncmp(cmd, "SET_SERVER:", 11) == 0) {
+        String _chkIp = String(cmd + 11); _chkIp.trim();
+        if (_primaryServerIpStr.length() == 0) {
+            _primaryServerIpStr = _chkIp;
+        } else if (_chkIp == _primaryServerIpStr) {
+            _edgeTakeoverActive = false;
+        }
         String newIpStr = String(cmd + 11); newIpStr.trim(); IPAddress newIp;
         if (!newIp.fromString(newIpStr)) return;
         String _rip = remote_ip.toString(); bool isLocalLan = _rip.startsWith("192.168.") || _rip.startsWith("10.") || _rip.startsWith("172.");
@@ -867,7 +895,7 @@ String htmlEscape(const String & s) { String r = s; r.replace("&", "&amp;"); r.r
 const char CONFIG_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMF F-Box Setup</title><style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;margin:20px}h2{color:#569cd6}h3{color:#4ec9b0;margin-top:24px}label{display:block;margin:10px 0 4px}input{width:280px;padding:8px;background:#2d2d2d;color:#fff;border:1px solid #444;border-radius:3px}button{background:#0e639c;color:#fff;border:none;padding:8px 18px;margin-top:12px;cursor:pointer;font-family:inherit;border-radius:3px}.msg{margin-top:12px;color:#4ec9b0}.warn{color:#ce9178;font-size:12px}code{color:#ce9178}table{border-collapse:collapse}td{padding:3px 10px;font-size:12px}</style></head><body>
-<h2>AMF F-Box v7.1.0 - Configuration</h2>
+<h2>AMF F-Box v7.2.0 - Configuration</h2>
 <h3>Lane</h3><form action="/save_lane" method="POST"><label>Lane ID:</label><input type="text" name="lane_id" value="%LANE_ID%" placeholder="lane1" required maxlength="23"><button type="submit">Save &amp; Reboot</button></form>
 <h3>Server</h3><form action="/save" method="POST"><label>Server IP:</label><input type="text" name="ip" value="%SERVER_IP%" placeholder="192.168.1.100" required><button type="submit">Save &amp; Reboot</button></form>
 <h3>Static IP (optional)</h3><form action="/save_static" method="POST"><label>Board IP:</label> <input type="text" name="static_ip" value="%STATIC_IP%" placeholder="192.168.1.101"><label>Gateway:</label> <input type="text" name="gateway" value="%GATEWAY%" placeholder="192.168.1.1"><label>Subnet:</label> <input type="text" name="subnet" value="%SUBNET%" placeholder="255.255.255.0"><button type="submit">Save &amp; Reboot</button></form>
@@ -992,6 +1020,11 @@ void setup() {
 }
 
 void loop() {
+    if (_edgeTakeoverActive && _primaryServerIpStr.length() > 0 && (millis() - _edgeLastPingMs) > 25000UL) {
+        server_ip = _primaryServerIpStr;
+        _edgeTakeoverActive = false;
+        Serial.printf("[EDGE] Auto-restored primary server -> %s\n", server_ip.c_str());
+    }
     esp_task_wdt_reset(); ArduinoOTA.handle(); ws.loop(); http.handleClient();
     if (_rebootPending && (int32_t)(millis() - _rebootAt) >= 0) { delay(50); ESP.restart(); }
 

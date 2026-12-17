@@ -1,3 +1,14 @@
+function _isBoWSysSameOrigin(input: RequestInfo | URL): boolean {
+  try {
+    const raw = typeof input === "string" ? input : (input instanceof URL ? input.toString() : input.url);
+    if (!raw) return true;
+    if (raw.startsWith("/") && !raw.startsWith("//")) return true;
+    const u = new URL(raw, window.location.origin);
+    return u.origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
 export type RolePermissions = {
   manageLanes: boolean;
   editScores: boolean;

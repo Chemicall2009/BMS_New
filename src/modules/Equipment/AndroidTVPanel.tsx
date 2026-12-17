@@ -258,12 +258,7 @@ export function AndroidTVPanel() {
     const res = q <= 2 ? "1280x720" : (report.recommended_resolution || "1920x1080");
     const url = `${serverOrigin}/tv/${lane}?kiosk=1&quality=${q}&res=${res}`;
     try {
-      if (tv.ip) {
-        await fetch(`http://${tv.ip}:3000/api/command`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "applyBenchmarkLevel", level: lvl }),
-        }).catch(() => {});
-      }
+      // Профиль качества передаётся напрямую через URL ?kiosk=1&quality=...&res=... без кросс-доменного CORS-запроса
       await fetch(`${API_BASE}/${encodeURIComponent(tv.id)}/command`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cmd: "open_url", ip: tv.ip, url }),

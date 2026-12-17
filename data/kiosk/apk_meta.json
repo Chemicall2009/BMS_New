@@ -2,7 +2,7 @@
   "filename": "bowsys-kiosk.apk",
   "version": "5.5.1",
   "build_date": "2026-12-17 12:35",
-  "size_mb": 20.8,
-  "sha256": "eb2289e61de57644",
+  "size_mb": 20.95,
+  "sha256": "895c52b5be52c8ef",
   "notes": "Прозрачный постер видео (без значка Play), GPU LAYER_TYPE_HARDWARE и автоочистка кэша KioskBridge.clearWebCache()"
 }

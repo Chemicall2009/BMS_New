@@ -562,6 +562,8 @@ class AndroidTVManager:
                     m = await self.getprop(ip, "ro.product.model")
                     a = await self.getprop(ip, "ro.build.version.release")
                     if m: item["model"] = m
+                    av = await self.get_installed_apk_version(ip)
+                    if av: item["app_version"] = av
                     if a: item["android"] = a
                 except: pass
 
@@ -569,6 +571,15 @@ class AndroidTVManager:
         await asyncio.gather(*[_probe(it) for it in candidates])
         verified = [it for it in candidates if it.get("adb_ok") or it.get("http_ok") or "heartbeat" in it.get("source","") or "mdns" in it.get("source","")]
         return sorted(verified, key=lambda x: (x.get("lane") or 999, x.get("ip","")))
+
+    async def get_installed_apk_version(self, ip: str) -> str:
+        try:
+            pkg = await self._resolve_pkg(ip)
+            out = await self.adb_shell(ip, f"dumpsys package {pkg} | grep -m1 versionName=", timeout=5)
+            m = re.search(r"versionName=([^\s]+)", out)
+            return m.group(1).strip() if m else ""
+        except Exception:
+            return ""
 
     async def _resolve_pkg(self, ip: str) -> str:
         out = await self.adb_shell(ip, "pm path ru.bowsys.kiosk 2>/dev/null", timeout=4)

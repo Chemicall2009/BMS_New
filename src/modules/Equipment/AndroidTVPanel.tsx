@@ -455,6 +455,11 @@ export function AndroidTVPanel() {
                 )}
                 {(tv.model || inf.model) && <p>Модель: {tv.model || inf.model}</p>}
                 {(tv.android || inf.android) && <p>Android: {tv.android || inf.android}</p>}
+                {((tv as any).app_version || (inf as any).app_version) && (
+                  <p className="text-emerald-700 font-bold">
+                    APK Киоск: v{(tv as any).app_version || (inf as any).app_version}
+                  </p>
+                )}
                 {tv.online && tv.last_seen_ago != null && <p>Был: {Math.round(tv.last_seen_ago)} с назад</p>}
                 {!tv.online && <p className="text-rose-500 font-bold">offline</p>}
                 {inf.uptime_sec ? <p>Uptime: {fmtUptime(inf.uptime_sec)}</p> : null}

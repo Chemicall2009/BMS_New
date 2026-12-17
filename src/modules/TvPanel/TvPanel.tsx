@@ -2462,6 +2462,29 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
   }, [(lane as any)?.orderId, (lane as any)?.order_id]);
   // WELCOME_POLLING_FALLBACK_V1
   const welcomeShownRef = React.useRef<Set<number>>(new Set());
+
+  // Автоочистка кэша WebView и браузера во время простоя (когда дорожка свободна > 10 мин)
+  const lastIdleCacheCleanRef = React.useRef<number>(0);
+  React.useEffect(() => {
+    const st = String((lane as any)?.status || "free");
+    const isIdle = st === "free" || st === "finished" || st === "time_expired" || tvMode === "sleep";
+    if (!isIdle) return;
+    const t = window.setTimeout(() => {
+      const now = Date.now();
+      if (now - lastIdleCacheCleanRef.current < 30 * 60 * 1000) return;
+      lastIdleCacheCleanRef.current = now;
+      try {
+        (window as any).KioskBridge?.clearWebCache?.();
+        if ("caches" in window) {
+          caches.keys().then((names) => names.forEach((n) => caches.delete(n))).catch(() => {});
+        }
+        console.log("[TvPanel] Idle cache cleanup executed");
+      } catch {}
+    }, 10 * 60 * 1000);
+    return () => window.clearTimeout(t);
+  }, [(lane as any)?.status, tvMode]);
+
+
   const orderRatingSnapshotRef = React.useRef<{ rollsSig: string; bannerKey: string; playerIdx: number } | null>(null);
   // handleOrderRatingMsg — parse + set overlay, return true if handled
   const handleOrderRatingMsg = React.useCallback((m: any): boolean => {
@@ -3407,27 +3430,6 @@ React.useEffect(() => {
   const _lsRem = typeof _lsFoot?.remaining === "number"
     ? _lsFoot.remaining
     : (Array.isArray(activeLane.standingPins) ? activeLane.standingPins.length : 10);
-
-  // Автоочистка кэша WebView и браузера во время простоя (когда дорожка свободна > 10 мин)
-  const lastIdleCacheCleanRef = React.useRef<number>(0);
-  React.useEffect(() => {
-    const st = String((activeLane as any)?.status || "free");
-    const isIdle = st === "free" || st === "finished" || st === "time_expired" || tvMode === "sleep";
-    if (!isIdle) return;
-    const t = window.setTimeout(() => {
-      const now = Date.now();
-      if (now - lastIdleCacheCleanRef.current < 30 * 60 * 1000) return;
-      lastIdleCacheCleanRef.current = now;
-      try {
-        (window as any).KioskBridge?.clearWebCache?.();
-        if ("caches" in window) {
-          caches.keys().then((names) => names.forEach((n) => caches.delete(n))).catch(() => {});
-        }
-        console.log("[TvPanel] Idle cache cleanup executed");
-      } catch {}
-    }, 10 * 60 * 1000);
-    return () => window.clearTimeout(t);
-  }, [(activeLane as any)?.status, tvMode]);
 
   const tvScale = typeof tvSettings?.scale === 'number' && !isNaN(tvSettings.scale) ? tvSettings.scale : 100;
 

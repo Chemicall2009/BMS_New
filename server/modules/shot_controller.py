@@ -674,6 +674,7 @@ class ShotController:
             await self._notify("SENSOR_FAULT", {"lane_id": lane_id, **lane["sensor_fault"]})
             await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
         elif event.name == EVT_SENSOR_OK:
+            self._cancel_single_beam_timer(lane_id)
             if lane.get("sensor_fault"):
                 logger.info("Lane %d: sensors OK — fault cleared", lane_id)
                 lane["sensor_fault"] = None
@@ -871,7 +872,7 @@ class ShotController:
         )
         # SINGLE_BEAM_V2: BD1 blocked → accept solo BD2_TRIP
         _blk_bd2 = self._blocked_sensor(lane)
-        if lane.get("shot_state") == ShotStatus.IDLE and _blk_bd2 == "BD1":
+        if lane.get("shot_state") == ShotStatus.IDLE and _blk_bd2 == "BD1" and (spd > 0 or dt > 0):
             _bb_at = float((lane.get("beam_blocked") or {}).get("at") or 0)
             if (time.time() - _bb_at) > 0.8 and not lane.get("_shot_processing"):
                 if lane.get("game_over"):
@@ -1114,6 +1115,7 @@ class ShotController:
                 self._send_half_cycle(fbox_ip)
             guard_sent = True
             lane["_cycle_sent_at"] = time.time()
+            lane["_cycle_acked_at"] = None
             lane["_cycle_seq"] = int(lane.get("_cycle_seq", 0)) + 1
             lane["_modifier_sent_for_cycle"] = None
             logger.info("Lane %d: guard down sent (%s), wait %d ms before snapshot",
@@ -1253,7 +1255,7 @@ class ShotController:
             action = "mod_1_2"
         else:
             action = self._decide_action(
-                ball_in_frame_before, standing_pins, prev_standing, is_foul)
+                ball_in_frame_before, standing_pins, prev_standing, is_foul, current_frame=frame_before)
         logger.info(
             "Lane %d: shot decision — ball=%d frame=%d standing=%s knocked=%d foul=%s action=%s",
             lane_id, ball_in_frame_before, frame_before, standing_pins, knocked_down, is_foul, action)
@@ -1280,15 +1282,35 @@ class ShotController:
         if action in ("strike_pulse", "mod_1_2", "half_cycle") and fbox_ip:
             lane["_modifier_sent_for_cycle"] = lane.get("_cycle_seq")
             lane["_last_modifier_sent_at"] = time.time()
-            window_ms = int(_gs.get("strikeModifierWindowMs") or 2600)
-            cycle_sent_at = lane.get("_cycle_acked_at") or lane.get("_cycle_sent_at", time.time())
-            elapsed_ms = (time.time() - cycle_sent_at) * 1000
-            wait_ms = max(0, window_ms - elapsed_ms)
+            window_ms = max(2400, min(3200, int(_gs.get("strikeModifierWindowMs") or 2750)))
+            sent_ts = float(lane.get("_cycle_sent_at") or time.time())
+
+            # Ждём подтверждения CYC_PULSE от FBox (до 350 мс), чтобы считать T=0 строго от замыкания реле CYL
+            ack_deadline = time.time() + 0.35
+            while time.time() < ack_deadline:
+                ack_ts = float(lane.get("_cycle_acked_at") or 0)
+                if ack_ts >= (sent_ts - 0.05):
+                    break
+                await asyncio.sleep(0.015)
+
+            ack_ts = float(lane.get("_cycle_acked_at") or 0)
+            # Используем _cycle_acked_at ТОЛЬКО если он относится к текущему циклу (>= sent_ts - 0.05)
+            cycle_t0 = ack_ts if ack_ts >= (sent_ts - 0.05) else sent_ts
+            elapsed_ms = max(0.0, (time.time() - cycle_t0) * 1000.0)
+            wait_ms = max(0.0, window_ms - elapsed_ms)
             if wait_ms > 0:
-                logger.info("Lane %d: waiting %.0f ms to reach modifier window (elapsed %.0f, target %d ms)",
+                logger.info("Lane %d: waiting %.0f ms from CYL pulse (elapsed %.0f, target %d ms)",
                             lane_id, wait_ms, elapsed_ms, window_ms)
                 await asyncio.sleep(wait_ms / 1000.0)
-            actual_ms = (time.time() - cycle_sent_at) * 1000
+            actual_ms = (time.time() - cycle_t0) * 1000.0
+            if not (2200.0 <= actual_ms <= 3600.0):
+                logger.error(
+                    "Lane %d: ABORTED modifier (%s) outside safe AMF window (T=%.0f ms) to prevent rake lock",
+                    lane_id, action, actual_ms
+                )
+                action = "standard"
+
+        if action in ("strike_pulse", "mod_1_2", "half_cycle") and fbox_ip:
             if action == "strike_pulse":
                 logger.info("Lane %d: STRIKE_PULSE (LAMP only) at T=%.0f ms (window 2500-3000)",
                             lane_id, actual_ms)
@@ -1318,7 +1340,7 @@ class ShotController:
         lane["shot_state"] = ShotStatus.IDLE
         await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
 
-    def _decide_action(self, ball: int, standing_pins: list, prev_standing: list, is_foul: bool) -> str:
+    def _decide_action(self, ball: int, standing_pins: list, prev_standing: list, is_foul: bool, current_frame: int = 1) -> str:
         """Возвращает 'strike_pulse' | 'half_cycle' | 'standard'.
         Таблица (зафиксирована):
           ball=1, standing=0                        -> strike_pulse
@@ -1348,6 +1370,8 @@ class ShotController:
                     return "mod_1_2"
             return "standard"
         if ball == 2:
+            if standing == 0 and current_frame >= 10:
+                return "strike_pulse"
             if standing == 10:
                 return "mod_1_2"
             return "standard"

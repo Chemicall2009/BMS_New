@@ -300,14 +300,14 @@ class AndroidTVManager:
 
         # Загружаем APK во временный файл /data/local/tmp/bowsys_install.apk и ставим через pm install -r -g -d
         remote_tmp = "/data/local/tmp/bowsys_install.apk"
-        push_res = await self._run(["adb", "-s", f"{ip}:5555", "push", str(apk_path), remote_tmp], timeout=60)
+        push_res = await self._run(f"adb -s {ip}:5555 push '{apk_path}' '{remote_tmp}'", timeout=60)
         if push_res["rc"] != 0:
             return {"ok": False, "error": f"Ошибка передачи APK на приставку: {(push_res['err'] or push_res['out']).strip()}"}
 
         pm_out = await self.adb_shell(ip, f"pm install -r -g -d {remote_tmp} 2>&1; rm -f {remote_tmp}", timeout=60)
         if "Success" not in pm_out:
             # Фолбэк на классический adb install
-            res = await self._run(["adb", "-s", f"{ip}:5555", "install", "-r", "-g", "-d", str(apk_path)], timeout=60)
+            res = await self._run(f"adb -s {ip}:5555 install -r -g -d '{apk_path}'", timeout=60)
             if res["rc"] != 0:
                 err_msg = (pm_out or res["err"] or res["out"] or "Ошибка установки APK").strip()
                 return {"ok": False, "error": err_msg}

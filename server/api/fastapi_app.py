@@ -5676,8 +5676,8 @@ def create_app(
         if not apk.exists() and backup_apk.exists():
             apk.parent.mkdir(parents=True, exist_ok=True)
             apk.write_bytes(backup_apk.read_bytes())
-        v6_apk = Path("dist/downloads/bowsys-kiosk-v6.3.0.apk")
-        v6_bak = Path("data/kiosk/bowsys-kiosk-v6.3.0.apk")
+        v6_apk = Path("dist/downloads/bowsys-kiosk-v6.3.1.apk")
+        v6_bak = Path("data/kiosk/bowsys-kiosk-v6.3.1.apk")
         if not v6_apk.exists() and v6_bak.exists():
             v6_apk.parent.mkdir(parents=True, exist_ok=True)
             v6_apk.write_bytes(v6_bak.read_bytes())
@@ -5698,10 +5698,10 @@ def create_app(
         if v6_apk.exists():
             versions.append({
                 "id": "v6",
-                "version": "6.3.0-edge",
-                "label": "v6.3.0 (Edge Failover • Автономный режим)",
+                "version": "6.3.1-edge",
+                "label": "v6.3.1 (Edge Failover • Автономный режим)",
                 "size_mb": round(v6_apk.stat().st_size / (1024 * 1024), 2),
-                "url": "/downloads/bowsys-kiosk-v6.3.0.apk",
+                "url": "/downloads/bowsys-kiosk-v6.3.1.apk",
             })
         return {
             "exists": True,
@@ -5787,9 +5787,9 @@ def create_app(
             raise HTTPException(status_code=400, detail="Не указан IP-адрес приставки")
         ver_id = str((payload or {}).get("version_id") or "v5")
         if ver_id == "v6":
-            apk = Path("dist/downloads/bowsys-kiosk-v6.3.0.apk")
+            apk = Path("dist/downloads/bowsys-kiosk-v6.3.1.apk")
             if not apk.exists():
-                apk = Path("data/kiosk/bowsys-kiosk-v6.3.0.apk")
+                apk = Path("data/kiosk/bowsys-kiosk-v6.3.1.apk")
         else:
             apk = Path("dist/downloads/bowsys-kiosk.apk")
             if not apk.exists():
@@ -5802,9 +5802,9 @@ def create_app(
     @app.post("/api/android-tv/install-apk-all")
     async def api_android_tv_install_apk_all(payload: Dict[str, Any] = Body(default={})):
         ver_id = str((payload or {}).get("version_id") or "v5")
-        apk = Path("data/kiosk/bowsys-kiosk-v6.3.0.apk" if ver_id == "v6" else "data/kiosk/bowsys-kiosk.apk")
+        apk = Path("data/kiosk/bowsys-kiosk-v6.3.1.apk" if ver_id == "v6" else "data/kiosk/bowsys-kiosk.apk")
         if not apk.exists():
-            apk = Path("dist/downloads/bowsys-kiosk-v6.3.0.apk" if ver_id == "v6" else "dist/downloads/bowsys-kiosk.apk")
+            apk = Path("dist/downloads/bowsys-kiosk-v6.3.1.apk" if ver_id == "v6" else "dist/downloads/bowsys-kiosk.apk")
         if not apk.exists():
             raise HTTPException(status_code=404, detail="Файл dist/downloads/bowsys-kiosk.apk не найден")
         results = []

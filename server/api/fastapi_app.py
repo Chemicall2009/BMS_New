@@ -5570,6 +5570,71 @@ def create_app(
         res = await android_tv_mgr.run_adb_tool(ip, tool, custom_cmd=custom_cmd)
         return res
 
+    @app.get("/api/lanes/{lane_id}/edge-bundle")
+    async def api_lane_edge_bundle(lane_id: int):
+        """Выдача приставке Android TV v6 полного контекста дорожки для автономной работы."""
+        lane = state_mgr.lanes.get(lane_id)
+        if not lane:
+            return {"ok": False, "error": "lane not found"}
+        fbox_ip = ""
+        try:
+            devs = getattr(registry_mgr, "devices", None) or getattr(registry_mgr, "_devices", None) or {}
+            dev = devs.get(f"fbox_lane{lane_id}") or {}
+            fbox_ip = str(dev.get("ip") or "")
+        except Exception:
+            pass
+        if not fbox_ip:
+            try:
+                fbox_ip = str((udp_server.lane_ips or {}).get(lane_id) or "")
+            except Exception:
+                pass
+        cam_url = ""
+        try:
+            cfg = getattr(camera_client, "config", None) or getattr(camera_client, "_config", None) or {}
+            lanes_cfg = cfg.get("lanes") or {}
+            c_info = lanes_cfg.get(str(lane_id)) or lanes_cfg.get(lane_id) or {}
+            cam_url = str(c_info.get("url") or "")
+        except Exception:
+            pass
+        cal = {}
+        try:
+            cal_p = Path(f"data/lane{lane_id}_calibration.json")
+            if cal_p.exists():
+                cal = json.loads(cal_p.read_text(encoding="utf-8"))
+            elif hasattr(camera_client, "get_calibration_data"):
+                cal = camera_client.get_calibration_data(lane_id) or {}
+        except Exception:
+            pass
+        return {
+            "ok": True,
+            "lane_id": lane_id,
+            "fbox_ip": fbox_ip,
+            "camera_url": cam_url,
+            "calibration": cal,
+            "lane": lane,
+        }
+
+    @app.post("/api/lanes/{lane_id}/edge-sync")
+    async def api_lane_edge_sync(lane_id: int, payload: Dict[str, Any] = Body(default={})):
+        """Синхронизация бросков, сыгранных в автономном режиме Edge Failover v6.1."""
+        lane = state_mgr.lanes.get(lane_id)
+        edge_lane = (payload or {}).get("lane")
+        if not lane or not isinstance(edge_lane, dict):
+            return {"ok": False, "error": "invalid payload"}
+        if isinstance(edge_lane.get("players"), list) and len(edge_lane["players"]) == len(lane.get("players") or []):
+            lane["players"] = edge_lane["players"]
+        lane["current_player_idx"] = int(edge_lane.get("current_player_idx", lane.get("current_player_idx", 0)))
+        lane["current_frame"] = int(edge_lane.get("current_frame", lane.get("current_frame", 1)))
+        lane["ball_in_frame"] = int(edge_lane.get("ball_in_frame", lane.get("ball_in_frame", 1)))
+        if isinstance(edge_lane.get("standing_pins"), list):
+            lane["standing_pins"] = edge_lane["standing_pins"]
+        if edge_lane.get("status") in ("time_expired", "finished"):
+            lane["status"] = edge_lane["status"]
+        state_mgr._persist()
+        await ws_hub.broadcast("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
+        logger.info("[EDGE-SYNC] Lane %d synced autonomous rolls from Android TV v6.1", lane_id)
+        return {"ok": True, "lane_id": lane_id}
+
     @app.get("/api/android-tv/apk-info")
     async def api_android_tv_apk_info():
         apk = Path("dist/downloads/bowsys-kiosk.apk")

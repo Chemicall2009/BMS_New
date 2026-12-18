@@ -5572,7 +5572,7 @@ def create_app(
 
     @app.get("/api/lanes/{lane_id}/edge-bundle")
     async def api_lane_edge_bundle(lane_id: int):
-        """Выдача приставке Android TV v6.3 полного контекста дорожки с сырыми координатами камеры и авторизацией."""
+        """Выдача приставке Android TV v6 полного контекста дорожки для автономного распознавания кегль и работы с FBox."""
         lane = state_mgr.lanes.get(lane_id)
         if not lane:
             return {"ok": False, "error": "lane not found"}
@@ -5592,12 +5592,19 @@ def create_app(
 
         cam_url, cam_user, cam_pass = "", "", ""
         try:
-            cfg = getattr(camera_client, "config", None) or getattr(camera_client, "_config", None) or {}
-            lanes_cfg = cfg.get("lanes") or {}
-            c_info = lanes_cfg.get(str(lane_id)) or lanes_cfg.get(lane_id) or {}
-            cam_url = str(c_info.get("url") or "")
-            cam_user = str(c_info.get("username") or c_info.get("user") or cfg.get("username") or "")
-            cam_pass = str(c_info.get("password") or c_info.get("pass") or cfg.get("password") or "")
+            lanes_cfg = getattr(camera_client, "lanes_cfg", None) or (getattr(camera_client, "config", None) or {}).get("lanes") or {}
+            c_info = lanes_cfg.get(str(lane_id)) or lanes_cfg.get(f"lane{lane_id}") or lanes_cfg.get(lane_id) or {}
+            
+            # Пробуем разные ключи для URL
+            cam_url = str(c_info.get("url") or c_info.get("axis_url") or "")
+            if not cam_url and c_info.get("ip"):
+                cam_url = f"http://{c_info['ip']}/axis-cgi/jpg/image.cgi"
+            # Фолбэк на глобальные настройки камеры
+            if not cam_url:
+                cam_url = str(getattr(camera_client, "axis_url", "") or "")
+                
+            cam_user = str(c_info.get("username") or c_info.get("user") or getattr(camera_client, "username", "") or "")
+            cam_pass = str(c_info.get("password") or c_info.get("pass") or getattr(camera_client, "password", "") or "")
         except Exception:
             pass
 
@@ -5610,7 +5617,7 @@ def create_app(
             elif hasattr(camera_client, "get_calibration_data"):
                 cal = dict(camera_client.get_calibration_data(lane_id) or {})
 
-            # Если задана гомография — переводим warped pin_positions обратно в пиксели сырого кадра камеры
+            # Переводим warped pin_positions через обратную гомографию H^-1 в координаты сырого кадра
             h_file = cal.get("homography")
             if h_file and isinstance(cal.get("pin_positions"), dict):
                 try:
@@ -5633,6 +5640,32 @@ def create_app(
                             cal["raw_pin_positions"] = raw_positions
                 except Exception as _he:
                     logger.debug("edge-bundle homography inverse skipped: %s", _he)
+
+            # Если есть эталон пустой дорожки data/lane{N}_ref_empty.jpg — вычисляем среднюю яркость 10 зон
+            ref_empty_p = Path(f"data/lane{lane_id}_ref_empty.jpg")
+            pos_map = cal.get("raw_pin_positions") or cal.get("pin_positions")
+            if ref_empty_p.exists() and isinstance(pos_map, dict):
+                try:
+                    import cv2
+                    img_e = cv2.imread(str(ref_empty_p), cv2.IMREAD_GRAYSCALE)
+                    if img_e is not None:
+                        eh, ew = img_e.shape[:2]
+                        rx = max(5, int(cal.get("pin_radius_px", 8)))
+                        ry = max(6, int(cal.get("pin_radius_ry_px", rx * 2)))
+                        empty_luma = {}
+                        for k, pt in pos_map.items():
+                            if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+                                cx, cy = int(pt[0]), int(pt[1])
+                                x0, x1 = max(0, cx - rx), min(ew, cx + rx + 1)
+                                y0, y1 = max(0, cy - ry), min(eh, cy + ry + 1)
+                                if x1 > x0 and y1 > y0:
+                                    empty_luma[str(k)] = round(float(img_e[y0:y1, x0:x1].mean()), 1)
+                        if empty_luma:
+                            cal = dict(cal)
+                            cal["ref_empty_luma"] = empty_luma
+                            cal["ref_resolution"] = [ew, eh]
+                except Exception as _ce:
+                    logger.debug("edge-bundle ref_empty calculation skipped: %s", _ce)
         except Exception:
             pass
 

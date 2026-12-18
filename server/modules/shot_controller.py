@@ -536,7 +536,7 @@ class ShotController:
 
     def _classify_result(self, knocked_down: int, standing_pins: list, ball_in_frame: int,
                          foul: bool, frame_data: list, was_split: bool = False,
-                         player: Optional[dict] = None) -> Optional[str]:
+                         player: Optional[dict] = None, current_frame: int = 1) -> Optional[str]:
         if foul:
             return "FOUL"
 
@@ -550,7 +550,7 @@ class ShotController:
         # это спэр, т.к. пирамида не переустанавливалась. Поэтому проверяем,
         # что 1-й бросок текущего фрейма был страйком (только тогда была переустановка).
         is_bonus_strike = False
-        if ball_in_frame >= 2 and knocked_down >= 10 and len(standing_pins) == 0:
+        if current_frame >= 10 and ball_in_frame >= 2 and knocked_down >= 10 and len(standing_pins) == 0:
             current_rolls: list = []
             if frame_data:
                 last_frame = frame_data[-1]
@@ -1236,7 +1236,7 @@ class ShotController:
         was_split = (ball_in_frame_before == 2 and _is_split(prev_standing))
         result_type = self._classify_result(
             knocked_down, standing_pins, ball_in_frame_before, is_foul,
-            player.get("frames", []), was_split=was_split, player=player)
+            player.get("frames", []), was_split=was_split, player=player, current_frame=frame_before)
 
         if result_type:
             lane["event_banner"] = {

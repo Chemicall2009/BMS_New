@@ -5687,17 +5687,25 @@ def create_app(
         if not ip:
             raise HTTPException(status_code=400, detail="Не указан IP-адрес приставки")
         ver_id = str((payload or {}).get("version_id") or "v5")
-        apk = Path("dist/downloads/bowsys-kiosk-v6.1.0.apk") if ver_id == "v6" else Path("dist/downloads/bowsys-kiosk.apk")
-        if not apk.exists() and ver_id == "v6":
-            apk = Path("data/kiosk/bowsys-kiosk-v6.1.0.apk")
+        if ver_id == "v6":
+            apk = Path("dist/downloads/bowsys-kiosk-v6.1.0.apk")
+            if not apk.exists():
+                apk = Path("data/kiosk/bowsys-kiosk-v6.1.0.apk")
+        else:
+            apk = Path("dist/downloads/bowsys-kiosk.apk")
+            if not apk.exists():
+                apk = Path("data/kiosk/bowsys-kiosk.apk")
         res = await android_tv_mgr.install_apk(ip, apk)
         if not res.get("ok"):
             raise HTTPException(status_code=400, detail=res.get("error") or "Ошибка установки APK")
         return res
 
     @app.post("/api/android-tv/install-apk-all")
-    async def api_android_tv_install_apk_all():
-        apk = Path("dist/downloads/bowsys-kiosk.apk")
+    async def api_android_tv_install_apk_all(payload: Dict[str, Any] = Body(default={})):
+        ver_id = str((payload or {}).get("version_id") or "v5")
+        apk = Path("data/kiosk/bowsys-kiosk-v6.1.0.apk" if ver_id == "v6" else "data/kiosk/bowsys-kiosk.apk")
+        if not apk.exists():
+            apk = Path("dist/downloads/bowsys-kiosk-v6.1.0.apk" if ver_id == "v6" else "dist/downloads/bowsys-kiosk.apk")
         if not apk.exists():
             raise HTTPException(status_code=404, detail="Файл dist/downloads/bowsys-kiosk.apk не найден")
         results = []

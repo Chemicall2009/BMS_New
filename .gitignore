@@ -125,3 +125,6 @@ data/audit_log.json
 data/tournament.json
 data/lane*_calibration.json
 data/lane*_ref_*.jpg
+!data/kiosk/
+!data/kiosk/*.apk
+!data/kiosk/apk_meta.json

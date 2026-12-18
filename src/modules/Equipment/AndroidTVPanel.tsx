@@ -115,7 +115,7 @@ export function AndroidTVPanel() {
   async function installApkToDevice(tvId: string, ip: string, label: string) {
     if (!ip) { setMsg(`${label}: не указан IP-адрес`); return; }
     setInstallingId(tvId);
-    setMsg(`📲 Установка bowsys-kiosk.apk на ${label} (${ip})...`);
+    setMsg(`📲 Установка ${selectedApkVer === "v6" ? "v6.1.0 (Edge)" : "v5.5.1"} на ${label} (${ip})...`);
     try {
       const r = await fetch(`${API_BASE}/${encodeURIComponent(tvId)}/install-apk`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ip, version_id: selectedApkVer }),
@@ -132,7 +132,7 @@ export function AndroidTVPanel() {
     setInstallingId("ALL");
     setMsg("📲 Массовая установка bowsys-kiosk.apk на все приставки...");
     try {
-      const r = await fetch(`${API_BASE}/install-apk-all`, { method: "POST" });
+      const r = await fetch(`${API_BASE}/install-apk-all`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version_id: selectedApkVer }) });
       const j = await r.json();
       if (!r.ok) setMsg(`❌ ${j.detail || "Ошибка массовой установки"}`);
       else { setMsg(`✅ Установка завершена: успешно ${j.installed} из ${j.total}`); load(); }

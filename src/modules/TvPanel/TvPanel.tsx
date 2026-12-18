@@ -3472,6 +3472,12 @@ React.useEffect(() => {
       {(theme as any).fxClass
         ? <div className={cn("tv-theme-fx", (theme as any).fxClass)} aria-hidden="true" />
         : (tvQuality >= 3 && <div className={cn("tv-theme-fx", `tv-theme-fx--${activeThemeId}`)} aria-hidden="true" />)}
+      {Boolean((activeLane as any)?.edgeFailover) && (
+        <div className="fixed top-3 right-3 z-[120] px-3 py-1 rounded-full bg-amber-500/90 text-slate-950 font-black text-[11px] uppercase tracking-wider shadow-lg flex items-center gap-1.5 backdrop-blur-xs">
+          <span className="inline-block size-2 rounded-full bg-slate-950 animate-ping" />
+          <span>Автономный режим дорожки (Edge)</span>
+        </div>
+      )}
       {/* Status Overlays */}
       <AnimatePresence>
         {isPaused && (

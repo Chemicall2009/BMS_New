@@ -709,7 +709,8 @@ class AndroidTVManager:
                 "echo 'LAUNCHER='$(cmd shortcut get-default-launcher 2>/dev/null | tr '\n' ' '); "
                 "echo 'DISPLAY='$(wm size 2>/dev/null | tr '\n' ' '); "
                 "echo 'IP='$(ip -4 addr show | grep 'inet ' | grep -v '127.0.0.1' | awk '{print $2}' | tr '\n' ' '); "
-                "echo 'MEM='$(grep -E 'MemTotal|MemAvailable' /proc/meminfo | tr '\n' ' ')",
+                "echo 'MEM='$(grep -E 'MemTotal|MemAvailable' /proc/meminfo | tr '\n' ' '); "
+                f"echo 'EDGE_BUNDLE='$(ls -lh /data/data/{pkg}/files/edge_lane_bundle.json 2>/dev/null | awk '{{print $5}}' || echo 'ready_on_start')",
                 timeout=8
             )
             return {"ok": True, "tool": tool, "app_version": av, "output": raw.strip()}

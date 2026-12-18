@@ -5572,10 +5572,11 @@ def create_app(
 
     @app.get("/api/lanes/{lane_id}/edge-bundle")
     async def api_lane_edge_bundle(lane_id: int):
-        """Выдача приставке Android TV v6 полного контекста дорожки для автономной работы."""
+        """Выдача приставке Android TV v6.3 полного контекста дорожки с сырыми координатами камеры и авторизацией."""
         lane = state_mgr.lanes.get(lane_id)
         if not lane:
             return {"ok": False, "error": "lane not found"}
+        
         fbox_ip = ""
         try:
             devs = getattr(registry_mgr, "devices", None) or getattr(registry_mgr, "_devices", None) or {}
@@ -5588,31 +5589,64 @@ def create_app(
                 fbox_ip = str((udp_server.lane_ips or {}).get(lane_id) or "")
             except Exception:
                 pass
-        cam_url = ""
+
+        cam_url, cam_user, cam_pass = "", "", ""
         try:
             cfg = getattr(camera_client, "config", None) or getattr(camera_client, "_config", None) or {}
             lanes_cfg = cfg.get("lanes") or {}
             c_info = lanes_cfg.get(str(lane_id)) or lanes_cfg.get(lane_id) or {}
             cam_url = str(c_info.get("url") or "")
+            cam_user = str(c_info.get("username") or c_info.get("user") or cfg.get("username") or "")
+            cam_pass = str(c_info.get("password") or c_info.get("pass") or cfg.get("password") or "")
         except Exception:
             pass
+
         cal = {}
         try:
             cal_p = Path(f"data/lane{lane_id}_calibration.json")
             if cal_p.exists():
-                cal = json.loads(cal_p.read_text(encoding="utf-8"))
+                import json as _json
+                cal = _json.loads(cal_p.read_text(encoding="utf-8"))
             elif hasattr(camera_client, "get_calibration_data"):
-                cal = camera_client.get_calibration_data(lane_id) or {}
+                cal = dict(camera_client.get_calibration_data(lane_id) or {})
+
+            # Если задана гомография — переводим warped pin_positions обратно в пиксели сырого кадра камеры
+            h_file = cal.get("homography")
+            if h_file and isinstance(cal.get("pin_positions"), dict):
+                try:
+                    import numpy as np
+                    h_path = Path("data") / str(h_file)
+                    if not h_path.exists():
+                        h_path = Path(str(h_file))
+                    if h_path.exists():
+                        H = np.load(str(h_path))
+                        H_inv = np.linalg.inv(H)
+                        raw_positions = {}
+                        for k, pt in cal["pin_positions"].items():
+                            if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+                                vec = np.array([float(pt[0]), float(pt[1]), 1.0], dtype=np.float64)
+                                mapped = H_inv @ vec
+                                if abs(mapped[2]) > 1e-9:
+                                    raw_positions[str(k)] = [round(float(mapped[0] / mapped[2]), 1), round(float(mapped[1] / mapped[2]), 1)]
+                        if len(raw_positions) >= 10:
+                            cal = dict(cal)
+                            cal["raw_pin_positions"] = raw_positions
+                except Exception as _he:
+                    logger.debug("edge-bundle homography inverse skipped: %s", _he)
         except Exception:
             pass
+
         return {
             "ok": True,
             "lane_id": lane_id,
             "fbox_ip": fbox_ip,
             "camera_url": cam_url,
+            "camera_user": cam_user,
+            "camera_pass": cam_pass,
             "calibration": cal,
             "lane": lane,
         }
+
 
     @app.post("/api/lanes/{lane_id}/edge-sync")
     async def api_lane_edge_sync(lane_id: int, payload: Dict[str, Any] = Body(default={})):

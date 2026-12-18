@@ -2465,6 +2465,30 @@ const [tvMsg, setTvMsg] = React.useState<{ kind: string; content: string; style:
 
   // Автоочистка кэша WebView и браузера во время простоя (когда дорожка свободна > 10 мин)
   const lastIdleCacheCleanRef = React.useRef<number>(0);
+  // Плавный локальный опрос дорожки в автономном режиме Edge Failover (?edge=1) без перезагрузки WebView
+  React.useEffect(() => {
+    const isEdge = typeof window !== "undefined" && (
+      window.location.search.includes("edge=1") ||
+      window.location.hostname === "127.0.0.1"
+    );
+    if (!isEdge) return;
+    const lid = Number((lane as any)?.id || 1);
+    let alive = true;
+    const iv = window.setInterval(async () => {
+      if (!alive) return;
+      try {
+        const r = await fetch(`/api/lanes/${lid}`);
+        if (!r.ok) return;
+        const j = await r.json();
+        const nextLane = j?.lane || (j?.status ? j : null);
+        if (nextLane && typeof setLane === "function") {
+          setLane((prev: any) => ({ ...(prev || {}), ...nextLane }));
+        }
+      } catch {}
+    }, 900);
+    return () => { alive = false; window.clearInterval(iv); };
+  }, [(lane as any)?.id]);
+
   const _laneStatusForCache = String((lane as any)?.status || "free");
   React.useEffect(() => {
     const isIdle = _laneStatusForCache === "free" || _laneStatusForCache === "finished" || _laneStatusForCache === "time_expired";

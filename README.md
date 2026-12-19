@@ -41,3 +41,6 @@ npm run dev
 - Пины/уровни: [docs/wiring.md](docs/wiring.md)
 - Реклама на TV: [docs/ads/AD_SPEC.md](docs/ads/AD_SPEC.md)
 - История версий: [docs/CHANGELOG.md](docs/CHANGELOG.md)
+
+## Актуальная архитектура и автономный режим Edge Failover
+Подробная техническая спецификация логики реле пинсеттера AMF, прошивки FBox7 v7.2.0, потоковой установки APK и автономного режима Android TV v6.4.0-edge зафиксирована в [docs/ARCHITECTURE_AND_EDGE_FAILOVER.md](docs/ARCHITECTURE_AND_EDGE_FAILOVER.md).

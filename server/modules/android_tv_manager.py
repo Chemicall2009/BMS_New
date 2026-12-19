@@ -270,18 +270,16 @@ class AndroidTVManager:
 
     async def install_apk(self, ip: str, apk_path: Path) -> Dict[str, Any]:
         if not apk_path.exists():
-            # Пробуем резервную копию из data/kiosk/
             alt = Path("data/kiosk") / apk_path.name
             if alt.exists():
                 apk_path = alt
             else:
-                return {"ok": False, "error": f"Файл APK не найден на сервере: {apk_path}"}
+                return {"ok": False, "error": f"Файл APK не найден: {apk_path}"}
 
         c = await self.adb_connect(ip)
         if not c.get("ok"):
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555 ({c.get('error', 'нет связи')})"}
 
-        # Запоминаем URL и дорожку до переустановки
         saved_url = ""
         saved_lane = 1
         for _tid, _tdev in self._tvs.items():
@@ -290,27 +288,35 @@ class AndroidTVManager:
                 saved_lane = int(_tdev.get("lane") or 1)
                 break
 
-        # Отключаем системную проверку ADB-установок (исключает INSTALL_FAILED_VERIFICATION_FAILURE)
         await self.adb_shell(ip, "settings put global verifier_verify_adb_installs 0 2>/dev/null || true", timeout=5)
         await self.adb_shell(ip, "settings put global package_verifier_enable 0 2>/dev/null || true", timeout=5)
 
-        # Удаляем старую версию APK перед установкой (исключает конфликт подписей при переходе v5 <-> v6)
-        for candidate in ("ru.bowsys.kiosk", "com.aistudio.kioskplayerpro.vxqrmk"):
-            await self.adb_shell(ip, f"pm uninstall {candidate} 2>/dev/null || true", timeout=12)
-
-        # Загружаем APK во временный файл /data/local/tmp/bowsys_install.apk и ставим через pm install -r -g -d
+        apk_size = apk_path.stat().st_size
         remote_tmp = "/data/local/tmp/bowsys_install.apk"
-        push_res = await self._run(f"adb -s {ip}:5555 push '{apk_path}' '{remote_tmp}'", timeout=60)
+        push_res = await self._run(f"adb -s {ip}:5555 push '{apk_path}' '{remote_tmp}'", timeout=90)
         if push_res["rc"] != 0:
-            return {"ok": False, "error": f"Ошибка передачи APK на приставку: {(push_res['err'] or push_res['out']).strip()}"}
+            err_p = (push_res["err"] or push_res["out"] or "adb push failed").strip()
+            return {"ok": False, "error": f"Ошибка передачи файла ({apk_size} байт): {err_p}"}
 
-        pm_out = await self.adb_shell(ip, f"pm install -r -g -d {remote_tmp} 2>&1; rm -f {remote_tmp}", timeout=60)
+        # 1. Пробуем установку через stdin stream (обходит SELinux на /data/local/tmp и поддерживает -t для debug APK)
+        pm_cmd = f"cat {remote_tmp} | pm install -r -g -t -S {apk_size} 2>&1"
+        pm_out = await self.adb_shell(ip, pm_cmd, timeout=90)
+
+        # 2. Только если конфликт подписей или понижение версии — удаляем старый пакет и ставим заново из уже загруженного файла
+        if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in pm_out or "INSTALL_FAILED_VERSION_DOWNGRADE" in pm_out or "INCONSISTENT_CERTIFICATES" in pm_out:
+            for candidate in ("ru.bowsys.kiosk", "com.aistudio.kioskplayerpro.vxqrmk"):
+                await self.adb_shell(ip, f"pm uninstall {candidate} 2>/dev/null || true", timeout=12)
+            pm_out = await self.adb_shell(ip, pm_cmd, timeout=90)
+
+        # 3. Резервный вариант через стандартный adb install -r -g -t
         if "Success" not in pm_out:
-            # Фолбэк на классический adb install
-            res = await self._run(f"adb -s {ip}:5555 install -r -g -d '{apk_path}'", timeout=60)
-            if res["rc"] != 0:
-                err_msg = (pm_out or res["err"] or res["out"] or "Ошибка установки APK").strip()
-                return {"ok": False, "error": err_msg}
+            res = await self._run(f"adb -s {ip}:5555 install -r -g -t '{apk_path}'", timeout=90)
+            await self.adb_shell(ip, f"rm -f {remote_tmp}", timeout=5)
+            if res["rc"] != 0 and "Success" not in (res["out"] or ""):
+                err_msg = (pm_out or res["err"] or res["out"] or "Ошибка pm/adb install").strip()
+                return {"ok": False, "error": f"Установка отклонена приставкой: {err_msg}"}
+        else:
+            await self.adb_shell(ip, f"rm -f {remote_tmp}", timeout=5)
 
         pkg = await self._resolve_pkg(ip)
         await self.adb_shell(ip, f"appops set {pkg} SYSTEM_ALERT_WINDOW allow 2>/dev/null || true", timeout=5)

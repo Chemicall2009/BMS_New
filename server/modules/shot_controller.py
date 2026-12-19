@@ -1082,7 +1082,7 @@ class ShotController:
                        and _sim_override_pre is None)
         if _hybrid_can:
             _lat_ms = int(_gs.get("cameraLatencyMs", 0) or 0)
-            _to_ms = int(_gs.get("cameraSnapshotTimeoutMs", 1500) or 1500)
+            _to_ms = max(1800, int(_gs.get("cameraSnapshotTimeoutMs", 1800) or 1800))
             if _lat_ms > 0:
                 _to_ms = max(_to_ms, int(_lat_ms * 1.5))
             _t0h = time.time()
@@ -1370,7 +1370,7 @@ class ShotController:
                     return "mod_1_2"
             return "standard"
         if ball == 2:
-            if standing == 0 and current_frame >= 10:
+            if standing == 0 and current_frame >= 10 and len(prev_standing) == 10:
                 return "strike_pulse"
             if standing == 10:
                 return "mod_1_2"

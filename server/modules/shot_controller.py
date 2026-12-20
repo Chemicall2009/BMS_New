@@ -1254,8 +1254,11 @@ class ShotController:
         if lane.pop("_skip_pin_reset_2nd", False) and len(standing_pins) == 10:
             action = "mod_1_2"
         else:
+            _f_rolls = (player.get("frames")[-1].get("rolls") or []) if (isinstance(player, dict) and player.get("frames")) else []
+            _first_was_strike = (len(_f_rolls) >= 2 and int(_f_rolls[0]) == 10)
             action = self._decide_action(
-                ball_in_frame_before, standing_pins, prev_standing, is_foul, current_frame=frame_before)
+                ball_in_frame_before, standing_pins, prev_standing, is_foul,
+                current_frame=frame_before, first_was_strike=_first_was_strike)
         logger.info(
             "Lane %d: shot decision — ball=%d frame=%d standing=%s knocked=%d foul=%s action=%s",
             lane_id, ball_in_frame_before, frame_before, standing_pins, knocked_down, is_foul, action)
@@ -1340,7 +1343,7 @@ class ShotController:
         lane["shot_state"] = ShotStatus.IDLE
         await self._notify("GAME_UPDATE", {"lane_id": lane_id, "lane": lane})
 
-    def _decide_action(self, ball: int, standing_pins: list, prev_standing: list, is_foul: bool, current_frame: int = 1) -> str:
+    def _decide_action(self, ball: int, standing_pins: list, prev_standing: list, is_foul: bool, current_frame: int = 1, first_was_strike: bool = False) -> str:
         """Возвращает 'strike_pulse' | 'half_cycle' | 'standard'.
         Таблица (зафиксирована):
           ball=1, standing=0                        -> strike_pulse
@@ -1370,7 +1373,7 @@ class ShotController:
                     return "mod_1_2"
             return "standard"
         if ball == 2:
-            if standing == 0 and current_frame >= 10 and len(prev_standing) == 10:
+            if standing == 0 and current_frame >= 10 and first_was_strike:
                 return "strike_pulse"
             if standing == 10:
                 return "mod_1_2"

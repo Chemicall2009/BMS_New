@@ -115,7 +115,7 @@ export function AndroidTVPanel() {
   async function installApkToDevice(tvId: string, ip: string, label: string) {
     if (!ip) { setMsg(`${label}: не указан IP-адрес`); return; }
     setInstallingId(tvId);
-    setMsg(`📲 Установка ${selectedApkVer === "v6" ? "v6.4.0 (Edge)" : "v5.5.1"} на ${label} (${ip})...`);
+    setMsg(`📲 Установка ${selectedApkVer === "v6" ? "v6.5.0 (Edge)" : "v5.5.1"} на ${label} (${ip})...`);
     try {
       const r = await fetch(`${API_BASE}/${encodeURIComponent(tvId)}/install-apk`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ip, version_id: selectedApkVer }),

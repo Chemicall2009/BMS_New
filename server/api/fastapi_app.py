@@ -36,7 +36,7 @@ from ..modules.auth_manager import auth_mgr, sanitize_settings_for_client
 
 # BoWSys версии
 SERVER_VERSION = "5.5"
-FBOX_MIN_VERSION = "7.2.0"
+FBOX_MIN_VERSION = "7.3.0"
 
 logger = logging.getLogger("BoWSys.FastAPI")
 

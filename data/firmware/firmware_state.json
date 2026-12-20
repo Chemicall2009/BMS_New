@@ -1,6 +1,6 @@
 {
-  "latest": "fbox7-v7.2.0.bin",
-  "latest_version": "7.2.0",
+  "latest": "fbox7-v7.3.0.bin",
+  "latest_version": "7.3.0",
   "files": {
     "fbox7-v7.0.1.bin": {
       "version": "7.0.1",
@@ -29,6 +29,13 @@
       "sha256": "4652d2dffe6d8d1d",
       "uploaded_at": 1797507834.3786058,
       "notes": "Поддержка Edge Failover v6.1 (SET_EDGE_SERVER + авто-возврат на основной сервер без перезаписи NVS), 1-beam failover и защита от отскока"
+    },
+    "fbox7-v7.3.0.bin": {
+      "version": "7.3.0",
+      "size": 1108240,
+      "sha256": "efc628586a52bf4a",
+      "uploaded_at": 1797790174.7217577,
+      "notes": "4-уровневая защита от ЭМП: мажоритарное чтение GPIO в ISR, защита от забытого фронта, микро-маска PWR_ON 12мс и отсечка синхронных наводок dt < 10мс"
     }
   }
 }

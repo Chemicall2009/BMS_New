@@ -18,6 +18,13 @@
 #include "config.h"
 
 extern Preferences prefs;
+#define GPIO_READ_FILTERED(pin) ({ \
+    int _a = gpio_get_level((gpio_num_t)(pin)); \
+    int _b = gpio_get_level((gpio_num_t)(pin)); \
+    int _c = gpio_get_level((gpio_num_t)(pin)); \
+    (_a & _b) | (_b & _c) | (_a & _c); \
+})
+
 void isrBD1(); void isrBD2(); void isrFOL(); void isr2ND();
 
 // v6.5.4: Glitch filter threshold raised to 18us to reject contactor EMI
@@ -200,14 +207,16 @@ bool startMod12(uint32_t durMs);
 void IRAM_ATTR isrBD1() {
     uint32_t nowMs = millis();
     uint32_t nowUs = micros();
-    int _pin_now = gpio_get_level((gpio_num_t)PIN_BD1);
+    int _pin_now = GPIO_READ_FILTERED(PIN_BD1);
     if (_pin_now == _polBD1) {
-        bd1ActiveUs = nowUs;
-        bd1ActiveMs = nowMs;
+        if (bd1ActiveUs == 0 || (nowUs - bd1ActiveUs) > NOISE_MAX_PULSE_US_BD) {
+            bd1ActiveUs = nowUs;
+            bd1ActiveMs = nowMs;
+        }
     } else if (bd1ActiveUs != 0) {
         uint32_t width = nowUs - bd1ActiveUs;
         bd1ActiveUs = 0;
-        if (width >= 80) _lastWidthBd1Us = width;  // SENSOR_WIZARD_FW_V1
+        if (width >= 80 && width <= NOISE_MAX_PULSE_US_BD) _lastWidthBd1Us = width;
         if (_calibRawMode || (width >= _noiseMinBdUs && width <= NOISE_MAX_PULSE_US_BD)) {
             if (nowMs >= _inputMaskUntil && nowMs - lastBD1Trig > DEBOUNCE_BD_MS) {
                 lastBD1Trig = bd1ActiveMs;
@@ -222,14 +231,16 @@ void IRAM_ATTR isrBD1() {
 void IRAM_ATTR isrBD2() {
     uint32_t nowMs = millis();
     uint32_t nowUs = micros();
-    int _pin_now = gpio_get_level((gpio_num_t)PIN_BD2);
+    int _pin_now = GPIO_READ_FILTERED(PIN_BD2);
     if (_pin_now == _polBD2) {
-        bd2ActiveUs = nowUs;
-        bd2ActiveMs = nowMs;
+        if (bd2ActiveUs == 0 || (nowUs - bd2ActiveUs) > NOISE_MAX_PULSE_US_BD) {
+            bd2ActiveUs = nowUs;
+            bd2ActiveMs = nowMs;
+        }
     } else if (bd2ActiveUs != 0) {
         uint32_t width = nowUs - bd2ActiveUs;
         bd2ActiveUs = 0;
-        if (width >= 80) _lastWidthBd2Us = width;  // SENSOR_WIZARD_FW_V1
+        if (width >= 80 && width <= NOISE_MAX_PULSE_US_BD) _lastWidthBd2Us = width;
         if (_calibRawMode || (width >= _noiseMinBdUs && width <= NOISE_MAX_PULSE_US_BD)) {
             if (nowMs >= _inputMaskUntil && nowMs - lastBD2Trig > DEBOUNCE_BD_MS) {
                 lastBD2Trig = bd2ActiveMs;
@@ -244,10 +255,12 @@ void IRAM_ATTR isrBD2() {
 void IRAM_ATTR isrFOL() {
     uint32_t nowMs = millis();
     uint32_t nowUs = micros();
-    int _pin_now = gpio_get_level((gpio_num_t)PIN_FOL);
+    int _pin_now = GPIO_READ_FILTERED(PIN_FOL);
     if (_pin_now == _polFOL) {
-        folActiveUs = nowUs;
-        folActiveMs = nowMs;
+        if (folActiveUs == 0 || (nowUs - folActiveUs) > NOISE_MAX_PULSE_US_FOL) {
+            folActiveUs = nowUs;
+            folActiveMs = nowMs;
+        }
     } else if (folActiveUs != 0) {
         uint32_t width = nowUs - folActiveUs;
         folActiveUs = 0;
@@ -265,14 +278,16 @@ void IRAM_ATTR isrFOL() {
 void IRAM_ATTR isr2ND() {
     uint32_t nowMs = millis();
     uint32_t nowUs = micros();
-    int _pin_now = gpio_get_level((gpio_num_t)PIN_2ND);
+    int _pin_now = GPIO_READ_FILTERED(PIN_2ND);
     if (_pin_now == _pol2ND) {
-        sndActiveUs = nowUs;
-        sndActiveMs = nowMs;
+        if (sndActiveUs == 0 || (nowUs - sndActiveUs) > 80000UL) {
+            sndActiveUs = nowUs;
+            sndActiveMs = nowMs;
+        }
     } else if (sndActiveUs != 0) {
         uint32_t width = nowUs - sndActiveUs;
         sndActiveUs = 0;
-        if (width >= _noiseMin2ndUs && width <= 60000) {
+        if (width >= _noiseMin2ndUs && width <= 60000UL) {
             if (nowMs >= _inputMaskUntil && nowMs - last2NDTrig > DEBOUNCE_2ND_MS) {
                 last2NDTrig = sndActiveMs;
                 flag2ND = true;
@@ -511,9 +526,11 @@ void onBD1Trip() {
         digitalWrite(PIN_PWR, RELAY_ON_LEVEL);
         relays[0].on = true;
         relays[0].offAt = 0;
-        // только FOL маскируем (PWR EMI может задеть FOL, но не BD)
+        // Маскируем FOL на FOUL_BLANK_AFTER_ON_MS, а BD1/BD2 на 12мс (гасит искру контактора PWR, пропускает шар 60км/ч)
         uint32_t _foulmask = millis() + FOUL_BLANK_AFTER_ON_MS;
         if ((int32_t)(_foulmask - _foulMaskUntil) > 0) _foulMaskUntil = _foulmask;
+        uint32_t _pwrImask = millis() + 12UL;
+        if ((int32_t)(_pwrImask - _inputMaskUntil) > 0) _inputMaskUntil = _pwrImask;
         broadcastRelayState(0);
         queueUdp("PWR_ON");
         _wasSleeping = false;
@@ -539,6 +556,10 @@ void onBD1Trip() {
 }
 
 void onBD2Trip() {
+    if (shotState == SHOT_BD2_WIN && (millis() - shot.bd1At) < 10UL) {
+        if (_noiseBd2 < 65000) _noiseBd2++;
+        return;
+    }
     if (shotState == SHOT_IDLE) {
 #if PWR_AUTO_WAKE_ON_SHOT
         if (_pwrAutoWake && !relays[0].on) {
@@ -895,7 +916,7 @@ String htmlEscape(const String & s) { String r = s; r.replace("&", "&amp;"); r.r
 const char CONFIG_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMF F-Box Setup</title><style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;margin:20px}h2{color:#569cd6}h3{color:#4ec9b0;margin-top:24px}label{display:block;margin:10px 0 4px}input{width:280px;padding:8px;background:#2d2d2d;color:#fff;border:1px solid #444;border-radius:3px}button{background:#0e639c;color:#fff;border:none;padding:8px 18px;margin-top:12px;cursor:pointer;font-family:inherit;border-radius:3px}.msg{margin-top:12px;color:#4ec9b0}.warn{color:#ce9178;font-size:12px}code{color:#ce9178}table{border-collapse:collapse}td{padding:3px 10px;font-size:12px}</style></head><body>
-<h2>AMF F-Box v7.2.0 - Configuration</h2>
+<h2>AMF F-Box v7.3.0 - Configuration</h2>
 <h3>Lane</h3><form action="/save_lane" method="POST"><label>Lane ID:</label><input type="text" name="lane_id" value="%LANE_ID%" placeholder="lane1" required maxlength="23"><button type="submit">Save &amp; Reboot</button></form>
 <h3>Server</h3><form action="/save" method="POST"><label>Server IP:</label><input type="text" name="ip" value="%SERVER_IP%" placeholder="192.168.1.100" required><button type="submit">Save &amp; Reboot</button></form>
 <h3>Static IP (optional)</h3><form action="/save_static" method="POST"><label>Board IP:</label> <input type="text" name="static_ip" value="%STATIC_IP%" placeholder="192.168.1.101"><label>Gateway:</label> <input type="text" name="gateway" value="%GATEWAY%" placeholder="192.168.1.1"><label>Subnet:</label> <input type="text" name="subnet" value="%SUBNET%" placeholder="255.255.255.0"><button type="submit">Save &amp; Reboot</button></form>

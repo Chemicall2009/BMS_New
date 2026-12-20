@@ -78,9 +78,11 @@ export function BallIndicator({ lane, themeId }: { lane: any; themeId?: string }
       const val = Number(rolls[i] ?? 0);
       if (isFoul) slots.push({ idx: i, label: numLabel, status: "miss", symbol: "F", isBonus });
       else if (val === 0) slots.push({ idx: i, label: numLabel, status: "miss", symbol: "-", isBonus });
-      else if (val === 10) slots.push({ idx: i, label: numLabel, status: "closed", symbol: "X", isBonus });
-      else if (i > 0 && Number(rolls[i - 1] ?? 0) !== 10 && Number(rolls[i - 1] ?? 0) + val === 10)
+      else if (i === 1 && Number(rolls[0] ?? 0) !== 10 && Number(rolls[0] ?? 0) + val === 10)
         slots.push({ idx: i, label: numLabel, status: "closed", symbol: "/", isBonus });
+      else if (i === 2 && Number(rolls[0] ?? 0) === 10 && Number(rolls[1] ?? 0) !== 10 && Number(rolls[1] ?? 0) + val === 10)
+        slots.push({ idx: i, label: numLabel, status: "closed", symbol: "/", isBonus });
+      else if (val === 10) slots.push({ idx: i, label: numLabel, status: "closed", symbol: "X", isBonus });
       else slots.push({ idx: i, label: numLabel, status: "closed", symbol: String(val), isBonus });
     } else if (i === ball - 1) {
       slots.push({ idx: i, label: numLabel, status: "aim", symbol: numLabel, isBonus });

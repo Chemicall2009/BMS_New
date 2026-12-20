@@ -270,7 +270,7 @@ def format_display_state(lane: Dict[str, Any], lane_id: int,
         if lane.get("foul"):
             shot_result = "foul"
         elif pins_kd == 10:
-            shot_result = "strike"
+            shot_result = "spare" if int(lane.get("ball_in_frame", 1)) == 2 else "strike"
         elif pins_kd == 0:
             shot_result = "gutter"
         else:

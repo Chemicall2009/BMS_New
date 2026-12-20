@@ -4198,11 +4198,13 @@ React.useEffect(() => {
                           const isFoul = globalStart >= 0 && foulRolls.includes(globalStart + idx);
                           if (isFoul) return isKidsMode ? { text: "🐾", foul: false, kind: "soft" } : { text: "F", foul: true };
                           if (roll === 0) return isKidsMode ? { text: "☁️", foul: false, kind: "soft" } : { text: "-", foul: false };
-                          if (roll === 10) return isKidsMode ? { text: "⭐X", foul: false, kind: "strike" } : { text: "X", foul: false };
-                          if (idx > 0) {
-                            const prev = frameRolls[idx - 1];
-                            if (prev !== 10 && prev + roll === 10) return isKidsMode ? { text: "✨/", foul: false, kind: "spare" } : { text: "/", foul: false };
+                          if (idx === 1 && Number(frameRolls[0] ?? 0) !== 10 && Number(frameRolls[0] ?? 0) + roll === 10) {
+                            return isKidsMode ? { text: "✨/", foul: false, kind: "spare" } : { text: "/", foul: false };
                           }
+                          if (idx === 2 && Number(frameRolls[0] ?? 0) === 10 && Number(frameRolls[1] ?? 0) !== 10 && Number(frameRolls[1] ?? 0) + roll === 10) {
+                            return isKidsMode ? { text: "✨/", foul: false, kind: "spare" } : { text: "/", foul: false };
+                          }
+                          if (roll === 10) return isKidsMode ? { text: "⭐X", foul: false, kind: "strike" } : { text: "X", foul: false };
                           return { text: String(roll), foul: false };
                         };
 

@@ -74,9 +74,9 @@ function computeFrames(rolls: number[], maxFrames: number = 10): FrameCalc[] {
 
 function rollLabel(r: number, idx: number, frameRolls: number[], frame: number, maxFrames: number): string {
   if (r === 0) return "–";
-  if (r === 10) return "X";
   if (idx === 1 && frameRolls[0] !== 10 && frameRolls[0] + r === 10) return "/";
-  if (frame === maxFrames && idx === 2 && frameRolls[1] !== 10 && frameRolls[1] + r === 10) return "/";
+  if (frame === maxFrames && idx === 2 && frameRolls[0] === 10 && frameRolls[1] !== 10 && frameRolls[1] + r === 10) return "/";
+  if (r === 10) return "X";
   return String(r);
 }
 

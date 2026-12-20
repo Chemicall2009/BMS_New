@@ -417,12 +417,12 @@
                 // 10th Frame (Bonus Rolls)
                 for (var r10 = 0; r10 < rolls.length; r10++) {
                   var v10 = rolls[r10];
-                  if (v10 === 10) {
-                    html += '<span class="roll-val roll-strike">X</span>';
-                  } else if (r10 === 1 && rolls[0] !== 10 && ((rolls[0] || 0) + v10 === 10)) {
+                  if (r10 === 1 && rolls[0] !== 10 && ((rolls[0] || 0) + v10 === 10)) {
                     html += '<span class="roll-val roll-spare">/</span>';
                   } else if (r10 === 2 && rolls[0] === 10 && rolls[1] !== 10 && ((rolls[1] || 0) + v10 === 10)) {
                     html += '<span class="roll-val roll-spare">/</span>';
+                  } else if (v10 === 10) {
+                    html += '<span class="roll-val roll-strike">X</span>';
                   } else {
                     html += '<span class="roll-val">' + (v10 === 0 ? '-' : v10) + '</span>';
                   }

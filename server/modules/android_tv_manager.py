@@ -410,18 +410,19 @@ class AndroidTVManager:
 
     @staticmethod
     def _find_adb_bin() -> str:
-        import os, shutil
+        import os, shutil, subprocess
+        candidates = []
         bundled = Path("data/bin/adb").resolve()
-        if bundled.exists():
+        if bundled.exists() and bundled.stat().st_size > 100000:
             if not os.access(bundled, os.X_OK):
                 try:
                     os.chmod(bundled, 0o755)
                 except Exception:
                     pass
-            return str(bundled)
+            candidates.append(str(bundled))
         found = shutil.which("adb")
         if found:
-            return found
+            candidates.append(found)
         for cand in (
             "/usr/bin/adb",
             "/usr/local/bin/adb",
@@ -429,7 +430,14 @@ class AndroidTVManager:
             str(Path.home() / "Android/Sdk/platform-tools/adb"),
         ):
             if Path(cand).exists():
-                return cand
+                candidates.append(cand)
+        for c in candidates:
+            try:
+                r = subprocess.run([c, "version"], capture_output=True, timeout=3)
+                if r.returncode == 0:
+                    return c
+            except Exception:
+                continue
         return "adb"
 
 

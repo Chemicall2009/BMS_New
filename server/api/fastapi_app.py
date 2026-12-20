@@ -471,7 +471,7 @@ def create_app(
                 return "manageSystem"
             return None
         # Публичные и сервисные POST-маршруты (вход по PIN и телеметрия приставок)
-        if path in ("/api/auth/login", "/api/auth/logout", "/api/android-tv/heartbeat"):
+        if path in ("/api/auth/login", "/api/auth/logout", "/api/android-tv/heartbeat") or (path.startswith("/api/lanes/") and path.endswith("/edge-sync")):
             return None
         if path.startswith("/api/tariffs"):
             return "managePrices"

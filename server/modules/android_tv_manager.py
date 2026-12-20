@@ -293,7 +293,7 @@ class AndroidTVManager:
 
         apk_size = apk_path.stat().st_size
         remote_tmp = "/data/local/tmp/bowsys_install.apk"
-        push_res = await self._run(f"adb -s {ip}:5555 push '{apk_path}' '{remote_tmp}'", timeout=90)
+        push_res = await self._run(f"{self._find_adb_bin()} -s {ip}:5555 push '{apk_path}' '{remote_tmp}'", timeout=90)
         if push_res["rc"] != 0:
             err_p = (push_res["err"] or push_res["out"] or "adb push failed").strip()
             return {"ok": False, "error": f"Ошибка передачи файла ({apk_size} байт): {err_p}"}
@@ -310,7 +310,7 @@ class AndroidTVManager:
 
         # 3. Резервный вариант через стандартный adb install -r -g -t
         if "Success" not in pm_out:
-            res = await self._run(f"adb -s {ip}:5555 install -r -g -t '{apk_path}'", timeout=90)
+            res = await self._run(f"{self._find_adb_bin()} -s {ip}:5555 install -r -g -t '{apk_path}'", timeout=90)
             await self.adb_shell(ip, f"rm -f {remote_tmp}", timeout=5)
             if res["rc"] != 0 and "Success" not in (res["out"] or ""):
                 err_msg = (pm_out or res["err"] or res["out"] or "Ошибка pm/adb install").strip()
@@ -407,6 +407,23 @@ class AndroidTVManager:
             return {"ok": False, "error": f"ADB недоступен на {ip}:5555"}
         r = await self._run(ADB, "-s", f"{ip}:5555", "reboot", timeout=10)
         return {"ok": r["ok"], "msg": "reboot sent" if r["ok"] else "reboot failed"}
+
+    @staticmethod
+    def _find_adb_bin() -> str:
+        import shutil
+        found = shutil.which("adb")
+        if found:
+            return found
+        for cand in (
+            "/usr/bin/adb",
+            "/usr/local/bin/adb",
+            "/bin/adb",
+            str(Path.home() / "Android/Sdk/platform-tools/adb"),
+            "/opt/android-sdk/platform-tools/adb",
+        ):
+            if Path(cand).exists():
+                return cand
+        return "adb"
 
     async def _run(self, *args, timeout: int = 15) -> Dict[str, Any]:
         try:

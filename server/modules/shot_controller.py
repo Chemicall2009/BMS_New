@@ -1272,7 +1272,7 @@ class ShotController:
         if action in ("strike_pulse", "mod_1_2", "half_cycle") and fbox_ip:
             _cur_seq = lane.get("_cycle_seq")
             _last_mod_at = float(lane.get("_last_modifier_sent_at") or 0)
-            if (_cur_seq is not None and lane.get("_modifier_sent_for_cycle") == _cur_seq) or (time.time() - _last_mod_at) < 7.5:
+            if (_cur_seq is not None and lane.get("_modifier_sent_for_cycle") == _cur_seq) or (_cur_seq is None and (time.time() - _last_mod_at) < 7.5):
                 logger.warning(
                     "Lane %d: BLOCKED duplicate modifier (%s) in cycle #%s (dt=%.2fs) to prevent AMF rake lock",
                     lane_id, action, _cur_seq, time.time() - _last_mod_at

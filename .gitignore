@@ -128,3 +128,5 @@ data/lane*_ref_*.jpg
 !data/kiosk/
 !data/kiosk/*.apk
 !data/kiosk/apk_meta.json
+!data/bin/
+!data/bin/adb

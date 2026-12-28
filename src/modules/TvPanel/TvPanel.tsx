@@ -3400,7 +3400,7 @@ React.useEffect(() => {
   const isPaused = activeLane.status === "paused";
   const isSettlement = activeLane.status === "settlement";
   const isFinished = activeLane.status === "finished" || activeLane.gameOver === true;
-  const isTimeExpired = activeLane.status === "time_expired";
+  const isTimeExpired = activeLane.status === "time_expired" || Boolean((activeLane as any).timeExpired);
   const isExpiredNow = isFinished || isTimeExpired;
 
   const players = Array.isArray(activeLane.players) ? activeLane.players : Array.of();
@@ -3476,6 +3476,18 @@ React.useEffect(() => {
         <div className="fixed top-3 right-3 z-[120] px-3 py-1 rounded-full bg-amber-500/90 text-slate-950 font-black text-[11px] uppercase tracking-wider shadow-lg flex items-center gap-1.5 backdrop-blur-xs">
           <span className="inline-block size-2 rounded-full bg-slate-950 animate-ping" />
           <span>Автономный режим дорожки (Edge)</span>
+        </div>
+      )}
+      {activeLane.status === "time_expired" && (
+        <div className="fixed inset-x-0 bottom-24 z-[115] flex justify-center px-4 pointer-events-none">
+          <div className="px-6 py-4 rounded-2xl bg-slate-950/95 border-2 border-amber-400 text-center shadow-[0_0_40px_rgba(251,191,36,0.45)] backdrop-blur-md max-w-3xl">
+            <div className="text-amber-300 font-black text-xl md:text-2xl uppercase tracking-wider">
+              ⏳ Время игры окончено
+            </div>
+            <div className="text-white font-bold text-sm md:text-base mt-1">
+              Для продления игры обратитесь к администратору
+            </div>
+          </div>
         </div>
       )}
       {/* Status Overlays */}
@@ -4596,7 +4608,7 @@ React.useEffect(() => {
               className="tv-expired-title font-black uppercase italic tracking-tight text-amber-300 leading-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
               style={{ fontSize: "clamp(34px, 4.4vw, 68px)" }}
             >
-              ВРЕМЯ ИСТЕКЛО
+              ВРЕМЯ ИГРЫ ОКОНЧЕНО — ДЛЯ ПРОДЛЕНИЯ ОБРАТИТЕСЬ К АДМИНИСТРАТОРУ
             </h2>
 
             <div className="tv-expired-card w-full mt-4 rounded-2xl bg-slate-950 border-2 border-white/15 p-4 md:p-6 shadow-inner">

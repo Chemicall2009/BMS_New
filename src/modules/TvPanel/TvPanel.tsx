@@ -3478,7 +3478,7 @@ React.useEffect(() => {
           <span>Автономный режим дорожки (Edge)</span>
         </div>
       )}
-      {activeLane.status === "time_expired" && (
+      {(activeLane.status === "time_expired" || (activeLane.status === "finished" && Boolean((activeLane as any).timeExpiredMessage || (activeLane as any).time_expired_message || (activeLane.mode === "time" && Number(activeLane.timeLeft ?? 0) <= 0)))) && (
         <div className="fixed inset-x-0 bottom-24 z-[115] flex justify-center px-4 pointer-events-none">
           <div className="px-6 py-4 rounded-2xl bg-slate-950/95 border-2 border-amber-400 text-center shadow-[0_0_40px_rgba(251,191,36,0.45)] backdrop-blur-md max-w-3xl">
             <div className="text-amber-300 font-black text-xl md:text-2xl uppercase tracking-wider">

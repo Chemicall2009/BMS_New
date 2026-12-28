@@ -716,6 +716,18 @@ class ShotController:
 
     # ---------- Handlers ----------
     async def _handle_bd1_trip(self, lane, lane_id: int, event: FBoxEvent, fbox_ip):
+        # Если партия завершена (game_over), но у заказа ещё есть оплаченное время или партии — разрешаем старт новой партии по броску
+        _can_auto_next = (
+            bool(lane.get("game_over"))
+            and lane.get("status") in ("busy", "finished")
+            and (
+                (lane.get("mode") == "time" and int(lane.get("time_left_min") or 0) > 0)
+                or (lane.get("mode") == "game" and int(lane.get("game_count_left") or 0) > 0)
+            )
+        )
+        if _can_auto_next:
+            await self._start_new_game(lane, lane_id)
+
         # SHOT_OUTSIDE_GAME_V1: бросок вне игры — только POWER_ON
         if lane.get("status") not in ("busy", "paused"):
             logger.info("Lane %d: BD1 outside game (status=%s) — POWER_ON only",
@@ -1387,14 +1399,10 @@ class ShotController:
     # ---------- Game lifecycle ----------
     async def _start_new_game(self, lane, lane_id: int):
         if lane.get("pinsetter_2nd"):
-            _fb = self._get_fbox_ip(lane_id)
-            if _fb:
-                logger.info("Lane %d: chassis was in 2ND state at new game start -> resetting rack to 10 pins", lane_id)
-                self.udp_sender.power_on(_fb)
-                self.udp_sender.cycle(_fb, 800)
-                await asyncio.sleep(2.85)
-                self.udp_sender.strike_pulse(_fb, 800)
+            logger.info("Lane %d: clearing stale pinsetter_2nd flag at new game start", lane_id)
             lane["pinsetter_2nd"] = False
+        if lane.get("status") == "finished":
+            lane["status"] = "busy"
         lane["game_over"] = False
         lane["game_results"] = None
         lane["tournament_ranking"] = None
@@ -1430,6 +1438,7 @@ class ShotController:
             logger.error("Club records update failed: %s", e)
             records = {}
         lane["game_over"] = True
+        lane["pinsetter_2nd"] = False
         lane["intermission_started_at"] = time.time()
         lane["game_results"] = results
         lane["tournament_ranking"] = ranking

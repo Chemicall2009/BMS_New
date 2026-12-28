@@ -4859,9 +4859,12 @@ function IdleCharacters({ lane, activeThemeId, settings }: { lane?: any; activeT
       {chars.map((c, i) => {
         const list = Array.isArray(c.quotes) ? c.quotes : (c.text ? [c.text] : []);
         const rawQuote = list.length > 0 ? list[(quoteStep + i) % list.length] : "";
-        const quote = i === 0 && curPlayerName && quoteStep % 2 === 1
+        const baseQuote = i === 0 && curPlayerName && quoteStep % 2 === 1
           ? `${curPlayerName}, твой выход!`
           : rawQuote;
+        const quote = baseQuote
+          .replace(/\{NAME\}/gi, curPlayerName || "чемпион")
+          .replace(/\{PLAYER\}/gi, curPlayerName || "чемпион");
         return (
           <div
             key={i}

@@ -448,8 +448,8 @@ class StateManager:
                     lane["standing_pins"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
                     lane["pinsetter_2nd"] = False
                 else:
-                    # Например: в 10-м фрейме 1-й бросок Страйк (10), 2-й бросок сбил 6 -> на 3-й бросок остаются 4 кегли!
-                    lane["pinsetter_2nd"] = True
+                    # Если это был 3-й (финальный) бросок 10-го фрейма — пирамида будет сброшена на 10 свежих кегль (2ND=False)
+                    lane["pinsetter_2nd"] = (prev_ball < 3)
 
         # === ORDER_HISTORY_APPEND (v3, robust) ===
         # Добавляет завершённую партию в order_history текущего заказа.

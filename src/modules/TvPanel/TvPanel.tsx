@@ -3478,13 +3478,13 @@ React.useEffect(() => {
           <span>Автономный режим дорожки (Edge)</span>
         </div>
       )}
-      {(activeLane.status === "time_expired" || (activeLane.status === "finished" && Boolean((activeLane as any).timeExpiredMessage || (activeLane as any).time_expired_message || (activeLane.mode === "time" && Number(activeLane.timeLeft ?? 0) <= 0)))) && (
-        <div className="fixed inset-x-0 bottom-24 z-[115] flex justify-center px-4 pointer-events-none">
-          <div className="px-6 py-4 rounded-2xl bg-slate-950/95 border-2 border-amber-400 text-center shadow-[0_0_40px_rgba(251,191,36,0.45)] backdrop-blur-md max-w-3xl">
-            <div className="text-amber-300 font-black text-xl md:text-2xl uppercase tracking-wider">
+      {(activeLane.status === "time_expired" || activeLane.status === "finished" || Boolean((activeLane as any).timeExpiredMessage || (activeLane as any).time_expired_message)) && (
+        <div className="fixed inset-x-0 bottom-6 z-[250] flex justify-center px-4 pointer-events-none">
+          <div className="px-8 py-5 rounded-2xl bg-slate-950/95 border-2 border-amber-400 text-center shadow-[0_0_50px_rgba(251,191,36,0.65)] backdrop-blur-md max-w-4xl w-full">
+            <div className="text-amber-300 font-black text-2xl md:text-3xl uppercase tracking-wider">
               ⏳ Время игры окончено
             </div>
-            <div className="text-white font-bold text-sm md:text-base mt-1">
+            <div className="text-white font-bold text-base md:text-xl mt-1.5">
               Для продления игры обратитесь к администратору
             </div>
           </div>

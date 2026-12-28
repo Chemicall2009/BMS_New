@@ -3666,6 +3666,7 @@ React.useEffect(() => {
             const firstPlayerName = (typeof firstPlayerRaw === "string"
               ? firstPlayerRaw
               : firstPlayerRaw?.name) || "Игрок 1";
+            const isSessionTimeEnded = isTimeExpired || ((activeLane as any)?.mode === "time" && rawTimeLeft <= 0);
             const isTournamentFinished = (activeLane as any)?.mode === "game" && Number((activeLane as any)?.gameCountLeft) === 0;
             const isTournamentNext = (activeLane as any)?.mode === "game" && Number((activeLane as any)?.gameCountLeft) > 0;
             const nextSetText = isTournamentNext
@@ -3674,7 +3675,18 @@ React.useEffect(() => {
 
             return (
               <div className="mt-6 text-center relative z-10 w-full max-w-5xl mx-auto px-4">
-                {isTournamentFinished ? (
+                {isSessionTimeEnded ? (
+                  <div className="inline-flex flex-col items-center gap-2 px-8 py-5 rounded-3xl bg-slate-950/90 border-4 border-amber-400 shadow-[0_0_55px_rgba(251,191,36,0.65)]">
+                    <p className="font-black uppercase italic text-amber-300 tracking-tight leading-tight"
+                       style={{ fontSize: "clamp(24px, 3.1vw, 50px)" }}>
+                      ⏳ Время игры окончено
+                    </p>
+                    <p className="font-extrabold uppercase tracking-[0.18em] text-white"
+                       style={{ fontSize: "clamp(14px, 1.5vw, 24px)" }}>
+                      Для продления игры обратитесь к администратору
+                    </p>
+                  </div>
+                ) : isTournamentFinished ? (
                   <div className="inline-block px-8 py-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.45)]">
                     <p className="font-black uppercase italic text-amber-300 tracking-wide"
                        style={{ fontSize: "clamp(24px, 3vw, 48px)" }}>
@@ -3754,15 +3766,28 @@ React.useEffect(() => {
                 </span>
                 <span className="text-3xl sm:text-4xl animate-bounce">🎳</span>
               </div>
-              <div className="text-xl sm:text-3xl font-black tracking-wide leading-snug drop-shadow">
-                ДЛЯ НАЧАЛА НОВОЙ ПАРТИИ
-              </div>
-              <div className={cn("mt-1 text-2xl sm:text-4xl font-black uppercase tracking-wider", theme.accentText)}>
-                {firstPlayerName}
-              </div>
-              <div className="mt-1 text-lg sm:text-2xl font-extrabold opacity-95">
-                ДОЛЖЕН КАТИТЬ ШАР!
-              </div>
+              {(isTimeExpired || ((activeLane as any)?.mode === "time" && rawTimeLeft <= 0)) ? (
+                <>
+                  <div className="text-xl sm:text-3xl font-black tracking-wide leading-snug drop-shadow text-amber-300">
+                    ⏳ ВРЕМЯ ИГРЫ ОКОНЧЕНО
+                  </div>
+                  <div className="mt-1.5 text-lg sm:text-2xl font-extrabold opacity-95">
+                    ДЛЯ ПРОДЛЕНИЯ ОБРАТИТЕСЬ К АДМИНИСТРАТОРУ
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-xl sm:text-3xl font-black tracking-wide leading-snug drop-shadow">
+                    ДЛЯ НАЧАЛА НОВОЙ ПАРТИИ
+                  </div>
+                  <div className={cn("mt-1 text-2xl sm:text-4xl font-black uppercase tracking-wider", theme.accentText)}>
+                    {firstPlayerName}
+                  </div>
+                  <div className="mt-1 text-lg sm:text-2xl font-extrabold opacity-95">
+                    ДОЛЖЕН КАТИТЬ ШАР!
+                  </div>
+                </>
+              )}
             </div>
           </div>
         );

@@ -42,7 +42,7 @@ class TariffEngine:
                     elif not lane.get("allow_current_frame"):
                         lane["allow_current_frame"] = True
                         lane["status"] = "time_expired"
-                    lane["time_expired_message"] = "Время игры окончено. Для продления игры обратитесь к администратору"
+                        lane["time_expired_message"] = "Время игры окончено. Для продления игры обратитесь к администратору"
                         logger.info("Lane %d: Time expired, allowing current frame (FBox hw sleep armed)", lane_id)
                         if self.broadcast_callback:
                             await self.broadcast_callback("STATUS", {"lane_id": lane_id, "lane": lane})

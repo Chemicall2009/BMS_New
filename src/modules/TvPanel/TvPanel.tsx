@@ -4327,12 +4327,17 @@ React.useEffect(() => {
           {(settings?.tvSettings as any)?.showPinDeck !== false && (
           <div className={cn("border rounded-2xl p-3 flex items-center gap-3", theme.cardBg, theme.cardBorder)}>
             {(() => {
-              // Всегда показываем АКТУАЛЬНЫЙ standingPins.
-              // Раньше 3 секунды после броска подставлялся lastShot.standing_after,
-              // из-за чего после 2-го броска/новой установки кегль пирамида «залипала».
-              const standing = Array.isArray(activeLane.standingPins)
-                ? activeLane.standingPins
-                : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+              const lsObj = (activeLane as any)?.lastShot || (activeLane as any)?.last_shot || {};
+              const lsAtSec = Number(lsObj?.at || 0);
+              const lsAgeMs = lsAtSec > 0 ? (Date.now() - lsAtSec * 1000) : 999999;
+              const lsBall = Number(lsObj?.ball || 0);
+              const lsStanding = Array.isArray(lsObj?.standing_after)
+                ? lsObj.standing_after
+                : (Array.isArray(lsObj?.pins_after) ? lsObj.pins_after : null);
+              const holdShotResult = lsStanding !== null && lsAgeMs >= 0 && lsAgeMs < 6500 && (lsBall >= 2 || lsStanding.length === 0);
+              const standing = holdShotResult
+                ? lsStanding
+                : (Array.isArray(activeLane.standingPins) ? activeLane.standingPins : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
               const plPinDeck = (PLUGIN_THEMES[activeThemeId] as any)?.pinDeck || {};
               const _fx = plPinDeck.fallEffect || "fade";
               const fallenClass = _fx === "glitch" ? "tv-pin-fall-anim opacity-40 scale-75 -skew-x-12 brightness-125"
@@ -4408,7 +4413,11 @@ React.useEffect(() => {
                     <div key={remainingCount} className="animate-[tvPinPop_0.3s_ease-out] space-y-0.5">
                       <p className="text-xl xl:text-2xl font-black leading-tight whitespace-nowrap">{remainingCount} СТОИТ</p>
                       <p className={cn("text-xs font-bold uppercase tracking-wider leading-tight whitespace-nowrap", theme.accentText)}>
-                        {remainingCount === 0 ? (plPinDeck.strikeText || "Страйк / Спэр!") : `Сбито: ${10 - remainingCount}`}
+                        {holdShotResult && lsBall >= 2
+                          ? (remainingCount === 0
+                              ? `СПЭР! Добил все ${Number(lsObj?.prev_count || 10)}`
+                              : `2-й бросок: сбито ${Number(lsObj?.knocked ?? 0)} из ${Number(lsObj?.prev_count || 10)}`)
+                          : (remainingCount === 0 ? (plPinDeck.strikeText || "Страйк / Спэр!") : `Сбито: ${10 - remainingCount}`)}
                       </p>
                     </div>
                   </div>

@@ -1379,15 +1379,22 @@ class ShotController:
                 return "mod_1_2"
             return "standard"
         if ball == 3:
-            if standing == 0:
+            if standing < 10:
                 return "strike_pulse"
-            if standing == 10:
-                return "mod_1_2"
-            return "standard"
+            return "mod_1_2"
         return "standard"
 
     # ---------- Game lifecycle ----------
     async def _start_new_game(self, lane, lane_id: int):
+        if lane.get("pinsetter_2nd"):
+            _fb = self._get_fbox_ip(lane_id)
+            if _fb:
+                logger.info("Lane %d: chassis was in 2ND state at new game start -> resetting rack to 10 pins", lane_id)
+                self.udp_sender.power_on(_fb)
+                self.udp_sender.cycle(_fb, 800)
+                await asyncio.sleep(2.85)
+                self.udp_sender.strike_pulse(_fb, 800)
+            lane["pinsetter_2nd"] = False
         lane["game_over"] = False
         lane["game_results"] = None
         lane["tournament_ranking"] = None

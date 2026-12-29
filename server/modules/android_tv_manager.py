@@ -14,19 +14,37 @@ log = logging.getLogger(__name__)
 
 
 def _resolve_adb() -> str:
+    import os, subprocess
+    candidates = []
+    bundled = Path("data/bin/adb").resolve()
+    if bundled.exists() and bundled.stat().st_size > 100000:
+        try:
+            if not os.access(bundled, os.X_OK):
+                os.chmod(bundled, 0o755)
+        except Exception:
+            pass
+        candidates.append(str(bundled))
     found = shutil.which("adb")
     if found:
-        return found
+        candidates.append(found)
     for cand in [
         "/usr/bin/adb",
         "/usr/local/bin/adb",
+        "/bin/adb",
         str(Path.home() / "platform-tools/adb"),
         str(Path.home() / "Android/Sdk/platform-tools/adb"),
         "/opt/android-sdk/platform-tools/adb",
     ]:
         if Path(cand).exists():
-            return cand
-    return "adb"
+            candidates.append(cand)
+    for c in candidates:
+        try:
+            r = subprocess.run([c, "version"], capture_output=True, timeout=3)
+            if r.returncode == 0:
+                return c
+        except Exception:
+            continue
+    return ""
 
 
 ADB = _resolve_adb()
@@ -293,7 +311,7 @@ class AndroidTVManager:
 
         apk_size = apk_path.stat().st_size
         remote_tmp = "/data/local/tmp/bowsys_install.apk"
-        push_res = await self._run(f"{self._find_adb_bin()} -s {ip}:5555 push '{apk_path}' '{remote_tmp}'", timeout=90)
+        push_res = await self._run(ADB, "-s", f"{ip}:5555", "push", str(apk_path), remote_tmp, timeout=90)
         if push_res["rc"] != 0:
             err_p = (push_res["err"] or push_res["out"] or "adb push failed").strip()
             return {"ok": False, "error": f"Ошибка передачи файла ({apk_size} байт): {err_p}"}
@@ -310,7 +328,7 @@ class AndroidTVManager:
 
         # 3. Резервный вариант через стандартный adb install -r -g -t
         if "Success" not in pm_out:
-            res = await self._run(f"{self._find_adb_bin()} -s {ip}:5555 install -r -g -t '{apk_path}'", timeout=90)
+            res = await self._run(ADB, "-s", f"{ip}:5555", "install", "-r", "-g", "-t", str(apk_path), timeout=90)
             await self.adb_shell(ip, f"rm -f {remote_tmp}", timeout=5)
             if res["rc"] != 0 and "Success" not in (res["out"] or ""):
                 err_msg = (pm_out or res["err"] or res["out"] or "Ошибка pm/adb install").strip()
@@ -441,10 +459,57 @@ class AndroidTVManager:
         return "adb"
 
 
+    async def _ensure_adb_ready(self) -> str:
+        global ADB
+        adb_bin = _resolve_adb()
+        if adb_bin:
+            ADB = adb_bin
+            return adb_bin
+
+        # Пробуем установить системный adb (Debian/Ubuntu) или скачать официальный portable platform-tools от Google
+        def _bootstrap() -> str:
+            import subprocess, urllib.request, zipfile, io
+            for cmd in (
+                ["sudo", "-n", "apt-get", "update"],
+                ["sudo", "-n", "apt-get", "install", "-y", "adb"],
+            ):
+                try:
+                    subprocess.run(cmd, capture_output=True, timeout=45)
+                except Exception:
+                    pass
+            res_after_apt = _resolve_adb()
+            if res_after_apt:
+                return res_after_apt
+            try:
+                url = "https://google.com"
+                with urllib.request.urlopen(url, timeout=35) as resp:
+                    zdata = resp.read()
+                with zipfile.ZipFile(io.BytesIO(zdata)) as zf:
+                    adb_bytes = zf.read("platform-tools/adb")
+                dst = Path("data/bin/adb")
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(adb_bytes)
+                dst.chmod(0o755)
+                return _resolve_adb()
+            except Exception as e:
+                log.warning("[AndroidTV] portable adb bootstrap failed: %s", e)
+                return ""
+
+        adb_bin = await asyncio.to_thread(_bootstrap)
+        if adb_bin:
+            ADB = adb_bin
+        return adb_bin
+
     async def _run(self, *args, timeout: int = 15) -> Dict[str, Any]:
+        cmd_args = list(args)
+        if cmd_args and cmd_args[0] in ("", "adb", ADB):
+            adb_bin = await self._ensure_adb_ready()
+            if not adb_bin:
+                return {"ok": False, "out": b"", "err": "ADB не найден на сервере (выполните: sudo apt install -y adb)".encode("utf-8"), "rc": -2}
+            cmd_args[0] = adb_bin
         try:
             proc = await asyncio.create_subprocess_exec(
-                *args,
+                *cmd_args,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )

@@ -89,6 +89,8 @@ class TariffEngine:
             
         if add_minutes > 0:
             lane["time_left_min"] += add_minutes
+            lane.pop("time_expired_message", None)
+            lane.pop("expired_at", None)
             if lane["status"] in ["time_expired", "finished"]:
                 lane["status"] = "busy"
                 lane["allow_current_frame"] = False

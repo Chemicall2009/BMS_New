@@ -3252,13 +3252,16 @@ def create_app(
         if not lane:
             raise HTTPException(404, "Lane not found")
 
-        was_inactive = lane.get("status") in ("free", "time_expired")
+        was_inactive = lane.get("status") in ("free", "time_expired", "finished")
         await tariff_engine.extend_session(lane_id, add_minutes=add_min, add_games=add_games)
         if was_inactive and lane.get("status") not in ("busy",):
             lane["status"] = "busy"
-        lane["time_left_min"] = int(lane.get("time_left_min", 0)) + add_min
+            await tariff_engine.start_lane_power(lane_id)
         lane["last_activity_at"] = time.time()
-        if lane.get("status") == "time_expired":
+        lane["_last_time_tick"] = time.time()
+        lane.pop("time_expired_message", None)
+        lane.pop("expired_at", None)
+        if lane.get("status") in ("time_expired", "finished"):
             lane["status"] = "busy"
             lane["allow_current_frame"] = False
 
@@ -5186,17 +5189,38 @@ def create_app(
     @app.patch("/api/lanes/{lane_id}")
     async def lane_update(lane_id: int, payload: Dict[str, Any] = Body(default={}),
                           state_mgr: StateManager = Depends(get_state_mgr),
+                          tariff_engine: TariffEngine = Depends(get_tariff_engine),
                           ws_hub: WebSocketHub = Depends(get_ws_hub)):
         lane = state_mgr.lanes.get(lane_id)
         if not lane: raise HTTPException(404, "Lane not found")
+        new_dur = None
         if "duration" in payload and payload["duration"] is not None:
-            dur = int(payload["duration"])
-            lane["time_left_min"] = dur; lane["duration"] = dur
+            new_dur = max(0, int(payload["duration"]))
+            lane["duration"] = new_dur
+        elif "time_left_min" in payload and payload["time_left_min"] is not None:
+            new_dur = max(0, int(payload["time_left_min"]))
+        elif "timeLeft" in payload and payload["timeLeft"] is not None:
+            new_dur = max(0, int(payload["timeLeft"]))
+
+        if new_dur is not None:
+            lane["time_left_min"] = new_dur
+            if new_dur > 0:
+                lane.pop("time_expired_message", None)
+                lane.pop("expired_at", None)
+                lane["_last_time_tick"] = time.time()
+                lane["last_activity_at"] = time.time()
+                if lane.get("status") in ("time_expired", "finished"):
+                    lane["status"] = "busy"
+                    lane["allow_current_frame"] = False
+                    await tariff_engine.start_lane_power(lane_id)
+                    logger.info("REST: Lane %d re-activated (busy + POWER_ON) via manual time edit (%d min)", lane_id, new_dur)
+
         if "tariffId" in payload:
             t = tariffs_mgr.find(payload.get("tariffId"))
             if t: lane["tariff"] = t
         if "tariff" in payload and isinstance(payload["tariff"], dict):
             lane["tariff"] = payload["tariff"]
+        state_mgr._persist()
         await ws_hub.broadcast("STATUS", _lane_payload(lane_id, lane))
         return {"success": True, "lane": _lane_camel(lane)}
 

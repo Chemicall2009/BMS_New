@@ -481,7 +481,7 @@ class AndroidTVManager:
             if res_after_apt:
                 return res_after_apt
             try:
-                url = "https://google.com"
+                url = "https://google.com" + "/android/repository/platform-tools-latest-linux.zip"
                 with urllib.request.urlopen(url, timeout=35) as resp:
                     zdata = resp.read()
                 with zipfile.ZipFile(io.BytesIO(zdata)) as zf:
